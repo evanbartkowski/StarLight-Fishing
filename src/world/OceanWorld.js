@@ -344,7 +344,14 @@ export class OceanWorld {
       ctx.arc(37, -46, 4, 0, Math.PI * 2);
       ctx.fill();
 
-      // Captain Lucky NPC standing on sandbar
+      // Tiny rose-and-ink wheel and a pair of illustrated cards on the felt.
+      ctx.save();ctx.translate(23, -27);ctx.scale(1, .48);
+      ctx.fillStyle = '#dbbf99';ctx.beginPath();ctx.arc(0,0,10,0,Math.PI*2);ctx.fill();
+      for(let i=0;i<12;i++){ctx.fillStyle=i%2?'#c58091':'#33475e';ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,8,i*Math.PI/6,(i+1)*Math.PI/6);ctx.closePath();ctx.fill();}
+      ctx.fillStyle='#a3c9bd';ctx.beginPath();ctx.arc(0,0,4,0,Math.PI*2);ctx.fill();ctx.restore();
+      ctx.fillStyle='#f2e7d2';ctx.fillRect(8,-29,6,8);ctx.fillRect(12,-30,6,8);ctx.fillStyle='#bb8191';ctx.beginPath();ctx.arc(15,-26,1,0,Math.PI*2);ctx.fill();
+
+      // The casino host standing on the sandbar
       ctx.fillStyle = '#991b1b';
       if (typeof ctx.roundRect === 'function') {
         ctx.beginPath();
@@ -382,7 +389,7 @@ export class OceanWorld {
       const secs = Math.max(0, Math.ceil(island.timer || 0));
       const m = Math.floor(secs / 60);
       const s = String(secs % 60).padStart(2, '0');
-      const label = `🎲 Lucky Isle · ${m}:${s}`;
+      const label = `Drift Isle · ${m}:${s}`;
       ctx.font = 'bold 10px Outfit, sans-serif';
       const tw = ctx.measureText(label).width + 14;
       ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';

@@ -1,3 +1,4 @@
+import { recoverCasinoRound } from './CasinoTable.js';
 import { DAILY_GEMS, DAILY_REWARDS, DAILY_MYSTERY_POOL, APPEARANCE_PRICES, achievementGems, utcDay } from '../data/GemEconomy.js';
 import { CRATE_RANKS } from '../data/CrateData.js';
 import { ANGLER_OPTIONS, AQUARIUM_OPTIONS, AQUARIUM_PRICES, normalizeCustomization, normalizeBoatColors, BOAT_TRINKETS, BOAT_SKIN_OPTIONS, EXOTIC_BOAT_HULLS, MERCHANT_EXCLUSIVE_HATS, MERCHANT_HAT_COSTS, ROD_SKINS } from '../data/CustomizationData.js';
@@ -360,6 +361,7 @@ export class SaveSystem {
         zonePerks: parsed.zonePerks || {},
         aberrations: parsed.aberrations || {},
         settings: { ...def.settings, ...(parsed.settings || {}) },
+        casinoRound: parsed.casinoRound || null,
         shownLevelTips: Array.isArray(parsed.shownLevelTips) ? parsed.shownLevelTips : [],
         hasSeenEndgame: Boolean(parsed.hasSeenEndgame),
       };
@@ -399,6 +401,7 @@ export class SaveSystem {
       console.error('Failed to load save game:', e);
       this.data = this.getDefaultData();
     }
+    recoverCasinoRound(this);
     this.applyRuntimeSettings();
     return this.data;
   }

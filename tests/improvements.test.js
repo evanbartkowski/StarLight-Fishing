@@ -559,9 +559,10 @@ test('Casual Chrono Void fish have reduced swirl/dots and Realm 1 corner Gambler
   const redWin = resolveRouletteSpin('red', 100, 'coins', null, 7);
   assert.equal(redWin.won, true);
   assert.equal(redWin.payout, 200);
-  const zeroWin = resolveRouletteSpin('green', 2, 'gems', null, 0);
-  assert.equal(zeroWin.won, true);
-  assert.equal(zeroWin.payout, 36);
+  const zeroWin = resolveRouletteSpin('red', 2, 'gems', null, 0);
+  assert.equal(zeroWin.won, false);
+  assert.equal(zeroWin.payout, 0);
+  assert.throws(() => resolveRouletteSpin('green', 2, 'gems', null, 0));
 
   const bjHand = evaluateBlackjackHand([{ rank: 'A', suit: '♠' }, { rank: 'K', suit: '♥' }]);
   assert.equal(bjHand.total, 21);

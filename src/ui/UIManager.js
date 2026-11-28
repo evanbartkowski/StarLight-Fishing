@@ -1,3 +1,4 @@
+import { simpleIcon } from './SimpleIcons.js';
 import { specimenThumbnail } from './SpecimenArtwork.js';
 import { trophyArtwork } from './TrophyArtwork.js';
 import { openRestorationDesk as openRelicWorkshop } from './RestorationDesk.js';
@@ -50,7 +51,7 @@ const LEVEL_UP_TIPS = {
   5: { id: 'tip_lv5_map', icon: '🗺️', title: 'Explore Realms & Hotspots', text: 'Use your Map & Depth Chart to unlock new fantasy seas—and cast into sparkling Survey Marks for rare bite boosts.' },
   7: { id: 'tip_lv7_almanac', icon: '🏺', title: 'Almanac Clues & Relics', text: 'Check your Logbook for weather/time-of-day catch hints and restore sunken relics for extra rewards!' },
   9: { id: 'tip_lv9_aquarium', icon: '🐠', title: 'Personal Aquarium', text: 'Unlock your Personal Aquarium in the Tackle Shop to showcase trophy catches and earn passive visitor tips.' },
-  12: { id: 'tip_lv12_gambler', icon: '🎲', title: 'Lucky Drift Isle', text: 'Keep an eye on the corners of Starlight Shoals—Captain Lucky occasionally anchors for high-stakes games.' },
+  12: { id: 'tip_lv12_gambler', icon: '🎲', title: 'Drift Isle Casino', text: 'Keep an eye on the corners of Starlight Shoals—the Drift Isle casino occasionally appears with roulette and blackjack.' },
 };
 
 const escapeScoreboardText = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
@@ -72,6 +73,9 @@ const HUD_ICONS = {
 const hudIcon = name => `<span class="hud-icon" aria-hidden="true">${HUD_ICONS[name]}</span>`;
 const compactHudNumber = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 });
 const formatHudNumber = value => value >= 100000 ? compactHudNumber.format(value) : value.toLocaleString('en-US');
+const cleanHudLabel = label => String(label).replace(/^[^\p{L}\p{N}]+/u, '');
+const timeArtwork = { DAWN: 'dawn', DAY: 'sun', DUSK: 'sunset', NIGHT: 'moon' };
+const weatherArtwork = { CLEAR: 'sun', FOG: 'fog', RAIN: 'rain' };
 const fishingHints = {
   SURFACE_IDLE: 'Click or tap the water to aim and cast your line.',
   DESCENDING: 'Move the mouse or drag to steer. Click again, press Space, or use Reel Up to return.',
@@ -378,28 +382,28 @@ export class UIManager {
 
         <div class="hud-wallet">
         <div class="coin-display" id="hud-coins">
-          <span class="coin-icon">🪙</span>
+          <span class="coin-icon">${simpleIcon('coin')}</span>
           <span id="coin-amount">$0</span>
         </div>
 
-        <button class="gem-display" id="hud-gems" type="button" title="Gems and daily login reward" aria-label="Gems and daily login reward">💎 <span id="gem-amount">0</span><span id="daily-ready" hidden>•</span></button>
+        <button class="gem-display" id="hud-gems" type="button" title="Gems and daily login reward" aria-label="Gems and daily login reward">${simpleIcon('gem')} <span id="gem-amount">0</span><span id="daily-ready" hidden>•</span></button>
         <div class="capacity-display" id="hud-capacity">
-          <span class="basket-icon">🪣</span>
+          <span class="basket-icon">${simpleIcon('bucket')}</span>
           <span id="capacity-amount">0 / 3</span>
         </div>
         <div class="weather-type-display" id="hud-weather-badge" title="Clear Waters: Crisp visibility under open skies." data-hud-tip="Clear Waters — Crisp visibility; sunlit & clear-night rare species bite cleanly." tabindex="0">
-          <span class="weather-badge-icon" id="hud-weather-badge-icon">✨</span>
+          <span class="weather-badge-icon" id="hud-weather-badge-icon">${simpleIcon('sun')}</span>
           <span class="weather-badge-type" id="hud-weather-badge-type">Clear</span>
         </div>
         </div>
 
         <div class="weather-display" id="hud-weather">
-          <span class="weather-time" id="hud-time-text" tabindex="0" title="Dawn Twilight — Awakens dawn-exclusive reef swimmers." data-hud-tip="Dawn Twilight — Awakens dawn-exclusive reef swimmers.">🌅 Dawn</span>
-          <span class="weather-sub" id="hud-weather-text" tabindex="0" title="Clear Waters — Crisp visibility under open skies." data-hud-tip="Clear Waters — Crisp visibility under open skies.">✨ Clear</span>
+          <span class="weather-time" id="hud-time-text" tabindex="0" title="Dawn Twilight — Awakens dawn-exclusive reef swimmers." data-hud-tip="Dawn Twilight — Awakens dawn-exclusive reef swimmers.">${simpleIcon('dawn')} Dawn</span>
+          <span class="weather-sub" id="hud-weather-text" tabindex="0" title="Clear Waters — Crisp visibility under open skies." data-hud-tip="Clear Waters — Crisp visibility under open skies.">${simpleIcon('sun')} Clear</span>
         </div>
 
         <div class="shield-display" id="hud-shields" style="display: none;">
-          <span class="shield-icon">🛡️</span>
+          <span class="shield-icon">${simpleIcon('shield')}</span>
           <span id="shield-amount">0</span>
         </div>
 
@@ -1036,6 +1040,14 @@ export class UIManager {
     return el;
   }
 
+  _setIllustratedText(id, icon, label) {
+    const el = this._getEl(id), key = icon + ':' + label;
+    if (el && el._illustratedLabel !== key) {
+      el._illustratedLabel = key;
+      el.innerHTML = simpleIcon(icon) + (label ? '<span>' + escapeScoreboardText(label) + '</span>' : '');
+    }
+  }
+
   _setText(id, val) {
     const el = this._getEl(id);
     if (el && el.textContent !== String(val)) el.textContent = String(val);
@@ -1100,8 +1112,7 @@ export class UIManager {
     if (eventBanner) {
       if (eventBanner.hidden !== !event.active) eventBanner.hidden = !event.active;
       if (event.active) {
-        const text = `${event.icon} ${event.name} · ${event.description}`;
-        if (eventBanner.textContent !== text) eventBanner.textContent = text;
+        this._setIllustratedText('world-event-banner', event.id, `${event.name} ${String.fromCharCode(183)} ${event.description}`);
         const title = `${event.name} (${Math.floor(event.timeRemainingSec / 60)}:${String(event.timeRemainingSec % 60).padStart(2, '0')} left) — ${event.description} Legends x${event.legendaryMultiplier} · Crates x${event.crateMultiplier} · Event-exclusive fish active!`;
         if (eventBanner.title !== title) eventBanner.title = title;
         if (eventBanner.getAttribute('data-hud-tip') !== title) eventBanner.setAttribute('data-hud-tip', title);
@@ -1144,8 +1155,8 @@ export class UIManager {
     }
 
     // Update atmospheric time & weather in HUD with descriptive hover tooltips
-    this._setText('hud-time-text', worldCycle.getTimeLabel());
-    this._setText('hud-weather-text', worldCycle.getWeatherLabel());
+    this._setIllustratedText('hud-time-text', event.active ? event.id : timeArtwork[worldCycle.getTimeOfDay()], cleanHudLabel(worldCycle.getTimeLabel()));
+    this._setIllustratedText('hud-weather-text', weatherArtwork[worldCycle.getWeather()], cleanHudLabel(worldCycle.getWeatherLabel()));
 
     const tod = worldCycle.getTimeOfDay ? worldCycle.getTimeOfDay() : 'DAY';
     const todDescriptions = {
@@ -1155,7 +1166,7 @@ export class UIManager {
       NIGHT: 'Bioluminescent Night — Starlight darkness wakes nocturnal rarities, moonbeam koi & night constellations.',
     };
     const timeTip = event.active
-      ? `${event.icon} ${event.name} (${Math.floor(event.timeRemainingSec / 60)}:${String(event.timeRemainingSec % 60).padStart(2, '0')} left) — ${event.description} Legends x${event.legendaryMultiplier}, Crates x${event.crateMultiplier}; event-exclusive fish awakened!`
+      ? `${event.name} (${Math.floor(event.timeRemainingSec / 60)}:${String(event.timeRemainingSec % 60).padStart(2, '0')} left) — ${event.description} Legends x${event.legendaryMultiplier}, Crates x${event.crateMultiplier}; event-exclusive fish awakened!`
       : (todDescriptions[tod] || 'Time of Day — Cycles across Dawn, Noon, Sunset & Night, shifting which fish appear.');
     const timeEl = this._getEl('hud-time-text');
     if (timeEl) {
@@ -1184,7 +1195,7 @@ export class UIManager {
       } else {
         this._setDisplay('hud-weather-badge', 'inline-flex');
         const wt = worldCycle.getWeatherType ? worldCycle.getWeatherType() : { icon: '✨', label: 'Clear' };
-        this._setText('hud-weather-badge-icon', wt.icon);
+        this._setIllustratedText('hud-weather-badge-icon', weatherArtwork[worldCycle.getWeather()], '');
         this._setText('hud-weather-badge-type', wt.label);
         if (weatherBadgeEl.title !== weatherTip) weatherBadgeEl.title = weatherTip;
         if (weatherBadgeEl.getAttribute('data-hud-tip') !== weatherTip) weatherBadgeEl.setAttribute('data-hud-tip', weatherTip);
@@ -1243,37 +1254,37 @@ export class UIManager {
         if (this.saveSystem.hasActiveBuff('goldSurge')) {
           const sec = this.saveSystem.getBuffRemainingSeconds('goldSurge');
           const tip = `2x Gold Surge (${sec}s) — Doubles all gold coins earned from selling fish & catch bonuses.`;
-          buffsHtml += `<span class="hud-buff-pill hud-buff-gold" tabindex="0" title="${tip}" data-hud-tip="${tip}">🪙 2x Gold (${sec}s)</span>`;
+          buffsHtml += `<span class="hud-buff-pill hud-buff-gold" tabindex="0" title="${tip}" data-hud-tip="${tip}">${simpleIcon('coin')} 2x Gold (${sec}s)</span>`;
         }
         if (this.saveSystem.hasActiveBuff('xpSurge')) {
           const sec = this.saveSystem.getBuffRemainingSeconds('xpSurge');
           const tip = `2x XP Surge (${sec}s) — Doubles Captain XP earned from catches, quests & relic salvaging.`;
-          buffsHtml += `<span class="hud-buff-pill hud-buff-xp" tabindex="0" title="${tip}" data-hud-tip="${tip}">✨ 2x XP (${sec}s)</span>`;
+          buffsHtml += `<span class="hud-buff-pill hud-buff-xp" tabindex="0" title="${tip}" data-hud-tip="${tip}">${simpleIcon('star')} 2x XP (${sec}s)</span>`;
         }
         if (this.saveSystem.hasActiveBuff('sirensGrace')) {
           const sec = this.saveSystem.getBuffRemainingSeconds('sirensGrace');
           const tip = `Siren's Grace (${sec}s) — Enchanted currents raise rare, epic & legendary fish spawn odds (+35%).`;
-          buffsHtml += `<span class="hud-buff-pill" tabindex="0" title="${tip}" data-hud-tip="${tip}">🌊 Siren's Grace (${sec}s)</span>`;
+          buffsHtml += `<span class="hud-buff-pill" tabindex="0" title="${tip}" data-hud-tip="${tip}">${simpleIcon('wind')} Siren's Grace (${sec}s)</span>`;
         }
         if (this.saveSystem.hasActiveBuff('starlightClarity')) {
           const sec = this.saveSystem.getBuffRemainingSeconds('starlightClarity');
           const tip = `Starlight Sight (${sec}s) — Brightens dark waters and illuminates shadowy fish silhouettes below.`;
-          buffsHtml += `<span class="hud-buff-pill" tabindex="0" title="${tip}" data-hud-tip="${tip}">🌟 Starlight Sight (${sec}s)</span>`;
+          buffsHtml += `<span class="hud-buff-pill" tabindex="0" title="${tip}" data-hud-tip="${tip}">${simpleIcon('star')} Starlight Sight (${sec}s)</span>`;
         }
         if (this.saveSystem.hasActiveBuff('cartographerMark')) {
           const sec = this.saveSystem.getBuffRemainingSeconds('cartographerMark');
           const tip = `Survey Mark (${sec}s) — Charted hotspot! Boosts sunken treasure discovery (+35%) & rare fish luck (+25%).`;
-          buffsHtml += `<span class="hud-buff-pill" tabindex="0" title="${tip}" data-hud-tip="${tip}">🗺️ Survey Mark (${sec}s)</span>`;
+          buffsHtml += `<span class="hud-buff-pill" tabindex="0" title="${tip}" data-hud-tip="${tip}">${simpleIcon('map')} Survey Mark (${sec}s)</span>`;
         }
         if (this.saveSystem.hasActiveBuff('cursedBarnacles')) {
           const sec = this.saveSystem.getBuffRemainingSeconds('cursedBarnacles');
           const tip = `Barnacle Drag (${sec}s) — Sticky barnacles weigh down your winch (-15% reel speed).`;
-          buffsHtml += `<span class="hud-buff-pill hud-debuff-pill" tabindex="0" title="${tip}" data-hud-tip="${tip}">⚓ Barnacle Drag (${sec}s)</span>`;
+          buffsHtml += `<span class="hud-buff-pill hud-debuff-pill" tabindex="0" title="${tip}" data-hud-tip="${tip}">${simpleIcon('anchor')} Barnacle Drag (${sec}s)</span>`;
         }
         if (this.saveSystem.hasActiveBuff('foggedLens')) {
           const sec = this.saveSystem.getBuffRemainingSeconds('foggedLens');
           const tip = `Brine Mist (${sec}s) — Salt condensation dims your deep-sea lantern beam radius by 28%.`;
-          buffsHtml += `<span class="hud-buff-pill hud-debuff-pill" tabindex="0" title="${tip}" data-hud-tip="${tip}">🌫️ Brine Mist (${sec}s)</span>`;
+          buffsHtml += `<span class="hud-buff-pill hud-debuff-pill" tabindex="0" title="${tip}" data-hud-tip="${tip}">${simpleIcon('fog')} Brine Mist (${sec}s)</span>`;
         }
         if (this._lastBuffsHtml !== buffsHtml) {
           this._lastBuffsHtml = buffsHtml;

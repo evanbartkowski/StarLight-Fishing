@@ -1,3 +1,4 @@
+import { playCasinoCue, playCasinoSpin, stopCasinoSounds } from './CasinoAudio.js';
 import { REALM_MUSIC } from './RealmMusic.js';
 
 const createAudioElement = (src) => {
@@ -241,6 +242,8 @@ export class SoundManager {
   }
 
   applyVolumes() {
+    if (this._casinoGain && this.audioCtx) this._casinoGain.gain.setValueAtTime(this.isMuted ? 0 : this.sfxVolume * .085, this.audioCtx.currentTime);
+    if (this.isMuted) this.stopCasinoSounds();
     const vol = this.isMuted ? 0 : this.musicVolume;
     for (const [key, track] of this.realmTracks?.entries() || []) {
       const mode = String(key).endsWith('_underwater') ? 'underwater' : 'surface';
@@ -799,6 +802,10 @@ export class SoundManager {
       osc.stop(now + idx * 0.06 + 0.4);
     });
   }
+
+  playCasinoCue(kind) { playCasinoCue(this, kind); }
+  playCasinoSpin(duration) { playCasinoSpin(this, duration); }
+  stopCasinoSounds() { stopCasinoSounds(this); }
 
   playCoin() {
     this.ensureAudio();

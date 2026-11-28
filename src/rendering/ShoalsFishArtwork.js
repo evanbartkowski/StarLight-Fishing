@@ -114,15 +114,9 @@ export function drawShoalsFish(ctx,species,primary,secondary,finColor,time,appea
    const mandG=ctx.createLinearGradient(0,-13,0,13);mandG.addColorStop(0,tint('#fdba74',1));mandG.addColorStop(.52,tint('#f97316',2));mandG.addColorStop(1,tint('#c2410c',0));
    path(ctx,c=>{c.moveTo(-18,0);c.bezierCurveTo(-15,-12.5,-1,-14,12,-10);c.bezierCurveTo(19,-7,21,-0.5,19,4);c.bezierCurveTo(17,9.5,5,13,-8,11.5);c.bezierCurveTo(-15.5,10,-18,5,-18,0);},mandG,'#134e4a',1.1);
    ctx.save();ctx.beginPath();ctx.moveTo(-18,0);ctx.bezierCurveTo(-15,-12.5,-1,-14,12,-10);ctx.bezierCurveTo(19,-7,21,-0.5,19,4);ctx.bezierCurveTo(17,9.5,5,13,-8,11.5);ctx.bezierCurveTo(-15.5,10,-18,5,-18,0);ctx.clip();
-   for(const [sx,sy,rx,ry] of [[-11,-1,4.5,8.5],[-1,0,5,9.5],[7.5,2,3.5,6]]){
-    ctx.save();ctx.translate(sx,sy);ctx.rotate(-0.35);
-    oval(ctx,0,0,rx,ry,tint('#14b8a6',1),'#0f172a');
-    oval(ctx,-0.4,-0.5,rx*0.58,ry*0.62,tint('#5eead4',2));
-    ctx.restore();
-   }
    oval(ctx,12.5,3.2,2.4,1.5,'rgba(244,63,94,0.48)');
    ctx.restore();
-   path(ctx,c=>{c.moveTo(4,2);c.bezierCurveTo(-4,3,-4,12,4,10.5+wave*0.35);c.bezierCurveTo(9,9.5,8.5,3.5,4,2);},tint('#5eead4',0),'#134e4a',.9);
+   path(ctx,c=>{c.moveTo(4,2);c.quadraticCurveTo(-3,3,-5,11+wave*0.25);c.quadraticCurveTo(2,10,7,4);c.closePath();},tint('#fdba74',0),'#134e4a',.8);
    ctx.strokeStyle='#134e4a';ctx.lineWidth=.9;ctx.beginPath();ctx.arc(16.8,2.6,1.7,0.1,1.6);ctx.stroke();
    eye(ctx,12.2,-2.5,3.0);return true;
   }

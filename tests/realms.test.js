@@ -453,7 +453,7 @@ test('Sunlit Shoals has more small hazards and reserves giant obstacles for deep
   const world = new OceanWorld(1000, 700);
   world.populateWorld(save);
   assert.ok(world.entities.hazards.filter(h => !h.isColossal).length >= 12);
-  assert.ok(world.entities.hazards.filter(h => !h.marineKind).every(h => ['plant', 'boulder', 'log', 'wreck', 'diver'].includes(h.naturalKind)), 'starter hazards should use recognizable coastal objects');
+  assert.ok(world.entities.hazards.filter(h => !h.marineKind).every(h => ['plant', 'boulder', 'log', 'wreck', 'diver'].includes(h.naturalKind) || (h.naturalKind === 'submarine' && h.isColossal && (h.y - world.surfaceY) / world.pixelsPerMeter >= 1350)), 'coastal objects stay recognizable; rare submarines stay in the deep sea');
   for (const hazard of world.entities.hazards.filter(h => h.isColossal)) assert.ok((hazard.y - world.surfaceY) / world.pixelsPerMeter >= 100);
 });
 
