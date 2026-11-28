@@ -41,7 +41,9 @@ try {
     await page.evaluate(() => window.deepGame.uiManager.openJournalLogbook('journal', 'messages'));
     assert.equal(await page.locator('.bottle-letter-list button').count(), letters.length + 1);
     await page.locator('.bottle-letter-list button').filter({ hasText: 'Whale Without' }).click();
-    assert.ok((await page.locator('#bottle-message-text').innerText()).includes('A whale went swimming'));
+    const whalePoem = letters.find(letter => letter.id === 'poem_clockless_whale').lines.join('\n');
+    await page.waitForFunction(text => document.getElementById('bottle-message-text')?.innerText.trim() === text, whalePoem);
+    assert.equal((await page.locator('#bottle-message-text').innerText()).trim(), whalePoem);
     await page.click('#btn-bottle-close');
     assert.equal(await page.locator('.bottle-letter-list button').count(), letters.length + 1);
     await page.click('#modal-close');

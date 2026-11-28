@@ -1,3 +1,6 @@
+import { drawMermaid } from '../rendering/MermaidArtwork.js';
+import { rollAberration } from '../systems/Aberrations.js';
+import { drawAberrationFish } from '../rendering/AberrationArtwork.js';
 import { drawAura } from '../rendering/AuraRenderer.js';
 import { shinyPalette, reserveGold, hasFantasyTrail } from '../rendering/FishAppearance.js';
 import { RARITY_CONFIG } from '../data/FishData.js';
@@ -265,6 +268,7 @@ export class Fish {
     this.minY = Math.max(this.minY, y - 120);
     this.maxY = Math.max(this.minY, Math.min(this.maxY, y + 120));
     this.y = Math.max(this.minY, Math.min(this.maxY, this.y));
+    rollAberration(this, options.aberrationChance || 0);
   }
 
   update(dt, worldWidth, hook, particles = null, environment = null) {
@@ -454,6 +458,13 @@ export class Fish {
             break;
           }
 
+          case 'tidal_glide': {
+            this.glideTimer = (this.glideTimer || 0) + deltaSec * .42;
+            vx = this.direction * this.speed * 42 * deltaSec;
+            vy = Math.sin(this.glideTimer) * 7 * deltaSec;
+            this.swimAngle = Math.sin(this.glideTimer) * .07;
+            break;
+          }
           case 'horizontal':
           default: {
             vx = this.direction * this.speed * 55 * deltaSec;
@@ -592,7 +603,7 @@ export class Fish {
       }
 
       // Random spontaneous direction turn (except for hover)
-      if (this.movementType !== 'hover' && Math.random() < 0.002) {
+      if (this.movementType !== 'hover' && Math.random() < (this.movementType === 'tidal_glide' ? .00012 : .002)) {
         this.direction *= -1;
       }
 
@@ -833,80 +844,25 @@ export class Fish {
     const isVoidFish = this.isVoidRealm || s.zone === 7 || this.zone === 7 || s.realmId === 7 || (s.id && s.id.startsWith('realm_7_'));
     const isRareOrHigher = isRare || isEpic || isLegendary || isRainbow || !!this.isMythic;
 
-    if (!isHooked && (!isVoidFish ? (s.rarity !== 'common' || isRainbow || this.isMythic || this.isSpecialDeep || s.glowColor) : isRareOrHigher)) {
+    if (!isHooked && !isLegendary && (!isVoidFish ? (s.rarity !== 'common' || isRainbow || this.isMythic || this.isSpecialDeep || s.glowColor) : isRareOrHigher)) {
       const color = RARITY_CONFIG[s.rarity]?.color || '#a78bfa';
       const auraRadius = s.isLeviathan ? (isLegendary ? 115 : 77) : (isLegendary ? 90 : 60);
       drawAura(ctx, this.auraTime, isLegendary ? '#facc15' : color, auraRadius, 0.64);
     }
 
-    // Noticeable radiant celestial glow aura and surrounding rainbow star sparkles for swimming legendary creatures
+    // Subtle celestial rim light keeps the authored silhouette readable.
     const hideRainbow = Boolean(this.options?.disableRainbowLights ?? globalThis.__starlightSettings?.disableLegendaryRainbowLights);
-    if (isLegendary && !isHooked) {
+    if (isLegendary && !isHooked && !this.isAquarium && !this._inTank) {
       ctx.save();
-      const auraRadius = s.isLeviathan ? 122 : 94;
-      const t = this.wiggleTimer;
-
-      // 1. Broad soft luminous bloom (calm amber gold when rainbow lights are toggled off, rainbow rim when on)
-      const bloomGrad = ctx.createRadialGradient(0, 0, 4, 0, 0, auraRadius);
-      bloomGrad.addColorStop(0, hideRainbow ? 'rgba(255, 251, 224, 0.36)' : 'rgba(255, 253, 231, 0.65)');
-      bloomGrad.addColorStop(0.28, hideRainbow ? 'rgba(250, 204, 21, 0.22)' : 'rgba(250, 204, 21, 0.46)');
-      if (!hideRainbow) {
-        bloomGrad.addColorStop(0.55, 'rgba(249, 115, 22, 0.26)');
-        bloomGrad.addColorStop(0.82, 'rgba(217, 70, 239, 0.16)');
+      const radius = this.isGodTier ? 54 : 43;
+      const bloom = ctx.createRadialGradient(0, 0, 3, 0, 0, radius);
+      bloom.addColorStop(0, 'rgba(159, 214, 238, .13)');
+      bloom.addColorStop(1, 'rgba(159, 214, 238, 0)');
+      ctx.fillStyle = bloom; ctx.beginPath(); ctx.ellipse(0, 0, radius, radius * .66, 0, 0, Math.PI * 2); ctx.fill();
+      if (!hideRainbow) for (let i = 0; i < 3; i++) {
+        const angle = i * 2.1 + this.auraTime * .12;
+        drawRainbowStarSparkle(ctx, Math.cos(angle) * 34, Math.sin(angle) * 23, 1.7, 0, 190 + i * 35, .55);
       }
-      bloomGrad.addColorStop(1.0, 'rgba(234, 179, 8, 0)');
-
-      ctx.save();
-      ctx.scale(1, 0.72);
-      ctx.fillStyle = bloomGrad;
-      ctx.beginPath();
-      ctx.arc(0, 0, auraRadius, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-
-      // 2. Rotating celestial sunbeam halo (8 prismatic rays) - hidden if user disabled spinning rainbow lights
-      if (!hideRainbow && !this.isAquarium && !this._inTank) {
-        ctx.save();
-        ctx.globalCompositeOperation = 'lighter';
-        for (let r = 0; r < 8; r++) {
-          const beamAngle = r * (Math.PI / 4) + t * 0.22;
-          const rayHue = (t * 60 + r * 45) % 360;
-          ctx.strokeStyle = `hsla(${rayHue}, 100%, 75%, 0.24)`;
-          ctx.lineWidth = 3.2;
-          ctx.beginPath();
-          ctx.moveTo(Math.cos(beamAngle) * 12, Math.sin(beamAngle) * 8);
-          ctx.lineTo(Math.cos(beamAngle) * auraRadius * 0.92, Math.sin(beamAngle) * auraRadius * 0.64);
-          ctx.stroke();
-        }
-        ctx.restore();
-      }
-
-      // 3. Floating rainbow star sparkles within the radiant aura halo
-      if (!hideRainbow) {
-        const haloSparkles = [
-          { x: -38, y: -24, baseSize: 6.2, phase: 0.2 },
-          { x: -16, y: -32, baseSize: 5.4, phase: 1.1 },
-          { x: 14, y: -28, baseSize: 6.8, phase: 2.3 },
-          { x: 36, y: -16, baseSize: 5.6, phase: 3.4 },
-          { x: 44, y: 12, baseSize: 6.5, phase: 4.2 },
-          { x: 24, y: 26, baseSize: 5.8, phase: 5.1 },
-          { x: -12, y: 30, baseSize: 6.4, phase: 0.8 },
-          { x: -34, y: 20, baseSize: 5.2, phase: 2.7 },
-        ];
-        for (let i = 0; i < haloSparkles.length; i++) {
-          const hs = haloSparkles[i];
-          const st = t * 2.8 + hs.phase;
-          const twinkle = Math.sin(st);
-          const size = (hs.baseSize * (s.isLeviathan ? 1.3 : 1.0)) * (0.65 + 0.35 * twinkle);
-          const rot = t * 0.75 + i * 0.9;
-          const hue = (t * 75 + i * 45) % 360;
-          const alpha = Math.max(0.15, 0.75 + 0.25 * Math.sin(st * 1.3));
-          const ox = hs.x + Math.sin(t * 1.2 + i) * 4;
-          const oy = hs.y + Math.cos(t * 1.4 + i) * 3;
-          drawRainbowStarSparkle(ctx, ox, oy, size, rot, hue, alpha);
-        }
-      }
-
       ctx.restore();
     }
 
@@ -976,11 +932,11 @@ export class Fish {
     if (!hideRainbow && !isHooked && (isRainbow || isLegendary)) {
       ctx.save();
       const t = this.wiggleTimer;
-      for (let p = 0; p < 3; p++) {
+      for (let p = 0; p < 2; p++) {
         const px = -28 - p * 10 + Math.sin(t * 3 + p) * 3;
         const py = Math.sin(t * 4 + p * 2) * 6;
         const sparkHue = (this.wiggleTimer * 80 + p * 70) % 360;
-        const pSize = 4.2 + Math.sin(t * 4 + p) * 1.4;
+        const pSize = 1.5 + Math.sin(t + p) * .3;
         const pRot = t * 1.5 + p;
         drawRainbowStarSparkle(ctx, px, py, pSize, pRot, sparkHue, 0.85);
       }
@@ -1028,7 +984,7 @@ export class Fish {
 
     // Crown floating icon above fish if crowned
     const isSunfireEel = s.id === 'sunfire_eel' || s.name === 'Sunfire Eel' || s.name?.includes('Sunfire');
-    if (this.crown && !isSunfireEel) {
+    if (this.crown && !isSunfireEel && !isLegendary) {
       ctx.save();
       ctx.font = '11px sans-serif';
       ctx.textAlign = 'center';
@@ -1096,7 +1052,7 @@ export class Fish {
     ].includes(s.shape);
 
     const anatomy = getFishAnatomy(s);
-    const hasOwnAppendages = !!SHOALS_FISH_DESIGNS[s.id] || isBespokeSpecies(s) || Boolean(anatomy) || isEnhancedFishShape(s) || isChronoVoidSpecial(s) || isRareEncounterShape(s) || isCustomTailLeviathan || [
+    const hasOwnAppendages = this.isAberration || !!SHOALS_FISH_DESIGNS[s.id] || isBespokeSpecies(s) || Boolean(anatomy) || isEnhancedFishShape(s) || isChronoVoidSpecial(s) || isRareEncounterShape(s) || isCustomTailLeviathan || [
       'mossback_turtle', 'sea_turtle', 'nautilus', 'dolphin', 'whale',
       'cuttlefish', 'salp', 'krill', 'copepod', 'seal', 'sea_lion', 'walrus',
       'sea_snake', 'manatee', 'dugong', 'sea_otter', 'penguin', 'albatross',
@@ -1162,8 +1118,8 @@ export class Fish {
     ctx.fillStyle = primary;
     ctx.beginPath();
 
-    const isCustomMarine = drawShoalsFish(ctx, s, primary, secondary, finColor, this.wiggleTimer) ||
-      drawBespokeSpecies(ctx, s, primary, secondary, finColor, this.wiggleTimer) ||
+    const isCustomMarine = drawAberrationFish(ctx, this, this.wiggleTimer) || drawMermaid(ctx, s, this.wiggleTimer, this) || drawShoalsFish(ctx, s, primary, secondary, finColor, this.wiggleTimer, this) ||
+      drawBespokeSpecies(ctx, s, primary, secondary, finColor, this.wiggleTimer, this) ||
       drawChronoVoidFish(ctx, s, primary, secondary, finColor, this.wiggleTimer, this) ||
       drawRareEncounterCreature(ctx, s, primary, secondary, finColor, this.wiggleTimer, this) ||
       drawDistinctFish(ctx, anatomy, primary, secondary, finColor, this.wiggleTimer) ||
@@ -2523,28 +2479,6 @@ export class Fish {
       ctx.restore();
     }
 
-    // Shimmering rainbow star sparkles directly ON and IN the body of the swimming legendary creature
-    if (!hideRainbow && isLegendary && !isHooked) {
-      const bodySparkles = [
-        { x: 18, y: -2, baseSize: 7.2, phase: 0.5 },  // Rostrum / snout
-        { x: 10, y: -8, baseSize: 6.2, phase: 1.7 },  // Forehead / eye crest
-        { x: -2, y: -10, baseSize: 6.8, phase: 2.9 }, // Dorsal spine
-        { x: 2, y: 1, baseSize: 7.4, phase: 4.1 },    // Central flank core
-        { x: -5, y: 7, baseSize: 5.6, phase: 0.9 },   // Ventral belly
-        { x: -16, y: -2, baseSize: 6.3, phase: 2.2 }, // Caudal peduncle
-        { x: -28, y: -4, baseSize: 6.6, phase: 3.5 }, // Caudal tail fin
-      ];
-      for (let i = 0; i < bodySparkles.length; i++) {
-        const bs = bodySparkles[i];
-        const st = this.wiggleTimer * 3.2 + bs.phase;
-        const twinkle = Math.sin(st);
-        const size = (bs.baseSize * (s.isLeviathan ? 1.3 : 1.0)) * (0.7 + 0.3 * twinkle);
-        const rot = this.wiggleTimer * 0.9 + i * 1.2;
-        const hue = (this.wiggleTimer * 85 + i * 50) % 360;
-        const alpha = Math.max(0.2, 0.82 + 0.18 * Math.cos(st));
-        drawRainbowStarSparkle(ctx, bs.x, bs.y, size, rot, hue, alpha);
-      }
-    }
     if (this.isFishingFish || this.isUnionFish) {
       renderFishEasterEggOverlay(ctx, this, hook, cameraY);
     }

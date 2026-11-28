@@ -95,3 +95,21 @@ test('overlapping updates publish the latest stats without mixing account identi
   assert.equal(f.rows.get('captain').coins, 100);
   assert.equal(f.writes, 2);
 });
+
+test('an automatic refresh bypasses the short read cache to see other captains progress',async()=>{
+  const f=fixture();f.switchUser(null);f.rows.set('remote',{username:'Remote',level:4});
+  await f.manager.getBoard(f.save);f.rows.set('remote',{username:'Remote',level:8});
+  assert.equal((await f.manager.getBoard(f.save,'level',{fresh:true})).entries[0].level,8);
+});
+
+test('live scoreboard refreshes stop with their view and never overlap requests',async()=>{
+  const f=fixture();f.switchUser(null);let task,active=true,calls=0,cancelled=0;
+  f.backend.readScores=async()=>{calls++;return [{id:'remote',username:'Remote',level:calls}];};
+  const updates=[];
+  assert.equal(typeof f.manager.watchBoard,'function');
+  const stop=f.manager.watchBoard(f.save,'level',board=>updates.push(board.entries[0].level),{
+    schedule:fn=>{task=fn;return 1;},cancel:()=>cancelled++,isActive:()=>active,isVisible:()=>true,events:null,
+  });
+  await task();await task();assert.deepEqual(updates,[1,2]);
+  active=false;await task();assert.equal(calls,2);stop();assert.ok(cancelled>0);
+});

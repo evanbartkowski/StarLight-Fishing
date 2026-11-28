@@ -52,9 +52,9 @@ export function isBespokeSpecies(species) {
   return Boolean(species && (BESPOKE_SPECIES_IDS.has(species.id) || hasLegendaryArtwork(species)));
 }
 
-export function drawBespokeSpecies(ctx, species, primary, secondary, finColor, time = 0) {
+export function drawBespokeSpecies(ctx, species, primary, secondary, finColor, time = 0, appearance = null) {
   if (!isBespokeSpecies(species)) return false;
-  if (hasLegendaryArtwork(species) && drawLegendaryOrGodTier(ctx, species, primary, secondary, finColor, time)) {
+  if (hasLegendaryArtwork(species) && drawLegendaryOrGodTier(ctx, species, primary, secondary, finColor, time, appearance)) {
     return true;
   }
   const id = species.id;

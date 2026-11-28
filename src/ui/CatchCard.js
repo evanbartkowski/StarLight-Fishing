@@ -1,3 +1,4 @@
+import { applyAberration } from '../systems/Aberrations.js';
 import { Fish } from '../entities/Fish.js';
 import { FISH_SPECIES, TIME_EVENT_SPECIES, RARITY_CONFIG } from '../data/FishData.js';
 import { LEGENDARY_SPECIES } from '../data/legendaries.js';
@@ -8,8 +9,9 @@ import { getSeaById } from '../entities/SeasData.js';
 export function specimen(item, x, y, options = {}) {
   const species = item?.species || [...FISH_SPECIES, ...LEGENDARY_SPECIES, ...MYTHICAL_RARE_CREATURES, ...TIME_EVENT_SPECIES].find(entry => entry.id === (item?.speciesId || item?.id));
   if (!species) return null;
-  const fish = new Fish(species, x, y, { shinyChance: 0, surfaceY: options.surfaceY ?? 0 });
+  const fish = new Fish(species, x, y, { shinyChance: 0, surfaceY: options.surfaceY ?? 0, hairColor: item.hairColor || species.hairColor });
   for (const key of ['size', 'weight', 'weightClass', 'mutation', 'isShiny', 'crown']) if (item[key] !== undefined) fish[key] = item[key];
+  if (item.isAberration) applyAberration(fish, item, { price: false });
   fish.x = x;
   fish.y = y;
   fish.minY = options.minY ?? 35;

@@ -279,7 +279,7 @@ export function purchaseMerchantOffer(offer, save, worldTime = 600) {
     }
     const fish = new Fish(sp, 0, 0, { shinyChance: 0.04 });
     fish.caughtTimeOfDay = worldTime;
-    save.recordCatch?.(fish);
+    save.recordCatchItem?.(fish);
     save.addItemToInventory?.(fish);
     save.save?.();
     offer.soldOut = true;

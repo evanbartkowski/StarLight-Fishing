@@ -1152,7 +1152,7 @@ test('Legendary rainbow toggle, Mandarinfish/Parrotfish redesign, Sea Lion flipp
   });
   fishOn.render(countHslaCtx(() => hslaCountOn++), 0);
   fishOff.render(countHslaCtx(() => hslaCountOff++), 0);
-  assert.ok(hslaCountOn > 5, 'Legendary fish emits spinning rainbow hsla rays/sparkles when enabled');
+  assert.ok(hslaCountOn > 0 && hslaCountOn <= 5, 'Celestial sparkles remain subtle and leave the fish silhouette visible');
   assert.equal(hslaCountOff, 0, 'Spinning rainbow hsla rays/sparkles are completely hidden when toggled off');
 
   // Persist toggle via save

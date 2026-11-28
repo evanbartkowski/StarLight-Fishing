@@ -1,3 +1,4 @@
+import { SkyEncounters } from '../systems/SkyEncounters.js';
 import { TRENCH_FAUNA, VOID_FAUNA, backgroundFaunaPose, drawBackgroundFauna } from '../rendering/BackgroundFauna.js';
 import { depthWaterColor, getRealmDepthZone } from '../data/RealmDepths.js';
 import { drawDepthScenery } from '../rendering/DepthScenery.js';
@@ -123,6 +124,7 @@ export class OceanWorld {
       stock: [],
     };
     this.onMerchantSpawn = null;
+    this.skyEncounters = new SkyEncounters();
     this.isAnglerKnitting = false;
     this.spawnUnionPicket = false;
   }
@@ -499,11 +501,12 @@ export class OceanWorld {
     const fossilBonus = UPGRADE_DEFINITIONS.fossilRadar.tiers[fossilLevel]?.fossilBonus || 1.0;
 
     const maxLineTier = UPGRADE_DEFINITIONS.lineLength.tiers[saveSystem.getUpgradeLevel('lineLength')] || UPGRADE_DEFINITIONS.lineLength.tiers[0];
-    const activeMaxDepth = Math.min(this.maxDepthMeters, maxLineTier.depth + 30);
+    const activeMaxDepth = Math.min(3000, this.maxDepthMeters, maxLineTier.depth + 30);
 
     const realmProfile = REALM_PROFILES[this.currentSeaId];
     const ecology = REALM_ECOLOGY[this.currentSeaId];
-    const fishOptions = { shinyChance, surfaceY: this.surfaceY, sizeMultiplier: ecology.size, valueMultiplier: ecology.value };
+    const mutationWeather = /night|storm/i.test(`${worldCycle.getTimeOfDay()} ${worldCycle.getWeather()}`);
+    const fishOptions = { shinyChance, surfaceY: this.surfaceY, sizeMultiplier: ecology.size, valueMultiplier: ecology.value, aberrationChance: this.currentSeaId === 7 ? (mutationWeather ? .04 : .02) : 0 };
 
     // Depth-band budgets prevent overlapping species habitats crowding the surface.
     const currentEvent = worldCycle.getGlobalEvent ? worldCycle.getGlobalEvent() : null;
@@ -616,7 +619,7 @@ export class OceanWorld {
     }
 
     // Rare mythical world wonders (Kelp Dragon, Arctic Bluetide Fox, Hermit-Crab Village, Djinn, Living Shipwreck, Mirror Creature, Coral Guardian, Origami Koi, Deep-Sea Witch)
-    const rareCreatures = MYTHICAL_RARE_CREATURES.filter(c => c.zone === this.currentSeaId && c.minDepth < activeMaxDepth);
+    const rareCreatures = MYTHICAL_RARE_CREATURES.filter(c => (c.seas || [c.zone]).includes(this.currentSeaId) && c.minDepth < activeMaxDepth);
     for (const creature of rareCreatures) {
       const rollChance = (creature.spawnChance || 0.02) * Math.min(1.8, 1 + Math.max(0, rareBoost - 1) * 0.45);
       if (Math.random() < rollChance) {
@@ -624,7 +627,7 @@ export class OceanWorld {
         const depth = creature.minDepth + Math.random() * Math.max(2, maxD - creature.minDepth);
         const cx = 95 + Math.random() * Math.max(80, this.worldWidth - 190);
         const cy = this.surfaceY + depth * this.pixelsPerMeter;
-        this.entities.fish.push(new Fish(creature, cx, cy, fishOptions));
+        this.entities.fish.push(new Fish({ ...creature, zone: this.currentSeaId }, cx, cy, fishOptions));
       }
     }
 
@@ -880,13 +883,14 @@ export class OceanWorld {
     }
   }
 
-  update(dt, hook, particles = null) {
+  update(dt, hook, particles = null, surfaceEncountersVisible = true) {
     const deltaSec = dt / 1000;
     this.waveTimer += deltaSec;
     this.causticTimer += deltaSec * 1.5;
 
     // Update world atmospheric cycle
     worldCycle.update(dt, this.worldWidth, this.surfaceY);
+    this.skyEncounters.update(dt, this.currentSeaId, surfaceEncountersVisible && !this.ufoState.active && ['SURFACE_IDLE', 'AIMING'].includes(hook?.state), this.saveSystem);
 
     // Update surface hotspots
     if (this.hotspotManager) {
@@ -2357,6 +2361,7 @@ export class OceanWorld {
     if (this.hotspotManager) {
       this.hotspotManager.render(ctx, cameraY, this.worldWidth, this.worldHeight);
     }
+    this.skyEncounters.render(ctx, this.worldWidth, this.surfaceY, cameraY);
     this.renderGamblerIsland(ctx, cameraY);
     renderTravelingMerchantShip(ctx, this.travelingMerchant, this.worldWidth, this.surfaceY, cameraY, this.worldHeight, this.waveTimer || 0);
   }

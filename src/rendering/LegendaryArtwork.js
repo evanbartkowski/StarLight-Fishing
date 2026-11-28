@@ -1,3 +1,4 @@
+import { drawGodTierFish, drawCelestialLeviathan } from './CelestialArtwork.js';
 // LegendaryArtwork.js — Bespoke, large, mythic and celestial artwork for every Legendary & God-Tier species
 const TAU = Math.PI * 2;
 
@@ -18,21 +19,6 @@ function eye(ctx, x, y, r = 2.8, iris = '#38bdf8', glow = true) {
   ctx.restore();
 }
 
-function crown(ctx, x, y, scale = 1, col = '#fde047', gem = '#38bdf8') {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(scale, scale);
-  ctx.fillStyle = col;
-  ctx.strokeStyle = '#78350f';
-  ctx.lineWidth = 1.1;
-  ctx.beginPath();
-  ctx.moveTo(-8, 4); ctx.lineTo(-9, -4); ctx.lineTo(-4, 0); ctx.lineTo(0, -8);
-  ctx.lineTo(4, 0); ctx.lineTo(9, -4); ctx.lineTo(8, 4); ctx.closePath();
-  ctx.fill(); ctx.stroke();
-  ctx.fillStyle = gem;
-  ctx.beginPath(); ctx.arc(0, -1, 1.8, 0, TAU); ctx.fill();
-  ctx.restore();
-}
 
 function halo(ctx, x, y, rx, ry, col = '#fde047', rot = 0, lw = 1.6) {
   ctx.save();
@@ -69,6 +55,9 @@ function makeGrad(ctx, x0, y0, x1, y1, stops, fallback) {
 const ARCHETYPE_BY_ID = {
   // Named Realm Deep Legendaries (index 1)
   realm_1_deep_1: 'royal_glass_nautilus',
+  realm_4_atlantean_oracle: 'event_horizon_oracle',
+  realm_5_aetherian_water_unicorn: 'mythic_kirin',
+  realm_7_world_end_serpent: 'lev_eternity_serpent',
   realm_2_deep_1: 'blacklight_phantom_ray',
   realm_3_deep_1: 'quasar_crown_squid',
   realm_4_deep_1: 'imperial_sapphire_sturgeon',
@@ -165,7 +154,6 @@ function drawRoyalRay(ctx, time, opts) {
   // Core crest + horn lobes + crown
   ctx.fillStyle = opts.core;
   ctx.beginPath(); ctx.ellipse(4, 0, 12, 5.5, 0, 0, TAU); ctx.fill();
-  if (opts.hasCrown) crown(ctx, 7, -10, 0.85, '#fde047', opts.glowCol);
   if (opts.hasMoonHalo) {
     halo(ctx, -2, -16 + wave * 0.3, 11, 3.5, '#fef9c3', -0.2, 1.5);
     star(ctx, -15, -18, 3.2, '#f5d0fe');
@@ -208,7 +196,6 @@ function drawRoyalSerpent(ctx, time, opts) {
   ctx.strokeStyle = opts.glowCol; ctx.lineWidth = 1.5;
   ctx.beginPath(); ctx.moveTo(14, -6); ctx.quadraticCurveTo(8, -16, 16, -19); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(26, 1); ctx.quadraticCurveTo(33, 7 + wave * 2, 27, 13); ctx.stroke();
-  crown(ctx, 18, -12, 0.8, '#fde047', opts.glowCol);
   if (opts.haloRing) halo(ctx, 17, -14, 12, 4, opts.glowCol, -0.15, 1.5);
   eye(ctx, 21, -2.5, 2.5, opts.eyeCol, true);
 }
@@ -253,8 +240,9 @@ function drawMythicKirin(ctx, time, pCol, sCol, fCol, glow) {
   eye(ctx, 18, -6.5, 2.4, '#38bdf8', true);
 }
 
-export function drawLegendaryOrGodTier(ctx, species, primary, secondary, finColor, time = 0) {
+export function drawLegendaryOrGodTier(ctx, species, primary, secondary, finColor, time = 0, appearance = null) {
   if (!hasLegendaryArtwork(species)) return false;
+  if (drawGodTierFish(ctx, species, time, appearance?.isShiny ? appearance.shinyColors : null) || drawCelestialLeviathan(ctx, species, time)) return true;
   const archetype = ARCHETYPE_BY_ID[species.id];
   const pCol = typeof primary === 'string' ? primary : (species.primaryColor || '#38bdf8');
   const sCol = typeof secondary === 'string' ? secondary : (species.secondaryColor || '#bae6fd');
@@ -267,7 +255,7 @@ export function drawLegendaryOrGodTier(ctx, species, primary, secondary, finColo
     switch (archetype) {
       case 'royal_glass_nautilus': {
         // Stained-glass iridescent prism shell with golden spire ribs, pearl tentacles & sapphire crown
-        const shellG = makeGrad(ctx, -18, -18, 16, 16, [[0, '#e0f2fe'], [0.45, '#38bdf8'], [1, '#a855f7']], '#38bdf8');
+        const shellG = makeGrad(ctx, -18, -18, 16, 16, [[0, appearance?.isShiny ? secondary : '#e0f2fe'], [0.45, appearance?.isShiny ? primary : '#38bdf8'], [1, appearance?.isShiny ? finColor : '#a855f7']], '#38bdf8');
         // Shimmering crystal tentacles streaming outward
         for (let i = -3; i <= 3; i++) {
           ctx.strokeStyle = i % 2 === 0 ? '#7dd3fc' : '#f0abfc';
@@ -291,7 +279,6 @@ export function drawLegendaryOrGodTier(ctx, species, primary, secondary, finColo
         }
         ctx.fillStyle = '#fef9c3';
         ctx.beginPath(); ctx.arc(-2, 0, 4.5, 0, TAU); ctx.fill();
-        crown(ctx, 1, -20, 0.95, '#fde047', '#38bdf8');
         halo(ctx, -2, 0, 22, 22, 'rgba(125, 211, 252, 0.45)', 0, 1.2);
         eye(ctx, 11, -3, 2.8, '#38bdf8', true);
         return true;
@@ -332,7 +319,6 @@ export function drawLegendaryOrGodTier(ctx, species, primary, secondary, finColo
         // Inner quasar core + floating orbit crown
         star(ctx, 11, 0, 5.2, '#fef08a');
         halo(ctx, 11, 0, 13, 5, '#67e8f9', -0.25, 1.4);
-        crown(ctx, 4, -15, 0.9, '#fde047', '#ec4899');
         eye(ctx, -2, -3.5, 2.4, '#38bdf8', true);
         eye(ctx, -2, 3.5, 2.4, '#38bdf8', true);
         return true;
@@ -351,7 +337,6 @@ export function drawLegendaryOrGodTier(ctx, species, primary, secondary, finColo
         ctx.closePath(); ctx.fill(); ctx.stroke();
         // Gilded diamond scute plates along lateral line
         for (let sx = -14; sx <= 10; sx += 8) star(ctx, sx, -1, 3.0, '#fde047');
-        crown(ctx, 12, -12, 0.9, '#fbbf24', '#38bdf8');
         eye(ctx, 17, -2.5, 2.4, '#fef08a', true);
         return true;
       }
@@ -389,7 +374,6 @@ export function drawLegendaryOrGodTier(ctx, species, primary, secondary, finColo
         ctx.fillStyle = '#090d16'; ctx.strokeStyle = '#a855f7'; ctx.lineWidth = 2.2;
         ctx.beginPath(); ctx.arc(0, 0, 11.5, 0, TAU); ctx.fill(); ctx.stroke();
         star(ctx, 0, 0, 6.2, '#67e8f9');
-        crown(ctx, 0, -17, 0.85, '#fde047', '#38bdf8');
         eye(ctx, 0, 0, 4.4, '#fde047', true);
         return true;
       }
@@ -504,6 +488,36 @@ export function drawLegendaryOrGodTier(ctx, species, primary, secondary, finColo
           finAlpha: `${fCol}66`, glowCol: glow, eyeCol: species.eyeColor || '#fde047',
           haloRing: archetype !== 'lev_crowned_reef',
         });
+        // Species-specific anatomy and markings survive even at thumbnail scale.
+        if (archetype === 'lev_crowned_reef') {
+          ctx.strokeStyle = '#f5b5c9'; ctx.lineWidth = 1.2;
+          for (let i = 0; i < 5; i++) {
+            const x = -24 + i * 7;
+            ctx.beginPath(); ctx.moveTo(x, -5); ctx.lineTo(x - 3, -17 + i % 2 * 4);
+            ctx.moveTo(x - 2, -12); ctx.lineTo(x + 4, -15); ctx.stroke();
+          }
+        } else if (archetype === 'lev_celestial_cloud') {
+          ctx.fillStyle = '#e8edff88'; ctx.strokeStyle = '#e3d7f5'; ctx.lineWidth = .6;
+          for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.ellipse(-20 + i * 10, -8, 8, 4 + Math.sin(time + i), -.25, 0, TAU); ctx.fill(); ctx.stroke(); }
+        } else if (archetype === 'lev_eternity_serpent' || species.id === 'eldritch_epoch_devourer') {
+          halo(ctx, -13, 0, 15, 14, '#b7c6ef88', 0, .8);
+          for (let i = 0; i < 8; i++) { const a = i * TAU / 8; star(ctx, -13 + Math.cos(a) * 15, Math.sin(a) * 14, 1.2, '#dce8fb'); }
+          if (species.id === 'eldritch_epoch_devourer') {
+            for (let i = 0; i < 3; i++) { ctx.strokeStyle = '#a5a8d6'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-20 + i * 10, 2); ctx.bezierCurveTo(-10 + i * 5, 18, -25 + i * 8, 18 + wave * 2, -21 + i * 9, 25); ctx.stroke(); eye(ctx, -10 + i * 10, 0, 1.3, '#c9f1d6'); }
+          }
+        } else if (species.id === 'abyssal_biolum_hydra') {
+          for (const side of [-1, 1]) {
+            ctx.strokeStyle = pCol; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(10, side * 18, 27, side * 13); ctx.stroke();
+            ctx.fillStyle = sCol; ctx.beginPath(); ctx.ellipse(27, side * 13, 6, 3, 0, 0, TAU); ctx.fill(); eye(ctx, 29, side * 13 - 1, 1.5, '#c9f1d6');
+          }
+        } else if (species.id === 'pyrostrom_smoldering_wyrm') {
+          ctx.fillStyle = '#d38a78'; ctx.strokeStyle = '#ffd2a2'; ctx.lineWidth = .6;
+          for (let i = 0; i < 5; i++) { const x = -25 + i * 9; ctx.beginPath(); ctx.moveTo(x, -5); ctx.lineTo(x - 2, -15 + i % 2 * 3); ctx.lineTo(x + 5, -5); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+        } else if (species.id === 'star_weaver' || species.id === 'cosmic_nova_serpent') {
+          const pts = [[-29,-3],[-17,1],[-7,-4],[4,1],[17,-3]];
+          ctx.strokeStyle = '#e2ebf7'; ctx.lineWidth = .5; ctx.beginPath(); pts.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y)); ctx.stroke();
+          pts.forEach(([x,y])=>star(ctx,x,y,1.7,'#f7e9c3'));
+        }
         return true;
 
       case 'lev_abyssal_lantern':
@@ -531,7 +545,6 @@ export function drawLegendaryOrGodTier(ctx, species, primary, secondary, finColo
         ctx.fillStyle = shellG; ctx.strokeStyle = glow; ctx.lineWidth = 1.8;
         ctx.beginPath(); ctx.ellipse(-2, 0, 19, 13.5, 0, 0, TAU); ctx.fill(); ctx.stroke();
         star(ctx, -2, 0, 5.2, glow);
-        crown(ctx, -2, -16, 0.9, '#fde047', '#38bdf8');
         ctx.fillStyle = sCol;
         ctx.beginPath(); ctx.ellipse(19, 0, 7.5, 5.2, 0, 0, TAU); ctx.fill(); ctx.stroke();
         eye(ctx, 21, -2, 2.3, species.eyeColor || '#facc15', true);
@@ -550,7 +563,6 @@ export function drawLegendaryOrGodTier(ctx, species, primary, secondary, finColo
         ctx.moveTo(-23, 0); ctx.lineTo(-34, -12); ctx.lineTo(-27, 0); ctx.lineTo(-34, 12); ctx.lineTo(-23, 0);
         ctx.bezierCurveTo(-12, -10, 12, -9, 32, -1); ctx.bezierCurveTo(12, 8, -12, 8, -23, 0);
         ctx.fill(); ctx.stroke();
-        crown(ctx, 10, -14, 0.78, '#fde047', '#67e8f9');
         eye(ctx, 16, -2, 2.4, '#ffffff', true);
         return true;
       }
@@ -562,7 +574,6 @@ export function drawLegendaryOrGodTier(ctx, species, primary, secondary, finColo
         ctx.fillStyle = makeGrad(ctx, -20, -12, 24, 12, [[0, pCol], [0.5, sCol], [1, fCol]], pCol);
         ctx.beginPath(); ctx.ellipse(0, 0, 23, 12.5, 0, 0, TAU); ctx.fill(); ctx.stroke();
         for (const sx of [-10, -2, 6]) star(ctx, sx, 0, 2.8, glow);
-        crown(ctx, 8, -15, 0.85, '#fde047', glow);
         eye(ctx, 14, -3, 2.7, '#fef08a', true);
         return true;
       }
@@ -599,7 +610,6 @@ export function drawLegendaryOrGodTier(ctx, species, primary, secondary, finColo
         ctx.fillStyle = '#38bdf8';
         ctx.beginPath(); ctx.moveTo(15, -9); ctx.quadraticCurveTo(3, -15 + wave * 2, -6, -8); ctx.quadraticCurveTo(5, -6, 17, -4); ctx.fill();
         halo(ctx, 17, -4, 10, 4, '#f472b6', -0.25, 1.2);
-        crown(ctx, 17, -11, 0.7, '#fde047', '#38bdf8');
         eye(ctx, 18.8, -4.5, 1.8, '#38bdf8', true);
         return true;
       }

@@ -1,3 +1,5 @@
+import { specimenThumbnail } from './SpecimenArtwork.js';
+import { trophyArtwork } from './TrophyArtwork.js';
 import { openRestorationDesk as openRelicWorkshop } from './RestorationDesk.js';
 import { REEL_ICON } from './TouchControls.js';
 import { getRandomBottleMessage, normalizeBottleMessage } from '../data/DriftMessages.js';
@@ -1073,6 +1075,8 @@ export class UIManager {
     }
     if (!captain) this._focusedCaptain = null;
     const isDiving = (gameState === 'CASTING' || gameState === 'DESCENDING' || gameState === 'REELING');
+    const levelTip = document.getElementById('level-tip-banner');
+    if (levelTip) levelTip.hidden = isDiving || gameState === 'AIMING' || Boolean(this.activeModal);
     const isBeginner = (this.saveSystem.data.stats?.totalCasts || 0) <= 2 && (this.saveSystem.data.stats?.totalFishCaught || 0) < 3;
     const hint = isBeginner && !this.activeModal ? fishingHints[gameState] || '' : '';
     this._setText('hud-hint', hint);
@@ -1396,7 +1400,7 @@ export class UIManager {
     const gems = achievementGems(achievement);
     popup.innerHTML = `
       <div class="ach-toast-glow"></div>
-      <div class="ach-toast-icon">${achievement.icon || '🏆'}</div>
+      <div class="ach-toast-icon">${trophyArtwork(achievement.id)}</div>
       <div class="ach-toast-body">
         <div class="ach-toast-tag">TROPHY UNLOCKED</div>
         <div class="ach-toast-name">${achievement.name}</div>
@@ -1433,6 +1437,8 @@ export class UIManager {
   }
 
   openModal(title, contentHtml, layout = '') {
+    clearInterval(this._merchantTimer); this._merchantTimer = null;
+    this.stopScoreboardUpdates();
     if (typeof this._activeModalCleanup === 'function') {
       const cleanup = this._activeModalCleanup;
       this._activeModalCleanup = null;
@@ -1446,6 +1452,8 @@ export class UIManager {
   }
 
   closeModal() {
+    clearInterval(this._merchantTimer); this._merchantTimer = null;
+    this.stopScoreboardUpdates();
     if (this.activeModal === 'bottleMessage' && this._bottleReturnAction) {
       const returnAction = this._bottleReturnAction;
       this._bottleReturnAction = null;
@@ -3166,7 +3174,7 @@ export class UIManager {
             <div class="almanac-header-card" style="border-left: 4px solid #a855f7; background: linear-gradient(135deg, rgba(88, 28, 135, 0.45), rgba(15, 23, 42, 0.85)); padding: 16px 20px; border-radius: 8px; margin-bottom: 18px;">
               <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
                 <div>
-                  <h3 style="color: #f3e8ff; margin: 0 0 4px 0; font-size: 1.25rem;">☣️ The Eldritch Aberrations (Dredge-style Mutations)</h3>
+                  <h3 style="color: #f3e8ff; margin: 0 0 4px 0; font-size: 1.25rem;">☣️ The Eldritch Aberrations</h3>
                   <p style="color: #c084fc; font-size: 0.88rem; margin: 0;">Unnatural corrupted horrors dredged from the black depths. Sells for 3.5x to 5.0x gold value!</p>
                 </div>
                 <div class="almanac-progress-box" style="min-width: 220px;">
@@ -3196,9 +3204,7 @@ export class UIManager {
                   <span class="zone-tag" style="color: #facc15;">💰 ${ab.sellMultiplier}x Value</span>
                 </div>
                 <div class="journal-visual">
-                  <div class="journal-fish-preview" style="color: ${ab.primaryColor}; font-size: 2.2rem; filter: drop-shadow(0 0 10px ${ab.glowColor});">
-                    🐟
-                  </div>
+                  <div class="journal-fish-preview" style="color: ${ab.primaryColor}; font-size: 2.2rem; filter: drop-shadow(0 0 10px ${ab.glowColor});">${specimenThumbnail({ speciesId: ab.baseSpeciesId, isAberration: true, name: ab.name })}</div>
                 </div>
                 <div class="journal-card-info">
                   <h4 style="color: #f3e8ff;">${ab.name}</h4>
@@ -3206,7 +3212,7 @@ export class UIManager {
                   <p class="journal-lore">${ab.lore}</p>
                   <div class="journal-meta">
                     <span>Times Caught: <strong>${count}</strong></span>
-                    <span>Mutation Rate: <strong>4.0%</strong></span>
+                    <span>Mutation Rate: <strong>2% / 4% at night or in storms</strong></span>
                   </div>
                 </div>
               </div>
@@ -3607,9 +3613,11 @@ export class UIManager {
       logbookTabBtn.classList.remove('active');
       viewJournal.style.display = 'block';
       viewLogbook.style.display = 'none';
+      if(document.getElementById('tab-scoreboard')?.classList.contains('active'))this.renderScoreboardTab(this._scoreboardSortMode || 'level');
     });
 
     logbookTabBtn?.addEventListener('click', () => {
+      this.stopScoreboardUpdates();
       soundManager.playButtonClick();
       this.activeModal = 'achievements';
       logbookTabBtn.classList.add('active');
@@ -3681,6 +3689,7 @@ export class UIManager {
 
     const setupTabListeners = () => {
       const activateTab = (tabId) => {
+        this.stopScoreboardUpdates();
         document.querySelectorAll('#view-journal .tab-btn').forEach((b) => b.classList.remove('active'));
         document.getElementById(tabId)?.classList.add('active');
       };
@@ -3799,16 +3808,30 @@ export class UIManager {
   }
 
   // Fetch shared rankings; local standings are explicitly labelled if offline.
+  stopScoreboardUpdates() {
+    this._scoreboardCleanup?.(); this._scoreboardCleanup=null;
+  }
+
+  startScoreboardUpdates(mode, container) {
+    if(this._scoreboardCleanup || !container.isConnected)return;
+    const username=accountManager.getCurrentUser();
+    this._scoreboardCleanup=leaderboardManager.watchBoard(this.saveSystem,mode,board=>this.renderScoreboardTab(mode,board),{
+      isActive:()=>container.isConnected && this.activeModal==='journal' && document.getElementById('tab-scoreboard')?.classList.contains('active') && username===accountManager.getCurrentUser(),
+    });
+  }
+
   async renderScoreboardTab(sortMode = 'level', board = null) {
+    this._scoreboardSortMode=sortMode;
     const container = document.getElementById('journal-tab-content');
     if (!container) return;
 
     if (!board) {
+      this.stopScoreboardUpdates();
       const request = this.scoreboardRequest = (this.scoreboardRequest || 0) + 1;
       const username = accountManager.getCurrentUser();
       container.innerHTML = '<p role="status" class="scoreboard-loading">Connecting to the World Angler Scoreboard…</p>';
       const loading = container.firstElementChild;
-      try { board = await leaderboardManager.getBoard(this.saveSystem, sortMode); }
+      try { board = await leaderboardManager.getBoard(this.saveSystem, sortMode, {fresh:true}); }
       catch {
         board = { entries: this.saveSystem.getScoreboardData(), online: false };
       }
@@ -3851,7 +3874,6 @@ export class UIManager {
     if (!isGuest && currentUser) {
       userRank = sorted.findIndex(e => e.isCurrent) + 1;
       userStats = sorted.find(e => e.isCurrent) || board.ownScore;
-      userStats = sorted.find(e => e.isCurrent);
     }
 
     let html = `
@@ -3863,7 +3885,7 @@ export class UIManager {
             <div>
               <h3 class="scoreboard-title">World Angler Scoreboard</h3>
               <p class="scoreboard-subtitle">
-                ${board.online ? 'Shared rankings across the Seven Seas. Scores update every minute; guests are unranked.' : 'Offline: showing accounts saved in this browser only. World rankings are currently unavailable.'}
+                ${board.online ? 'Shared rankings across the Seven Seas. Refreshes automatically every 15 seconds; guests are unranked.' : 'Offline: showing accounts saved in this browser only. World rankings are currently unavailable.'}
                 Official rankings of registered captain accounts across the Seven Seas (Guest records are unranked).
               </p>
             </div>
@@ -3943,6 +3965,7 @@ export class UIManager {
       if (board.syncFailed) html += '<p role="status">Your score could not be uploaded yet. Your game is saved locally; use Refresh to retry.</p>';
       html += `</div>`;
       container.innerHTML = html;
+      this.startScoreboardUpdates(sortMode, container);
       container.querySelector('#btn-scoreboard-refresh')?.addEventListener('click', () => this.renderScoreboardTab('derby'));
       container.querySelectorAll('.scoreboard-pill-btn').forEach((btn) => {
         btn.addEventListener('click', (e) => {
@@ -4114,6 +4137,7 @@ export class UIManager {
 
     container.querySelector('#btn-scoreboard-open-auth')?.addEventListener('click', openAuthHandler);
     container.querySelector('#btn-scoreboard-register-empty')?.addEventListener('click', openAuthHandler);
+    this.startScoreboardUpdates(sortMode, container);
   }
 
   // Cabin Shelf: Displays the 5 archaeological relics on an antique wooden shelf
@@ -4286,7 +4310,7 @@ export class UIManager {
       inhabitantsCardsHtml += `
         <div class="inhabitant-slot-card filled rarity-border-${item.rarity}">
           <div class="slot-icon" style="color: ${item.primaryColor || '#38bdf8'}; font-size: 1.8rem;">
-            ${treasureSvg(item) || item.icon || (isRelic ? '🏺' : '🐟')}
+            ${isFish ? specimenThumbnail(item) : (treasureSvg(item) || item.icon || 'Relic')}
           </div>
           <div class="slot-info">
             <div class="slot-name">${shinyTag} ${crownTag} ${item.name}</div>
@@ -5363,14 +5387,14 @@ export class UIManager {
           </div>
           <div class="stat-pill-box">
             <span class="stat-lbl">Mythic Titans</span>
-            <span class="stat-val">🌟 ${stats.mythicsCaught || 0}</span>
+            <span class="stat-val">${trophyArtwork('star')} ${stats.mythicsCaught || 0}</span>
           </div>
         </div>
 
         <!-- Grand Milestones Showcase Banner -->
         <div class="trophy-showcase-section">
           <div class="trophy-section-title">
-            <span>✨ Hall of Grand Milestones</span>
+            <span>${trophyArtwork('divine_angler')} Hall of Grand Milestones</span>
             <span style="font-size:0.8rem; color:#94a3b8; font-weight:normal;">Legendary Angler Feats</span>
           </div>
           <div class="milestones-highlight-grid">
@@ -5384,13 +5408,13 @@ export class UIManager {
       html += `
         <div class="milestone-hero-card ${isUnlocked ? 'milestone-unlocked' : 'milestone-in-progress'}">
           <div class="milestone-badge-pedestal">
-            <span class="milestone-badge-icon">${ach.icon}</span>
-            ${isUnlocked ? '<span class="milestone-gold-star">⭐</span>' : ''}
+            <span class="milestone-badge-icon">${trophyArtwork(ach.id)}</span>
+            ${isUnlocked ? `<span class="milestone-gold-star">${trophyArtwork('star')}</span>` : ''}
           </div>
           <div class="milestone-info">
             <div class="milestone-title-row">
               <h4>${ach.name}</h4>
-              <span class="milestone-bounty">🪙 +$${ach.reward.toLocaleString()} · 💎 ${achievementGems(ach)}</span>
+              <span class="milestone-bounty">${trophyArtwork('coin')} +$${ach.reward.toLocaleString()} · ${trophyArtwork('gem')} ${achievementGems(ach)}</span>
             </div>
             <p class="milestone-desc">${ach.description}</p>
             <div class="milestone-bar-container">
@@ -5399,7 +5423,7 @@ export class UIManager {
               </div>
               <div class="milestone-stat-label">
                 <span>Progress: ${prog.current} / ${prog.target}</span>
-                <span>${pct}% ${isUnlocked ? '• COMPLETED 🏆' : ''}</span>
+                <span>${pct}% ${isUnlocked ? '• COMPLETED ' : ''}</span>
               </div>
             </div>
           </div>
@@ -5413,7 +5437,7 @@ export class UIManager {
 
         <!-- Seafaring Medals & Badges -->
         <div class="trophy-section-title" style="margin-top:24px;">
-          <span>🎖️ Seafaring Badges & Medals</span>
+          <span>${trophyArtwork('catch_trophy')} Seafaring Badges & Medals</span>
         </div>
         <div class="achievements-grid">
     `;
@@ -5425,11 +5449,11 @@ export class UIManager {
 
       html += `
         <div class="achievement-card ${isUnlocked ? 'ach-unlocked' : 'ach-locked'}">
-          <div class="ach-icon">${ach.icon}</div>
+          <div class="ach-icon">${trophyArtwork(ach.id)}</div>
           <div class="ach-details">
             <div class="ach-title-row">
               <h4>${ach.name}</h4>
-              <span class="ach-reward">🪙 +$${ach.reward.toLocaleString()} · 💎 ${achievementGems(ach)}</span>
+              <span class="ach-reward">${trophyArtwork('coin')} +$${ach.reward.toLocaleString()} · ${trophyArtwork('gem')} ${achievementGems(ach)}</span>
             </div>
             <p class="ach-desc">${ach.description}</p>
             <div class="ach-prog-bar">
@@ -5438,7 +5462,7 @@ export class UIManager {
             <div class="ach-prog-label">${prog.current} / ${prog.target} (${pct}%)</div>
           </div>
           <div class="ach-status">
-            ${isUnlocked ? '✅' : '🔒'}
+            ${trophyArtwork(isUnlocked ? 'check' : 'lock')}
           </div>
         </div>
       `;
@@ -6485,7 +6509,7 @@ export class UIManager {
     this.activeModal = 'traveling_merchant';
     const save = this.saveSystem;
     const seaId = merchantState.seaId || save.data.currentSea || 1;
-    const theme = getMerchantShipTheme(seaId);
+    const theme = merchantState.theme || getMerchantShipTheme(seaId);
     const secs = Math.max(0, Math.ceil(merchantState.timer || 0));
     const timeLabel = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
     const stock = Array.isArray(merchantState.stock) ? merchantState.stock : [];
@@ -6535,7 +6559,7 @@ export class UIManager {
             <p class="merchant-quote">${escapeScoreboardText(theme.quote)}</p>
           </div>
           <div class="merchant-meta-col">
-            <span class="merchant-timer-pill">⏳ Sets sail in ${timeLabel}</span>
+            <span class="merchant-timer-pill">⏳ Departs in <span id="merchant-time-left">${timeLabel}</span></span>
             <span class="merchant-coins-pill">🪙 $${(save.data.coins || 0).toLocaleString()}</span>
           </div>
         </div>
@@ -6543,7 +6567,15 @@ export class UIManager {
       </div>
     `;
 
-    this.openModal(`⛵ Traveling Merchant · ${theme.name}`, body);
+    this.openModal(`${merchantState.kind === 'ufo' ? 'Starfarer Exchange' : 'Traveling Merchant'} | ${theme.name}`, body);
+
+    this._merchantTimer = setInterval(() => {
+      const label = document.getElementById('merchant-time-left');
+      if (!label || this.activeModal !== 'traveling_merchant') { clearInterval(this._merchantTimer); this._merchantTimer = null; return; }
+      const remaining = Math.max(0, Math.ceil(merchantState.timer || 0));
+      label.textContent = merchantState.active ? Math.floor(remaining / 60) + ':' + String(remaining % 60).padStart(2, '0') : 'Departed';
+      if (!merchantState.active || !remaining) document.querySelectorAll('[data-merchant-buy]').forEach(button => { button.disabled = true; });
+    }, 1000);
 
     document.querySelectorAll('canvas[data-merchant-fish]').forEach(canvas => {
       const sp = FISH_SPECIES.find(s => s.id === canvas.getAttribute('data-merchant-fish'));
@@ -6586,6 +6618,7 @@ export class UIManager {
 
     document.querySelectorAll('[data-merchant-buy]').forEach(btn => {
       btn.addEventListener('click', () => {
+        if (!merchantState.active || merchantState.timer <= 0) { this.showToast('This trader has departed.'); this.closeModal(); return; }
         const idx = parseInt(btn.getAttribute('data-merchant-buy'), 10);
         const offer = stock[idx];
         const res = purchaseMerchantOffer(offer, save, worldCycle.timeOfDay);

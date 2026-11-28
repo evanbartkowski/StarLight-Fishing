@@ -16,11 +16,12 @@ function body(ctx,l,h){ctx.beginPath();ctx.moveTo(-l,0);ctx.bezierCurveTo(-l*.65
 function tail(ctx,l,h,color,t){path(ctx,c=>{c.moveTo(-l+2,0);c.quadraticCurveTo(-l-7,-h*.3,-l-17,-h*.8+t);c.lineTo(-l-12,t);c.lineTo(-l-17,h*.8+t);c.quadraticCurveTo(-l-6,h*.3,-l+2,0);},color);}
 function fan(ctx,x,y,w,h,color){const b=Math.max(4.5,w*0.42);path(ctx,c=>{c.moveTo(x+b*0.6,y);c.quadraticCurveTo(x+b*0.2,y+h*0.85,x-w*0.55,y+h);c.quadraticCurveTo(x-w*1.05,y+h*0.72,x-b*1.1,y);},color);ctx.strokeStyle='#f3e7ba77';ctx.lineWidth=.65;for(let i=1;i<=2;i++){ctx.beginPath();ctx.moveTo(x-i*1.8,y+h*.1);ctx.lineTo(x-w*(.35+i*.18),y+h*.75);ctx.stroke();}}
 
-export function drawShoalsFish(ctx,species,primary,secondary,finColor,time){
+export function drawShoalsFish(ctx,species,primary,secondary,finColor,time,appearance=null){
  const kind=SHOALS_FISH_DESIGNS[species.id];if(!kind)return false;
  if(typeof primary!=='string')primary=species.primaryColor||'#38bdf8';
  if(typeof secondary!=='string')secondary=species.secondaryColor||'#bae6fd';
  if(typeof finColor!=='string')finColor=species.finColor||'#f59e0b';
+ const tint=(color,index=0)=>appearance?.isShiny ? appearance.shinyColors[index] : color;
  const wave=Math.sin(time*2)*1.8;ctx.save();
  try{
   ctx.lineJoin='round';ctx.lineCap='round';ctx.lineWidth=1;
@@ -74,10 +75,10 @@ export function drawShoalsFish(ctx,species,primary,secondary,finColor,time){
   }
   if(kind==='clown'){
    // Cute chubby storybook Striped Clownfish with plump coral body, rounded petal fins & curvy creamy bands
-   path(ctx,c=>{c.moveTo(-18,-3);c.bezierCurveTo(-24,-10,-32,-10+wave,-31,-2+wave*0.5);c.quadraticCurveTo(-28,wave,-31,3+wave*0.5);c.bezierCurveTo(-32,10+wave,-24,10,-18,3);},'#fb923c','#1e293b',1.05);
-   path(ctx,c=>{c.moveTo(-11,-8);c.bezierCurveTo(-6,-16.5,5,-16,8,-8.5);c.closePath();},'#f97316','#1e293b',.95);
-   path(ctx,c=>{c.moveTo(-9,8);c.bezierCurveTo(-4,14.5,4,14,6,8);c.closePath();},'#ea580c','#1e293b',.9);
-   const clownG=ctx.createLinearGradient(0,-13,0,13);clownG.addColorStop(0,'#fb923c');clownG.addColorStop(.55,'#f97316');clownG.addColorStop(1,'#ffd58b');
+   path(ctx,c=>{c.moveTo(-18,-3);c.bezierCurveTo(-24,-10,-32,-10+wave,-31,-2+wave*0.5);c.quadraticCurveTo(-28,wave,-31,3+wave*0.5);c.bezierCurveTo(-32,10+wave,-24,10,-18,3);},tint('#fb923c',0),'#1e293b',1.05);
+   path(ctx,c=>{c.moveTo(-11,-8);c.bezierCurveTo(-6,-16.5,5,-16,8,-8.5);c.closePath();},tint('#f97316',1),'#1e293b',.95);
+   path(ctx,c=>{c.moveTo(-9,8);c.bezierCurveTo(-4,14.5,4,14,6,8);c.closePath();},tint('#ea580c',2),'#1e293b',.9);
+   const clownG=ctx.createLinearGradient(0,-13,0,13);clownG.addColorStop(0,tint('#fb923c',0));clownG.addColorStop(.55,tint('#f97316',1));clownG.addColorStop(1,tint('#ffd58b',2));
    path(ctx,c=>{c.moveTo(-19,0);c.bezierCurveTo(-16,-12.5,-2,-14,11,-10);c.bezierCurveTo(20,-7.5,22,-0.5,20,4);c.bezierCurveTo(18,10,5,13.5,-8,11.5);c.bezierCurveTo(-16,10,-19,5,-19,0);},clownG,'#1e293b',1.1);
    ctx.save();ctx.beginPath();ctx.moveTo(-19,0);ctx.bezierCurveTo(-16,-12.5,-2,-14,11,-10);ctx.bezierCurveTo(20,-7.5,22,-0.5,20,4);ctx.bezierCurveTo(18,10,5,13.5,-8,11.5);ctx.bezierCurveTo(-16,10,-19,5,-19,0);ctx.clip();
    for(const x of [-12,-0.5,10]){ctx.strokeStyle='#1e293b';ctx.lineWidth=6.2;ctx.beginPath();ctx.moveTo(x,-14);ctx.quadraticCurveTo(x+3.8,0,x-1,14);ctx.stroke();ctx.strokeStyle='#fffbeb';ctx.lineWidth=3.6;ctx.stroke();}
@@ -89,48 +90,48 @@ export function drawShoalsFish(ctx,species,primary,secondary,finColor,time){
   }
   if(kind==='butterfly'){
    // Cute plump Sun-Dusted Butterflyfish with soft scalloped amber wings, golden sparkles, warm mask & tail beauty heart
-   path(ctx,c=>{c.moveTo(-18,-2.5);c.bezierCurveTo(-24,-9,-30,-8+wave,-29,-2+wave*0.5);c.quadraticCurveTo(-26,wave,-29,3+wave*0.5);c.bezierCurveTo(-30,9+wave,-23,9,-18,2.5);},'#fde047','#854d0e',1);
-   path(ctx,c=>{c.moveTo(-14,-8);c.bezierCurveTo(-8,-18,4,-17,9,-9);c.closePath();},'#facc15','#854d0e',.95);
-   path(ctx,c=>{c.moveTo(-12,8.5);c.bezierCurveTo(-6,16.5,4,15.5,7,8.5);c.closePath();},'#f59e0b','#854d0e',.9);
-   const bflyG=ctx.createLinearGradient(0,-14,0,14);bflyG.addColorStop(0,'#fef9c3');bflyG.addColorStop(.5,'#fde047');bflyG.addColorStop(1,'#fbbf24');
+   path(ctx,c=>{c.moveTo(-18,-2.5);c.bezierCurveTo(-24,-9,-30,-8+wave,-29,-2+wave*0.5);c.quadraticCurveTo(-26,wave,-29,3+wave*0.5);c.bezierCurveTo(-30,9+wave,-23,9,-18,2.5);},tint('#fde047',0),tint('#854d0e',1),1);
+   path(ctx,c=>{c.moveTo(-14,-8);c.bezierCurveTo(-8,-18,4,-17,9,-9);c.closePath();},tint('#facc15',2),tint('#854d0e',0),.95);
+   path(ctx,c=>{c.moveTo(-12,8.5);c.bezierCurveTo(-6,16.5,4,15.5,7,8.5);c.closePath();},tint('#f59e0b',1),tint('#854d0e',2),.9);
+   const bflyG=ctx.createLinearGradient(0,-14,0,14);bflyG.addColorStop(0,'#fef9c3');bflyG.addColorStop(.5,tint('#fde047',0));bflyG.addColorStop(1,tint('#fbbf24',1));
    path(ctx,c=>{c.moveTo(-19,0);c.bezierCurveTo(-16,-13.5,-2,-15,11,-10.5);c.bezierCurveTo(19,-7,21,0,18.5,4.5);c.bezierCurveTo(16,10.5,4,14,-9,12);c.bezierCurveTo(-16.5,10.5,-19,5,-19,0);},bflyG,'#78350f',1.1);
    ctx.save();ctx.beginPath();ctx.moveTo(-19,0);ctx.bezierCurveTo(-16,-13.5,-2,-15,11,-10.5);ctx.bezierCurveTo(19,-7,21,0,18.5,4.5);ctx.bezierCurveTo(16,10.5,4,14,-9,12);ctx.bezierCurveTo(-16.5,10.5,-19,5,-19,0);ctx.clip();
    ctx.strokeStyle='rgba(217,119,6,0.28)';ctx.lineWidth=1.2;for(let x=-14;x<=8;x+=5.5){ctx.beginPath();ctx.moveTo(x,-14);ctx.quadraticCurveTo(x+3,0,x-1,14);ctx.stroke();}
-   ctx.strokeStyle='#92400e';ctx.lineWidth=3.6;ctx.beginPath();ctx.moveTo(11.5,-13);ctx.quadraticCurveTo(14,-2,12,11);ctx.stroke();
-   oval(ctx,-10,-2,4.2,4.4,'#fef9c3','#92400e');oval(ctx,-10,-2,2.3,2.5,'#78350f');
+   ctx.strokeStyle=tint('#92400e',2);ctx.lineWidth=3.6;ctx.beginPath();ctx.moveTo(11.5,-13);ctx.quadraticCurveTo(14,-2,12,11);ctx.stroke();
+   oval(ctx,-10,-2,4.2,4.4,'#fef9c3',tint('#92400e',0));oval(ctx,-10,-2,2.3,2.5,'#78350f');
    oval(ctx,14.5,3.2,2.4,1.5,'rgba(251,113,133,0.48)');
    ctx.restore();
-   path(ctx,c=>{c.moveTo(3,2);c.bezierCurveTo(-2,4,-2.5,10,2.5,9.5+wave*0.3);c.bezierCurveTo(6.5,8.5,7,4,3,2);},'#fef3c7','#92400e',.85);
+   path(ctx,c=>{c.moveTo(3,2);c.bezierCurveTo(-2,4,-2.5,10,2.5,9.5+wave*0.3);c.bezierCurveTo(6.5,8.5,7,4,3,2);},'#fef3c7',tint('#92400e',1),.85);
    ctx.strokeStyle='#78350f';ctx.lineWidth=.9;ctx.beginPath();ctx.arc(16.5,2.5,1.8,0.1,1.6);ctx.stroke();
    eye(ctx,12.5,-2.6,3.0);return true;
   }
   if(kind==='mandarin'){
    // Cute plump Shoals Mandarinfish with psychedelic turquoise swirls, twin soft crest fins & butterfly-like wing pectorals
-   path(ctx,c=>{c.moveTo(-17,-3);c.bezierCurveTo(-24,-10,-32,-9+wave,-31,-2+wave*0.5);c.quadraticCurveTo(-27,wave,-31,3+wave*0.5);c.bezierCurveTo(-32,10+wave,-24,9,-17,3);},'#2dd4bf','#134e4a',1.05);
-   path(ctx,c=>{c.moveTo(-12,-8.5);c.bezierCurveTo(-9,-20,1,-18,3,-9.5);c.closePath();},'#fb923c','#134e4a',.95);
-   path(ctx,c=>{c.moveTo(1,-9);c.bezierCurveTo(4,-17,10,-15,10,-8.5);c.closePath();},'#2dd4bf','#134e4a',.9);
-   path(ctx,c=>{c.moveTo(-10,8.5);c.bezierCurveTo(-5,15,4,14,7,8.5);c.closePath();},'#fb923c','#134e4a',.9);
-   const mandG=ctx.createLinearGradient(0,-13,0,13);mandG.addColorStop(0,'#fdba74');mandG.addColorStop(.52,'#f97316');mandG.addColorStop(1,'#c2410c');
+   path(ctx,c=>{c.moveTo(-17,-3);c.bezierCurveTo(-24,-10,-32,-9+wave,-31,-2+wave*0.5);c.quadraticCurveTo(-27,wave,-31,3+wave*0.5);c.bezierCurveTo(-32,10+wave,-24,9,-17,3);},tint('#2dd4bf',0),'#134e4a',1.05);
+   path(ctx,c=>{c.moveTo(-12,-8.5);c.bezierCurveTo(-9,-20,1,-18,3,-9.5);c.closePath();},tint('#fb923c',1),'#134e4a',.95);
+   path(ctx,c=>{c.moveTo(1,-9);c.bezierCurveTo(4,-17,10,-15,10,-8.5);c.closePath();},tint('#2dd4bf',2),'#134e4a',.9);
+   path(ctx,c=>{c.moveTo(-10,8.5);c.bezierCurveTo(-5,15,4,14,7,8.5);c.closePath();},tint('#fb923c',0),'#134e4a',.9);
+   const mandG=ctx.createLinearGradient(0,-13,0,13);mandG.addColorStop(0,tint('#fdba74',1));mandG.addColorStop(.52,tint('#f97316',2));mandG.addColorStop(1,tint('#c2410c',0));
    path(ctx,c=>{c.moveTo(-18,0);c.bezierCurveTo(-15,-12.5,-1,-14,12,-10);c.bezierCurveTo(19,-7,21,-0.5,19,4);c.bezierCurveTo(17,9.5,5,13,-8,11.5);c.bezierCurveTo(-15.5,10,-18,5,-18,0);},mandG,'#134e4a',1.1);
    ctx.save();ctx.beginPath();ctx.moveTo(-18,0);ctx.bezierCurveTo(-15,-12.5,-1,-14,12,-10);ctx.bezierCurveTo(19,-7,21,-0.5,19,4);ctx.bezierCurveTo(17,9.5,5,13,-8,11.5);ctx.bezierCurveTo(-15.5,10,-18,5,-18,0);ctx.clip();
    for(const [sx,sy,rx,ry] of [[-11,-1,4.5,8.5],[-1,0,5,9.5],[7.5,2,3.5,6]]){
     ctx.save();ctx.translate(sx,sy);ctx.rotate(-0.35);
-    oval(ctx,0,0,rx,ry,'#14b8a6','#0f172a');
-    oval(ctx,-0.4,-0.5,rx*0.58,ry*0.62,'#5eead4');
+    oval(ctx,0,0,rx,ry,tint('#14b8a6',1),'#0f172a');
+    oval(ctx,-0.4,-0.5,rx*0.58,ry*0.62,tint('#5eead4',2));
     ctx.restore();
    }
    oval(ctx,12.5,3.2,2.4,1.5,'rgba(244,63,94,0.48)');
    ctx.restore();
-   path(ctx,c=>{c.moveTo(4,2);c.bezierCurveTo(-4,3,-4,12,4,10.5+wave*0.35);c.bezierCurveTo(9,9.5,8.5,3.5,4,2);},'#5eead4','#134e4a',.9);
+   path(ctx,c=>{c.moveTo(4,2);c.bezierCurveTo(-4,3,-4,12,4,10.5+wave*0.35);c.bezierCurveTo(9,9.5,8.5,3.5,4,2);},tint('#5eead4',0),'#134e4a',.9);
    ctx.strokeStyle='#134e4a';ctx.lineWidth=.9;ctx.beginPath();ctx.arc(16.8,2.6,1.7,0.1,1.6);ctx.stroke();
    eye(ctx,12.2,-2.5,3.0);return true;
   }
   if(kind==='parrot'){
    // Cute plump pastel Prismatic Parrotfish with soft iridescent gradient bands, smiling cream beak & petal fins
-   path(ctx,c=>{c.moveTo(-19,-3);c.bezierCurveTo(-25,-10,-33,-11+wave,-32,-3+wave*0.45);c.quadraticCurveTo(-28,wave,-32,4+wave*0.45);c.bezierCurveTo(-33,11+wave,-25,10,-19,3);},'#a78bfa','#134e4a',1.05);
-   path(ctx,c=>{c.moveTo(-13,-8.5);c.bezierCurveTo(-6,-17,8,-16,12,-8.5);c.closePath();},'#34d399','#134e4a',.95);
-   path(ctx,c=>{c.moveTo(-10,8.5);c.bezierCurveTo(-5,15,5,14.5,8,8.5);c.closePath();},'#38bdf8','#134e4a',.9);
-   const parG=ctx.createLinearGradient(-12,-14,14,14);parG.addColorStop(0,'#2dd4bf');parG.addColorStop(.5,'#38bdf8');parG.addColorStop(.82,'#a78bfa');parG.addColorStop(1,'#f472b6');
+   path(ctx,c=>{c.moveTo(-19,-3);c.bezierCurveTo(-25,-10,-33,-11+wave,-32,-3+wave*0.45);c.quadraticCurveTo(-28,wave,-32,4+wave*0.45);c.bezierCurveTo(-33,11+wave,-25,10,-19,3);},tint('#a78bfa',0),'#134e4a',1.05);
+   path(ctx,c=>{c.moveTo(-13,-8.5);c.bezierCurveTo(-6,-17,8,-16,12,-8.5);c.closePath();},tint('#34d399',1),'#134e4a',.95);
+   path(ctx,c=>{c.moveTo(-10,8.5);c.bezierCurveTo(-5,15,5,14.5,8,8.5);c.closePath();},tint('#38bdf8',2),'#134e4a',.9);
+   const parG=ctx.createLinearGradient(-12,-14,14,14);parG.addColorStop(0,tint('#2dd4bf',0));parG.addColorStop(.5,tint('#38bdf8',1));parG.addColorStop(.82,tint('#a78bfa',2));parG.addColorStop(1,tint('#f472b6',0));
    path(ctx,c=>{c.moveTo(-20,0);c.bezierCurveTo(-17,-12.5,-3,-14.5,12,-11);c.bezierCurveTo(21,-8.5,23,-1.5,21,3.5);c.bezierCurveTo(19,9.5,6,13.5,-9,12);c.bezierCurveTo(-17,10.5,-20,5,-20,0);},parG,'#134e4a',1.1);
    ctx.save();ctx.beginPath();ctx.moveTo(-20,0);ctx.bezierCurveTo(-17,-12.5,-3,-14.5,12,-11);ctx.bezierCurveTo(21,-8.5,23,-1.5,21,3.5);ctx.bezierCurveTo(19,9.5,6,13.5,-9,12);ctx.bezierCurveTo(-17,10.5,-20,5,-20,0);ctx.clip();
    ctx.strokeStyle='rgba(255,255,255,0.34)';ctx.lineWidth=1.4;
@@ -142,7 +143,7 @@ export function drawShoalsFish(ctx,species,primary,secondary,finColor,time){
    ctx.restore();
    // Soft rounded parrotfish smile beak
    path(ctx,c=>{c.moveTo(18.5,-2.5);c.quadraticCurveTo(24.5,-1,23.2,2.4);c.quadraticCurveTo(21.5,4.2,18.2,3);c.closePath();},'#fef3c7','#134e4a',.85);
-   path(ctx,c=>{c.moveTo(4,2);c.bezierCurveTo(-2,4,-2.5,10,3.5,9.5+wave*0.3);c.bezierCurveTo(7.5,8.5,8,4,4,2);},'#fde68a','#134e4a',.85);
+   path(ctx,c=>{c.moveTo(4,2);c.bezierCurveTo(-2,4,-2.5,10,3.5,9.5+wave*0.3);c.bezierCurveTo(7.5,8.5,8,4,4,2);},tint('#fde68a',1),'#134e4a',.85);
    eye(ctx,13.5,-2.8,3.0);return true;
   }
   let l=23,h=12;

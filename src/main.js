@@ -70,12 +70,13 @@ save.load();
 
 // Publish changed public scores at most once a minute during normal play.
 // Local saving remains independent of the network.
-const syncLeaderboard = () => leaderboardManager.sync(save).catch(() => {});
-setInterval(syncLeaderboard, 60000);
+const syncLeaderboard = () => { if(!document.hidden) return leaderboardManager.sync(save).catch(() => {}); };
+setInterval(syncLeaderboard, 30000);
 setInterval(() => accountManager.syncCloudSave(), 30000);
 window.addEventListener('online', () => accountManager.syncCloudSave());
 document.addEventListener('visibilitychange', () => { if (document.hidden) accountManager.syncCloudSave(); });
 window.addEventListener('online', syncLeaderboard);
+document.addEventListener('visibilitychange', () => {if(!document.hidden)syncLeaderboard();});
 syncLeaderboard();
 
 const trapSystem = new TrapSystem(save);
@@ -156,6 +157,7 @@ oceanWorld.setSaveSystem(save);
 handleResize();
 
 uiManager = new UIManager(save, triggerCast, startDive, trapSystem, questSystem);
+oceanWorld.skyEncounters.onArrival = () => uiManager.showToast('A star trader is hovering nearby. Click the saucer to trade.');
 oceanWorld.onMerchantSpawn = () => {
   soundManager.playRareChime?.();
   uiManager?.showToast('⛵ A Traveling Merchant vessel just anchored nearby! Click their ship to browse rare wares!');
@@ -391,6 +393,12 @@ function handlePointerDown(e) {
     }
 
     // 0c. Check rare Traveling Merchant vessel click
+    const skyTrader = oceanWorld.skyEncounters.hitTestUfo(mousePos.x, mousePos.y + cameraY, screenWidth, oceanWorld.surfaceY);
+    if (skyTrader) {
+      isMouseDown = false;
+      uiManager.openTravelingMerchantModal(skyTrader);
+      return;
+    }
     if (oceanWorld.hitTestTravelingMerchant?.(mousePos.x, mousePos.y + cameraY)) {
       soundManager.playRareChime();
       isMouseDown = false;
@@ -525,8 +533,9 @@ function handlePointerMove(e) {
 
     if (canvas) {
       const hoveringIsland = oceanWorld.hitTestGamblerIsland?.(mousePos.x, mousePos.y + cameraY);
+      const hoveringUfo = oceanWorld.skyEncounters.hitTestUfo(mousePos.x, mousePos.y + cameraY, screenWidth, oceanWorld.surfaceY);
       const hoveringMerchant = oceanWorld.hitTestTravelingMerchant?.(mousePos.x, mousePos.y + cameraY);
-      canvas.style.cursor = (hoveringIsland || hoveringMerchant || oceanWorld.hoveredCompanion) ? 'pointer' : 'crosshair';
+      canvas.style.cursor = (hoveringIsland || hoveringMerchant || hoveringUfo || oceanWorld.hoveredCompanion) ? 'pointer' : 'crosshair';
     }
 
     // Dynamically update fisherman orientation (left or right side of boat) with hysteresis
@@ -756,7 +765,7 @@ const update = (rawDt) => {
       save.recordEasterEgg?.('patient_captain');
     }
 
-    if (ufoCooldownTimer <= 0 && !oceanWorld.ufoState?.active) {
+    if (ufoCooldownTimer <= 0 && !oceanWorld.ufoState?.active && !oceanWorld.skyEncounters.trader?.active) {
       ufoCooldownTimer = 120 + Math.random() * 120;
       if (Math.random() < 0.10) {
         oceanWorld.ufoState = { active: true, x: -50, y: 74, phase: 'approach', timer: 0 };
@@ -869,7 +878,7 @@ const update = (rawDt) => {
   oceanWorld.isReelingInput = isReelingInput;
 
   // Update world environment
-  oceanWorld.update(dt, hook, particles);
+  oceanWorld.update(dt, hook, particles, !uiManager.activeModal && ['SURFACE_IDLE', 'AIMING'].includes(gameState));
 
   // Update Zone-Specific Environmental Mechanics (Mangrove snags, Abyssal pressure bursts, Caldera heat)
   if (zoneManager) {

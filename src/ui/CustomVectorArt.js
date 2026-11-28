@@ -1,3 +1,4 @@
+import { CREW_PORTRAITS } from './CrewArtwork.js';
 import { treasureSvg } from '../rendering/TreasureArtwork.js';
 // CustomVectorArt.js — Detailed, bespoke vector illustrations for shop items, realm destinations, radio stations, and journal exhibits
 
@@ -841,68 +842,7 @@ export const JOURNAL_TAB_ART = {
 /**
  * 5. CREW PET PORTRAIT ART (Cat, Pelican, Dolphin, Shark)
  */
-export const CREW_ART = {
-  cat: svgWrap(`
-    <!-- Warm calico cat portrait -->
-    <ellipse cx="24" cy="26" rx="14" ry="12" fill="#ea580c"/>
-    <ellipse cx="24" cy="30" rx="9" ry="7" fill="#f8fafc"/>
-    <!-- Cat ears -->
-    <path d="M13 18l-5-10 10 5z" fill="#c2410c" stroke="#7c2d12" stroke-width="1"/>
-    <path d="M35 18l5-10-10 5z" fill="#c2410c" stroke="#7c2d12" stroke-width="1"/>
-    <!-- Cute blinking eyes -->
-    <ellipse cx="19" cy="24" rx="2.5" ry="3.5" fill="#15803d"/>
-    <ellipse cx="29" cy="24" rx="2.5" ry="3.5" fill="#15803d"/>
-    <circle cx="19" cy="23" r="1" fill="#ffffff"/>
-    <circle cx="29" cy="23" r="1" fill="#ffffff"/>
-    <!-- Nose & whiskers -->
-    <polygon points="24,28 22,26 26,26" fill="#f43f5e"/>
-    <line x1="16" y1="28" x2="6" y2="26" stroke="#ffffff" stroke-width="1.2" stroke-linecap="round"/>
-    <line x1="16" y1="31" x2="7" y2="33" stroke="#ffffff" stroke-width="1.2" stroke-linecap="round"/>
-    <line x1="32" y1="28" x2="42" y2="26" stroke="#ffffff" stroke-width="1.2" stroke-linecap="round"/>
-    <line x1="32" y1="31" x2="41" y2="33" stroke="#ffffff" stroke-width="1.2" stroke-linecap="round"/>
-  `),
-
-  pelican: svgWrap(`
-    <!-- Evan the Seafarer Pelican -->
-    <ellipse cx="22" cy="26" rx="13" ry="11" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.5"/>
-    <!-- Wing shoulder -->
-    <path d="M12 24c4-4 10-3 12 5l-8 5z" fill="#94a3b8"/>
-    <!-- Cute eye -->
-    <circle cx="28" cy="18" r="2.5" fill="#0f172a"/>
-    <circle cx="29" cy="17" r="0.9" fill="#ffffff"/>
-    <!-- Distinctive long yellow bill & throat pouch -->
-    <path d="M26 20h14c4 0 6 3 3 5l-11 5c-3 1-6-4-6-10z" fill="#f59e0b" stroke="#b45309" stroke-width="1.5"/>
-    <path d="M30 26c3 5 8 5 11 0" stroke="#d97706" stroke-width="1.2" fill="none"/>
-  `),
-
-  dolphin: svgWrap(`
-    <!-- Gracie the Dolphin portrait matching reference art -->
-    <path d="M8 26c4-9 14-14 26-9 6 3 9 7 9 11-4 2-10 1-14-2-8 5-17 3-21 0z" fill="#6583be" stroke="#222831" stroke-width="1.6"/>
-    <!-- Falcate dorsal fin -->
-    <path d="M22 17c2-7 7-7 9-3z" fill="#6583be" stroke="#222831" stroke-width="1.4"/>
-    <!-- Pectoral flipper (white) -->
-    <path d="M25 28c3 4 5 7 7 8-3-1-5-4-7-8z" fill="#ffffff" stroke="#222831" stroke-width="1.3"/>
-    <!-- Cute eye and mouth -->
-    <circle cx="34" cy="23" r="2.2" fill="#1e232a"/>
-    <path d="M38 27c2 0 4-1 6-2" stroke="#222831" stroke-width="1.3" stroke-linecap="round" fill="none"/>
-  `),
-
-  shark: svgWrap(`
-    <!-- Sylus the Shark friendly portrait -->
-    <path d="M8 26c4-10 16-14 28-8 5 3 8 7 8 11-6 2-14 2-18-2-6 5-13 3-18-1z" fill="#64748b" stroke="#334155" stroke-width="1.5"/>
-    <path d="M14 28c4-3 12-2 18 2-6 3-12 3-18-2z" fill="#e2e8f0"/>
-    <!-- Triangular dorsal fin -->
-    <path d="M22 16l6-10 4 10z" fill="#475569"/>
-    <!-- Gill slits -->
-    <path d="M20 22c-1 2-1 4 0 6m3-6c-1 2-1 4 0 6" stroke="#334155" stroke-width="1.2" stroke-linecap="round"/>
-    <!-- Friendly smiling eye -->
-    <circle cx="34" cy="24" r="2.5" fill="#0f172a"/>
-    <circle cx="34.5" cy="23.5" r="0.9" fill="#ffffff"/>
-    <!-- Gentle curved smile with small white tooth -->
-    <path d="M35 29c2 1 6 1 8-1" stroke="#1e293b" stroke-width="1.5" stroke-linecap="round" fill="none"/>
-    <polygon points="38,29 40,31 41,29" fill="#ffffff"/>
-  `),
-};
+export const CREW_ART = CREW_PORTRAITS;
 
 /**
  * 6. FOSSILS & SKELETON EXHIBITS ART

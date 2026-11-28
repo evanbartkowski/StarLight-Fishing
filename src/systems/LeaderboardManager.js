@@ -73,7 +73,7 @@ export class LeaderboardManager {
     finally { this.inFlight.delete(key); }
   }
 
-  async getBoard(saveSystem, mode = 'level') {
+  async getBoard(saveSystem, mode = 'level', { fresh = false } = {}) {
     let syncFailed = false;
     let currentId = null;
     try { currentId = await this.sync(saveSystem); }
@@ -85,7 +85,7 @@ export class LeaderboardManager {
     const sortField = mode === 'money' ? 'money' : 'level';
     const now = Date.now();
     let entries;
-    if (this.readCache && this.readCache.has(sortField) && (now - this.readCache.get(sortField).timestamp < 15000)) {
+    if (!fresh && this.readCache && this.readCache.has(sortField) && (now - this.readCache.get(sortField).timestamp < 15000)) {
       entries = this.readCache.get(sortField).entries;
     } else {
       const backend = await this.loadBackend();
@@ -100,6 +100,30 @@ export class LeaderboardManager {
       syncFailed,
       online: true,
     };
+  }
+
+  watchBoard(saveSystem, mode, onBoard, options = {}) {
+    const schedule=options.schedule || setTimeout,cancel=options.cancel || clearTimeout;
+    const isActive=options.isActive || (()=>true);
+    const isVisible=options.isVisible || (()=>typeof document==='undefined'||!document.hidden);
+    const events=options.events === undefined ? (typeof window==='undefined'?null:window) : options.events;
+    const visibility=typeof document==='undefined'?null:document;
+    let disposed=false,busy=false,timer=null;
+    const queue=()=>{if(!disposed)timer=schedule(refresh,options.intervalMs || 15000);};
+    const stop=()=>{if(disposed)return;disposed=true;cancel(timer);events?.removeEventListener('focus',refresh);events?.removeEventListener('online',refresh);visibility?.removeEventListener?.('visibilitychange',refresh);};
+    const refresh=async()=>{
+      if(disposed||busy)return;
+      if(!isActive()){stop();return;}
+      cancel(timer);
+      if(!isVisible()){queue();return;}
+      busy=true;
+      try{const board=await this.getBoard(saveSystem,mode,{fresh:true});if(!disposed&&isActive())await onBoard(board);}
+      catch(error){if(!disposed)options.onError?.(error);}
+      finally{busy=false;if(!isActive())stop();else queue();}
+    };
+    events?.addEventListener('focus',refresh);events?.addEventListener('online',refresh);
+    visibility?.addEventListener?.('visibilitychange',refresh);queue();
+    return stop;
   }
 }
 

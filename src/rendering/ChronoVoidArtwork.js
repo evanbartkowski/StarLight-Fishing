@@ -441,10 +441,10 @@ export function drawRareEncounterCreature(ctx, species, primary, secondary, finC
 
     // 2. Arctic Bluetide Fox — glowing frost fox running smoothly across wave crests
     if (sh === 'bluetide_fox') {
-      const gallop = Math.sin(time * 6.5);
+      const gallop = Math.sin(time * 1.15);
       // 3 glowing blue-frost tails billowing behind
       for (let t = -1; t <= 1; t++) {
-        const tWave = Math.sin(time * 4 + t * 1.1) * 4;
+        const tWave = Math.sin(time * .85 + t * .6) * 3;
         ctx.fillStyle = t === 0 ? sCol : fCol;
         ctx.strokeStyle = '#0369a1';
         ctx.lineWidth = 0.85;
@@ -462,10 +462,10 @@ export function drawRareEncounterCreature(ctx, species, primary, secondary, finC
       ctx.lineWidth = 3;
       ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.moveTo(-9, 6); ctx.lineTo(-14 - gallop * 5, 16);
-      ctx.moveTo(-6, 6); ctx.lineTo(-9 + gallop * 4, 15);
-      ctx.moveTo(10, 5); ctx.lineTo(15 + gallop * 6, 15);
-      ctx.moveTo(7, 5); ctx.lineTo(10 - gallop * 4, 16);
+      ctx.moveTo(-9, 6); ctx.quadraticCurveTo(-14, 12, -14 - gallop * 5, 16);
+      ctx.moveTo(-6, 6); ctx.quadraticCurveTo(-9, 12, -9 + gallop * 4, 15);
+      ctx.moveTo(10, 5); ctx.quadraticCurveTo(15, 12, 15 + gallop * 6, 15);
+      ctx.moveTo(7, 5); ctx.quadraticCurveTo(10, 12, 10 - gallop * 4, 16);
       ctx.stroke();
 
       // Sleek luminous fox torso + chest ruff + pointed snout & ears
