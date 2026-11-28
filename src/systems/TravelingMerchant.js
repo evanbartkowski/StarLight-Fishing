@@ -6,6 +6,7 @@ import {
   EXOTIC_BOAT_HULLS,
   MERCHANT_EXCLUSIVE_HATS,
   MERCHANT_HAT_COSTS,
+  ROD_SKINS,
 } from '../data/CustomizationData.js';
 import { FISH_SPECIES } from '../data/FishData.js';
 import { Fish } from '../entities/Fish.js';
@@ -171,6 +172,23 @@ export function generateMerchantStock(seaId = 1, save = null, rng = Math.random)
     });
   }
 
+  // 4.5 Fishing Rod Skin (merchant exclusive cosmetic blank & reel)
+  const rodPool = Object.values(ROD_SKINS).filter(r => r.id !== 'classic');
+  const unownedRods = rodPool.filter(r => !save?.hasRodSkin?.(r.id));
+  const pickedRod = pickFrom(unownedRods.length ? unownedRods : rodPool, 1, rng)[0];
+  if (pickedRod) {
+    offers.push({
+      offerId: `rod:${pickedRod.id}`,
+      type: 'rod',
+      itemId: pickedRod.id,
+      title: pickedRod.label,
+      subtitle: 'Exclusive Fishing Rod Skin',
+      desc: pickedRod.desc,
+      price: pickedRod.coinCost || 8000,
+      soldOut: Boolean(save?.hasRodSkin?.(pickedRod.id)),
+    });
+  }
+
   // 5. Certain Exotic / Rare Realm Fish (1-2 specimens for sale)
   const realmFish = FISH_SPECIES.filter(f =>
     f.zone === seaId &&
@@ -237,6 +255,15 @@ export function purchaseMerchantOffer(offer, save, worldTime = 600) {
     if (res.success) {
       offer.soldOut = true;
       return { success: true, message: `✨ Applied "${offer.title}" ship finish!` };
+    }
+    return res;
+  }
+
+  if (offer.type === 'rod') {
+    const res = save.purchaseMerchantRodSkin(offer.itemId, offer.price);
+    if (res.success) {
+      offer.soldOut = true;
+      return { success: true, message: `🎣 Equipped rod skin: ${offer.title}!` };
     }
     return res;
   }

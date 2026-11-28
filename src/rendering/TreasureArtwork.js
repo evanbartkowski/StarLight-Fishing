@@ -60,9 +60,19 @@ function design(item) {
       lines('M-9 -13L-4 -14', light, 1.0),
     ];
   } else if (/cameo/.test(n)) {
-    a = [lines('M-8-19Q0-28 8-19', gold, 2),
-      ellipse(0, -3, 17, 19, gold), ellipse(0, -3, 13, 15, '#e994ac'),
-      p('M-4-13Q6-17 8-8L12-3L7-1V4L2 6L4 11H-10Q-12 4-4 3Z', '#ffe3cf', 'none'), lines('M-9 11H9', light, 1)];
+    a = [
+      lines('M-6-22C-8-29 8-29 6-22', gold, 2.2),
+      ellipse(0, -2, 18, 21, gold, ink, 1.6),
+      ...Array.from({ length: 12 }, (_, i) => {
+        const ang = (i / 12) * Math.PI * 2;
+        return ellipse(+(Math.cos(ang) * 16).toFixed(1), +(-2 + Math.sin(ang) * 19).toFixed(1), 2.1, 2.1, '#fff8f0', '#c08457', 0.8);
+      }),
+      ellipse(0, -2, 13.5, 16.5, '#f472b6', '#9d174d', 1.2),
+      ellipse(-3, -6, 9, 11, '#fb718566', 'none'),
+      p('M-4-12C3-14 6-8 4-3C7-1 8 2 4 4L2 6C4 9 6 11 8 12H-9C-9 7-5 5-5 1C-9-1-10-8-4-12Z', '#fff5eb', '#fbcfe8', 0.9),
+      p('M-7-6Q-11-3-8 2Q-5 5-10 9', 'none', '#ffe4e6', 1.2),
+      ellipse(0, 15.5, 3.2, 3.8, '#fbcfe8', '#9d174d', 1),
+    ];
   } else if (/crown|diadem|tiara/.test(n)) {
     const high = /quantum/.test(n) ? -23 : -19;
     a = [p(`M-23 9L-20-12L-10-3L0 ${high}L10-3L20-12L23 9L19 18H-19Z`, c, gold, 2), p('M-20 9H20L18 15H-18Z', gold),
@@ -175,8 +185,9 @@ function design(item) {
     if (/lantern opal/.test(n)) a.push(lines('M-10-23Q0-34 10-23M-14 17H14',gold,2));
   }
   // Engraving, hardware and glass highlights belong to the artifact itself.
-  if (/cameo/.test(n)) a.push(ellipse(0,-3,15,17,'none','#fff0c2',.55), ...[-11,0,11].map(x=>ellipse(x,12-Math.abs(x)*.1,1,1,'#f9e3a7','none')),
-    lines('M-9-17Q-18-9-10 0M9-17Q18-9 10 0','#b2676a',.7));
+  if (/cameo/.test(n)) a.push(ellipse(0,-2,12.2,15,'none','#ffe4ef',.75),
+    ellipse(-1, -18, 2.5, 2.5, '#fff8f0', '#9d174d', .7),
+    ellipse(-6, 13, 1.8, 1.8, '#fda4af', '#9d174d', .6), ellipse(6, 13, 1.8, 1.8, '#fda4af', '#9d174d', .6));
   if (/music box/.test(n)) a.push(p('M-17 2L14 2L18 7L-17 7Z','#c4cbd0',gold,.7), ...[-11,-6,-1,4,9].map(x=>lines(`M${x} 3v3`,'#5d7481',.7)),
     ellipse(9,12,3,3,'#e6bc78'), lines('M-17-14Q-7-22 8-16M-17 12V17H-10','#e3cfab',.7));
   if (/comb/.test(n)) a.push(lines('M-20-6Q0-18 20-6M-18-3Q0-12 18-3','#c89b67',.7), ...[-15,-5,5,15].map(x=>ellipse(x,-6-Math.cos(x/18)*3,1.2,1.4,'#fff6dc','#a98465',.5)));

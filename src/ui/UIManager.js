@@ -13,7 +13,7 @@ import { DAILY_REWARDS, achievementGems } from '../data/GemEconomy.js';
 import { Fish } from '../entities/Fish.js';
 import { FANTASY_SEAS } from '../entities/SeasData.js';
 import { Treasure } from '../entities/Treasure.js';
-import { ANGLER_OPTIONS, AQUARIUM_OPTIONS, normalizeCustomization, normalizeBoatColors, BOAT_PART_PALETTES, drawAngler, drawAquariumDecor, BOAT_TRINKETS, BOAT_SKIN_OPTIONS, EXOTIC_BOAT_HULLS, drawBoatTrinket, MERCHANT_EXCLUSIVE_HATS } from '../data/CustomizationData.js';
+import { ANGLER_OPTIONS, AQUARIUM_OPTIONS, normalizeCustomization, normalizeBoatColors, BOAT_PART_PALETTES, drawAngler, drawAquariumDecor, BOAT_TRINKETS, BOAT_SKIN_OPTIONS, EXOTIC_BOAT_HULLS, drawBoatTrinket, MERCHANT_EXCLUSIVE_HATS, ROD_SKINS, drawFishingRod } from '../data/CustomizationData.js';
 import { getMerchantShipTheme, purchaseMerchantOffer } from '../systems/TravelingMerchant.js';
 import { ShipsCat, PerchingPelican, BackgroundDolphin, BoatShark } from '../entities/BoatCompanions.js';
 import { getCurrentDerby, getLocalDerbyStandings } from '../systems/WeeklyDerby.js';
@@ -1862,6 +1862,7 @@ export class UIManager {
     const displayMultiplier = sellMultiplier * coinBonusMult;
 
     let subtotal = 0;
+    let subtotalGems = 0;
     let listHtml = '<div class="catch-summary-list">';
     const hasUnrestoredRelic = hook.caughtItems.some(i => i.isRelic && !i.restored);
     const soldIds = new Set(hook.caughtItems.filter(item => item._isSold).map(item => item.inventoryRef?.instanceId || item.instanceId || item._summaryId));
@@ -1879,10 +1880,14 @@ export class UIManager {
       hook.caughtItems.forEach((item, itemIdx) => {
         const isCrate = !!item.isCrate || item.category === 'crate';
         const baseVal = Number.isFinite(item.value) ? item.value : (item.loot && Number.isFinite(item.loot.coins) ? item.loot.coins : 350);
-        const itemVal = isCrate
-          ? (item.unboxed ? (item.loot && Number.isFinite(item.loot.coins) ? Math.max(0, item.loot.coins) : 0) : Math.max(1, Math.round(baseVal * displayMultiplier)))
-          : Math.max(1, Math.round(baseVal * displayMultiplier));
-        subtotal += itemVal;
+        const itemGems = isCrate ? 0 : (this.saveSystem.getItemGemValue ? this.saveSystem.getItemGemValue(item) : 0);
+        const itemVal = itemGems > 0
+          ? 0
+          : (isCrate
+            ? (item.unboxed ? (item.loot && Number.isFinite(item.loot.coins) ? Math.max(0, item.loot.coins) : 0) : Math.max(1, Math.round(baseVal * displayMultiplier)))
+            : Math.max(1, Math.round(baseVal * displayMultiplier)));
+        if (itemGems > 0) subtotalGems += itemGems;
+        else subtotal += itemVal;
 
         const isSafe = !!item.isSunkenSafe || item.category === 'safe' || item.id === 'sunken_safe';
         const isRelic = !!item.isRelic || item.category === 'relic';
@@ -1976,6 +1981,8 @@ export class UIManager {
                       : 'Unopened')
                     : item.isBottle || item.id === 'bottle'
                     ? '$0'
+                    : itemGems > 0
+                    ? `<span style="color:#67e8f9;">💎 +${itemGems} Gems</span>`
                     : `+$${itemVal.toLocaleString()}`
                 }
               </div>
@@ -1990,7 +1997,7 @@ export class UIManager {
                     <span class="catch-action-art">${MISC_ART.keepItem}</span> Keep
                   </button>
                   ${!(item.isBottle || item.id === 'bottle') ? `
-                    <button class="btn btn-sm btn-buy btn-catch-sell" data-id="${instId}" data-idx="${itemIdx}" data-val="${itemVal}" title="Sell immediately for gold">
+                    <button class="btn btn-sm btn-buy btn-catch-sell" data-id="${instId}" data-idx="${itemIdx}" data-val="${itemVal}" data-gems="${itemGems}" title="${itemGems > 0 ? 'Sell immediately for Starlight Gems' : 'Sell immediately for gold'}">
                       <span class="catch-action-art">${MISC_ART.sellCoin}</span> Sell Now
                     </button>
                   ` : ''}
@@ -2007,6 +2014,12 @@ export class UIManager {
     const unboxedCrates = hook.caughtItems.filter(i => (i.isCrate || i.category === 'crate') && !i.unboxed);
     const hasBottles = hook.caughtItems.some(i => i.isBottle || i.id === 'bottle');
     let remainingGold = subtotal;
+    let remainingGems = subtotalGems;
+    const formatSummaryTotal = () => {
+      if (remainingGems > 0 && remainingGold > 0) return `+$${remainingGold.toLocaleString()} · 💎 +${remainingGems} Gems`;
+      if (remainingGems > 0) return `💎 +${remainingGems} Gems`;
+      return `+$${remainingGold.toLocaleString()}`;
+    };
     const summaryCapLvl = this.saveSystem.getUpgradeLevel('hookCapacity') || 0;
     const summaryCapTier = UPGRADE_DEFINITIONS.hookCapacity?.tiers?.[summaryCapLvl] || { capacity: 3 };
     const summaryMaxCap = Math.max(hook?.capacity || 3, summaryCapTier.capacity || 3) + (hook?.capacityBoost || 0);
@@ -2080,7 +2093,7 @@ export class UIManager {
         <div class="summary-footer">
           <div class="total-earnings">
             <span>Haul Value:</span>
-            <strong class="total-cash" id="summary-total-cash">+$${remainingGold.toLocaleString()}</strong>
+            <strong class="total-cash" id="summary-total-cash">${formatSummaryTotal()}</strong>
           </div>
           <div class="summary-actions">
             <button class="btn btn-primary" id="btn-keep-all-catches"><span class="summary-btn-art">${MISC_ART.keepAll}</span> Keep All</button>
@@ -2282,33 +2295,46 @@ export class UIManager {
         if (soldIds.has(instId)) return;
         const item = hook.caughtItems.find((i, idx) => (i.inventoryRef?.instanceId === instId || i._summaryId === instId || idx === itemIdx));
         let soldGold = 0;
+        let soldGems = 0;
         let soldItemName = item?.name || 'Catch';
 
         if (item?.inventoryRef?.instanceId) {
           const res = this.saveSystem.sellInventoryItem(item.inventoryRef.instanceId, sellMultiplier);
           if (res) {
             soldGold = res.gold;
+            soldGems = res.gems || 0;
             soldItemName = res.item.name;
           }
         }
-        if (soldGold === 0 && item) {
-          const baseVal = Number.isFinite(item.value) ? item.value : (item.loot && Number.isFinite(item.loot.coins) ? item.loot.coins : 350);
-          soldGold = Math.max(1, Math.round(baseVal * sellMultiplier));
-          this.saveSystem.addCoins(soldGold);
+        if (soldGold === 0 && soldGems === 0 && item) {
+          const itemGems = this.saveSystem.getItemGemValue ? this.saveSystem.getItemGemValue(item) : 0;
+          if (itemGems > 0) {
+            soldGems = itemGems;
+            this.saveSystem.addGems(soldGems);
+          } else {
+            const baseVal = Number.isFinite(item.value) ? item.value : (item.loot && Number.isFinite(item.loot.coins) ? item.loot.coins : 350);
+            soldGold = Math.max(1, Math.round(baseVal * sellMultiplier));
+            this.saveSystem.addCoins(soldGold);
+          }
         }
 
-        if (soldGold > 0) {
+        if (soldGold > 0 || soldGems > 0) {
           soldIds.add(instId);
           if (item) item._isSold = true;
           soundManager.playCoin();
           const actionsDiv = document.getElementById(`catch-actions-${instId}`);
           if (actionsDiv) {
-            actionsDiv.innerHTML = `<span class="status-badge sold-badge"><span class="catch-action-art">${MISC_ART.sellCoin}</span> Sold (+$${soldGold.toLocaleString()})</span>`;
+            const badgeText = soldGems > 0 ? `💎 Sold (+${soldGems} Gems)` : `Sold (+$${soldGold.toLocaleString()})`;
+            actionsDiv.innerHTML = `<span class="status-badge sold-badge"><span class="catch-action-art">${MISC_ART.sellCoin}</span> ${badgeText}</span>`;
           }
           remainingGold = Math.max(0, remainingGold - soldGold);
+          remainingGems = Math.max(0, remainingGems - soldGems);
           const totalEl = document.getElementById('summary-total-cash');
-          if (totalEl) totalEl.textContent = `+$${remainingGold.toLocaleString()}`;
-          this.showToast(`🪙 Sold ${soldItemName} for +$${soldGold.toLocaleString()}!`, { dismissOnFishing: true });
+          if (totalEl) totalEl.textContent = formatSummaryTotal();
+          this.showToast(
+            soldGems > 0 ? `💎 Sold ${soldItemName} for +${soldGems} Gems!` : `🪙 Sold ${soldItemName} for +$${soldGold.toLocaleString()}!`,
+            { dismissOnFishing: true }
+          );
         }
       });
     });
@@ -2354,34 +2380,47 @@ export class UIManager {
     document.getElementById('btn-sell-all-catches')?.addEventListener('click', () => {
       let soldCount = 0;
       let totalSoldGold = 0;
+      let totalSoldGems = 0;
       hook.caughtItems.forEach((item, itemIdx) => {
         if (item.isCrate) return;
         const instId = item.inventoryRef?.instanceId || item.instanceId || item._summaryId || (`catch_${itemIdx}`);
         if (soldIds.has(instId) || item._isSold) return;
 
         let gold = 0;
+        let gems = 0;
         if (item.inventoryRef?.instanceId) {
           const res = this.saveSystem.sellInventoryItem(item.inventoryRef.instanceId, sellMultiplier);
           if (res) {
             gold = res.gold;
+            gems = res.gems || 0;
           }
         }
-        if (gold === 0) {
-          const baseVal = Number.isFinite(item.value) ? item.value : (item.loot && Number.isFinite(item.loot.coins) ? item.loot.coins : 350);
-          gold = Math.max(1, Math.round(baseVal * sellMultiplier));
-          this.saveSystem.addCoins(gold);
+        if (gold === 0 && gems === 0) {
+          const itemGems = this.saveSystem.getItemGemValue ? this.saveSystem.getItemGemValue(item) : 0;
+          if (itemGems > 0) {
+            gems = itemGems;
+            this.saveSystem.addGems(gems);
+          } else {
+            const baseVal = Number.isFinite(item.value) ? item.value : (item.loot && Number.isFinite(item.loot.coins) ? item.loot.coins : 350);
+            gold = Math.max(1, Math.round(baseVal * sellMultiplier));
+            this.saveSystem.addCoins(gold);
+          }
         }
 
-        if (gold > 0) {
+        if (gold > 0 || gems > 0) {
           soldIds.add(instId);
           item._isSold = true;
           soldCount++;
           totalSoldGold += gold;
+          totalSoldGems += gems;
         }
       });
       if (soldCount > 0) {
         soundManager.playCoin();
-        this.showToast(`🪙 Sold ${soldCount} catches for +$${totalSoldGold.toLocaleString()}!`, { dismissOnFishing: true });
+        const parts = [];
+        if (totalSoldGold > 0) parts.push(`+$${totalSoldGold.toLocaleString()}`);
+        if (totalSoldGems > 0) parts.push(`💎 +${totalSoldGems} Gems`);
+        this.showToast(`🪙 Sold ${soldCount} catches for ${parts.join(' & ')}!`, { dismissOnFishing: true });
       } else if (hook.caughtItems.some(i => i.isCrate && i.unboxed)) {
         this.showToast('🪙 Crate loot has been claimed and added to your purse!');
       }
@@ -4748,7 +4787,13 @@ export class UIManager {
     const lockedCount = inv.filter(i => i.isLocked).length;
 
     const sellableItems = inv.filter(i => !i.isLocked && !(i.isCrate && !i.unboxed) && !save.isItemInAquarium(i.instanceId));
-    const totalSellableValue = sellableItems.reduce((acc, f) => acc + Math.max(1, Math.round(f.value * displaySellMultiplier)), 0);
+    let totalSellableValue = 0;
+    let totalSellableGems = 0;
+    sellableItems.forEach(f => {
+      const g = save.getItemGemValue ? save.getItemGemValue(f) : 0;
+      if (g > 0) totalSellableGems += g;
+      else totalSellableValue += Math.max(1, Math.round(f.value * displaySellMultiplier));
+    });
 
     let filteredItems = inv;
     if (filter === 'fish') {
@@ -4785,7 +4830,8 @@ export class UIManager {
         const isFossil = item.type === 'fossil' || item.category === 'fossil';
         const inTank = save.isItemInAquarium(item.instanceId);
         const isLocked = !!item.isLocked;
-        const itemVal = Math.max(1, Math.round(item.value * displaySellMultiplier));
+        const itemGems = save.getItemGemValue ? save.getItemGemValue(item) : 0;
+        const itemVal = itemGems > 0 ? 0 : Math.max(1, Math.round(item.value * displaySellMultiplier));
 
         const shinyTag = item.isShiny ? `<span class="shiny-tag">✨ SHINY</span>` : '';
         const mythicTag = item.isMythic ? `<span class="mythic-tag">🌟 MYTHIC</span>` : '';
@@ -4820,7 +4866,7 @@ export class UIManager {
             <div class="inv-card-status-row">
               ${inTank ? `<span class="badge-tank">🐠 IN AQUARIUM</span>` : ''}
               ${isLocked ? `<span class="badge-lock">🔒 PROTECTED</span>` : ''}
-              <div class="inv-card-price">Market Value: <strong>🪙 $${itemVal.toLocaleString()}</strong></div>
+              <div class="inv-card-price">Market Value: ${itemGems > 0 ? `<strong style="color:#67e8f9;">💎 ${itemGems} Gems</strong>` : `<strong>🪙 $${itemVal.toLocaleString()}</strong>`}</div>
             </div>
 
             <div class="inv-card-actions">
@@ -4875,7 +4921,7 @@ export class UIManager {
           </div>
           <div class="inv-stat-box">
             <span class="stat-label">Unlocked Sell Value</span>
-            <span class="stat-value" style="color: #facc15;">🪙 $${totalSellableValue.toLocaleString()}</span>
+            <span class="stat-value" style="color: #facc15;">🪙 $${totalSellableValue.toLocaleString()}${totalSellableGems > 0 ? ` · 💎 ${totalSellableGems}` : ''}</span>
           </div>
         </div>
 
@@ -4892,7 +4938,7 @@ export class UIManager {
           </div>
           <div class="inv-top-actions">
             <button class="btn ${sellableItems.length > 0 ? 'btn-buy' : 'btn-disabled'} btn-bulk-sell" id="btn-inv-bulk-sell" ${sellableItems.length > 0 ? '' : 'disabled'}>
-              🪙 Sell All (${sellableItems.length} • +$${totalSellableValue.toLocaleString()})
+              🪙 Sell All (${sellableItems.length} • +$${totalSellableValue.toLocaleString()}${totalSellableGems > 0 ? ` · 💎 +${totalSellableGems}` : ''})
             </button>
             ${hasAq ? `
               <button class="btn btn-secondary" id="btn-inv-visit-aquarium">🐠 Visit Aquarium</button>
@@ -4985,7 +5031,7 @@ export class UIManager {
     });
 
     document.getElementById('btn-inv-bulk-sell')?.addEventListener('click', () => {
-      this.openBulkSellConfirm(sellableItems, totalSellableValue, sellMultiplier, filter);
+      this.openBulkSellConfirm(sellableItems, totalSellableValue, sellMultiplier, filter, totalSellableGems);
     });
 
     document.getElementById('btn-inv-visit-aquarium')?.addEventListener('click', () => {
@@ -5038,22 +5084,23 @@ export class UIManager {
         const res = this.saveSystem.sellInventoryItem(id, sellMultiplier);
         if (res) {
           soundManager.playCoin();
-          this.showToast(`🪙 Sold ${res.item.name} for +$${res.gold.toLocaleString()}!`, { dismissOnFishing: true });
-          this.showToast(`🪙 Sold ${res.item.name} for +$${res.gold.toLocaleString()}!`);
+          const msg = res.gems > 0 ? `💎 Sold ${res.item.name} for +${res.gems} Gems!` : `🪙 Sold ${res.item.name} for +$${res.gold.toLocaleString()}!`;
+          this.showToast(msg, { dismissOnFishing: true });
           this.openInventory(filter);
         }
       });
     });
   }
 
-  openBulkSellConfirm(sellableItems, totalPayout, sellMultiplier, returnFilter = 'all') {
+  openBulkSellConfirm(sellableItems, totalPayout, sellMultiplier, returnFilter = 'all', totalGemPayout = 0) {
     this.activeModal = 'bulkSellConfirm';
+    const payoutSummary = `${totalPayout > 0 ? `+$${totalPayout.toLocaleString()}` : ''}${totalGemPayout > 0 ? `${totalPayout > 0 ? ' & ' : ''}💎 +${totalGemPayout} Gems` : ''}` || '+$0';
     const modalBody = `
       <div class="confirm-bulk-sell-modal" style="text-align: center; padding: 20px 10px;">
-        <div style="font-size: 3.5rem; margin-bottom: 12px;">🪙</div>
+        <div style="font-size: 3.5rem; margin-bottom: 12px;">${totalGemPayout > 0 && totalPayout === 0 ? '💎' : '🪙'}</div>
         <h3 style="font-size: 1.5rem; color: #f8fafc; margin-bottom: 10px;">Confirm Bulk Sale</h3>
         <p style="font-size: 1.05rem; color: #cbd5e1; max-width: 480px; margin: 0 auto 16px;">
-          Sell <strong>${sellableItems.length} items</strong> from your inventory for a total of <strong style="color: #facc15; font-size: 1.25rem;">+$${totalPayout.toLocaleString()}</strong>?
+          Sell <strong>${sellableItems.length} items</strong> from your inventory for a total of <strong style="color: #facc15; font-size: 1.25rem;">${payoutSummary}</strong>?
         </p>
         <div style="background: rgba(30, 41, 59, 0.6); border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 10px; padding: 12px; max-width: 480px; margin: 0 auto 20px; font-size: 0.85rem; color: #94a3b8; text-align: left;">
           🛡️ <strong>Safety Protection Active:</strong>
@@ -5063,7 +5110,7 @@ export class UIManager {
           </ul>
         </div>
         <div style="display: flex; justify-content: center; gap: 12px;">
-          <button class="btn btn-buy btn-lg" id="btn-confirm-bulk-sale">🪙 Sell All (+$${totalPayout.toLocaleString()})</button>
+          <button class="btn btn-buy btn-lg" id="btn-confirm-bulk-sale">🪙 Sell All (${payoutSummary})</button>
           <button class="btn btn-secondary btn-lg" id="btn-cancel-bulk-sale">Cancel & Return</button>
         </div>
       </div>
@@ -5074,8 +5121,10 @@ export class UIManager {
     document.getElementById('btn-confirm-bulk-sale')?.addEventListener('click', () => {
       const result = this.saveSystem.sellAllItems(sellMultiplier);
       soundManager.playCoin();
-      this.showToast(`🪙 Sold ${result.count} items for +$${result.totalGold.toLocaleString()}!`, { dismissOnFishing: true });
-      this.showToast(`🪙 Sold ${result.count} items for +$${result.totalGold.toLocaleString()}!`);
+      const parts = [];
+      if (result.totalGold > 0) parts.push(`+$${result.totalGold.toLocaleString()}`);
+      if (result.totalGems > 0) parts.push(`💎 +${result.totalGems} Gems`);
+      this.showToast(`🪙 Sold ${result.count} items for ${parts.join(' & ') || '+$0'}!`, { dismissOnFishing: true });
       this.openInventory(returnFilter);
     });
 
@@ -5096,7 +5145,8 @@ export class UIManager {
     const save = this.saveSystem;
     const rodTier = UPGRADE_DEFINITIONS.fishingRod.tiers[save.getUpgradeLevel('fishingRod')] || UPGRADE_DEFINITIONS.fishingRod.tiers[0];
     const sellMultiplier = 1 + rodTier.sellBonus;
-    const itemVal = Math.max(1, Math.round(item.value * sellMultiplier));
+    const itemGems = save.getItemGemValue ? save.getItemGemValue(item) : 0;
+    const itemVal = itemGems > 0 ? 0 : Math.max(1, Math.round(item.value * sellMultiplier));
 
     const isFish = item.type === 'fish';
     const isRelic = item.type === 'relic' || item.isRelic;
@@ -5154,8 +5204,8 @@ export class UIManager {
               <div class="inspect-spec"><span class="lbl">Condition</span><strong>${item.restored ? '✨ Restored' : '🪥 Dirty Relic'}</strong></div>
             ` : ''}
             <div class="inspect-spec"><span class="lbl">Date Landed</span><strong>${item.caughtAt ? new Date(item.caughtAt).toLocaleDateString() : 'Unknown'}</strong></div>
-            <div class="inspect-spec"><span class="lbl">Base Market Value</span><strong>$${(item.value || 0).toLocaleString()}</strong></div>
-            <div class="inspect-spec"><span class="lbl">With Rod Bonus</span><strong style="color:#facc15;">🪙 $${itemVal.toLocaleString()}</strong></div>
+            <div class="inspect-spec"><span class="lbl">Base Market Value</span><strong>${itemGems > 0 ? `💎 ${itemGems} Gems` : `$${(item.value || 0).toLocaleString()}`}</strong></div>
+            <div class="inspect-spec"><span class="lbl">With Rod Bonus</span><strong style="color:${itemGems > 0 ? '#67e8f9' : '#facc15'};">${itemGems > 0 ? `💎 ${itemGems} Gems` : `🪙 $${itemVal.toLocaleString()}`}</strong></div>
             <div class="inspect-spec"><span class="lbl">Storage Status</span><strong>${inTank ? '🐠 In Personal Aquarium' : '🎒 In Tackle Box'}</strong></div>
             <div class="inspect-spec"><span class="lbl">Lock Status</span><strong>${isLocked ? '🔒 Protected' : '🔓 Unlocked'}</strong></div>
           </div>
@@ -5176,7 +5226,7 @@ export class UIManager {
             ` : ''}
 
             <button class="btn ${isLocked || inTank ? 'btn-disabled' : 'btn-buy'}" id="btn-inspect-sell" ${isLocked || inTank ? 'disabled' : ''}>
-              🪙 Sell Item (+$${itemVal.toLocaleString()})
+              ${itemGems > 0 ? `💎 Sell Item (+${itemGems} Gems)` : `🪙 Sell Item (+$${itemVal.toLocaleString()})`}
             </button>
             <button class="btn btn-secondary" id="btn-inspect-back">🔙 Back to Tackle Box</button>
           </div>
@@ -5266,7 +5316,8 @@ export class UIManager {
       const res = this.saveSystem.sellInventoryItem(instanceId, sellMultiplier);
       if (res) {
         soundManager.playCoin();
-        this.showToast(`🪙 Sold ${res.item.name} for +$${res.gold.toLocaleString()}!`, { dismissOnFishing: true });
+        const msg = res.gems > 0 ? `💎 Sold ${res.item.name} for +${res.gems} Gems!` : `🪙 Sold ${res.item.name} for +$${res.gold.toLocaleString()}!`;
+        this.showToast(msg, { dismissOnFishing: true });
         this.openInventory(returnFilter);
       }
     });
@@ -5483,6 +5534,7 @@ export class UIManager {
   openAppearance() {
     this.activeModal = 'appearance';
     let draft = normalizeCustomization(ANGLER_OPTIONS, this.saveSystem.data.appearance);
+    let draftRodSkin = this.saveSystem.getRodSkin ? this.saveSystem.getRodSkin() : 'classic';
     const look = normalizeCustomization(ANGLER_OPTIONS, this.saveSystem.data.appearance);
     const controls = Object.entries(ANGLER_OPTIONS).map(([key, config]) => `<fieldset class="appearance-group"><legend>${config.label} <span data-look-label="${key}"></span></legend><div class="appearance-choices">${config.choices.map(([value, label]) => {
       const unlocked = key !== 'hat' || !this.saveSystem.isAppearanceUnlocked || this.saveSystem.isAppearanceUnlocked(key, value);
@@ -5492,9 +5544,17 @@ export class UIManager {
       const text = value.startsWith('#') ? '<span class="swatch-check" aria-hidden="true">&#10003;</span>' : (unlocked ? label : `🔒 ${label} (Merchant)`);
       return `<button type="button" class="appearance-choice ${value.startsWith('#') ? 'appearance-swatch' : 'appearance-hat'} ${lockedCls}" data-look-key="${key}" data-look-value="${value}" title="${titleText}" aria-label="${titleText}" aria-pressed="${look[key] === value}" ${disabledAttr} ${value.startsWith('#') ? `style="--swatch:${value}"` : ''}>${text}</button>`;
     }).join('')}</div></fieldset>`).join('');
+    const rodControls = `<fieldset class="appearance-group"><legend>Fishing Rod Skin <span data-rod-label=""></span></legend><div class="appearance-choices">${Object.values(ROD_SKINS).map(rod => {
+      const unlocked = !this.saveSystem.hasRodSkin || this.saveSystem.hasRodSkin(rod.id);
+      const lockedCls = unlocked ? '' : 'merchant-locked';
+      const disabledAttr = unlocked ? '' : 'disabled';
+      const titleText = unlocked ? `${rod.label} — ${rod.desc}` : `${rod.label} (Sold exclusively by the Traveling Merchant)`;
+      const text = unlocked ? `🎣 ${rod.label}` : `🔒 ${rod.label} (Merchant)`;
+      return `<button type="button" class="appearance-choice appearance-hat ${lockedCls}" data-rod-skin="${rod.id}" title="${titleText}" aria-label="${titleText}" aria-pressed="${draftRodSkin === rod.id}" ${disabledAttr}>${text}</button>`;
+    }).join('')}</div></fieldset>`;
     this.openModal('Your Angler', `<div class="appearance-studio">
-      <div class="appearance-preview-panel"><canvas id="angler-preview" width="340" height="300" aria-label="Live preview of your angler"></canvas><h3>Ready for the next cast</h3><p id="appearance-status" role="status">Choose a color or unlocked hat—exclusive hats are sold by the rare Traveling Merchant.</p><div class="appearance-presets"><button class="btn btn-secondary btn-sm" data-outfit="classic">Classic</button><button class="btn btn-secondary btn-sm" data-outfit="coastal">Coastal</button><button class="btn btn-secondary btn-sm" data-outfit="sunset">Sunset</button></div></div>
-      <div class="appearance-controls">${controls}<div class="appearance-actions"><button class="btn btn-secondary" id="appearance-random">Shuffle outfit</button><button class="btn btn-outline" id="appearance-reset">Reset look</button></div></div>
+      <div class="appearance-preview-panel"><canvas id="angler-preview" width="340" height="300" aria-label="Live preview of your angler"></canvas><h3>Ready for the next cast</h3><p id="appearance-status" role="status">Choose your look, unlocked hats, and fishing rod skins—exclusives are sold by the Traveling Merchant.</p><div class="appearance-presets"><button class="btn btn-secondary btn-sm" data-outfit="classic">Classic</button><button class="btn btn-secondary btn-sm" data-outfit="coastal">Coastal</button><button class="btn btn-secondary btn-sm" data-outfit="sunset">Sunset</button></div></div>
+      <div class="appearance-controls">${controls}${rodControls}<div class="appearance-actions"><button class="btn btn-secondary" id="appearance-random">Shuffle outfit</button><button class="btn btn-outline" id="appearance-reset">Reset look</button></div></div>
       <div class="appearance-footer"><span id="appearance-price"></span><button class="btn btn-secondary" id="appearance-goto-boat">⛵ Boat Studio</button><button class="btn btn-primary" id="appearance-buy">Wear this look</button><button class="btn btn-primary" id="appearance-back">Done</button></div></div>`);
     const preview = document.getElementById('angler-preview');
     const ctx = preview.getContext('2d');
@@ -5513,8 +5573,20 @@ export class UIManager {
       for (let i = 0; i < 6; i++) { ctx.strokeStyle = 'rgba(186,230,253,.14)'; ctx.beginPath(); ctx.moveTo(20 + i % 2 * 30, 165 + i * 20); ctx.lineTo(300 - i % 3 * 30, 165 + i * 20); ctx.stroke(); }
       ctx.fillStyle = '#563e2c'; ctx.beginPath(); ctx.ellipse(170, 248, 115, 20, 0, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#ad8859'; ctx.fillRect(65, 233, 210, 10);
-      ctx.save(); ctx.translate(163, 237); ctx.scale(4.2, 4.2); drawAngler(ctx, current); ctx.restore();
+      ctx.save(); ctx.translate(152, 237); ctx.scale(4.2, 4.2); drawAngler(ctx, current); ctx.restore();
+      ctx.save(); ctx.translate(152, 237); ctx.scale(2.15, 2.15);
+      drawFishingRod(ctx, {
+        rodStart: { x: 16, y: -32 },
+        rodControl: { x: 40, y: -62 },
+        rodTip: { x: 58, y: -84 },
+        rodSpool: { x: 14, y: -29 },
+      }, draftRodSkin, { aimDir: 1, hullStyle: 'standard', time: 0.4 });
+      ctx.restore();
       document.querySelectorAll('[data-look-key]').forEach(button => button.setAttribute('aria-pressed', String(current[button.dataset.lookKey] === button.dataset.lookValue)));
+      document.querySelectorAll('[data-rod-skin]').forEach(button => button.setAttribute('aria-pressed', String(draftRodSkin === button.dataset.rodSkin)));
+      const activeRod = ROD_SKINS[draftRodSkin] || ROD_SKINS.classic;
+      const rodLbl = document.querySelector('[data-rod-label]');
+      if (rodLbl) rodLbl.textContent = `${activeRod.label} · Equipped`;
       Object.entries(ANGLER_OPTIONS).forEach(([key, config]) => {
         const price = this.saveSystem.getAppearanceCost({ ...this.saveSystem.data.appearance, [key]: current[key] });
         document.querySelector(`[data-look-label="${key}"]`).textContent = `${config.choices.find(([value]) => value === current[key])[1]} · ${price ? `💎 ${price}` : 'Owned'}`;
@@ -5531,6 +5603,18 @@ export class UIManager {
         return;
       }
       apply({ [button.dataset.lookKey]: button.dataset.lookValue });
+    }));
+    document.querySelectorAll('[data-rod-skin]').forEach(button => button.addEventListener('click', () => {
+      if (button.disabled) {
+        this.showToast('⛵ Sold exclusively by the rare Traveling Merchant!');
+        return;
+      }
+      const nextSkin = button.dataset.rodSkin;
+      if (this.saveSystem.setRodSkin?.(nextSkin)) {
+        draftRodSkin = nextSkin;
+        redraw();
+        document.getElementById('appearance-status').textContent = `Equipped fishing rod skin: ${(ROD_SKINS[nextSkin] || ROD_SKINS.classic).label}!`;
+      }
     }));
     const outfits = { classic: { coat: '#eab308', hat: 'rainhat', hatColor: '#ca8a04' }, coastal: { coat: '#0d9488', hat: 'cap', hatColor: '#f8fafc' }, sunset: { coat: '#ef4444', hat: 'beanie', hatColor: '#0f172a' } };
     document.querySelectorAll('[data-outfit]').forEach(button => button.addEventListener('click', () => apply(outfits[button.dataset.outfit])));
@@ -6417,6 +6501,8 @@ export class UIManager {
       } else if (offer.type === 'skin') {
         const s = BOAT_SKIN_OPTIONS[offer.itemId] || {};
         iconHtml = `<span class="boat-finish-badge" style="width:40px;height:40px;background:radial-gradient(circle at 30% 30%, ${s.color || '#fbbf24'}, ${s.hullTint || '#1e293b'}); border-color:${s.color || '#fbbf24'}; box-shadow:0 0 12px ${(s.glow || '#38bdf8')}66;"></span>`;
+      } else if (offer.type === 'rod') {
+        iconHtml = `<canvas class="merchant-rod-canvas" data-merchant-rod="${offer.itemId}" width="92" height="56"></canvas>`;
       } else if (offer.type === 'hat') {
         iconHtml = `<canvas class="merchant-hat-canvas" data-merchant-hat="${offer.itemId}" width="72" height="64"></canvas>`;
       }
@@ -6480,6 +6566,21 @@ export class UIManager {
       ctx.translate(36, 78);
       ctx.scale(1.5, 1.5);
       drawAngler(ctx, { ...save.data.appearance, hat: hatId });
+      ctx.restore();
+    });
+
+    document.querySelectorAll('canvas[data-merchant-rod]').forEach(canvas => {
+      const rodId = canvas.getAttribute('data-merchant-rod');
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      ctx.save();
+      ctx.translate(22, 46);
+      drawFishingRod(ctx, {
+        rodStart: { x: 0, y: 0 },
+        rodControl: { x: 24, y: -18 },
+        rodTip: { x: 52, y: -34 },
+        rodSpool: { x: -2, y: 2 },
+      }, rodId, { aimDir: 1, hullStyle: 'standard', time: 0.4 });
       ctx.restore();
     });
 

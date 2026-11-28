@@ -619,6 +619,174 @@ export const BOAT_TRINKETS = {
   spirit_lantern: { id: 'spirit_lantern', label: 'Wisp-Flame Sea Lantern', desc: 'Exclusive Traveling Merchant floating azure sea-fire lantern on a carved stanchion.', cost: 0, coinCost: 18500, merchantOnly: true, icon: '🏮' },
 };
 
+export const ROD_SKINS = {
+  classic: {
+    id: 'classic',
+    label: 'Classic Graphite',
+    desc: 'Reliable oceanic graphite blank with brushed steel spool.',
+    coinCost: 0,
+    merchantOnly: false,
+    shaft: '#38bdf8',
+    highlight: '#bae6fd',
+    spool: '#64748b',
+    tipColor: '#f8fafc',
+    effect: 'classic',
+  },
+  jade_bamboo: {
+    id: 'jade_bamboo',
+    label: 'Jade Emperor Bamboo',
+    desc: 'Golden-lacquered bamboo segments wrapped in silk cord with an imperial jade reel.',
+    coinCost: 4200,
+    merchantOnly: true,
+    shaft: '#eab308',
+    highlight: '#34d399',
+    spool: '#059669',
+    tipColor: '#6ee7b7',
+    effect: 'bamboo',
+  },
+  coral_trident: {
+    id: 'coral_trident',
+    label: 'Reef Coral Spear-Rod',
+    desc: 'Living rose-coral rod crowned with a pearlescent pronged trident tip.',
+    coinCost: 7800,
+    merchantOnly: true,
+    shaft: '#fb7185',
+    highlight: '#fecdd3',
+    spool: '#f59e0b',
+    tipColor: '#fef9c3',
+    effect: 'trident',
+  },
+  gilded_sovereign: {
+    id: 'gilded_sovereign',
+    label: 'Sovereign Gilded Rod',
+    desc: 'Royal 24k gold filigree shaft fitted with a ruby-jeweled brass capstan reel.',
+    coinCost: 12500,
+    merchantOnly: true,
+    shaft: '#facc15',
+    highlight: '#fef08a',
+    spool: '#dc2626',
+    tipColor: '#fef08a',
+    effect: 'sovereign',
+  },
+  starlight_prism: {
+    id: 'starlight_prism',
+    label: 'Astral Prism Wand',
+    desc: 'Translucent amethyst-cyan crystal rod ringed by a miniature orbiting halo.',
+    coinCost: 16500,
+    merchantOnly: true,
+    shaft: '#a855f7',
+    highlight: '#67e8f9',
+    spool: '#38bdf8',
+    tipColor: '#f0abfc',
+    effect: 'prism',
+  },
+  magma_forge: {
+    id: 'magma_forge',
+    label: 'Obsidian Magma Forger',
+    desc: 'Charred volcanic basalt blank seared with pulsing molten ember veins.',
+    coinCost: 22000,
+    merchantOnly: true,
+    shaft: '#292524',
+    highlight: '#f97316',
+    spool: '#ea580c',
+    tipColor: '#fde047',
+    effect: 'magma',
+  },
+  chrono_halberd: {
+    id: 'chrono_halberd',
+    label: 'Chrono-Void Halberd',
+    desc: 'Celestial paradox staff spinning a miniature cyan timepiece at its finial.',
+    coinCost: 29000,
+    merchantOnly: true,
+    shaft: '#312e81',
+    highlight: '#22d3ee',
+    spool: '#c084fc',
+    tipColor: '#67e8f9',
+    effect: 'chrono',
+  },
+};
+
+export function drawFishingRod(ctx, rig, rodSkinId = 'classic', options = {}) {
+  if (!rig || !rig.rodStart || !rig.rodControl || !rig.rodTip || !rig.rodSpool) return;
+  const skin = ROD_SKINS[rodSkinId] || ROD_SKINS.classic;
+  const flexDip = Number.isFinite(options.flexDip) ? options.flexDip : 0;
+  const aimDir = options.aimDir < 0 ? -1 : 1;
+  const hullStyle = options.hullStyle || 'standard';
+  const t = Number.isFinite(options.time) ? options.time : 0;
+  const ctrlY = rig.rodControl.y + flexDip * 0.45;
+  const tipY = rig.rodTip.y + flexDip;
+  const sx = rig.rodStart.x, sy = rig.rodStart.y;
+  const cx = rig.rodControl.x, tx = rig.rodTip.x;
+
+  ctx.save();
+  try {
+    ctx.lineCap = 'round';
+    if (hullStyle === 'submarine') {
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(sx - aimDir * 10, sy + 5);
+      ctx.lineTo(sx, sy);
+      ctx.stroke();
+    }
+
+    // Outer rod silhouette
+    ctx.strokeStyle = skin.id === 'magma_forge' ? '#0c0a09' : skin.shaft;
+    ctx.lineWidth = skin.id === 'chrono_halberd' || skin.id === 'gilded_sovereign' ? 3.8 : 3.2;
+    ctx.beginPath();
+    ctx.moveTo(sx, sy);
+    ctx.quadraticCurveTo(cx, ctrlY, tx, tipY);
+    ctx.stroke();
+
+    // Inner gleam / filigree / molten seam along shaft
+    if (skin.id !== 'classic') {
+      ctx.strokeStyle = skin.highlight;
+      ctx.lineWidth = 1.4;
+      ctx.setLineDash(skin.effect === 'bamboo' ? [5, 3] : skin.effect === 'magma' ? [4, 4] : []);
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.quadraticCurveTo(cx, ctrlY, tx, tipY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    // Rod tip accents
+    if (skin.effect === 'trident') {
+      ctx.strokeStyle = skin.tipColor;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(tx - 3, tipY - 2); ctx.lineTo(tx + aimDir * 4, tipY - 4);
+      ctx.moveTo(tx, tipY); ctx.lineTo(tx + aimDir * 5, tipY);
+      ctx.moveTo(tx - 2, tipY + 3); ctx.lineTo(tx + aimDir * 3, tipY + 4);
+      ctx.stroke();
+    } else if (skin.effect === 'prism' || skin.effect === 'chrono') {
+      ctx.strokeStyle = skin.highlight;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.ellipse(tx, tipY, 4.8, 2.2, t * 1.6, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = skin.tipColor;
+      ctx.beginPath(); ctx.arc(tx, tipY, 2.5, 0, Math.PI * 2); ctx.fill();
+    } else if (skin.id !== 'classic') {
+      ctx.fillStyle = skin.tipColor;
+      ctx.beginPath(); ctx.arc(tx, tipY, 2.2, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Custom reel spool
+    ctx.fillStyle = skin.id === 'classic' && hullStyle === 'submarine' ? '#f59e0b' : skin.spool;
+    ctx.beginPath();
+    ctx.arc(rig.rodSpool.x, rig.rodSpool.y, hullStyle === 'submarine' ? 4.3 : 4.2, 0, Math.PI * 2);
+    ctx.fill();
+    if (skin.id !== 'classic') {
+      ctx.strokeStyle = skin.highlight;
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+    }
+  } finally {
+    ctx.restore();
+  }
+}
+
 export function drawBoatTrinket(ctx, trinketId, vessel = 0, time = 0, bW = 120, bH = 34, hullStyle = 'standard') {
   if (!trinketId || trinketId === 'none') return;
   const layout = getVesselLayout(vessel, bW, bH, hullStyle);

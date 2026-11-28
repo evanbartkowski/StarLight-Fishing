@@ -1,6 +1,6 @@
 import { DAILY_GEMS, DAILY_REWARDS, DAILY_MYSTERY_POOL, APPEARANCE_PRICES, achievementGems, utcDay } from '../data/GemEconomy.js';
 import { CRATE_RANKS } from '../data/CrateData.js';
-import { ANGLER_OPTIONS, AQUARIUM_OPTIONS, AQUARIUM_PRICES, normalizeCustomization, normalizeBoatColors, BOAT_TRINKETS, BOAT_SKIN_OPTIONS, EXOTIC_BOAT_HULLS, MERCHANT_EXCLUSIVE_HATS, MERCHANT_HAT_COSTS } from '../data/CustomizationData.js';
+import { ANGLER_OPTIONS, AQUARIUM_OPTIONS, AQUARIUM_PRICES, normalizeCustomization, normalizeBoatColors, BOAT_TRINKETS, BOAT_SKIN_OPTIONS, EXOTIC_BOAT_HULLS, MERCHANT_EXCLUSIVE_HATS, MERCHANT_HAT_COSTS, ROD_SKINS } from '../data/CustomizationData.js';
 import { FANTASY_SEAS, canUnlockSea } from '../entities/SeasData.js';
 import { TREASURE_ITEMS } from '../data/TreasureData.js';
 import { UPGRADE_DEFINITIONS } from '../data/UpgradesData.js';
@@ -46,6 +46,8 @@ export class SaveSystem {
       ownedBoatHulls: ['standard'],
       boatTrinket: 'none',
       ownedBoatTrinkets: ['none'],
+      rodSkin: 'classic',
+      ownedRodSkins: ['classic'],
       xp: 0,
       coins: 0,
       upgrades,
@@ -314,6 +316,8 @@ export class SaveSystem {
         ownedBoatHulls: Array.isArray(parsed.ownedBoatHulls) ? parsed.ownedBoatHulls : ['standard'],
         boatTrinket: parsed.boatTrinket || 'none',
         ownedBoatTrinkets: Array.isArray(parsed.ownedBoatTrinkets) ? parsed.ownedBoatTrinkets : ['none'],
+        rodSkin: ROD_SKINS[parsed.rodSkin] ? parsed.rodSkin : 'classic',
+        ownedRodSkins: Array.isArray(parsed.ownedRodSkins) ? [...new Set(['classic', ...parsed.ownedRodSkins])] : ['classic'],
         xp: Math.max(0, parsed.xp || 0),
         coins: Math.max(0, parsed.coins || 0),
         upgrades: { ...def.upgrades, ...(parsed.upgrades || {}) },
@@ -940,6 +944,7 @@ export class SaveSystem {
       weight: item.weight || 0,
       value: isBottle ? 0 : (item.value || 0),
       sellValue: isBottle ? 0 : (item.sellValue || item.value || 0),
+      gemValue: Number.isFinite(item.gemValue) ? item.gemValue : (Number.isFinite(item.species?.gemValue) ? item.species.gemValue : (item.isGodTier ? Math.max(8, 5 + (item.zone || item.species?.zone || 1) * 4) : 0)),
       icon: getSpeciesIcon(item),
       primaryColor: item.primaryColor || item.species?.primaryColor || '#38bdf8',
       finColor: item.finColor || item.species?.finColor || '#0284c7',
@@ -1011,17 +1016,30 @@ export class SaveSystem {
     return false;
   }
 
+  getItemGemValue(item) {
+    if (!item || (!item.isGodTier && !(item.gemValue > 0))) return 0;
+    const baseGems = Number.isFinite(item.gemValue) && item.gemValue > 0
+      ? item.gemValue
+      : (Number.isFinite(item.species?.gemValue) && item.species.gemValue > 0
+        ? item.species.gemValue
+        : (item.isGodTier ? Math.max(8, 5 + (item.zone || item.species?.zone || 1) * 4) : 0));
+    const bonus = item.isShiny ? Math.ceil(baseGems * 0.25) : 0;
+    return Math.max(0, Math.round(baseGems + bonus));
+  }
+
   sellInventoryItem(instanceId, multiplier = 1) {
     const item = this.getInventory().find((i) => i.instanceId === instanceId);
     if (!item) return null;
     if (item.isLocked) return null;
     if (this.isItemInAquarium(instanceId)) return null;
 
+    const gems = this.getItemGemValue(item);
     const totalMult = multiplier * this.getCoinBonusMultiplier();
-    const gold = item.value > 0 ? Math.max(1, Math.round(item.value * totalMult)) : 0;
+    const gold = gems > 0 ? 0 : (item.value > 0 ? Math.max(1, Math.round(item.value * totalMult)) : 0);
     this.removeItemFromInventory(instanceId);
+    if (gems > 0) this.addGems(gems);
     if (gold > 0) this.addCoins(gold);
-    return { item, gold };
+    return { item, gold, gems };
   }
 
   sellAllItems(multiplier = 1) {
@@ -1031,21 +1049,25 @@ export class SaveSystem {
     );
 
     if (itemsToSell.length === 0) {
-      return { count: 0, totalGold: 0 };
+      return { count: 0, totalGold: 0, totalGems: 0 };
     }
 
     let totalGold = 0;
+    let totalGems = 0;
     const sellIds = new Set(itemsToSell.map((f) => f.instanceId));
     const totalMult = multiplier * this.getCoinBonusMultiplier();
 
     itemsToSell.forEach((f) => {
-      totalGold += Math.max(1, Math.round(f.value * totalMult));
+      const g = this.getItemGemValue(f);
+      if (g > 0) totalGems += g;
+      else totalGold += Math.max(1, Math.round(f.value * totalMult));
     });
 
     this.data.inventory = inv.filter((i) => !sellIds.has(i.instanceId));
-    this.addCoins(totalGold);
+    if (totalGems > 0) this.addGems(totalGems);
+    if (totalGold > 0) this.addCoins(totalGold);
     this.save();
-    return { count: itemsToSell.length, totalGold };
+    return { count: itemsToSell.length, totalGold, totalGems };
   }
 
   sellAllFish(multiplier = 1) {
@@ -1253,6 +1275,41 @@ export class SaveSystem {
 
   setAppearance(key, value) {
     return this.purchaseAppearance({ ...this.data.appearance, [key]: value });
+  }
+
+  hasRodSkin(skinId) {
+    if (!skinId || skinId === 'classic') return true;
+    return (this.data.ownedRodSkins || ['classic']).includes(skinId);
+  }
+
+  getRodSkin() {
+    return ROD_SKINS[this.data.rodSkin] ? this.data.rodSkin : 'classic';
+  }
+
+  setRodSkin(skinId) {
+    if (!ROD_SKINS[skinId] || !this.hasRodSkin(skinId)) return false;
+    this.data.rodSkin = skinId;
+    this.save();
+    return true;
+  }
+
+  purchaseMerchantRodSkin(skinId, coinPrice = null) {
+    const meta = ROD_SKINS[skinId];
+    if (!meta || skinId === 'classic') return { success: false, reason: 'Unknown fishing rod skin.' };
+    this.data.ownedRodSkins ||= ['classic'];
+    if (this.hasRodSkin(skinId)) {
+      this.data.rodSkin = skinId;
+      this.save();
+      return { success: true, alreadyOwned: true };
+    }
+    const cost = coinPrice ?? meta.coinCost ?? 8000;
+    if (!this.spendCoins(cost)) {
+      return { success: false, reason: `Need $${cost.toLocaleString()} coins for ${meta.label}.` };
+    }
+    this.data.ownedRodSkins.push(skinId);
+    this.data.rodSkin = skinId;
+    this.save();
+    return { success: true };
   }
 
   hasBoatTrinket(trinketId) {

@@ -3,7 +3,7 @@ import { depthWaterColor, getRealmDepthZone } from '../data/RealmDepths.js';
 import { drawDepthScenery } from '../rendering/DepthScenery.js';
 import { EXPEDITION_HAZARDS } from '../data/ExpeditionHazards.js';
 import { REALM_ECOLOGY } from '../data/RealmEcology.js';
-import { drawAngler, drawBoatTrinket, BOAT_SKIN_OPTIONS } from '../data/CustomizationData.js';
+import { drawAngler, drawBoatTrinket, drawFishingRod, BOAT_SKIN_OPTIONS } from '../data/CustomizationData.js';
 import { drawVesselHull, drawVesselForeground, getVesselLayout, getVesselRig } from '../rendering/VesselRenderer.js';
 import { renderMoonReflectionAndGhostShip, renderAlienUfoEvent, UNION_SIGNS } from '../systems/EasterEggs.js';
 import {
@@ -561,7 +561,7 @@ export class OceanWorld {
     for (let checkDepth = 600; checkDepth <= Math.min(activeMaxDepth - 40, 2900); checkDepth += 200) {
       const hasResident = this.entities.fish.some(f => f.zone === this.currentSeaId && Math.abs((f.y - this.surfaceY) / this.pixelsPerMeter - checkDepth) < 82);
       if (hasResident) continue;
-      const bandPool = fishPool.filter(s => s.zone === this.currentSeaId && s.minDepth <= checkDepth + 50 && s.maxDepth >= checkDepth - 50);
+      const bandPool = fishPool.filter(s => s.zone === this.currentSeaId && !s.isGodTier && !s.isSpecialDeep && s.minDepth <= checkDepth + 50 && s.maxDepth >= checkDepth - 50);
       if (bandPool.length) {
         const sp = bandPool[Math.floor(Math.random() * bandPool.length)];
         this.entities.fish.push(new Fish(sp, 70 + Math.random() * (this.worldWidth - 140), this.surfaceY + (checkDepth + (Math.random() - 0.5) * 60) * this.pixelsPerMeter, fishOptions));
@@ -662,6 +662,7 @@ export class OceanWorld {
     // Special deep fish remain solitary and retain their environmental conditions.
     FISH_SPECIES.filter(species => species.isSpecialDeep && belongsToRealm(species, this.currentSeaId)).forEach(species => {
       const end = Math.min(activeMaxDepth, species.maxDepth);
+      if (species.isGodTier && (species.zone !== this.currentSeaId || activeMaxDepth < species.minDepth + 20)) return;
       if (end <= species.minDepth || (species.conditions && !isConditionMet(species.conditions, environment)) || Math.random() >= (species.spawnChance ?? 0.85)) return;
       const y = this.surfaceY + (species.minDepth + Math.random() * (end - species.minDepth)) * this.pixelsPerMeter;
       this.entities.fish.push(new Fish(species, 70 + Math.random() * (this.worldWidth - 140), y, fishOptions));
@@ -2545,26 +2546,12 @@ export class OceanWorld {
         if (!this.isAnglerKnitting) {
           const flexDip = (this.fishingState === 'REELING' ? (4 + (this.fishingTension || 0) * 10 + Math.sin((this.waveTimer || 0) * 10) * 1.8)
             : this.fishingState === 'CASTING' ? 5 : 0);
-          const ctrlY = rig.rodControl.y + flexDip * 0.45;
-          const tipY = rig.rodTip.y + flexDip;
-          if (hullStyle === 'submarine') {
-            ctx.strokeStyle = '#94a3b8';
-            ctx.lineWidth = 3.2;
-            ctx.beginPath();
-            ctx.moveTo(rig.rodStart.x - aimDir * 10, rig.rodStart.y + 5);
-            ctx.lineTo(rig.rodStart.x, rig.rodStart.y);
-            ctx.stroke();
-          }
-          ctx.strokeStyle = '#38bdf8';
-          ctx.lineWidth = 3;
-          ctx.beginPath();
-          ctx.moveTo(rig.rodStart.x, rig.rodStart.y);
-          ctx.quadraticCurveTo(rig.rodControl.x, ctrlY, rig.rodTip.x, tipY);
-          ctx.stroke();
-          ctx.fillStyle = hullStyle === 'submarine' ? '#f59e0b' : '#64748b';
-          ctx.beginPath();
-          ctx.arc(rig.rodSpool.x, rig.rodSpool.y, hullStyle === 'submarine' ? 4.2 : 4, 0, Math.PI * 2);
-          ctx.fill();
+          drawFishingRod(ctx, rig, this.saveSystem?.getRodSkin?.() || 'classic', {
+            flexDip,
+            aimDir,
+            hullStyle,
+            time: this.waveTimer || 0,
+          });
         }
       } catch (e) {
         console.warn('Angler render error:', e);

@@ -42,9 +42,50 @@ export function drawRealmRelic(ctx, kind, color = '#38bdf8', time = 0) {
     return;
   }
   if (kind === 'memorial') {
-    ctx.fillStyle = '#cbd5cf'; ctx.beginPath(); ctx.moveTo(-20, 20); ctx.lineTo(-12, -7); ctx.quadraticCurveTo(0, -27, 12, -7); ctx.lineTo(20, 20); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#e0f2fe'; ctx.beginPath(); ctx.arc(0, -6, 8, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#334155'; ctx.fillRect(-9, 7, 18, 7); ctx.fillStyle = '#d97706'; ctx.fillRect(-23, 20, 46, 5);
+    const floatT = Math.sin(time * 2.2) * 1.4;
+    // Soft pearl-seafoam cushion & scalloped shell base
+    ctx.fillStyle = '#5eead4'; ctx.strokeStyle = '#0f766e'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.ellipse(0, 17, 25, 8, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    // Fluted pink pearl clam back-shell framing the little memorial
+    ctx.fillStyle = '#fbcfe8'; ctx.strokeStyle = '#9d174d'; ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.moveTo(-21, 14);
+    ctx.bezierCurveTo(-27, -2, -16, -24, 0, -25);
+    ctx.bezierCurveTo(16, -24, 27, -2, 21, 14);
+    ctx.quadraticCurveTo(0, 19, -21, 14);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    // Delicate shell ribs
+    ctx.strokeStyle = 'rgba(219, 39, 119, 0.32)'; ctx.lineWidth = 1.1;
+    for (const rx of [-11, -5, 0, 5, 11]) {
+      ctx.beginPath(); ctx.moveTo(rx * 0.45, 13); ctx.lineTo(rx * 1.35, -17 + Math.abs(rx) * 0.35); ctx.stroke();
+    }
+    // Chibi antique rose-gold diver helmet resting peacefully on velvet cushion
+    ctx.fillStyle = '#be185d';
+    ctx.beginPath(); ctx.ellipse(-1, 12, 13.5, 4.8, 0, 0, Math.PI * 2); ctx.fill();
+    const hGrad = ctx.createLinearGradient(-11, -13, 10, 10);
+    hGrad.addColorStop(0, '#fde68a'); hGrad.addColorStop(0.55, '#f59e0b'); hGrad.addColorStop(1, '#b45309');
+    ctx.fillStyle = hGrad; ctx.strokeStyle = '#78350f'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.arc(-1, -1, 11.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    // Collar shoulder rim & cute rivets
+    ctx.fillStyle = '#fbbf24';
+    ctx.beginPath(); ctx.ellipse(-1, 9.5, 12.2, 3.6, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    // Glossy aquarium-blue porthole faceplate with cross-bars & heart twinkle
+    ctx.fillStyle = '#7dd3fc'; ctx.strokeStyle = '#92400e'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(-1, -2, 6.8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = 'rgba(120, 53, 15, 0.45)'; ctx.lineWidth = 1.1;
+    ctx.beginPath(); ctx.moveTo(-7.5, -2); ctx.lineTo(5.5, -2); ctx.moveTo(-1, -8.5); ctx.lineTo(-1, 4.5); ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.arc(-3.5, -4.5, 1.9, 0, Math.PI * 2); ctx.fill();
+    // Gleaming pink-white tribute pearl + miniature coral blossoms at the foot
+    ctx.fillStyle = '#fef9c3'; ctx.strokeStyle = '#eab308'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.arc(13, 10, 5.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.arc(11.3, 8.2, 1.7, 0, Math.PI * 2); ctx.fill();
+    // Cute tiny starfish buddy on left edge & floating memorial bubble
+    ctx.fillStyle = '#fb7185'; ctx.strokeStyle = '#9f1239'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(-14.5, 13, 3.6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = 'rgba(224, 242, 254, 0.8)'; ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(16, -12 + floatT, 2.7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(19.5, -18 + floatT * 0.7, 1.7, 0, Math.PI * 2); ctx.fill();
     return;
   }
   if (kind === 'clock_heart') {

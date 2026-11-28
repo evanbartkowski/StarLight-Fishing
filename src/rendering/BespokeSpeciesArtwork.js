@@ -1,4 +1,6 @@
 // Bespoke high-craft artwork for requested signature species across all realms.
+import { drawLegendaryOrGodTier, hasLegendaryArtwork, LEGENDARY_ARTWORK_IDS } from './LegendaryArtwork.js';
+
 const TAU = Math.PI * 2;
 
 function drawEye(ctx, x, y, r = 2.5, iris = '#38bdf8', glow = false) {
@@ -47,11 +49,14 @@ export const BESPOKE_SPECIES_IDS = new Set([
 ]);
 
 export function isBespokeSpecies(species) {
-  return Boolean(species && BESPOKE_SPECIES_IDS.has(species.id));
+  return Boolean(species && (BESPOKE_SPECIES_IDS.has(species.id) || hasLegendaryArtwork(species)));
 }
 
 export function drawBespokeSpecies(ctx, species, primary, secondary, finColor, time = 0) {
   if (!isBespokeSpecies(species)) return false;
+  if (hasLegendaryArtwork(species) && drawLegendaryOrGodTier(ctx, species, primary, secondary, finColor, time)) {
+    return true;
+  }
   const id = species.id;
   const wave = Math.sin(time * 2.4) * 2.6;
   const pCol = typeof primary === 'string' ? primary : (species.primaryColor || '#38bdf8');

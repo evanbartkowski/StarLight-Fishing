@@ -32,8 +32,12 @@ export class Hazard {
     const isCaldera = this.realmStyle === 'caldera' || this.zone === 6 || typeConfig.zone === 6 || typeConfig.realmId === 6 || (this.type && String(this.type).includes('caldera')) || (this.name && /caldera|magma|volcan|obsidian|pyroclast/i.test(this.name));
     const isVolcanoObstacle = isCaldera && (this.type === 'caldera_lava_pillar' || (this.name && /volcan|chimney|sulfur vent|lava pillar/i.test(this.name)));
     const calderaScale = isVolcanoObstacle ? 2.85 : (isCaldera ? 1.65 : 1.0);
+    const isRealm1 = this.zone === 1 || typeConfig.zone === 1 || this.realmStyle === 'reef' || (this.type && String(this.type).includes('realm_1_'));
+    const realm1Scale = isRealm1
+      ? (this.naturalKind === 'wreck' || this.naturalKind === 'boulder' ? 1.38 : this.naturalKind === 'log' ? 1.24 : 1.0)
+      : 1.0;
     // Choose a permanent size per giant so its artwork and collision bounds agree.
-    this.sizeScale = (typeConfig.sizeScale || (this.isColossal ? [1.4, 1.85, 2.4][Math.floor(Math.random() * 3)] : obstacleScaleAt(x, y))) * calderaScale;
+    this.sizeScale = (typeConfig.sizeScale || (this.isColossal ? [1.4, 1.85, 2.4][Math.floor(Math.random() * 3)] : obstacleScaleAt(x, y))) * calderaScale * realm1Scale;
     this.shieldCost = typeConfig.shieldCost || (this.isColossal ? (this.sizeScale >= 2.0 || (this.zone && this.zone >= 5) ? 3 : 2) : (isCaldera && this.sizeScale > 1.8 ? 2 : 1));
     this.radius = (typeConfig.radius || (this.isColossal ? 35 : 20)) * this.sizeScale;
 

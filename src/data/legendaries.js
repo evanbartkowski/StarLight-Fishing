@@ -13,8 +13,8 @@ export const LEGENDARY_SPECIES = [
     rarity: 'legendary',
     baseValue: 7600, // doubled sell reward for legendary achievement
     baseWeight: 22.0,
-    sizeRange: [180, 310], // cm
-    scaleFactor: 2.8,
+    sizeRange: [220, 380], // cm
+    scaleFactor: 3.6,
     shape: 'star_ribbon',
     primaryColor: '#c084fc',
     secondaryColor: '#e0e7ff',
@@ -42,8 +42,8 @@ export const LEGENDARY_SPECIES = [
     rarity: 'legendary',
     baseValue: 6200, // doubled sell reward for legendary achievement
     baseWeight: 140.0,
-    sizeRange: [220, 380], // cm
-    scaleFactor: 3.2,
+    sizeRange: [280, 460], // cm
+    scaleFactor: 3.9,
     shape: 'mossback_turtle',
     primaryColor: '#166534',
     secondaryColor: '#ca8a04',
@@ -71,8 +71,8 @@ export const LEGENDARY_SPECIES = [
     rarity: 'legendary',
     baseValue: 7000, // doubled sell reward for legendary achievement
     baseWeight: 48.0,
-    sizeRange: [160, 260], // cm
-    scaleFactor: 2.6,
+    sizeRange: [210, 340], // cm
+    scaleFactor: 3.4,
     shape: 'aurora_billfish',
     primaryColor: '#06b6d4',
     secondaryColor: '#a7f3d0',
@@ -101,8 +101,8 @@ export const LEGENDARY_SPECIES = [
     rarity: 'legendary',
     baseValue: 9200, // doubled sell reward for legendary achievement
     baseWeight: 68.0,
-    sizeRange: [140, 230], // cm
-    scaleFactor: 2.4,
+    sizeRange: [190, 310], // cm
+    scaleFactor: 3.35,
     shape: 'golden_coelacanth',
     primaryColor: '#eab308',
     secondaryColor: '#fef08a',
@@ -130,8 +130,8 @@ export const LEGENDARY_SPECIES = [
     rarity: 'legendary',
     baseValue: 8200, // doubled sell reward for legendary achievement
     baseWeight: 95.0,
-    sizeRange: [200, 340], // cm
-    scaleFactor: 3.0,
+    sizeRange: [260, 420], // cm
+    scaleFactor: 3.85,
     shape: 'siren_ray',
     primaryColor: '#3b82f6',
     secondaryColor: '#93c5fd',
@@ -160,8 +160,8 @@ export const LEGENDARY_SPECIES = [
     rarity: 'legendary',
     baseValue: 9800, // doubled sell reward
     baseWeight: 85.0,
-    sizeRange: [210, 350],
-    scaleFactor: 3.1,
+    sizeRange: [260, 420],
+    scaleFactor: 3.8,
     shape: 'unicorn',
     primaryColor: '#fdf4ff',
     secondaryColor: '#f0abfc',
@@ -190,8 +190,8 @@ export const LEGENDARY_SPECIES = [
     rarity: 'legendary',
     baseValue: 13000, // doubled sell reward
     baseWeight: 52.0,
-    sizeRange: [160, 270],
-    scaleFactor: 2.9,
+    sizeRange: [210, 340],
+    scaleFactor: 3.55,
     shape: 'mermaid',
     primaryColor: '#38bdf8',
     secondaryColor: '#ec4899',
@@ -219,8 +219,8 @@ export const LEGENDARY_SPECIES = [
     rarity: 'legendary',
     baseValue: 5800, // doubled sell reward
     baseWeight: 42.0,
-    sizeRange: [140, 220],
-    scaleFactor: 2.5,
+    sizeRange: [190, 310],
+    scaleFactor: 3.3,
     shape: 'unicorn',
     primaryColor: '#fef08a',
     secondaryColor: '#fed7aa',
@@ -248,8 +248,8 @@ export const LEGENDARY_SPECIES = [
     rarity: 'legendary',
     baseValue: 7800, // doubled sell reward
     baseWeight: 62.0,
-    sizeRange: [180, 290],
-    scaleFactor: 2.7,
+    sizeRange: [220, 360],
+    scaleFactor: 3.5,
     shape: 'unicorn',
     primaryColor: '#e0e7ff',
     secondaryColor: '#c7d2fe',
@@ -278,8 +278,8 @@ export const LEGENDARY_SPECIES = [
     rarity: 'legendary',
     baseValue: 10800, // doubled sell reward
     baseWeight: 115.0,
-    sizeRange: [240, 390],
-    scaleFactor: 3.4,
+    sizeRange: [290, 460],
+    scaleFactor: 4.0,
     shape: 'ray',
     primaryColor: '#ea580c',
     secondaryColor: '#facc15',
@@ -308,8 +308,8 @@ export const LEGENDARY_SPECIES = [
     rarity: 'legendary',
     baseValue: 15600, // doubled sell reward
     baseWeight: 240.0,
-    sizeRange: [350, 600],
-    scaleFactor: 4.2,
+    sizeRange: [410, 680],
+    scaleFactor: 4.8,
     shape: 'world_serpent',
     primaryColor: '#7c3aed',
     secondaryColor: '#38bdf8',
@@ -338,8 +338,8 @@ export const LEGENDARY_SPECIES = [
     rarity: 'legendary',
     baseValue: 6000,
     baseWeight: 88.0,
-    sizeRange: [190, 320],
-    scaleFactor: 3.0,
+    sizeRange: [250, 400],
+    scaleFactor: 3.7,
     shape: 'ray',
     primaryColor: '#f59e0b',
     secondaryColor: '#fef08a',
@@ -368,8 +368,8 @@ export const LEGENDARY_SPECIES = [
     rarity: 'legendary',
     baseValue: 7200,
     baseWeight: 110.0,
-    sizeRange: [240, 390],
-    scaleFactor: 3.3,
+    sizeRange: [280, 450],
+    scaleFactor: 3.9,
     shape: 'world_serpent',
     primaryColor: '#06b6d4',
     secondaryColor: '#34d399',
@@ -397,8 +397,8 @@ export const LEGENDARY_SPECIES = [
     rarity: 'legendary',
     baseValue: 8400,
     baseWeight: 135.0,
-    sizeRange: [260, 420],
-    scaleFactor: 3.5,
+    sizeRange: [310, 500],
+    scaleFactor: 4.1,
     shape: 'world_serpent',
     primaryColor: '#818cf8',
     secondaryColor: '#c084fc',
@@ -426,8 +426,8 @@ export const LEGENDARY_SPECIES = [
     rarity: 'legendary',
     baseValue: 9600,
     baseWeight: 210.0,
-    sizeRange: [280, 480],
-    scaleFactor: 3.6,
+    sizeRange: [340, 560],
+    scaleFactor: 4.25,
     shape: 'mossback_turtle',
     primaryColor: '#d97706',
     secondaryColor: '#fef3c7',
@@ -455,8 +455,8 @@ export const LEGENDARY_SPECIES = [
     rarity: 'legendary',
     baseValue: 11200,
     baseWeight: 92.0,
-    sizeRange: [220, 360],
-    scaleFactor: 3.2,
+    sizeRange: [270, 440],
+    scaleFactor: 3.85,
     shape: 'unicorn',
     primaryColor: '#f0abfc',
     secondaryColor: '#e0e7ff',
@@ -485,8 +485,8 @@ export const LEGENDARY_SPECIES = [
     rarity: 'legendary',
     baseValue: 12400,
     baseWeight: 180.0,
-    sizeRange: [290, 510],
-    scaleFactor: 3.8,
+    sizeRange: [340, 580],
+    scaleFactor: 4.4,
     shape: 'world_serpent',
     primaryColor: '#b91c1c',
     secondaryColor: '#f97316',
@@ -515,8 +515,8 @@ export const LEGENDARY_SPECIES = [
     rarity: 'legendary',
     baseValue: 18000,
     baseWeight: 310.0,
-    sizeRange: [420, 720],
-    scaleFactor: 4.5,
+    sizeRange: [480, 820],
+    scaleFactor: 5.0,
     shape: 'world_serpent',
     primaryColor: '#4c1d95',
     secondaryColor: '#06b6d4',

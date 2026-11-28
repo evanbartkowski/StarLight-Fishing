@@ -49,11 +49,13 @@ export function buildRealmFish(originals) {
       const isPinkAngel = name === 'Sunlit Sea Angel' || shape === 'angelfish';
       const isStripedSnake = name === 'Striped Sea Snake';
       const movementType = ['eel', 'swordfish', 'mermaid', 'sea_snake', 'unicorn', 'sea_unicorn'].includes(shape) ? 'sine_wave' : shape === 'ray' ? 'diagonal_glide' : (shape === 'seahorse' || shape === 'nautilus' || shape === 'starfish') ? 'vertical_drift' : shape === 'squid' ? 'vertical_pulse' : (sea.id === 1 ? (i === 13 ? 'hover' : (i % 3 === 0 ? 'diagonal_glide' : i % 2 === 0 ? 'sine_wave' : 'horizontal')) : (i % 4 === 0 ? 'hover' : i % 4 === 1 ? 'erratic' : 'horizontal'));
+      const isSeraphicEel = name === 'Seraphic Ribbon Eel';
       natives.push({
         id: `realm_${sea.id}_${name.toLowerCase().replace(/[^a-z0-9]+/g, '_')}`, name, zone: sea.id, rarity,
         minDepth, maxDepth, baseValue: Math.round(profile.commonValue * VALUE_BY_RARITY[rarity] * (0.9 + (i % 5) * 0.08)),
-        baseWeight: Math.round(length * length / 1200 * 100) / 100, sizeRange: [length, Math.round(length * 1.9)],
-        scaleFactor: 0.65 + (i % 7) * 0.16, shape, movementType,
+        baseWeight: isSeraphicEel ? 42 : Math.round(length * length / 1200 * 100) / 100,
+        sizeRange: isSeraphicEel ? [145, 245] : [length, Math.round(length * 1.9)],
+        scaleFactor: isSeraphicEel ? 2.85 : (0.65 + (i % 7) * 0.16), shape, movementType,
         primaryColor: isPinkAngel ? '#f472b6' : isStripedSnake ? '#fde047' : profile.colors[i % 5],
         secondaryColor: isPinkAngel ? '#fbcfe8' : isStripedSnake ? '#0f172a' : profile.colors[(i + 2) % 5],
         finColor: isPinkAngel ? '#fda4af' : isStripedSnake ? '#38bdf8' : profile.colors[(i + 3) % 5],
@@ -80,25 +82,35 @@ export function buildRealmFish(originals) {
       rarity: i === 0 ? 'epic' : 'legendary', minDepth: [380, 800, 1400][i], maxDepth: 3000,
       isSpecialDeep: i === 2, isLeviathan: i === 2, spawnChance: i === 2 ? .24 : undefined,
       baseValue: profile.commonValue * [35, 75, 180][i], xpMultiplier: profile.xpMultiplier * (1.3 + i * .3),
-      baseWeight: [8, 40, 650][i], sizeRange: [[40, 100], [150, 350], [800, 1800]][i],
-      scaleFactor: [1.3, 2.8, 6][i], shape: i === 2 ? (sea.id % 2 ? 'world_serpent' : 'megalodon_behemoth') : i === 1 ? deepOneShapes[sea.id - 1] : deepZeroShapes[sea.id - 1],
+      baseWeight: [8, 65, 720][i], sizeRange: [[40, 100], [220, 440], [880, 1950]][i],
+      scaleFactor: [1.3, 3.7, 6.4][i], shape: i === 2 ? (sea.id % 2 ? 'world_serpent' : 'megalodon_behemoth') : i === 1 ? deepOneShapes[sea.id - 1] : deepZeroShapes[sea.id - 1],
       primaryColor: profile.colors[(i + 1) % 5], secondaryColor: profile.colors[(i + 3) % 5],
       finColor: profile.colors[i], eyeColor: '#fef3c7', pattern: 'diamonds', fantasyTrail: profile.trail,
       swimSpeed: [1.1, .8, .55][i], wiggleSpeed: 3, movementType: i === 2 ? 'sine_wave' : 'horizontal',
       lore: `${name} lives in the deep sanctuaries of ${sea.name}. ${i === 2 ? 'A solitary giant, rarely seen even by veteran captains.' : 'Its extraordinary markings and elusive nature make it a prized deep-water catch.'}`,
     }));
     const deityNames = ['Aurelia, Heart of the Reef', 'Lux, the Living Aurora', 'Asterion, Star Forger', 'Thalassa, Crown of Atlantis', "Seraph, Heaven's Tide", 'Ignis, Sun Devourer', 'Aeon, Keeper of Eternity'];
+    const deityLores = [
+      'The radiant celestial sovereign slumbering at the deepest pearl floor of Sunlit Shoals, crowned in living gold coral and constellations.',
+      'An ethereal polar-light goddess undulating across the darkest bioluminescent chasm floor, weaving aurora ribbons through pitch-black water.',
+      'A colossal astral star-forger resting at the very bottom of Astral Shimmerfall, cradling newborn suns within luminous nebula fins.',
+      'The ancient divine empress of Sunken Atlantis, guarding the drowned marble throne at the ocean floor with a spinning golden astrolabe halo.',
+      'A six-winged seraphic sky-leviathan descending only to the Silent Firmament abyssal floor, trailing twin golden halos of pure cloudlight.',
+      'A primordial solar-eclipse furnace deity coiled beneath the deepest molten magma floor, devouring miniature suns in its ember crown.',
+      'The transcendent keeper of cosmic time drifting along the Chrono Void event horizon floor, ringed by spinning temporal prophecy wheels.',
+    ];
+    const deityGemRewards = [8, 12, 16, 20, 25, 30, 40];
     natives.push({
       id: `realm_${sea.id}_deity`, name: deityNames[sea.id - 1], zone: sea.id,
       rarity: 'legendary', isGodTier: true, isSpecialDeep: true, isLeviathan: true,
-      minDepth: 1600, maxDepth: 3000, spawnChance: .004,
-      baseValue: Math.max(25000, profile.commonValue * 220), xpMultiplier: 4,
-      baseWeight: 2400, sizeRange: [1600, 2600], scaleFactor: 6.5,
+      minDepth: 2650, maxDepth: 3000, spawnChance: .0025,
+      baseValue: Math.max(25000, profile.commonValue * 220), gemValue: deityGemRewards[sea.id - 1], xpMultiplier: 5,
+      baseWeight: 2800, sizeRange: [2000, 3200], scaleFactor: 7.2,
       shape: sea.id % 2 ? 'world_serpent' : 'siren_ray', movementType: 'sine_wave',
       primaryColor: profile.colors[0], secondaryColor: '#fff7d6', finColor: profile.colors[2], eyeColor: '#ffffff',
-      pattern: 'diamonds', fantasyTrail: profile.trail, swimSpeed: 1.6, wiggleSpeed: 2,
+      pattern: 'diamonds', fantasyTrail: profile.trail, swimSpeed: 1.5, wiggleSpeed: 2,
       evasion: { type: 'dash', cooldown: 1.4, range: 180, label: 'DIVINE SURGE!' },
-      lore: 'A god-tier guardian of the deepest ocean. Its luminous crown is said to hold an entire forgotten constellation.',
+      lore: deityLores[sea.id - 1],
     });
     const visitors = {
       1: [['Lagoon Stingray', 'ray'], ['Sunbeam Whale', 'whale'], ['Kelp Turtle', 'mossback_turtle']],

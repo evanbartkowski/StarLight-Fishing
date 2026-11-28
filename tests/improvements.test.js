@@ -1240,3 +1240,106 @@ test('Legendary rainbow toggle, Mandarinfish/Parrotfish redesign, Sea Lion flipp
     }
   }
 });
+
+test('Realm 1 obstacle scaling, cute Memorial/Cameo art, large bespoke Legendaries, God-tier Gem selling, and Merchant Rod Skins', async () => {
+  const { Hazard } = await import('../src/entities/Hazard.js');
+  const { drawRealmRelic } = await import('../src/rendering/RelicArtwork.js');
+  const { drawTreasureArtwork } = await import('../src/rendering/TreasureArtwork.js');
+  const { TREASURE_ITEMS } = await import('../src/data/TreasureData.js');
+  const { FISH_SPECIES } = await import('../src/data/FishData.js');
+  const { LEGENDARY_SPECIES } = await import('../src/data/legendaries.js');
+  const { MYTHICAL_RARE_CREATURES } = await import('../src/data/RareCreaturesData.js');
+  const { Fish } = await import('../src/entities/Fish.js');
+  const { hasLegendaryArtwork } = await import('../src/rendering/LegendaryArtwork.js');
+  const { ROD_SKINS, drawFishingRod } = await import('../src/data/CustomizationData.js');
+  const { generateMerchantStock, purchaseMerchantOffer } = await import('../src/systems/TravelingMerchant.js');
+
+  const { ctx } = finiteMockCtx();
+
+  // 1. Realm 1 boulders & wrecks are scaled noticeably larger than swaying kelp plants
+  const kelp = new Hazard({ id: 'realm_1_haz_0', name: 'Swaying Kelp Bed', zone: 1, realmStyle: 'reef', variant: 0, naturalKind: 'plant' }, 200, 400);
+  const boulder = new Hazard({ id: 'realm_1_haz_1', name: 'Mossy Coastal Boulder', zone: 1, realmStyle: 'reef', variant: 1, naturalKind: 'boulder' }, 200, 400);
+  const wreck = new Hazard({ id: 'realm_1_haz_3', name: 'Broken Coastal Wreck', zone: 1, realmStyle: 'reef', variant: 3, naturalKind: 'wreck' }, 200, 400);
+  assert.ok(boulder.sizeScale > kelp.sizeScale * 1.3);
+  assert.ok(wreck.sizeScale > kelp.sizeScale * 1.3);
+
+  // 2. Pearl Diver Memorial & Rose Coral Cameo draw cleanly
+  drawRealmRelic(ctx, 'memorial', '#f59e0b', 0.5);
+  const cameo = TREASURE_ITEMS.find(t => /cameo/i.test(t.name));
+  assert.ok(cameo);
+  drawTreasureArtwork(ctx, cameo, 1.4);
+
+  // 3. Named legendaries, Seraphic Ribbon Eel & LEGENDARY_SPECIES are large and use bespoke art
+  for (const id of [
+    'realm_1_deep_1', 'realm_2_deep_1', 'realm_3_deep_1', 'realm_4_deep_1',
+    'realm_5_deep_1', 'realm_6_deep_1', 'realm_7_deep_1',
+  ]) {
+    const sp = FISH_SPECIES.find(s => s.id === id);
+    assert.ok(sp, `Missing ${id}`);
+    assert.ok(hasLegendaryArtwork(sp), `${id} should have bespoke legendary art`);
+    assert.ok(sp.scaleFactor >= 3.2, `${id} should be noticeably large`);
+    const fish = new Fish(sp, 100, 500);
+    fish.render(ctx, 0);
+  }
+  const seraphicEel = FISH_SPECIES.find(s => s.id === 'seraph_fish');
+  assert.ok(seraphicEel && hasLegendaryArtwork(seraphicEel) && seraphicEel.scaleFactor >= 3.4);
+  new Fish(seraphicEel, 100, 500).render(ctx, 0);
+  for (const sp of LEGENDARY_SPECIES) {
+    assert.ok(hasLegendaryArtwork(sp), `${sp.id} should have bespoke legendary art`);
+    assert.ok(sp.scaleFactor >= 3.2, `${sp.id} should be large`);
+    const fish = new Fish(sp, 100, 500);
+    fish.render(ctx, 0);
+  }
+
+  // 4. God-tier fish: 7 realm-themed bottom-only celestial giants that sell for Gems
+  const gods = FISH_SPECIES.filter(s => s.isGodTier);
+  assert.equal(gods.length, 7);
+  const save = new SaveSystem();
+  save.data = save.getDefaultData();
+  save.addCoins(250000);
+  const startGems = save.data.gems;
+  for (const god of gods) {
+    assert.ok(god.minDepth >= 2650 && god.maxDepth === 3000, `${god.name} spawns only at the very bottom`);
+    assert.ok(god.spawnChance <= 0.003, `${god.name} is extremely rare`);
+    assert.ok(god.scaleFactor >= 7.0, `${god.name} is massive`);
+    assert.ok(god.gemValue >= 8, `${god.name} carries gem reward`);
+    assert.ok(hasLegendaryArtwork(god), `${god.name} has bespoke celestial deity art`);
+    const godFish = new Fish(god, 120, 42000);
+    godFish.render(ctx, 0);
+  }
+  const godItem = save.addItemToInventory(new Fish(gods[0], 120, 42000));
+  godItem.isLocked = false;
+  const sellRes = save.sellInventoryItem(godItem.instanceId, 1.5);
+  assert.equal(sellRes.gold, 0);
+  assert.ok(sellRes.gems >= gods[0].gemValue);
+  assert.equal(save.data.gems, startGems + sellRes.gems);
+
+  const godItem2 = save.addItemToInventory(new Fish(gods[1], 120, 42000));
+  godItem2.isLocked = false;
+  const bulkRes = save.sellAllItems(1.0);
+  assert.ok(bulkRes.totalGems >= gods[1].gemValue);
+  assert.equal(save.data.gems, startGems + sellRes.gems + bulkRes.totalGems);
+
+  // 5. Fishing Rod Skins: owned classic, locked merchant exclusives, Traveling Merchant purchase & drawing
+  assert.equal(save.hasRodSkin('classic'), true);
+  assert.equal(save.hasRodSkin('chrono_halberd'), false);
+  assert.equal(save.setRodSkin('chrono_halberd'), false);
+
+  const stock = generateMerchantStock(7, save, () => 0.15);
+  const rodOffer = stock.find(o => o.type === 'rod');
+  assert.ok(rodOffer, 'Traveling Merchant offers a fishing rod skin');
+  assert.equal(purchaseMerchantOffer(rodOffer, save).success, true);
+  assert.equal(save.hasRodSkin(rodOffer.itemId), true);
+  assert.equal(save.getRodSkin(), rodOffer.itemId);
+  assert.equal(save.setRodSkin('classic'), true);
+  assert.equal(save.setRodSkin(rodOffer.itemId), true);
+
+  for (const rod of Object.values(ROD_SKINS)) {
+    drawFishingRod(ctx, {
+      rodStart: { x: 16, y: -14 },
+      rodControl: { x: 38, y: -38 },
+      rodTip: { x: 54, y: -56 },
+      rodSpool: { x: 14, y: -12 },
+    }, rod.id, { flexDip: 2, aimDir: 1, hullStyle: 'standard', time: 0.6 });
+  }
+});

@@ -88,6 +88,7 @@ export class Fish {
     this.rarityColor = RARITY_CONFIG[species.rarity]?.color || '#ffffff';
     this.rarityGlow = RARITY_CONFIG[species.rarity]?.glow || '#ffffff';
     this.isGodTier = !!species.isGodTier;
+    this.gemValue = Number.isFinite(species.gemValue) ? species.gemValue : 0;
     this.isMythic = !!species.isMythic;
     this.isSpecialDeep = !!species.isSpecialDeep;
     this.isLegendary = species.rarity === 'legendary' || !!species.isLegendary || this.isMythic || this.isGodTier || !!species.isLeviathan;
