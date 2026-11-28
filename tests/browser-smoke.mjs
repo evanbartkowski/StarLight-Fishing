@@ -37,8 +37,8 @@ try {
       await page.locator('#modal-close').click();
       await page.waitForTimeout(300);
     }
-    // Use actual input and the running game loop before switching to UI fixtures.
-    const castPoint = { x: viewport.width * .08, y: viewport.height * .58 };
+    // Use actual input and the running game loop before switching to UI fixtures (cast away from Night moon trigger).
+    const castPoint = { x: viewport.width * .78, y: viewport.height * .58 };
     if (viewport.width < 500) await page.touchscreen.tap(castPoint.x, castPoint.y);
     else await page.mouse.click(castPoint.x, castPoint.y);
     await page.waitForFunction(() => parseFloat(document.getElementById('hud-depth').textContent) > 1, null, { timeout: 15000 });

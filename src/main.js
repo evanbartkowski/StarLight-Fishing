@@ -156,6 +156,10 @@ oceanWorld.setSaveSystem(save);
 handleResize();
 
 uiManager = new UIManager(save, triggerCast, startDive, trapSystem, questSystem);
+oceanWorld.onMerchantSpawn = () => {
+  soundManager.playRareChime?.();
+  uiManager?.showToast('⛵ A Traveling Merchant vessel just anchored nearby! Click their ship to browse rare wares!');
+};
 save.gemShop = new GemShop(save, uiManager);
 chatManager = new ChatManager(save);
 uiManager.setChatManager(chatManager);
@@ -386,6 +390,14 @@ function handlePointerDown(e) {
       return;
     }
 
+    // 0c. Check rare Traveling Merchant vessel click
+    if (oceanWorld.hitTestTravelingMerchant?.(mousePos.x, mousePos.y + cameraY)) {
+      soundManager.playRareChime();
+      isMouseDown = false;
+      uiManager.openTravelingMerchantModal(oceanWorld.travelingMerchant);
+      return;
+    }
+
     // 1. Check if user clicked a floating drift item (bottle / driftwood)
     if (oceanWorld.driftItems) {
       const picked = oceanWorld.driftItems.checkPickup(mousePos.x, mousePos.y + cameraY);
@@ -513,7 +525,8 @@ function handlePointerMove(e) {
 
     if (canvas) {
       const hoveringIsland = oceanWorld.hitTestGamblerIsland?.(mousePos.x, mousePos.y + cameraY);
-      canvas.style.cursor = (hoveringIsland || oceanWorld.hoveredCompanion) ? 'pointer' : 'crosshair';
+      const hoveringMerchant = oceanWorld.hitTestTravelingMerchant?.(mousePos.x, mousePos.y + cameraY);
+      canvas.style.cursor = (hoveringIsland || hoveringMerchant || oceanWorld.hoveredCompanion) ? 'pointer' : 'crosshair';
     }
 
     // Dynamically update fisherman orientation (left or right side of boat) with hysteresis

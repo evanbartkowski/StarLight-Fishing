@@ -17,6 +17,9 @@ export const VESSEL_NAMES = [
  * Shared deck, bow, stern, trinket, and pet layout per vessel tier (0..8)
  * so boats, trinkets, and companions (cat, pelican) align cleanly across all vessels.
  */
+const EXOTIC_TIER_WIDTH = [0.76, 0.79, 0.82, 0.85, 0.88, 0.91, 0.94, 0.97, 1.0];
+const EXOTIC_TIER_HEIGHT = [0.76, 0.79, 0.82, 0.85, 0.88, 0.91, 0.94, 0.97, 1.0];
+
 const seats = [[0, -10], [-2, -11], [-4, -12], [0, -11], [8, -12], [12, -14], [18, -14], [18, -14], [10, -15]];
 
 const exoticSeats = { pirate: [6, -16], chinese_junk: [20, -12], viking: [-22, -10], ghost_ship: [18, -14], steampunk: [8, -14] };
@@ -25,40 +28,85 @@ const standardPerches = [[-24, -10, 26, -10], [-26, -11, 29, -11], [-29, -12, 33
   [-34, -12, 38, -12], [-35, -14, 42, -14], [-51, -14, 76, -18],
   [-34, -27, 84, -18], [-38, -29, 91, -18], [-48, -45, 100, -22]];
 
-const exoticPerches = { pirate: [-49, -46, 106, -27], submarine: [-29, -38, 79, -13],
-  chinese_junk: [-49, -51, 94, -25], viking: [-62, -15, 79, -23],
-  ghost_ship: [-59, -16, 94, -16], steampunk: [-79, -14, 85, -16] };
+const getExoticPerch = (hullStyle, tier) => {
+  if (hullStyle === 'pirate') {
+    const catY = tier >= 5 ? -46 : tier >= 2 ? -28 : -16;
+    return [-49, catY, 106, -27];
+  }
+  if (hullStyle === 'chinese_junk') {
+    const catY = tier >= 5 ? -51 : tier >= 2 ? -29 : -15;
+    return [-49, catY, 94, -25];
+  }
+  if (hullStyle === 'submarine') {
+    const catY = tier >= 3 ? -38 : -20;
+    return [-36, catY, 79, -13];
+  }
+  if (hullStyle === 'viking') return [-62, -15, 79, -23];
+  if (hullStyle === 'ghost_ship') return [-59, -16, 94, -16];
+  if (hullStyle === 'steampunk') return [-79, -14, 85, -16];
+  return standardPerches[tier] || standardPerches[0];
+};
 
 const catScales = [.6, .64, .68, .72, .75, .84, .85, .87, .9];
 const pelicanScales = [.62, .64, .68, .72, .75, .82, .84, .86, .9];
+const exoticCatScales = [.62, .65, .68, .71, .74, .77, .79, .80, .80];
+const exoticPelicanScales = [.62, .65, .68, .71, .74, .77, .79, .80, .80];
 
-export function getSubmarineCockpit(bW = 140) {
+export function getSubmarineCockpit(bW = 140, v = 8) {
+  const tier = Math.max(0, Math.min(8, Math.floor(Number(v) || 0)));
+  const exW = EXOTIC_TIER_WIDTH[tier] ?? 1;
+  const exH = EXOTIC_TIER_HEIGHT[tier] ?? 1;
   const scale = Number.isFinite(bW) && bW > 0 ? bW / 140 : 1;
-  return { x: 26 * scale, y: -18, radius: 29, seatY: -15, anglerScale: .64 };
+  return {
+    x: 26 * scale * exW,
+    y: -18 * exH,
+    radius: 22 + (tier / 8) * 7,
+    seatY: -15 * exH,
+    anglerScale: 0.50 + (tier / 8) * 0.14,
+  };
 }
 
 export function getVesselLayout(vessel = 0, bW = 140, bH = 40, hullStyle = 'standard') {
   const layout = getDeckLayout(vessel, bW, bH, hullStyle);
+  const tier = layout.tier;
+  const isExotic = hullStyle && hullStyle !== 'standard';
+  const exW = isExotic ? (EXOTIC_TIER_WIDTH[tier] ?? 1) : 1;
+  const exH = isExotic ? (EXOTIC_TIER_HEIGHT[tier] ?? 1) : 1;
 
-  const seat = hullStyle === 'standard' ? seats[layout.tier] : exoticSeats[hullStyle];
-  if (seat) layout.anglerPos = { x: seat[0] * layout.scale, y: seat[1] };
+  const seat = hullStyle === 'standard' ? seats[tier] : exoticSeats[hullStyle];
+  if (seat) {
+    layout.anglerPos = { x: seat[0] * layout.scale * exW, y: seat[1] * exH };
+    if (isExotic) layout.anglerScale = 0.78 + (tier / 8) * 0.18;
+  }
   if (hullStyle === 'submarine') {
-    const cockpit = getSubmarineCockpit(bW);
+    const cockpit = getSubmarineCockpit(bW, tier);
     layout.anglerPos = { x: cockpit.x, y: cockpit.seatY };
     layout.anglerScale = cockpit.anglerScale;
-    layout.trinketRight = { x: cockpit.x + cockpit.radius + 12, y: -13 };
-    layout.pelicanPos = { x: cockpit.x + cockpit.radius + 23, y: -13 };
+    layout.trinketRight = { x: cockpit.x + cockpit.radius + 10 * exW, y: -13 * exH };
   }
   // Perches describe the supporting deck/roof, not the animal's center. The
   // cushion and webbed feet are then placed directly on that surface.
 
-  const perch = exoticPerches[hullStyle] || standardPerches[layout.tier];
+  const perch = isExotic ? getExoticPerch(hullStyle, tier) : standardPerches[tier];
   layout.catFacing = hullStyle === 'submarine' ? 1 : -1;
-  layout.catScale = hullStyle === 'submarine' ? .68 : hullStyle !== 'standard' ? .8 : catScales[layout.tier];
-  layout.pelicanScale = hullStyle === 'submarine' ? .7 : hullStyle !== 'standard' ? .8 : pelicanScales[layout.tier];
+  layout.catScale = hullStyle === 'submarine'
+    ? 0.58 + (tier / 8) * 0.10
+    : isExotic ? exoticCatScales[tier] : catScales[tier];
+  layout.pelicanScale = hullStyle === 'submarine'
+    ? 0.60 + (tier / 8) * 0.10
+    : isExotic ? exoticPelicanScales[tier] : pelicanScales[tier];
   // Cushion artwork spans y=1..11; its bottom is the contact with the deck.
-  layout.catPos = { x: perch[0] * layout.scale, y: perch[1] - 11 * layout.catScale };
-  layout.pelicanPos = { x: perch[2] * layout.scale, y: perch[3] - 10.8 * layout.pelicanScale };
+  layout.catPos = {
+    x: perch[0] * layout.scale * exW,
+    y: hullStyle === 'ghost_ship' ? (perch[1] - 11 * layout.catScale) : (perch[1] * exH - 11 * layout.catScale),
+  };
+  const bowX = hullStyle === 'submarine'
+    ? Math.max(66 * layout.scale, getSubmarineCockpit(bW, tier).x + getSubmarineCockpit(bW, tier).radius + 18 * exW)
+    : perch[2] * layout.scale * exW;
+  layout.pelicanPos = {
+    x: bowX,
+    y: perch[3] * exH - 10.8 * layout.pelicanScale,
+  };
   return layout;
 }
 
@@ -68,10 +116,16 @@ export function getVesselRig(vessel = 0, bW = 140, bH = 40, hullStyle = 'standar
   const scale = layout.anglerScale || 1;
   const point = (x, y) => ({ x: layout.anglerPos.x + dir * x * scale, y: layout.anglerPos.y + y * scale });
   if (hullStyle === 'submarine') {
-    const cockpit = getSubmarineCockpit(bW);
+    const cockpit = getSubmarineCockpit(bW, layout.tier);
     const mountX = cockpit.x + dir * (cockpit.radius + 6);
-    return { ...layout, rodStart: { x: mountX, y: -16 }, rodControl: { x: mountX + dir * 8, y: -38 },
-      rodTip: { x: mountX + dir * 18, y: -59 }, rodSpool: { x: mountX, y: -16 } };
+    const mountY = -16 * (EXOTIC_TIER_HEIGHT[layout.tier] ?? 1);
+    return {
+      ...layout,
+      rodStart: { x: mountX, y: mountY },
+      rodControl: { x: mountX + dir * 8, y: mountY - 22 },
+      rodTip: { x: mountX + dir * 18, y: mountY - 43 },
+      rodSpool: { x: mountX, y: mountY },
+    };
   }
   return { ...layout, rodStart: point(16, -14), rodControl: point(38, -38), rodTip: point(54, -56), rodSpool: point(14, -12) };
 }
@@ -81,77 +135,79 @@ function getDeckLayout(vessel = 0, bW = 140, bH = 40, hullStyle = 'standard') {
   const hw = (bW > 0 ? bW : 140) * 0.5;
   const scale = hw / 70;
   const style = hullStyle || 'standard';
+  const exW = EXOTIC_TIER_WIDTH[v] ?? 1;
+  const exH = EXOTIC_TIER_HEIGHT[v] ?? 1;
 
   if (style === 'pirate') {
     return {
-      tier: v, hullStyle: style, scale, halfWidth: hw * 1.38,
-      catPos: { x: -50 * scale, y: -44 },
-      pelicanPos: { x: 108 * scale, y: -26 },
-      trinketLeft: { x: -72 * scale, y: -16 },
-      trinketRight: { x: 60 * scale, y: -16 },
-      anglerPos: { x: -4, y: -14 },
-      anglerScale: 0.96,
-      previewScale: 0.67, previewOffsetY: 18,
+      tier: v, hullStyle: style, scale, halfWidth: hw * 1.38 * exW,
+      catPos: { x: -50 * scale * exW, y: -44 * exH },
+      pelicanPos: { x: 108 * scale * exW, y: -26 * exH },
+      trinketLeft: { x: -72 * scale * exW, y: -16 * exH },
+      trinketRight: { x: 60 * scale * exW, y: -16 * exH },
+      anglerPos: { x: -4 * exW, y: -14 * exH },
+      anglerScale: 0.78 + (v / 8) * 0.18,
+      previewScale: 0.67 + (1 - exW) * 0.45, previewOffsetY: Math.round(18 * exH),
     };
   }
   if (style === 'submarine') {
     return {
-      tier: v, hullStyle: style, scale, halfWidth: hw * 1.34,
-      catPos: { x: -34 * scale, y: -38 },
-      pelicanPos: { x: 64 * scale, y: -13 },
-      trinketLeft: { x: -64 * scale, y: -13 },
-      trinketRight: { x: 46 * scale, y: -15 },
-      anglerPos: { x: 16, y: -6 },
-      anglerScale: 0.78,
-      previewScale: 0.72, previewOffsetY: 12,
+      tier: v, hullStyle: style, scale, halfWidth: hw * 1.34 * exW,
+      catPos: { x: -34 * scale * exW, y: -38 * exH },
+      pelicanPos: { x: 64 * scale * exW, y: -13 * exH },
+      trinketLeft: { x: -64 * scale * exW, y: -13 * exH },
+      trinketRight: { x: 46 * scale * exW, y: -15 * exH },
+      anglerPos: { x: 16 * exW, y: -6 * exH },
+      anglerScale: 0.62 + (v / 8) * 0.16,
+      previewScale: 0.72 + (1 - exW) * 0.40, previewOffsetY: Math.round(12 * exH),
     };
   }
   if (style === 'chinese_junk') {
     return {
-      tier: v, hullStyle: style, scale, halfWidth: hw * 1.38,
-      catPos: { x: -52 * scale, y: -42 },
-      pelicanPos: { x: 100 * scale, y: -26 },
-      trinketLeft: { x: -70 * scale, y: -16 },
-      trinketRight: { x: 56 * scale, y: -16 },
-      anglerPos: { x: -4, y: -11 },
-      anglerScale: 0.96,
-      previewScale: 0.68, previewOffsetY: 16,
+      tier: v, hullStyle: style, scale, halfWidth: hw * 1.38 * exW,
+      catPos: { x: -52 * scale * exW, y: -42 * exH },
+      pelicanPos: { x: 100 * scale * exW, y: -26 * exH },
+      trinketLeft: { x: -70 * scale * exW, y: -16 * exH },
+      trinketRight: { x: 56 * scale * exW, y: -16 * exH },
+      anglerPos: { x: -4 * exW, y: -11 * exH },
+      anglerScale: 0.78 + (v / 8) * 0.18,
+      previewScale: 0.68 + (1 - exW) * 0.42, previewOffsetY: Math.round(16 * exH),
     };
   }
   if (style === 'viking') {
     return {
-      tier: v, hullStyle: style, scale, halfWidth: hw * 1.35,
-      catPos: { x: -52 * scale, y: -18 },
-      pelicanPos: { x: 96 * scale, y: -34 },
-      trinketLeft: { x: -68 * scale, y: -16 },
-      trinketRight: { x: 54 * scale, y: -15 },
-      anglerPos: { x: -18, y: -8 },
-      anglerScale: 0.96,
-      previewScale: 0.70, previewOffsetY: 14,
+      tier: v, hullStyle: style, scale, halfWidth: hw * 1.35 * exW,
+      catPos: { x: -52 * scale * exW, y: -18 * exH },
+      pelicanPos: { x: 96 * scale * exW, y: -34 * exH },
+      trinketLeft: { x: -68 * scale * exW, y: -16 * exH },
+      trinketRight: { x: 54 * scale * exW, y: -15 * exH },
+      anglerPos: { x: -18 * exW, y: -8 * exH },
+      anglerScale: 0.78 + (v / 8) * 0.18,
+      previewScale: 0.70 + (1 - exW) * 0.40, previewOffsetY: Math.round(14 * exH),
     };
   }
   if (style === 'ghost_ship') {
     return {
-      tier: v, hullStyle: style, scale, halfWidth: hw * 1.36,
-      catPos: { x: -48 * scale, y: -44 },
-      pelicanPos: { x: 102 * scale, y: -26 },
-      trinketLeft: { x: -70 * scale, y: -16 },
-      trinketRight: { x: 58 * scale, y: -16 },
-      anglerPos: { x: -4, y: -14 },
-      anglerScale: 0.96,
-      previewScale: 0.68, previewOffsetY: 18,
+      tier: v, hullStyle: style, scale, halfWidth: hw * 1.36 * exW,
+      catPos: { x: -48 * scale * exW, y: -44 * exH },
+      pelicanPos: { x: 102 * scale * exW, y: -26 * exH },
+      trinketLeft: { x: -70 * scale * exW, y: -16 * exH },
+      trinketRight: { x: 58 * scale * exW, y: -16 * exH },
+      anglerPos: { x: -4 * exW, y: -14 * exH },
+      anglerScale: 0.78 + (v / 8) * 0.18,
+      previewScale: 0.68 + (1 - exW) * 0.42, previewOffsetY: Math.round(18 * exH),
     };
   }
   if (style === 'steampunk') {
     return {
-      tier: v, hullStyle: style, scale, halfWidth: hw * 1.36,
-      catPos: { x: -50 * scale, y: -38 },
-      pelicanPos: { x: 96 * scale, y: -22 },
-      trinketLeft: { x: -68 * scale, y: -16 },
-      trinketRight: { x: 56 * scale, y: -16 },
-      anglerPos: { x: -8, y: -14 },
-      anglerScale: 0.96,
-      previewScale: 0.69, previewOffsetY: 16,
+      tier: v, hullStyle: style, scale, halfWidth: hw * 1.36 * exW,
+      catPos: { x: -50 * scale * exW, y: -38 * exH },
+      pelicanPos: { x: 96 * scale * exW, y: -22 * exH },
+      trinketLeft: { x: -68 * scale * exW, y: -16 * exH },
+      trinketRight: { x: 56 * scale * exW, y: -16 * exH },
+      anglerPos: { x: -8 * exW, y: -14 * exH },
+      anglerScale: 0.78 + (v / 8) * 0.18,
+      previewScale: 0.69 + (1 - exW) * 0.42, previewOffsetY: Math.round(16 * exH),
     };
   }
 
@@ -562,14 +618,18 @@ export function drawVesselHull(ctx, vessel = 0, bW = 140, bH = 40, time = 0, ski
   const hw = (bW > 0 ? bW : 140) * 0.5;
   const h = (bH > 0 ? bH : 40);
   const pal = resolvePalette(v, skinColor, customColors);
-  const effectiveSpan = pal.hullStyle && pal.hullStyle !== 'standard' ? hw * 1.35 : (hw * [0.92, 0.96, 1, 1.04, 1.08, 1.15, 1.2, 1.25, 1.35][v]);
+  const exW = EXOTIC_TIER_WIDTH[v] ?? 1;
+  const exH = EXOTIC_TIER_HEIGHT[v] ?? 1;
+  const effectiveSpan = pal.hullStyle && pal.hullStyle !== 'standard' ? hw * 1.35 * exW : (hw * [0.92, 0.96, 1, 1.04, 1.08, 1.15, 1.2, 1.25, 1.35][v]);
 
   ctx.save();
   try {
     if (pal.hullStyle === 'pirate') {
       // ==========================================
-      // EXOTIC HULL: BLACKBEARD'S DREAD GALLEON
+      // EXOTIC HULL: BLACKBEARD'S DREAD GALLEON (evolves cleanly across tier 0..8)
       // ==========================================
+      ctx.save();
+      ctx.scale(exW, exH);
       const gw = hw * 1.38;
       // Dread crimson/black lower hull
       ctx.fillStyle = pal.hull === '#1c1917' ? '#18181b' : pal.hull;
@@ -592,117 +652,143 @@ export function drawVesselHull(ctx, vessel = 0, bW = 140, bH = 40, time = 0, ski
       ctx.closePath();
       ctx.fill();
 
-      // Gunwale & Broadside protruding brass cannons
+      // Gunwale & Broadside protruding brass cannons (scales 1..5 with vessel tier)
       ctx.strokeStyle = pal.trim;
       ctx.lineWidth = 3.5;
       ctx.beginPath(); ctx.moveTo(-gw, -16); ctx.lineTo(gw * 1.04, -16); ctx.stroke();
 
-      for (let c = 0; c < 5; c++) {
-        const cx = -gw * 0.56 + c * (gw * 0.28);
+      const cannons = v < 2 ? 1 : v < 5 ? 3 : 5;
+      for (let c = 0; c < cannons; c++) {
+        const cx = cannons === 1 ? 0 : (-gw * 0.56 + (c / Math.max(1, cannons - 1)) * gw * 1.12);
         ctx.fillStyle = '#09090b';
         ctx.fillRect(cx - 5, 4, 10, 8);
         ctx.fillStyle = '#fbbf24';
         ctx.fillRect(cx - 3, 6, 8, 4);
       }
 
-      // High Stern Castle & Burning Braziers
-      ctx.fillStyle = '#18181b';
-      ctx.fillRect(-gw * 0.74, -44, gw * 0.45, 30);
-      ctx.fillStyle = '#b91c1c';
-      ctx.fillRect(-gw * 0.74, -46, gw * 0.45, 4);
-      drawGlowDot(ctx, -gw * 0.72, -50, 5.5, '#f97316');
+      // Stern Structure evolves: Tier 0-1 bench, Tier 2-4 mid deckhouse, Tier 5-8 tall Dread Quarterdeck + braziers
+      if (v >= 5) {
+        ctx.fillStyle = '#18181b';
+        ctx.fillRect(-gw * 0.74, -44, gw * 0.45, 30);
+        ctx.fillStyle = '#b91c1c';
+        ctx.fillRect(-gw * 0.74, -46, gw * 0.45, 4);
+        drawGlowDot(ctx, -gw * 0.72, -50, 5.5, '#f97316');
+      } else if (v >= 2) {
+        ctx.fillStyle = '#18181b';
+        ctx.fillRect(-gw * 0.70, -28, gw * 0.40, 14);
+        ctx.fillStyle = '#b91c1c';
+        ctx.fillRect(-gw * 0.70, -30, gw * 0.40, 3);
+        drawGlowDot(ctx, -gw * 0.68, -33, 4.2, '#f97316');
+      }
 
-      // Spiked Pirate Bowsprit & Bone Skull Figurehead
+      // Spiked Pirate Bowsprit & Bone Skull Figurehead (Tier 2+)
       ctx.strokeStyle = '#292524';
-      ctx.lineWidth = 5.5;
-      ctx.beginPath(); ctx.moveTo(gw * 0.88, -14); ctx.lineTo(gw + 46, -34); ctx.stroke();
-      ctx.fillStyle = '#f8fafc';
-      ctx.beginPath(); ctx.arc(gw * 1.03 + 7, -14, 7.5, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#0f172a';
-      ctx.beginPath(); ctx.arc(gw * 1.03 + 5, -15, 1.8, 0, Math.PI * 2); ctx.arc(gw * 1.03 + 10, -15, 1.8, 0, Math.PI * 2); ctx.fill();
+      ctx.lineWidth = v >= 3 ? 5.5 : 4;
+      ctx.beginPath(); ctx.moveTo(gw * 0.88, -14); ctx.lineTo(gw + (v >= 3 ? 46 : 26), v >= 3 ? -34 : -24); ctx.stroke();
+      if (v >= 2) {
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath(); ctx.arc(gw * 1.03 + 7, -14, 7.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath(); ctx.arc(gw * 1.03 + 5, -15, 1.8, 0, Math.PI * 2); ctx.arc(gw * 1.03 + 10, -15, 1.8, 0, Math.PI * 2); ctx.fill();
+      }
 
-      // Twin Masts & Tattered Dark Jolly Roger Sails
+      // Masts & Tattered Dark Jolly Roger Sails (single sail low tiers, twin masts tier 5+)
       ctx.strokeStyle = '#18181b';
       ctx.lineWidth = 5;
-      ctx.beginPath(); ctx.moveTo(-gw * 0.36, -18); ctx.lineTo(-gw * 0.38, -125); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(gw * 0.25, -18); ctx.lineTo(gw * 0.24, -142); ctx.stroke();
+      if (v >= 5) {
+        ctx.beginPath(); ctx.moveTo(-gw * 0.36, -18); ctx.lineTo(-gw * 0.38, -125); ctx.stroke();
+      }
+      ctx.beginPath(); ctx.moveTo(gw * 0.25, -18); ctx.lineTo(gw * 0.24, v < 2 ? -95 : -142); ctx.stroke();
 
       const pBillow = Math.sin(time * 1.1) * 14;
       const sailShade = pal.sail === 'rgba(255, 251, 235, 0.97)' ? '#1e293b' : pal.sail;
       ctx.fillStyle = sailShade;
       ctx.strokeStyle = '#ef4444';
       ctx.lineWidth = 1.6;
-      // Aft Sail
-      ctx.beginPath();
-      ctx.moveTo(-gw * 0.38, -120); ctx.lineTo(-gw * 0.04, -114);
-      ctx.quadraticCurveTo(-gw * 0.12 + pBillow, -68, -gw * 0.06, -26);
-      ctx.lineTo(-gw * 0.38, -28); ctx.closePath(); ctx.fill(); ctx.stroke();
+      if (v >= 5) {
+        ctx.beginPath();
+        ctx.moveTo(-gw * 0.38, -120); ctx.lineTo(-gw * 0.04, -114);
+        ctx.quadraticCurveTo(-gw * 0.12 + pBillow, -68, -gw * 0.06, -26);
+        ctx.lineTo(-gw * 0.38, -28); ctx.closePath(); ctx.fill(); ctx.stroke();
+      }
       // Main Sail with Skull & Crossbones Emblem
+      const mTop = v < 2 ? -90 : -138;
       ctx.beginPath();
-      ctx.moveTo(gw * 0.24, -138); ctx.lineTo(gw * 0.72, -128);
-      ctx.quadraticCurveTo(gw * 0.56 + pBillow, -76, gw * 0.66, -26);
+      ctx.moveTo(gw * 0.24, mTop); ctx.lineTo(gw * 0.72, mTop + 10);
+      ctx.quadraticCurveTo(gw * 0.56 + pBillow, (mTop - 26) * 0.5, gw * 0.66, -26);
       ctx.lineTo(gw * 0.24, -28); ctx.closePath(); ctx.fill(); ctx.stroke();
-      // Skull Icon on Sail
-      const skX = gw * 0.48, skY = -82;
-      ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.moveTo(skX - 11, skY - 9); ctx.lineTo(skX + 11, skY + 9); ctx.moveTo(skX + 11, skY - 9); ctx.lineTo(skX - 11, skY + 9); ctx.stroke();
-      ctx.fillStyle = '#f8fafc';
-      ctx.beginPath(); ctx.arc(skX, skY - 2, 7.5, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#0f172a';
-      ctx.beginPath(); ctx.arc(skX - 3, skY - 3, 1.8, 0, Math.PI * 2); ctx.arc(skX + 3, skY - 3, 1.8, 0, Math.PI * 2); ctx.fill();
+      if (v >= 2) {
+        const skX = gw * 0.48, skY = (mTop - 26) * 0.52;
+        ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(skX - 11, skY - 9); ctx.lineTo(skX + 11, skY + 9); ctx.moveTo(skX + 11, skY - 9); ctx.lineTo(skX - 11, skY + 9); ctx.stroke();
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath(); ctx.arc(skX, skY - 2, 7.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath(); ctx.arc(skX - 3, skY - 3, 1.8, 0, Math.PI * 2); ctx.arc(skX + 3, skY - 3, 1.8, 0, Math.PI * 2); ctx.fill();
+      }
       // Jolly Roger Masthead Flag
       const flap = Math.sin(time * 4.5) * 4;
+      const flagTop = v < 2 ? -102 : -152;
       ctx.fillStyle = '#09090b';
       ctx.beginPath();
-      ctx.moveTo(gw * 0.24, -152); ctx.quadraticCurveTo(gw * 0.06, -158 + flap, -gw * 0.08, -150 - flap * 0.5);
-      ctx.lineTo(gw * 0.24, -142); ctx.closePath(); ctx.fill();
+      ctx.moveTo(gw * 0.24, flagTop); ctx.quadraticCurveTo(gw * 0.06, flagTop - 6 + flap, -gw * 0.08, flagTop + 2 - flap * 0.5);
+      ctx.lineTo(gw * 0.24, flagTop + 10); ctx.closePath(); ctx.fill();
+      ctx.restore();
 
     } else if (pal.hullStyle === 'submarine') {
       // ==========================================
-      // EXOTIC HULL: ABYSSAL NAUTILUS SUBMERSIBLE
+      // EXOTIC HULL: ABYSSAL NAUTILUS SUBMERSIBLE (evolves smoothly across tier 0..8)
       // ==========================================
-      const sw = hw * 1.34;
-      const cockpit = getSubmarineCockpit(bW);
-      // Searchlight Flood Beam ahead & below
-      try {
-        const beamGrad = ctx.createRadialGradient(sw * 0.9, 6, 4, sw * 1.45, 50, 140);
-        beamGrad.addColorStop(0, 'rgba(254, 240, 138, 0.52)');
-        beamGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
-        ctx.fillStyle = beamGrad;
-        ctx.beginPath();
-        ctx.moveTo(sw * 0.9, 2); ctx.lineTo(sw + 145, -18); ctx.lineTo(sw + 145, 110); ctx.closePath(); ctx.fill();
-      } catch (e) {}
+      const sw = Math.max(hw * 1.34 * exW, 74 * (hw / 70));
+      const cockpit = getSubmarineCockpit(bW, v);
+      // Searchlight Flood Beam ahead & below (Tier 2+)
+      if (v >= 2) {
+        try {
+          const beamGrad = ctx.createRadialGradient(sw * 0.9, 6, 4, sw * 1.45, 50, 140 * exW);
+          beamGrad.addColorStop(0, 'rgba(254, 240, 138, 0.52)');
+          beamGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+          ctx.fillStyle = beamGrad;
+          ctx.beginPath();
+          ctx.moveTo(sw * 0.9, 2); ctx.lineTo(sw + 145 * exW, -18); ctx.lineTo(sw + 145 * exW, 110); ctx.closePath(); ctx.fill();
+        } catch (e) {}
+      }
 
       // Aft Spinning Bronze Propeller blades
       const bladeScale = Math.cos(time * 12);
       ctx.fillStyle = pal.trim;
-      ctx.beginPath(); ctx.ellipse(-sw * 1.03, 4, 5, 16 * Math.abs(bladeScale) + 3, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(-sw * 1.03, 4 * exH, 5 * exW, (16 * Math.abs(bladeScale) + 3) * exH, 0, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#475569';
-      ctx.fillRect(-sw * 0.98, -10, 10, 28);
+      ctx.fillRect(-sw * 0.98, -10 * exH, 10 * exW, 28 * exH);
 
       // Pressurized Riveted Cylindrical Hull
       ctx.fillStyle = pal.hull === '#1c1917' ? '#1e293b' : pal.hull;
       ctx.strokeStyle = pal.trim;
       ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.ellipse(0, 2, sw * 0.98, 22, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 2, sw * 0.98, 22 * exH, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
 
-      // Aft Conning Tower / Sail Fin + Brass Periscope (clear of forward pilot dome)
+      // Aft Conning Tower / Sail Fin + Brass Periscope (Tier 3+, compact dorsal hatch on Tier 0-2)
       ctx.fillStyle = pal.hull === '#1c1917' ? '#0f172a' : pal.hull;
-      ctx.fillRect(-sw * 0.56, -38, sw * 0.36, 24);
-      ctx.strokeStyle = pal.trim;
-      ctx.lineWidth = 2.5;
-      ctx.strokeRect(-sw * 0.56, -38, sw * 0.36, 24);
+      if (v >= 3) {
+        ctx.fillRect(-sw * 0.56, -38 * exH, sw * 0.36, 24 * exH);
+        ctx.strokeStyle = pal.trim;
+        ctx.lineWidth = 2.5;
+        ctx.strokeRect(-sw * 0.56, -38 * exH, sw * 0.36, 24 * exH);
 
-      // Periscope Pipe atop conning tower
-      ctx.strokeStyle = pal.trim;
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.moveTo(-sw * 0.42, -38); ctx.lineTo(-sw * 0.42, -60); ctx.lineTo(-sw * 0.30, -60);
-      ctx.stroke();
-      drawGlowDot(ctx, -sw * 0.29, -60, 3, '#38bdf8');
+        ctx.strokeStyle = pal.trim;
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(-sw * 0.42, -38 * exH); ctx.lineTo(-sw * 0.42, -60 * exH); ctx.lineTo(-sw * 0.30, -60 * exH);
+        ctx.stroke();
+        drawGlowDot(ctx, -sw * 0.29, -60 * exH, 3, '#38bdf8');
+      } else {
+        ctx.fillRect(-sw * 0.46, -20 * exH, sw * 0.26, 8 * exH);
+        ctx.strokeStyle = pal.trim;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(-sw * 0.46, -20 * exH, sw * 0.26, 8 * exH);
+      }
 
       // Recessed Submarine Pilot Cockpit Chamber & Captain Seat Collar (behind angler)
       ctx.fillStyle = '#090f1d';
@@ -718,23 +804,25 @@ export function drawVesselHull(ctx, vessel = 0, bW = 140, bH = 40, time = 0, ski
       ctx.lineTo(cockpit.x + cockpit.radius + 2, cockpit.y);
       ctx.stroke();
 
-      // Glowing Porthole Windows & Rivet Belt
-      for (let p = -2; p <= 2; p++) {
+      // Glowing Porthole Windows (1 -> 3 -> 5 across tier 0..8)
+      const pCount = v < 2 ? 1 : v < 5 ? 3 : 5;
+      const pHalf = (pCount - 1) / 2;
+      for (let p = -pHalf; p <= pHalf; p++) {
         const px = p * sw * 0.32;
         ctx.fillStyle = '#0f172a';
-        ctx.beginPath(); ctx.arc(px, 3, 7, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(px, 3, 6.2 * exH, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = '#fde047';
-        ctx.beginPath(); ctx.arc(px, 3, 4.5, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(px, 3, 4 * exH, 0, Math.PI * 2); ctx.fill();
       }
-      // Nose searchlight housing
-      drawGlowDot(ctx, sw * 0.96, 2, 5.5, '#fef08a');
+      drawGlowDot(ctx, sw * 0.96, 2, 5.0 * exH, '#fef08a');
 
     } else if (pal.hullStyle === 'chinese_junk') {
       // ==========================================
-      // EXOTIC HULL: IMPERIAL DRAGON JUNK
+      // EXOTIC HULL: IMPERIAL DRAGON JUNK (evolves cleanly across tier 0..8)
       // ==========================================
+      ctx.save();
+      ctx.scale(exW, exH);
       const jw = hw * 1.38;
-      // Swept Crescent Eastern Hull
       ctx.fillStyle = pal.hull === '#1c1917' ? '#7c2d12' : pal.hull;
       ctx.beginPath();
       ctx.moveTo(-jw * 1.04, -28);
@@ -745,7 +833,6 @@ export function drawVesselHull(ctx, vessel = 0, bW = 140, bH = 40, time = 0, ski
       ctx.closePath();
       ctx.fill();
 
-      // Gilded Dragon Scales Rail
       ctx.strokeStyle = pal.trim;
       ctx.lineWidth = 3.2;
       ctx.beginPath();
@@ -753,34 +840,43 @@ export function drawVesselHull(ctx, vessel = 0, bW = 140, bH = 40, time = 0, ski
       ctx.quadraticCurveTo(-jw * 0.5, -11, jw * 1.06, -24);
       ctx.stroke();
 
-      // Pagoda Aft Cabin
-      ctx.fillStyle = '#7f1d1d';
-      ctx.fillRect(-jw * 0.72, -46, jw * 0.42, 24);
-      // Curved Pagoda Roof Eaves
-      ctx.fillStyle = pal.trim;
-      ctx.beginPath();
-      ctx.moveTo(-jw * 0.8, -46);
-      ctx.quadraticCurveTo(-jw * 0.51, -58, -jw * 0.22, -46);
-      ctx.lineTo(-jw * 0.28, -43);
-      ctx.lineTo(-jw * 0.74, -43);
-      ctx.closePath();
-      ctx.fill();
+      // Pagoda Aft Cabin evolves from open bamboo awning (Tier 2+) to ornate multi-eave pagoda (Tier 5+)
+      if (v >= 5) {
+        ctx.fillStyle = '#7f1d1d';
+        ctx.fillRect(-jw * 0.72, -46, jw * 0.42, 24);
+        ctx.fillStyle = pal.trim;
+        ctx.beginPath();
+        ctx.moveTo(-jw * 0.8, -46);
+        ctx.quadraticCurveTo(-jw * 0.51, -58, -jw * 0.22, -46);
+        ctx.lineTo(-jw * 0.28, -43);
+        ctx.lineTo(-jw * 0.74, -43);
+        ctx.closePath();
+        ctx.fill();
+      } else if (v >= 2) {
+        ctx.fillStyle = '#7f1d1d';
+        ctx.fillRect(-jw * 0.68, -28, jw * 0.36, 12);
+        ctx.fillStyle = pal.trim;
+        ctx.fillRect(-jw * 0.72, -30, jw * 0.44, 3.5);
+      }
 
-      // Golden/Jade Imperial Dragon Prow Head
-      ctx.fillStyle = '#10b981';
-      ctx.beginPath();
-      ctx.moveTo(jw * 0.98, -22);
-      ctx.quadraticCurveTo(jw + 22, -40, jw + 32, -30);
-      ctx.quadraticCurveTo(jw + 28, -16, jw + 14, -14);
-      ctx.closePath(); ctx.fill();
-      ctx.fillStyle = pal.trim;
-      ctx.beginPath(); ctx.arc(jw + 24, -29, 2.5, 0, Math.PI * 2); ctx.fill();
+      // Golden/Jade Imperial Dragon Prow Head (Tier 3+)
+      if (v >= 3) {
+        ctx.fillStyle = '#10b981';
+        ctx.beginPath();
+        ctx.moveTo(jw * 0.98, -22);
+        ctx.quadraticCurveTo(jw + 22, -40, jw + 32, -30);
+        ctx.quadraticCurveTo(jw + 28, -16, jw + 14, -14);
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = pal.trim;
+        ctx.beginPath(); ctx.arc(jw + 24, -29, 2.5, 0, Math.PI * 2); ctx.fill();
+      }
 
-      // Battened Ribbed Fan Sails (signature horizontal bamboo battens!)
-      const jSails = [
-        { mx: -jw * 0.16, hTop: -124, wSail: 44, sway: Math.sin(time * 1.1) * 5 },
-        { mx: jw * 0.34, hTop: -140, wSail: 54, sway: Math.sin(time * 0.95 + 1) * 7 },
-      ];
+      const jSails = v >= 5
+        ? [
+            { mx: -jw * 0.16, hTop: -124, wSail: 44, sway: Math.sin(time * 1.1) * 5 },
+            { mx: jw * 0.34, hTop: -140, wSail: 54, sway: Math.sin(time * 0.95 + 1) * 7 },
+          ]
+        : [{ mx: jw * 0.28, hTop: v < 2 ? -96 : -124, wSail: v < 2 ? 36 : 48, sway: Math.sin(time * 0.95 + 1) * 6 }];
       for (const s of jSails) {
         ctx.strokeStyle = '#78350f';
         ctx.lineWidth = 4.5;
@@ -798,10 +894,10 @@ export function drawVesselHull(ctx, vessel = 0, bW = 140, bH = 40, time = 0, ski
         ctx.fill();
         ctx.stroke();
 
-        // Bamboo Battens across fan sail
         ctx.strokeStyle = '#fde047';
         ctx.lineWidth = 1.5;
-        for (let b = 0; b < 5; b++) {
+        const bCount = v < 2 ? 3 : 5;
+        for (let b = 0; b < bCount; b++) {
           const by = s.hTop + 20 + b * 17;
           ctx.beginPath();
           ctx.moveTo(s.mx - 7, by);
@@ -810,22 +906,24 @@ export function drawVesselHull(ctx, vessel = 0, bW = 140, bH = 40, time = 0, ski
         }
       }
 
-      // Hanging Glowing Red Silk Paper Lanterns
       const swayL = Math.sin(time * 2.5) * 2.5;
-      for (const lx of [-jw * 0.82, jw * 0.86]) {
+      const lPositions = v < 2 ? [jw * 0.86] : [-jw * 0.82, jw * 0.86];
+      for (const lx of lPositions) {
         ctx.strokeStyle = pal.trim; ctx.lineWidth = 1.2;
         ctx.beginPath(); ctx.moveTo(lx, -34); ctx.lineTo(lx + swayL, -22); ctx.stroke();
         ctx.fillStyle = '#ef4444';
         ctx.beginPath(); ctx.ellipse(lx + swayL, -16, 6, 8, 0, 0, Math.PI * 2); ctx.fill();
         drawGlowDot(ctx, lx + swayL, -16, 3.5, '#fde047');
       }
+      ctx.restore();
 
     } else if (pal.hullStyle === 'viking') {
       // ==========================================
-      // EXOTIC HULL: FROSTFANG NORSE LONGSHIP
+      // EXOTIC HULL: FROSTFANG NORSE LONGSHIP (evolves cleanly across tier 0..8)
       // ==========================================
+      ctx.save();
+      ctx.scale(exW, exH);
       const vw = hw * 1.35;
-      // Sleek Sweeping Clinker-Built Longship Hull
       ctx.fillStyle = pal.hull === '#1c1917' ? '#78350f' : pal.hull;
       ctx.beginPath();
       ctx.moveTo(-vw * 0.96, -24);
@@ -835,7 +933,6 @@ export function drawVesselHull(ctx, vessel = 0, bW = 140, bH = 40, time = 0, ski
       ctx.closePath();
       ctx.fill();
 
-      // Clinker plank strake lines
       ctx.strokeStyle = 'rgba(0,0,0,0.4)';
       ctx.lineWidth = 1.6;
       ctx.beginPath();
@@ -843,58 +940,60 @@ export function drawVesselHull(ctx, vessel = 0, bW = 140, bH = 40, time = 0, ski
       ctx.moveTo(-vw * 0.82, 2); ctx.quadraticCurveTo(0, 22, vw * 0.82, 2);
       ctx.stroke();
 
-      // Stern Dragon-Tail Spiral & Snarling Norse Dragon-Head Stempost
       ctx.strokeStyle = pal.trim;
       ctx.lineWidth = 4;
       ctx.beginPath(); ctx.moveTo(-vw * 0.94, -22); ctx.quadraticCurveTo(-vw * 1.08, -46, -vw * 0.92, -52); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(vw * 0.94, -22); ctx.quadraticCurveTo(vw * 1.12, -54, vw * 0.95, -58); ctx.stroke();
-      // Carved Dragon Head
-      ctx.fillStyle = pal.trim;
-      ctx.beginPath();
-      ctx.moveTo(vw * 0.92, -62); ctx.lineTo(vw + 24, -56); ctx.lineTo(vw + 14, -46); ctx.lineTo(vw * 0.92, -52); ctx.closePath(); ctx.fill();
-      drawGlowDot(ctx, vw + 14, -55, 2.5, '#38bdf8');
+      if (v >= 2) {
+        ctx.fillStyle = pal.trim;
+        ctx.beginPath();
+        ctx.moveTo(vw * 0.92, -62); ctx.lineTo(vw + 24, -56); ctx.lineTo(vw + 14, -46); ctx.lineTo(vw * 0.92, -52); ctx.closePath(); ctx.fill();
+        if (v >= 5) drawGlowDot(ctx, vw + 14, -55, 2.5, '#38bdf8');
+      }
 
-      // Row of Painted Norse Round Shields along the gunwale
-      for (let s = 0; s < 6; s++) {
-        const sx = -vw * 0.62 + s * (vw * 0.25);
-        const sy = -6 + Math.abs(s - 2.5) * 0.6;
+      // Shield count scales with vessel tier (2 -> 4 -> 6)
+      const shieldCount = v < 2 ? 2 : v < 5 ? 4 : 6;
+      for (let s = 0; s < shieldCount; s++) {
+        const sx = -vw * 0.56 + (s / Math.max(1, shieldCount - 1)) * (vw * 1.12);
+        const sy = -6 + Math.abs(s - (shieldCount - 1) / 2) * 0.6;
         ctx.fillStyle = s % 2 === 0 ? '#dc2626' : '#2563eb';
         ctx.strokeStyle = '#e2e8f0';
         ctx.lineWidth = 1.8;
-        ctx.beginPath(); ctx.arc(sx, sy, 9.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(sx, sy, 9.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         ctx.fillStyle = '#fbbf24';
         ctx.beginPath(); ctx.arc(sx, sy, 3, 0, Math.PI * 2); ctx.fill();
       }
 
-      // Single Grand Central Mast & Wide Striped Norse Square Sail
+      const mastTop = v < 2 ? -96 : v < 5 ? -118 : -135;
       ctx.strokeStyle = '#451a03'; ctx.lineWidth = 5;
-      ctx.beginPath(); ctx.moveTo(4, -14); ctx.lineTo(4, -135); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(4, -14); ctx.lineTo(4, mastTop); ctx.stroke();
       const vBillow = Math.sin(time * 1.2) * 14;
-      const sailLeft = -52, sailRight = 60, sailTop = -126, sailBot = -32;
+      const sailSpan = v < 2 ? 38 : 56;
+      const sailLeft = 4 - sailSpan, sailRight = 4 + sailSpan, sailTop = mastTop + 9, sailBot = -32;
       ctx.fillStyle = pal.sail === 'rgba(255, 251, 235, 0.97)' ? '#f8fafc' : pal.sail;
       ctx.strokeStyle = pal.trim; ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(sailLeft, sailTop); ctx.lineTo(sailRight, sailTop);
-      ctx.quadraticCurveTo(sailRight + vBillow, -78, sailRight - 6, sailBot);
+      ctx.quadraticCurveTo(sailRight + vBillow, (sailTop + sailBot) * 0.5, sailRight - 6, sailBot);
       ctx.quadraticCurveTo(4 + vBillow, sailBot - 8, sailLeft + 6, sailBot);
-      ctx.quadraticCurveTo(sailLeft + vBillow * 0.7, -78, sailLeft, sailTop);
+      ctx.quadraticCurveTo(sailLeft + vBillow * 0.7, (sailTop + sailBot) * 0.5, sailLeft, sailTop);
       ctx.closePath(); ctx.fill(); ctx.stroke();
 
-      // Crimson Nordic vertical stripes on square sail
       ctx.fillStyle = 'rgba(220, 38, 38, 0.82)';
       for (let k = -1; k <= 1; k += 2) {
-        const sx = 4 + k * 24;
-        ctx.fillRect(sx - 6, sailTop + 5, 12, sailBot - sailTop - 14);
+        const sx = 4 + k * (sailSpan * 0.42);
+        ctx.fillRect(sx - 5, sailTop + 5, 10, sailBot - sailTop - 14);
       }
+      ctx.restore();
 
     } else if (pal.hullStyle === 'ghost_ship') {
       // ==========================================
-      // EXOTIC HULL: FLYING DUTCHMAN SPECTER
+      // EXOTIC HULL: FLYING DUTCHMAN SPECTER (evolves cleanly across tier 0..8)
       // ==========================================
-      const dw = hw * 1.36;
       ctx.save();
+      ctx.scale(exW, exH);
+      const dw = hw * 1.36;
       ctx.globalAlpha = 0.86;
-      // Ectoplasm Aura Halo
       try {
         const gGrad = ctx.createRadialGradient(0, -10, 15, 0, -10, dw * 1.2);
         gGrad.addColorStop(0, 'rgba(45, 212, 191, 0.25)');
@@ -903,7 +1002,6 @@ export function drawVesselHull(ctx, vessel = 0, bW = 140, bH = 40, time = 0, ski
         ctx.fillRect(-dw * 1.3, -150, dw * 2.6, 220);
       } catch (e) {}
 
-      // Spectral Hull + Glowing Rib Cage Strakes
       ctx.fillStyle = '#0f292e';
       ctx.strokeStyle = '#2dd4bf';
       ctx.lineWidth = 2.6;
@@ -912,36 +1010,48 @@ export function drawVesselHull(ctx, vessel = 0, bW = 140, bH = 40, time = 0, ski
       ctx.quadraticCurveTo(0, h * 0.96, dw * 0.92, h * 0.6);
       ctx.lineTo(dw * 1.04, -16); ctx.closePath(); ctx.fill(); ctx.stroke();
 
-      for (let r = -3; r <= 3; r++) {
+      // Aft Spectral Deckhouse (Tier 5+)
+      if (v >= 5) {
+        ctx.fillStyle = '#0a1f24';
+        ctx.strokeStyle = '#5eead4';
+        ctx.lineWidth = 1.6;
+        ctx.fillRect(-dw * 0.74, -38, dw * 0.44, 22);
+        ctx.strokeRect(-dw * 0.74, -38, dw * 0.44, 22);
+      }
+
+      const ribHalf = v < 2 ? 1 : v < 5 ? 2 : 3;
+      for (let r = -ribHalf; r <= ribHalf; r++) {
         ctx.strokeStyle = 'rgba(94, 234, 212, 0.45)';
         ctx.lineWidth = 2;
         ctx.beginPath(); ctx.moveTo(r * dw * 0.25, -14); ctx.quadraticCurveTo(r * dw * 0.22, 12, r * dw * 0.2, h * 0.65); ctx.stroke();
       }
-      // Spectral Stern Lantern & Wisp Flames
-      drawGlowDot(ctx, -dw * 0.7, -46, 5.5, '#5eead4');
+      drawGlowDot(ctx, -dw * 0.7, v >= 5 ? -44 : -24, 5.2, '#5eead4');
       drawGlowDot(ctx, dw * 1.04, -22, 4.5, '#5eead4');
 
-      // Masts & Tattered Spectral Sails
       ctx.strokeStyle = '#134e4a'; ctx.lineWidth = 4.5;
-      ctx.beginPath(); ctx.moveTo(-dw * 0.34, -18); ctx.lineTo(-dw * 0.36, -120); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(dw * 0.24, -18); ctx.lineTo(dw * 0.22, -138); ctx.stroke();
+      if (v >= 5) {
+        ctx.beginPath(); ctx.moveTo(-dw * 0.34, -18); ctx.lineTo(-dw * 0.36, -120); ctx.stroke();
+      }
+      const gTop = v < 2 ? -92 : -138;
+      ctx.beginPath(); ctx.moveTo(dw * 0.24, -18); ctx.lineTo(dw * 0.22, gTop); ctx.stroke();
 
       const gBillow = Math.sin(time * 1.4) * 15;
       ctx.fillStyle = 'rgba(153, 246, 228, 0.36)';
       ctx.strokeStyle = '#2dd4bf'; ctx.lineWidth = 1.6;
       ctx.beginPath();
-      ctx.moveTo(dw * 0.22, -134); ctx.lineTo(dw * 0.72, -124);
-      ctx.quadraticCurveTo(dw * 0.56 + gBillow, -74, dw * 0.62, -30);
+      ctx.moveTo(dw * 0.22, gTop + 4); ctx.lineTo(dw * 0.72, gTop + 14);
+      ctx.quadraticCurveTo(dw * 0.56 + gBillow, (gTop - 30) * 0.52, dw * 0.62, -30);
       ctx.lineTo(dw * 0.46, -24); ctx.lineTo(dw * 0.34, -36); ctx.lineTo(dw * 0.22, -26);
       ctx.closePath(); ctx.fill(); ctx.stroke();
       ctx.restore();
 
     } else if (pal.hullStyle === 'steampunk') {
       // ==========================================
-      // EXOTIC HULL: AETHER CHRONOS IRONCLAD
+      // EXOTIC HULL: AETHER CHRONOS IRONCLAD (evolves cleanly across tier 0..8)
       // ==========================================
+      ctx.save();
+      ctx.scale(exW, exH);
       const aw = hw * 1.36;
-      // Copper & Riveted Ironclad Hull + Ramming Prow
       ctx.fillStyle = pal.hull === '#1c1917' ? '#431407' : pal.hull;
       ctx.strokeStyle = '#fb923c';
       ctx.lineWidth = 3;
@@ -953,11 +1063,13 @@ export function drawVesselHull(ctx, vessel = 0, bW = 140, bH = 40, time = 0, ski
       ctx.lineTo(aw * 0.98, -16);
       ctx.closePath(); ctx.fill(); ctx.stroke();
 
-      // Aft Brass Cabin + Rotating Paddlewheel
-      ctx.fillStyle = '#292524';
-      ctx.fillRect(-aw * 0.72, -38, aw * 0.44, 24);
-      ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 2;
-      ctx.strokeRect(-aw * 0.72, -38, aw * 0.44, 24);
+      // Aft Brass Cabin (Tier 3+)
+      if (v >= 3) {
+        ctx.fillStyle = '#292524';
+        ctx.fillRect(-aw * 0.72, -38, aw * 0.44, 24);
+        ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 2;
+        ctx.strokeRect(-aw * 0.72, -38, aw * 0.44, 24);
+      }
 
       // Animated Spinning Paddlewheel
       const wheelX = -aw * 0.02, wheelY = 6;
@@ -965,33 +1077,40 @@ export function drawVesselHull(ctx, vessel = 0, bW = 140, bH = 40, time = 0, ski
       ctx.translate(wheelX, wheelY);
       ctx.rotate(time * 2.6);
       ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(0, 0, 17, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, 0, v < 2 ? 12 : 17, 0, Math.PI * 2); ctx.stroke();
       for (let sp = 0; sp < 8; sp++) {
         const ang = (sp / 8) * Math.PI * 2;
-        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(ang) * 19, Math.sin(ang) * 19); ctx.stroke();
+        const rLen = v < 2 ? 14 : 19;
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(ang) * rLen, Math.sin(ang) * rLen); ctx.stroke();
       }
       ctx.restore();
 
-      // Twin Brass Smokestacks + Animated Steam Puffs
-      for (let st = 0; st < 2; st++) {
+      // Smokestacks (1 on early tiers, 2 on tier 5+)
+      const stackCount = v >= 5 ? 2 : 1;
+      for (let st = 0; st < stackCount; st++) {
         const sx = -aw * 0.56 + st * 22;
+        const sTop = v >= 3 ? -72 : -52;
         ctx.fillStyle = '#78350f';
-        ctx.fillRect(sx - 5, -72, 10, 36);
+        ctx.fillRect(sx - 5, sTop, 10, (v >= 3 ? -36 : -16) - sTop);
         ctx.fillStyle = '#fbbf24';
-        ctx.fillRect(sx - 7, -75, 14, 5);
+        ctx.fillRect(sx - 7, sTop - 3, 14, 5);
         for (let p = 0; p < 3; p++) {
           const cycle = (time * 0.85 + st * 0.4 + p * 0.33) % 1;
           ctx.fillStyle = `rgba(226, 232, 240, ${(1 - cycle) * 0.55})`;
           ctx.beginPath();
-          ctx.arc(sx - cycle * 26, -80 - cycle * 32, 5 + cycle * 8, 0, Math.PI * 2);
+          ctx.arc(sx - cycle * 26, (sTop - 8) - cycle * 32, 5 + cycle * 8, 0, Math.PI * 2);
           ctx.fill();
         }
       }
 
-      // Forward Tesla Coil Beacon Mast
-      ctx.strokeStyle = '#fb923c'; ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.moveTo(aw * 0.52, -16); ctx.lineTo(aw * 0.52, -88); ctx.stroke();
-      drawGlowDot(ctx, aw * 0.52, -92, 5.5, '#38bdf8');
+      // Forward Tesla Coil Beacon Mast (Tier 2+)
+      if (v >= 2) {
+        const tTop = v >= 5 ? -88 : -64;
+        ctx.strokeStyle = '#fb923c'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(aw * 0.52, -16); ctx.lineTo(aw * 0.52, tTop); ctx.stroke();
+        drawGlowDot(ctx, aw * 0.52, tTop - 4, 5.5, '#38bdf8');
+      }
+      ctx.restore();
 
     } else if (v >= 8) {
       // ==========================================
@@ -1906,7 +2025,7 @@ export function drawVesselForeground(ctx, vessel = 0, bW = 140, bH = 40, time = 
   const v = Math.max(0, Math.min(8, Math.floor(Number(vessel) || 0)));
   const pal = resolvePalette(v, skinColor, customColors);
   if (pal.hullStyle !== 'submarine') return;
-  const { x, y, radius } = getSubmarineCockpit(bW);
+  const { x, y, radius } = getSubmarineCockpit(bW, v);
 
   ctx.save();
   try {

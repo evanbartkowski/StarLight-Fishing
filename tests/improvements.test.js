@@ -157,16 +157,14 @@ test('Exotic Boat Hulls require max boat tier, persist after coin purchase, and 
   const save = new SaveSystem();
   save.addCoins(1000000);
 
-  // Blocked prior to maxing boatVessel (tier 8)
+  // Direct non-merchant purchase blocked in Boat Yard at any level
   save.setUpgradeLevel('boatVessel', 4);
-  assert.equal(save.isMaxVessel(), false);
   const blocked = save.purchaseBoatHull('pirate');
   assert.equal(blocked.success, false);
 
-  // Unlocked once maxed
-  save.setUpgradeLevel('boatVessel', 8);
-  assert.equal(save.isMaxVessel(), true);
-  const bought = save.purchaseBoatHull('submarine');
+  // Purchased via Traveling Merchant at ANY boat level (e.g. Tier 2) and persists cleanly
+  save.setUpgradeLevel('boatVessel', 2);
+  const bought = save.purchaseBoatHull('submarine', { fromMerchant: true });
   assert.equal(bought.success, true);
   assert.equal(save.getBoatHull(), 'submarine');
   assert.equal(save.hasBoatHull('submarine'), true);
@@ -1124,4 +1122,121 @@ test('cute reef tang/clown/butterfly, California Sea Lion CanvasGradient fix, Kr
   assert.equal(drawChronoVoidFish(starTrackCtx, sturgeonSp, '#1e1b4b', '#f8fafc', '#c084fc', 0.4), true);
   assert.equal(starYCoords.length, 40, 'Wormhole Sturgeon renders 5 eight-point temporal star scutes inside dorsal hull');
   assert.ok(Math.min(...starYCoords) >= -10, `All Wormhole Sturgeon dorsal star scutes stay inside body (minY=${Math.min(...starYCoords)})`);
+});
+
+test('Legendary rainbow toggle, Mandarinfish/Parrotfish redesign, Sea Lion flippers, selective Aether clouds, Traveling Merchant, tiered hulls, exclusive hats & level tips', async () => {
+  const { FISH_SPECIES } = await import('../src/data/FishData.js');
+  const { Fish } = await import('../src/entities/Fish.js');
+  const { drawShoalsFish } = await import('../src/rendering/ShoalsFishArtwork.js');
+  const { drawVesselHull, drawVesselForeground, getVesselLayout, getVesselRig } = await import('../src/rendering/VesselRenderer.js');
+  const { MERCHANT_EXCLUSIVE_HATS, EXOTIC_BOAT_HULLS, drawAngler } = await import('../src/data/CustomizationData.js');
+  const { getMerchantShipTheme, generateMerchantStock, purchaseMerchantOffer, renderTravelingMerchantShip, hitTestTravelingMerchant } = await import('../src/systems/TravelingMerchant.js');
+
+  const { ctx } = finiteMockCtx();
+
+  // 1. Settings toggle disables spinning rainbow lights on legendary/mythic fish
+  storage.clear();
+  const save = new SaveSystem();
+  assert.equal(save.data.settings.disableLegendaryRainbowLights, false);
+  const legSp = FISH_SPECIES.find(s => s.rarity === 'legendary') || { id: 'probe_leg', name: 'Test Legend', zone: 1, rarity: 'legendary', sizeRange: [50, 80], baseWeight: 10, baseValue: 500, primaryColor: '#facc15', secondaryColor: '#fff', finColor: '#f97316' };
+  const fishOn = new Fish(legSp, 100, 300, { disableRainbowLights: false });
+  const fishOff = new Fish(legSp, 100, 300, { disableRainbowLights: true });
+  let hslaCountOn = 0;
+  let hslaCountOff = 0;
+  const countHslaCtx = (counterFn) => new Proxy(ctx, {
+    set(t, p, v) {
+      if ((p === 'strokeStyle' || p === 'fillStyle') && typeof v === 'string' && v.startsWith('hsla(')) counterFn();
+      t[p] = v;
+      return true;
+    },
+  });
+  fishOn.render(countHslaCtx(() => hslaCountOn++), 0);
+  fishOff.render(countHslaCtx(() => hslaCountOff++), 0);
+  assert.ok(hslaCountOn > 5, 'Legendary fish emits spinning rainbow hsla rays/sparkles when enabled');
+  assert.equal(hslaCountOff, 0, 'Spinning rainbow hsla rays/sparkles are completely hidden when toggled off');
+
+  // Persist toggle via save
+  save.data.settings.disableLegendaryRainbowLights = true;
+  save.save();
+  assert.equal(globalThis.__starlightSettings.disableLegendaryRainbowLights, true);
+  save.data.settings.disableLegendaryRainbowLights = false;
+  save.save();
+
+  // 2. Redesigned Shoals Mandarinfish & Prismatic Parrotfish render cleanly
+  for (const id of ['realm_1_shoals_mandarinfish', 'rainbow_parrotfish']) {
+    const sp = FISH_SPECIES.find(s => s.id === id);
+    assert.ok(sp, `Missing ${id}`);
+    assert.equal(drawShoalsFish(ctx, sp, sp.primaryColor, sp.secondaryColor, sp.finColor, 0.7), true);
+    new Fish(sp, 200, 280).render(ctx, 0);
+  }
+
+  // 3. Selective Whispering Aether Sea white circle clouds (only cloud-themed subset, not all Realm 5 fish)
+  const cloudSp = FISH_SPECIES.find(s => s.id === 'realm_5_cottoncloud_puffer');
+  const albatrossSp = FISH_SPECIES.find(s => s.id === 'realm_5_wandering_albatross');
+  assert.ok(cloudSp && albatrossSp);
+  let whiteCloudsA = 0;
+  let whiteCloudsB = 0;
+  const trackCloudCtx = (incFn) => new Proxy(ctx, {
+    set(t, p, v) {
+      if (p === 'fillStyle' && v === 'rgba(248, 250, 252, 0.24)') incFn();
+      t[p] = v;
+      return true;
+    },
+  });
+  new Fish(cloudSp, 200, 300).render(trackCloudCtx(() => whiteCloudsA++), 0);
+  new Fish(albatrossSp, 200, 300).render(trackCloudCtx(() => whiteCloudsB++), 0);
+  assert.equal(whiteCloudsA, 1, 'Cloud-themed Realm 5 species render white cloud wisps');
+  assert.equal(whiteCloudsB, 0, 'Non-cloud Realm 5 species do NOT carry white cloud circles behind them');
+
+  // 4. Traveling Merchant realm ships, rotating stock, coin purchases at low vessel tier & exclusive angler hats
+  const themes = [1, 2, 3, 4, 5, 6, 7].map(seaId => getMerchantShipTheme(seaId).name);
+  assert.equal(new Set(themes).size, 7, 'Each realm has a distinct Traveling Merchant ship theme');
+
+  save.addCoins(500000);
+  save.setUpgradeLevel('boatVessel', 1); // Low tier boat!
+  save.data.gems = 50;
+  // Cannot unlock merchant hat directly via appearance shop
+  assert.equal(save.isAppearanceUnlocked('hat', 'tricorne'), false);
+  assert.equal(save.purchaseAppearance({ ...save.data.appearance, hat: 'tricorne' }), false);
+
+  const stock = generateMerchantStock(4, save, () => 0.1);
+  assert.ok(stock.some(o => o.type === 'hull'));
+  assert.ok(stock.some(o => o.type === 'hat'));
+  assert.ok(stock.some(o => o.type === 'trinket'));
+  assert.ok(stock.some(o => o.type === 'skin'));
+  assert.ok(stock.some(o => o.type === 'fish'));
+
+  const hullOffer = stock.find(o => o.type === 'hull');
+  assert.equal(purchaseMerchantOffer(hullOffer, save).success, true);
+  assert.equal(save.getBoatHull(), hullOffer.itemId, 'Player can buy special boat hull regardless of boat level');
+
+  const hatRes = save.purchaseMerchantHat('tricorne');
+  assert.equal(hatRes.success, true);
+  assert.equal(save.isAppearanceUnlocked('hat', 'tricorne'), true);
+  assert.equal(save.getAppearanceCost({ ...save.data.appearance, hat: 'tricorne' }), 0);
+
+  // All new merchant hats render cleanly in drawAngler
+  for (const hatId of MERCHANT_EXCLUSIVE_HATS) {
+    drawAngler(ctx, { ...save.data.appearance, hat: hatId }, 0, 0);
+  }
+
+  // Merchant ship rendering & hit testing across all realms
+  for (const seaId of [1, 2, 3, 4, 5, 6, 7]) {
+    const state = { active: true, seaId, corner: 'left', x: 0, timer: 180, maxTimer: 240, alpha: 1 };
+    renderTravelingMerchantShip(ctx, state, 1200, 220, 0, 800, 1.5);
+    assert.equal(hitTestTravelingMerchant(state, state.x, 190, 1200, 220), true);
+  }
+
+  // 5. Tiered exotic hull evolution: every exotic hull varies in size across boat levels and keeps pets/angler aligned
+  for (const hullId of Object.keys(EXOTIC_BOAT_HULLS)) {
+    const l0 = getVesselLayout(0, 140, 40, hullId);
+    const l8 = getVesselLayout(8, 140, 40, hullId);
+    assert.ok(l0.halfWidth < l8.halfWidth || hullId === 'standard', `${hullId} scales noticeably between Tier 0 and Tier 8`);
+    for (let t = 0; t <= 8; t++) {
+      const rig = getVesselRig(t, 140, 40, hullId, 1);
+      assert.ok(Number.isFinite(rig.catPos.y) && Number.isFinite(rig.pelicanPos.y) && Number.isFinite(rig.rodTip.x));
+      drawVesselHull(ctx, t, 140, 40, 0.8, { hullStyle: hullId });
+      drawVesselForeground(ctx, t, 140, 40, 0.8, { hullStyle: hullId });
+    }
+  }
 });

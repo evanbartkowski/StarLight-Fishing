@@ -6622,3 +6622,66 @@ canvas.journal-fish-preview { width: 240px; height: 100px; max-width: 100%; obje
 .first-catch-meta { font-size: 0.78rem; font-weight: 700; color: #94a3b8; margin-bottom: 8px; }
 .first-catch-lore { margin: 0; font-size: 0.84rem; line-height: 1.42; color: #cbd5e1; }
 .first-catch-lore.is-rare-lore { background: rgba(15, 23, 42, 0.55); border-left: 3px solid #facc15; padding: 8px 10px; border-radius: 0 8px 8px 0; color: #fef3c7; }
+
+/* Merchant Exclusive / Locked States */
+.merchant-locked {
+  opacity: 0.48 !important;
+  filter: grayscale(0.92);
+  cursor: not-allowed;
+}
+.appearance-hat.merchant-locked {
+  background: rgba(51, 65, 85, 0.52);
+  color: #94a3b8;
+  border-color: rgba(100, 116, 139, 0.45);
+}
+
+/* Traveling Merchant Shop Modal */
+.merchant-shop-modal { display: flex; flex-direction: column; gap: 12px; }
+.merchant-shop-banner {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 14px;
+  padding: 14px 16px; border-radius: 14px; border: 1.5px solid rgba(250, 204, 21, 0.35);
+}
+.merchant-ship-pill { font-size: 0.74rem; font-weight: 800; letter-spacing: 0.6px; text-transform: uppercase; }
+.merchant-shop-banner h3 { margin: 2px 0 4px; font-size: 1.12rem; color: #f8fafc; }
+.merchant-quote { margin: 0; font-size: 0.85rem; color: #cbd5e1; font-style: italic; }
+.merchant-meta-col { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex-shrink: 0; }
+.merchant-timer-pill, .merchant-coins-pill {
+  padding: 4px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 800;
+  background: rgba(15, 23, 42, 0.8); border: 1px solid rgba(148, 163, 184, 0.35); color: #fef08a;
+}
+.merchant-stock-list { display: flex; flex-direction: column; gap: 10px; max-height: 55vh; overflow-y: auto; }
+.merchant-offer-card {
+  display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 12px;
+  background: rgba(15, 23, 42, 0.72); border: 1px solid rgba(56, 189, 248, 0.25);
+}
+.merchant-offer-card.is-sold { opacity: 0.56; }
+.merchant-offer-visual {
+  width: 92px; height: 56px; border-radius: 10px; flex-shrink: 0;
+  background: rgba(2, 6, 23, 0.65); border: 1px solid rgba(148, 163, 184, 0.2);
+  display: flex; align-items: center; justify-content: center; overflow: hidden;
+}
+.merchant-art-box svg { width: 42px; height: 42px; display: block; }
+.merchant-offer-info { flex: 1; min-width: 0; }
+.merchant-offer-tag { font-size: 0.7rem; font-weight: 800; color: #38bdf8; text-transform: uppercase; letter-spacing: 0.5px; }
+.merchant-offer-info h4 { margin: 2px 0; font-size: 0.96rem; color: #f8fafc; }
+.merchant-offer-info p { margin: 0; font-size: 0.8rem; color: #94a3b8; line-height: 1.35; }
+.merchant-offer-actions { flex-shrink: 0; }
+
+/* Occasional Level-Up Tutorial Tip Banner */
+.level-tip-banner {
+  position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 420;
+  display: flex; align-items: center; gap: 12px; max-width: min(520px, calc(100vw - 28px));
+  padding: 11px 14px; border-radius: 14px;
+  background: linear-gradient(135deg, rgba(15, 23, 42, 0.96), rgba(30, 58, 138, 0.92));
+  border: 1.5px solid rgba(250, 204, 21, 0.65);
+  box-shadow: 0 12px 30px rgba(2, 6, 23, 0.55);
+  color: #f8fafc;
+}
+.level-tip-icon { font-size: 1.5rem; flex-shrink: 0; }
+.level-tip-copy strong { display: block; font-size: 0.88rem; color: #fef08a; margin-bottom: 2px; }
+.level-tip-copy p { margin: 0; font-size: 0.8rem; color: #cbd5e1; line-height: 1.35; }
+.level-tip-close {
+  background: none; border: none; color: #94a3b8; font-size: 1.25rem; cursor: pointer;
+  padding: 2px 6px; line-height: 1; flex-shrink: 0;
+}
+.level-tip-close:hover { color: #ffffff; }

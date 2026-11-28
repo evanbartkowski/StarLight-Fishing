@@ -309,19 +309,34 @@ export function drawMarineCreature(ctx, shape, primary, secondary, finColor, wig
       ctx.fill();
       ctx.restore();
 
-      // Twin splayed hind flippers (uses safeColor so epic/rare CanvasGradients never break fill/gradient stops)
+      // Rounded, webbed pinniped hind flippers (far shaded flipper + warm near flipper)
       const slPrimary = '#6b4731';
       const slSecondary = '#9a6c4e';
       const slFin = '#4f3322';
+      ctx.fillStyle = '#3b2619';
+      ctx.beginPath();
+      ctx.moveTo(-18, -1.5);
+      ctx.bezierCurveTo(-25, -5.5 + hindWave * 0.7, -33, -7 + hindWave, -33.5, -2.5 + hindWave);
+      ctx.bezierCurveTo(-33.5, 1 + hindWave * 0.7, -26, 2 + hindWave * 0.4, -19, 1.5);
+      ctx.closePath();
+      ctx.fill();
+
       ctx.fillStyle = slFin;
-      for (const side of [-1, 1]) {
-        ctx.beginPath();
-        ctx.moveTo(-19, side * 1.5);
-        ctx.quadraticCurveTo(-28, side * 5 + hindWave, -34, side * 8 + hindWave * 1.15);
-        ctx.quadraticCurveTo(-29, side * 3.5 + hindWave, -26, hindWave * 0.5);
-        ctx.closePath();
-        ctx.fill();
-      }
+      ctx.strokeStyle = '#2d1e15';
+      ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      ctx.moveTo(-18, 0);
+      ctx.bezierCurveTo(-25, -2 + hindWave * 0.5, -34, 0.5 + hindWave * 0.9, -34, 4.8 + hindWave * 0.9);
+      ctx.bezierCurveTo(-34, 8.2 + hindWave * 0.85, -26, 7.5 + hindWave * 0.45, -18.5, 3.2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(30, 20, 12, 0.35)';
+      ctx.lineWidth = 0.7;
+      ctx.beginPath();
+      ctx.moveTo(-22, 1.8); ctx.lineTo(-31.5, 2.5 + hindWave * 0.85);
+      ctx.moveTo(-22, 2.8); ctx.lineTo(-30.5, 5.4 + hindWave * 0.85);
+      ctx.stroke();
 
       // Sleek arched torso & raised neck silhouette with warm chestnut->tawny->creamy-chest shading
       let coatGrad = slPrimary;

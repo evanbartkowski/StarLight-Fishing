@@ -1,6 +1,6 @@
 import { DAILY_GEMS, DAILY_REWARDS, DAILY_MYSTERY_POOL, APPEARANCE_PRICES, achievementGems, utcDay } from '../data/GemEconomy.js';
 import { CRATE_RANKS } from '../data/CrateData.js';
-import { ANGLER_OPTIONS, AQUARIUM_OPTIONS, AQUARIUM_PRICES, normalizeCustomization, normalizeBoatColors, BOAT_TRINKETS, BOAT_SKIN_OPTIONS, EXOTIC_BOAT_HULLS } from '../data/CustomizationData.js';
+import { ANGLER_OPTIONS, AQUARIUM_OPTIONS, AQUARIUM_PRICES, normalizeCustomization, normalizeBoatColors, BOAT_TRINKETS, BOAT_SKIN_OPTIONS, EXOTIC_BOAT_HULLS, MERCHANT_EXCLUSIVE_HATS, MERCHANT_HAT_COSTS } from '../data/CustomizationData.js';
 import { FANTASY_SEAS, canUnlockSea } from '../entities/SeasData.js';
 import { TREASURE_ITEMS } from '../data/TreasureData.js';
 import { UPGRADE_DEFINITIONS } from '../data/UpgradesData.js';
@@ -23,6 +23,7 @@ export class SaveSystem {
     this.data = this.getDefaultData();
     this.onAchievementUnlocked = null; // Callback for toast notification
     this.onLevelUp = null; // Callback for level up notification
+    this.applyRuntimeSettings();
   }
 
   getDefaultData() {
@@ -126,9 +127,19 @@ export class SaveSystem {
         hasSeenTutorial: false,
         alwaysAskOnCatch: true,
         hideSeabedTraps: false,
+        disableLegendaryRainbowLights: false,
       },
+      shownLevelTips: [],
       hasSeenEndgame: false,
     };
+  }
+
+  applyRuntimeSettings() {
+    if (!globalThis.__starlightSettings || typeof globalThis.__starlightSettings !== 'object') {
+      globalThis.__starlightSettings = {};
+    }
+    const settings = this.data?.settings || {};
+    globalThis.__starlightSettings.disableLegendaryRainbowLights = Boolean(settings.disableLegendaryRainbowLights);
   }
 
   getXpRequired(level) {
@@ -345,6 +356,7 @@ export class SaveSystem {
         zonePerks: parsed.zonePerks || {},
         aberrations: parsed.aberrations || {},
         settings: { ...def.settings, ...(parsed.settings || {}) },
+        shownLevelTips: Array.isArray(parsed.shownLevelTips) ? parsed.shownLevelTips : [],
         hasSeenEndgame: Boolean(parsed.hasSeenEndgame),
       };
 
@@ -383,10 +395,12 @@ export class SaveSystem {
       console.error('Failed to load save game:', e);
       this.data = this.getDefaultData();
     }
+    this.applyRuntimeSettings();
     return this.data;
   }
 
   save() {
+    this.applyRuntimeSettings();
     if (this._batchSave) return;
     try {
       const storageKey = this.getActiveStorageKey();
@@ -1192,6 +1206,13 @@ export class SaveSystem {
     return delivered;
   }
 
+  isAppearanceUnlocked(key, value) {
+    if (key === 'hat' && MERCHANT_EXCLUSIVE_HATS.has(value)) {
+      return (this.data.ownedAppearance || []).includes(`hat:${value}`) || this.data.appearance?.hat === value;
+    }
+    return true;
+  }
+
   getAppearanceCost(values) {
     const look = normalizeCustomization(ANGLER_OPTIONS, values);
     return Object.entries(look).reduce((total, [key, value]) => total +
@@ -1200,6 +1221,7 @@ export class SaveSystem {
 
   purchaseAppearance(values) {
     const look = normalizeCustomization(ANGLER_OPTIONS, values);
+    if (!this.isAppearanceUnlocked('hat', look.hat)) return false;
     const cost = this.getAppearanceCost(look);
     if (this.data.gems < cost) return false;
     this.data.gems -= cost;
@@ -1207,6 +1229,26 @@ export class SaveSystem {
     this.data.appearance = look;
     this.save();
     return true;
+  }
+
+  purchaseMerchantHat(hatId) {
+    if (!MERCHANT_EXCLUSIVE_HATS.has(hatId)) {
+      return { success: false, reason: 'Unknown hat style.' };
+    }
+    this.data.ownedAppearance ||= [];
+    if (this.isAppearanceUnlocked('hat', hatId)) {
+      this.data.appearance = normalizeCustomization(ANGLER_OPTIONS, { ...this.data.appearance, hat: hatId });
+      this.save();
+      return { success: true, alreadyOwned: true };
+    }
+    const cost = MERCHANT_HAT_COSTS[hatId] || 5000;
+    if (!this.spendCoins(cost)) {
+      return { success: false, reason: `Need $${cost.toLocaleString()} coins for this hat.` };
+    }
+    this.data.ownedAppearance.push(`hat:${hatId}`);
+    this.data.appearance = normalizeCustomization(ANGLER_OPTIONS, { ...this.data.appearance, hat: hatId });
+    this.save();
+    return { success: true };
   }
 
   setAppearance(key, value) {
@@ -1230,8 +1272,11 @@ export class SaveSystem {
   }
 
   purchaseBoatTrinket(trinketId) {
+    const meta = BOAT_TRINKETS[trinketId];
     const cost = this.getBoatTrinketCost(trinketId);
-    if (cost === null || this.data.gems < cost) return false;
+    if (!meta || cost === null) return false;
+    if (meta.merchantOnly && !this.hasBoatTrinket(trinketId)) return false;
+    if (this.data.gems < cost) return false;
     this.data.ownedBoatTrinkets ||= ['none'];
     if (!this.data.ownedBoatTrinkets.includes(trinketId)) {
       this.data.ownedBoatTrinkets.push(trinketId);
@@ -1240,6 +1285,25 @@ export class SaveSystem {
     this.data.boatTrinket = trinketId;
     this.save();
     return true;
+  }
+
+  purchaseMerchantTrinket(trinketId, coinPrice = null) {
+    const meta = BOAT_TRINKETS[trinketId];
+    if (!meta || trinketId === 'none') return { success: false, reason: 'Unknown deck trinket.' };
+    this.data.ownedBoatTrinkets ||= ['none'];
+    if (this.hasBoatTrinket(trinketId)) {
+      this.data.boatTrinket = trinketId;
+      this.save();
+      return { success: true, alreadyOwned: true };
+    }
+    const cost = coinPrice ?? meta.coinCost ?? 8000;
+    if (!this.spendCoins(cost)) {
+      return { success: false, reason: `Need $${cost.toLocaleString()} coins for ${meta.label}.` };
+    }
+    this.data.ownedBoatTrinkets.push(trinketId);
+    this.data.boatTrinket = trinketId;
+    this.save();
+    return { success: true };
   }
 
   setBoatTrinket(trinketId) {
@@ -1263,8 +1327,11 @@ export class SaveSystem {
   }
 
   purchaseBoatSkin(skinId) {
+    const meta = BOAT_SKIN_OPTIONS[skinId];
     const cost = this.getBoatSkinCost(skinId);
-    if (cost === null || this.data.gems < cost) return false;
+    if (!meta || cost === null) return false;
+    if (meta.merchantOnly && !this.hasBoatSkin(skinId)) return false;
+    if (this.data.gems < cost) return false;
     this.data.ownedBoatSkins ||= ['default'];
     if (!this.data.ownedBoatSkins.includes(skinId)) {
       this.data.ownedBoatSkins.push(skinId);
@@ -1273,6 +1340,25 @@ export class SaveSystem {
     this.data.boatSkin = skinId;
     this.save();
     return true;
+  }
+
+  purchaseMerchantSkin(skinId, coinPrice = null) {
+    const meta = BOAT_SKIN_OPTIONS[skinId];
+    if (!meta || skinId === 'default') return { success: false, reason: 'Unknown ship finish.' };
+    this.data.ownedBoatSkins ||= ['default'];
+    if (this.hasBoatSkin(skinId)) {
+      this.data.boatSkin = skinId;
+      this.save();
+      return { success: true, alreadyOwned: true };
+    }
+    const cost = coinPrice ?? meta.coinCost ?? 15000;
+    if (!this.spendCoins(cost)) {
+      return { success: false, reason: `Need $${cost.toLocaleString()} coins for ${meta.label}.` };
+    }
+    this.data.ownedBoatSkins.push(skinId);
+    this.data.boatSkin = skinId;
+    this.save();
+    return { success: true };
   }
 
   setBoatSkin(skinId) {
@@ -1310,7 +1396,7 @@ export class SaveSystem {
     return EXOTIC_BOAT_HULLS[hullId].cost;
   }
 
-  purchaseBoatHull(hullId) {
+  purchaseBoatHull(hullId, { fromMerchant = false } = {}) {
     const hull = EXOTIC_BOAT_HULLS[hullId];
     if (!hull) return { success: false, reason: 'Unknown hull design.' };
     if (hullId === 'standard') {
@@ -1323,8 +1409,8 @@ export class SaveSystem {
       this.save();
       return { success: true };
     }
-    if (!this.isMaxVessel()) {
-      return { success: false, reason: 'Max out your Angler Vessel (Poseidon Sovereign Galleon) first!' };
+    if (!fromMerchant) {
+      return { success: false, reason: 'Special boat hulls can only be bought from the rare Traveling Merchant!' };
     }
     if (!this.spendCoins(hull.cost)) {
       return { success: false, reason: `Need $${hull.cost.toLocaleString()} coins to commission ${hull.label}.` };

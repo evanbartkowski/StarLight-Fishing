@@ -1,10 +1,19 @@
 import { getVesselLayout } from '../rendering/VesselRenderer.js';
 
+export const MERCHANT_EXCLUSIVE_HATS = new Set(['straw_hat', 'captain', 'tricorne', 'crown', 'star_witch']);
+export const MERCHANT_HAT_COSTS = {
+  straw_hat: 2200,
+  captain: 5500,
+  tricorne: 8800,
+  crown: 14500,
+  star_witch: 19500,
+};
+
 export const ANGLER_OPTIONS = {
   skin: { label: 'Skin tone', default: '#fde6c8', choices: [['#fde6c8', 'Ivory'], ['#e7b98a', 'Warm beige'], ['#c88c60', 'Golden tan'], ['#a66c47', 'Bronze'], ['#774a34', 'Chestnut'], ['#4c3028', 'Deep brown']] },
   coat: { label: 'Coat', default: '#eab308', choices: [['#eab308', 'Classic yellow'], ['#0d9488', 'Ocean teal'], ['#ef4444', 'Coral red'], ['#6366f1', 'Indigo'], ['#f472b6', 'Rose'], ['#334155', 'Slate']] },
   hatColor: { label: 'Hat color', default: '#ca8a04', choices: [['#ca8a04', 'Golden'], ['#f8fafc', 'Cloud white'], ['#0f172a', 'Midnight'], ['#14b8a6', 'Seafoam'], ['#f97316', 'Tangerine']] },
-  hat: { label: 'Headwear', default: 'rainhat', choices: [['rainhat', 'Rain hat'], ['beanie', 'Beanie'], ['cap', 'Sailing cap'], ['none', 'No hat']] },
+  hat: { label: 'Headwear', default: 'rainhat', choices: [['rainhat', 'Rain hat'], ['beanie', 'Beanie'], ['cap', 'Sailing cap'], ['none', 'No hat'], ['straw_hat', 'Sun Straw Hat'], ['captain', "Captain's Cap"], ['tricorne', 'Corsair Tricorne'], ['crown', 'Coral Crown'], ['star_witch', 'Astral Brim Hat']] },
   hair: { label: 'Hair', default: '#713f12', choices: [['#713f12', 'Brown'], ['#1c1917', 'Black'], ['#fcd34d', 'Blond'], ['#b45309', 'Auburn'], ['#d6d3d1', 'Silver']] },
 };
 export const AQUARIUM_OPTIONS = {
@@ -64,10 +73,70 @@ export function drawAngler(ctx, appearance, x = 0, y = 0, options = {}) {
     ctx.fillStyle = look.skin || '#fde6c8'; ctx.beginPath(); ctx.arc(0, -32, 7, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = look.hair || '#713f12'; ctx.beginPath(); ctx.arc(0, -34, 7, Math.PI, Math.PI * 2); ctx.fill(); ctx.fillRect(-7, -34, 3, 7);
     if (look.hat && look.hat !== 'none') {
-      ctx.fillStyle = look.hatColor || '#ca8a04'; ctx.beginPath(); ctx.arc(0, -35, look.hat === 'beanie' ? 8 : 9, Math.PI, 0); ctx.fill();
-      if (look.hat === 'rainhat') ctx.fillRect(-13, -35, 26, 4);
-      else if (look.hat === 'cap') ctx.fillRect(-7, -35, 23, 3);
-      else { ctx.fillRect(-8, -36, 16, 4); ctx.beginPath(); ctx.arc(0, -45, 3, 0, Math.PI * 2); ctx.fill(); }
+      const hCol = look.hatColor || '#ca8a04';
+      ctx.fillStyle = hCol;
+      if (look.hat === 'straw_hat') {
+        ctx.fillStyle = '#fde68a';
+        ctx.beginPath(); ctx.ellipse(0, -35, 13.5, 2.8, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(0, -36, 7.5, Math.PI, 0); ctx.fill();
+        ctx.fillStyle = hCol;
+        ctx.fillRect(-7.2, -37.5, 14.4, 2.3);
+      } else if (look.hat === 'captain') {
+        ctx.fillStyle = hCol;
+        ctx.beginPath(); ctx.moveTo(-8.5, -36); ctx.lineTo(-10, -43); ctx.quadraticCurveTo(0, -45.5, 10, -43); ctx.lineTo(8.5, -36); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(-8, -37, 16, 2.5);
+        ctx.fillRect(0, -36, 12.5, 2.6); // Visor peak
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath(); ctx.arc(0, -40.5, 1.8, 0, Math.PI * 2); ctx.fill();
+      } else if (look.hat === 'tricorne') {
+        ctx.fillStyle = hCol === '#f8fafc' ? '#1e293b' : hCol;
+        ctx.beginPath();
+        ctx.moveTo(-12, -34.5);
+        ctx.quadraticCurveTo(-5, -45.5, 0, -44);
+        ctx.quadraticCurveTo(6, -45.5, 12, -34.5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+        ctx.fillStyle = '#f43f5e';
+        ctx.beginPath(); ctx.ellipse(-7, -42, 4, 1.8, -0.45, 0, Math.PI * 2); ctx.fill();
+      } else if (look.hat === 'crown') {
+        ctx.fillStyle = '#facc15';
+        ctx.strokeStyle = '#b45309';
+        ctx.lineWidth = 0.8;
+        ctx.beginPath();
+        ctx.moveTo(-7.5, -35.5);
+        ctx.lineTo(-8.5, -43.5);
+        ctx.lineTo(-4, -39.5);
+        ctx.lineTo(0, -45);
+        ctx.lineTo(4, -39.5);
+        ctx.lineTo(8.5, -43.5);
+        ctx.lineTo(7.5, -35.5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath(); ctx.arc(0, -39, 1.6, 0, Math.PI * 2); ctx.fill();
+      } else if (look.hat === 'star_witch') {
+        ctx.fillStyle = hCol;
+        ctx.beginPath(); ctx.ellipse(0, -35, 13.5, 2.5, -0.06, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(-7.5, -35.5);
+        ctx.quadraticCurveTo(-4, -47, 5, -51);
+        ctx.quadraticCurveTo(3, -43, 7.5, -35.5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#fde047';
+        ctx.fillRect(-6.5, -37.2, 13, 1.9);
+        ctx.beginPath(); ctx.arc(1.5, -43.5, 1.5, 0, Math.PI * 2); ctx.fill();
+      } else {
+        ctx.beginPath(); ctx.arc(0, -35, look.hat === 'beanie' ? 8 : 9, Math.PI, 0); ctx.fill();
+        if (look.hat === 'rainhat') ctx.fillRect(-13, -35, 26, 4);
+        else if (look.hat === 'cap') ctx.fillRect(-7, -35, 23, 3);
+        else { ctx.fillRect(-8, -36, 16, 4); ctx.beginPath(); ctx.arc(0, -45, 3, 0, Math.PI * 2); ctx.fill(); }
+      }
     }
     // Natural occasional eye blink
     const blinkCycle = (time % 4.5);
@@ -456,87 +525,98 @@ export const EXOTIC_BOAT_HULLS = {
     desc: 'Your classic tiered seafaring vessel geometry forged through shipyard upgrades.',
     cost: 0,
     requiresMax: false,
+    merchantOnly: false,
     accent: '#fbbf24',
+  },
+  viking: {
+    id: 'viking',
+    label: 'Frostfang Norse Longship',
+    subtitle: 'Dragon-Prow Drakkar',
+    desc: 'Clinker-planked hull lined with painted shieldwall bosses, carved dragon stem, and striped sail. Evolves with every boat level.',
+    cost: 35000,
+    requiresMax: false,
+    merchantOnly: true,
+    accent: '#60a5fa',
   },
   pirate: {
     id: 'pirate',
     label: "Blackbeard's Dread Galleon",
     subtitle: 'Legendary Corsair Warship',
-    desc: 'Broadside cannon ports, grim skull-and-crossbones mainsail, spiked figurehead, and burning deck braziers.',
-    cost: 120000,
-    requiresMax: true,
+    desc: 'Broadside cannons, grim skull mainsail, spiked figurehead, and deck braziers. Evolves with every boat level.',
+    cost: 48000,
+    requiresMax: false,
+    merchantOnly: true,
     accent: '#ef4444',
   },
   submarine: {
     id: 'submarine',
     label: 'Abyssal Nautilus Submersible',
     subtitle: 'Pressurized Bathyscaphe',
-    desc: 'Riveted pressure hull, glowing observatory glass dome, rotating brass periscope, and turbine screw.',
-    cost: 165000,
-    requiresMax: true,
+    desc: 'Riveted pressure hull, glowing observatory glass dome, brass periscope, and turbine screw. Evolves with every boat level.',
+    cost: 65000,
+    requiresMax: false,
+    merchantOnly: true,
     accent: '#38bdf8',
   },
   chinese_junk: {
     id: 'chinese_junk',
     label: 'Imperial Dragon Junk',
     subtitle: 'Ancient Eastern Treasure Fleet',
-    desc: 'Swept high teak stern, battened vermilion fan sails, hanging silk lanterns, and gilded jade dragon prow.',
-    cost: 190000,
-    requiresMax: true,
+    desc: 'Swept high teak stern, battened crimson fan sails, hanging silk lanterns, and jade dragon prow. Evolves with every boat level.',
+    cost: 85000,
+    requiresMax: false,
+    merchantOnly: true,
     accent: '#f59e0b',
-  },
-  viking: {
-    id: 'viking',
-    label: 'Frostfang Norse Longship',
-    subtitle: 'Dragon-Prow Drakkar',
-    desc: 'Clinker-planked shallow hull lined with painted shieldwall bosses, fierce dragon-head stem, and striped wool sail.',
-    cost: 145000,
-    requiresMax: true,
-    accent: '#60a5fa',
   },
   ghost_ship: {
     id: 'ghost_ship',
     label: 'Flying Dutchman Specter',
     subtitle: 'Spectral Phantom Vessel',
-    desc: 'Ectoplasmic luminous ribs, tattered spirit sails, ghostly sea-fire lanterns, and drifting spectral mist.',
-    cost: 225000,
-    requiresMax: true,
+    desc: 'Ectoplasmic luminous ribs, tattered spirit sails, ghostly sea-fire lanterns, and drifting mist. Evolves with every boat level.',
+    cost: 110000,
+    requiresMax: false,
+    merchantOnly: true,
     accent: '#2dd4bf',
   },
   steampunk: {
     id: 'steampunk',
     label: 'Aether Chronos Ironclad',
     subtitle: 'Clockwork Steam Dreadnought',
-    desc: 'Copper-plated armored prow, spinning brass paddlewheel, puffing twin smokestacks, and arcane lightning spire.',
-    cost: 260000,
-    requiresMax: true,
+    desc: 'Copper-plated armored prow, spinning brass paddlewheel, puffing smokestacks, and lightning coil. Evolves with every boat level.',
+    cost: 135000,
+    requiresMax: false,
+    merchantOnly: true,
     accent: '#fb923c',
   },
 };
 
 export const BOAT_SKIN_OPTIONS = {
   default: { id: 'default', label: 'Classic Oak', desc: 'Clean heritage maritime varnish & brushed brass seams.', cost: 0, color: null, effect: 'classic' },
-  coral: { id: 'coral', label: 'Living Reef Coral', desc: 'Sculpted coral blossoms, pearl waterline studs & sunlit rose wash.', cost: 15, color: '#fb7185', hullTint: '#881337', secondaryColor: '#fda4af', glow: '#fb7185', effect: 'coral_bloom' },
-  indigo: { id: 'indigo', label: 'Vortex Tide Indigo', desc: 'Twin crashing storm-wave chevron stripes & luminous sapphire compass sigil.', cost: 20, color: '#818cf8', hullTint: '#1e1b4b', secondaryColor: '#38bdf8', glow: '#818cf8', effect: 'indigo_vortex' },
-  emerald: { id: 'emerald', label: 'Bioluminescent Jade', desc: 'Glowing seafoam filigree patterns & enchanted emerald spirit lanterns.', cost: 25, color: '#34d399', hullTint: '#064e3b', secondaryColor: '#a7f3d0', glow: '#10b981', effect: 'emerald_bio' },
-  gold: { id: 'gold', label: 'Imperial Bullion Gold', desc: 'Mirror-hammered gold-leaf armor plates, filigree flourishes & radiant sparkle glints.', cost: 40, color: '#fbbf24', hullTint: '#451a03', secondaryColor: '#fef08a', sailTint: '#fef3c7', glow: '#facc15', effect: 'gold_plate' },
-  celestial: { id: 'celestial', label: 'Celestial Starlight', desc: 'Shimmering animated constellation stars & cosmic nebula aurora sheen across hull & sails.', cost: 45, color: '#c084fc', secondaryColor: '#e0e7ff', glow: '#a855f7', hullTint: '#2e1065', sailTint: '#e9d5ff', effect: 'celestial_stars' },
-  obsidian: { id: 'obsidian', label: 'Molten Caldera Magma', desc: 'Charred volcanic basalt armor cracked open with glowing pulsing lava veins & rising sparks.', cost: 40, color: '#ea580c', secondaryColor: '#fde047', glow: '#f97316', hullTint: '#1c1917', sailTint: '#fed7aa', effect: 'magma_cracks' },
-  pearl: { id: 'pearl', label: 'Prismatic Mother-of-Pearl', desc: 'Shifting rainbow iridescent nacre shimmer sweeping smoothly along every plank and sail.', cost: 35, color: '#38bdf8', secondaryColor: '#f5d0fe', glow: '#7dd3fc', hullTint: '#475569', sailTint: '#f8fafc', effect: 'pearl_prism' },
-  crimson: { id: 'crimson', label: 'Bloodmoon Specter', desc: 'Wraithlike obsidian hulls etched with glowing crimson rune bands and ember drift.', cost: 30, color: '#f43f5e', secondaryColor: '#fda4af', glow: '#e11d48', hullTint: '#4c0519', sailTint: '#ffe4e6', effect: 'crimson_runes' },
-  amethyst: { id: 'amethyst', label: 'Crystal Geode Amethyst', desc: 'Faceted royal quartz clusters & luminous violet crystal prism highlights.', cost: 35, color: '#9333ea', secondaryColor: '#f3e8ff', glow: '#c084fc', hullTint: '#3b0764', sailTint: '#f3e8ff', effect: 'amethyst_facets' },
-  midnight: { id: 'midnight', label: 'Abyssal Cyber Neon', desc: 'Matte tactical carbon planking traced by pulsing electric cyan circuit strips.', cost: 25, color: '#22d3ee', secondaryColor: '#06b6d4', glow: '#22d3ee', hullTint: '#090d16', sailTint: '#cbd5e1', effect: 'neon_circuit' },
-  rose_gold: { id: 'rose_gold', label: 'Champagne Rose Sunset', desc: 'Brushed copper-rose metallic gradient banded with warm sunset shimmer beams.', cost: 30, color: '#fda4af', secondaryColor: '#fed7aa', glow: '#fb7185', hullTint: '#500724', sailTint: '#fce7f3', effect: 'rose_sheen' },
+  coral: { id: 'coral', label: 'Living Reef Coral', desc: 'Sculpted coral blossoms, pearl waterline studs & sunlit rose wash.', cost: 15, coinCost: 4500, color: '#fb7185', hullTint: '#881337', secondaryColor: '#fda4af', glow: '#fb7185', effect: 'coral_bloom' },
+  indigo: { id: 'indigo', label: 'Vortex Tide Indigo', desc: 'Twin crashing storm-wave chevron stripes & luminous sapphire compass sigil.', cost: 20, coinCost: 6500, color: '#818cf8', hullTint: '#1e1b4b', secondaryColor: '#38bdf8', glow: '#818cf8', effect: 'indigo_vortex' },
+  emerald: { id: 'emerald', label: 'Bioluminescent Jade', desc: 'Glowing seafoam filigree patterns & enchanted emerald spirit lanterns.', cost: 25, coinCost: 9000, color: '#34d399', hullTint: '#064e3b', secondaryColor: '#a7f3d0', glow: '#10b981', effect: 'emerald_bio' },
+  gold: { id: 'gold', label: 'Imperial Bullion Gold', desc: 'Mirror-hammered gold-leaf armor plates, filigree flourishes & radiant sparkle glints.', cost: 40, coinCost: 22000, color: '#fbbf24', hullTint: '#451a03', secondaryColor: '#fef08a', sailTint: '#fef3c7', glow: '#facc15', effect: 'gold_plate' },
+  celestial: { id: 'celestial', label: 'Celestial Starlight', desc: 'Shimmering animated constellation stars & cosmic nebula aurora sheen across hull & sails.', cost: 45, coinCost: 28000, color: '#c084fc', secondaryColor: '#e0e7ff', glow: '#a855f7', hullTint: '#2e1065', sailTint: '#e9d5ff', effect: 'celestial_stars' },
+  obsidian: { id: 'obsidian', label: 'Molten Caldera Magma', desc: 'Charred volcanic basalt armor cracked open with glowing pulsing lava veins & rising sparks.', cost: 40, coinCost: 24000, color: '#ea580c', secondaryColor: '#fde047', glow: '#f97316', hullTint: '#1c1917', sailTint: '#fed7aa', effect: 'magma_cracks' },
+  pearl: { id: 'pearl', label: 'Prismatic Mother-of-Pearl', desc: 'Shifting rainbow iridescent nacre shimmer sweeping smoothly along every plank and sail.', cost: 35, coinCost: 18000, color: '#38bdf8', secondaryColor: '#f5d0fe', glow: '#7dd3fc', hullTint: '#475569', sailTint: '#f8fafc', effect: 'pearl_prism' },
+  crimson: { id: 'crimson', label: 'Bloodmoon Specter', desc: 'Wraithlike obsidian hulls etched with glowing crimson rune bands and ember drift.', cost: 30, coinCost: 14000, color: '#f43f5e', secondaryColor: '#fda4af', glow: '#e11d48', hullTint: '#4c0519', sailTint: '#ffe4e6', effect: 'crimson_runes' },
+  amethyst: { id: 'amethyst', label: 'Crystal Geode Amethyst', desc: 'Faceted royal quartz clusters & luminous violet crystal prism highlights.', cost: 35, coinCost: 17000, color: '#9333ea', secondaryColor: '#f3e8ff', glow: '#c084fc', hullTint: '#3b0764', sailTint: '#f3e8ff', effect: 'amethyst_facets' },
+  midnight: { id: 'midnight', label: 'Abyssal Cyber Neon', desc: 'Matte tactical carbon planking traced by pulsing electric cyan circuit strips.', cost: 25, coinCost: 11000, color: '#22d3ee', secondaryColor: '#06b6d4', glow: '#22d3ee', hullTint: '#090d16', sailTint: '#cbd5e1', effect: 'neon_circuit' },
+  rose_gold: { id: 'rose_gold', label: 'Champagne Rose Sunset', desc: 'Brushed copper-rose metallic gradient banded with warm sunset shimmer beams.', cost: 30, coinCost: 15000, color: '#fda4af', secondaryColor: '#fed7aa', glow: '#fb7185', hullTint: '#500724', sailTint: '#fce7f3', effect: 'rose_sheen' },
+  twilight_aurora: { id: 'twilight_aurora', label: 'Merchant Twilight Aurora', desc: 'Exclusive Traveling Merchant finish with rippling emerald-violet northern lights.', cost: 0, coinCost: 26000, merchantOnly: true, color: '#5eead4', secondaryColor: '#c084fc', glow: '#2dd4bf', hullTint: '#0f172a', sailTint: '#ccfbf1', effect: 'pearl_prism' },
+  gilded_void: { id: 'gilded_void', label: 'Sovereign Chrono Gilding', desc: 'Exclusive Traveling Merchant finish weaving star-gold clockwork filigree across obsidian planks.', cost: 0, coinCost: 42000, merchantOnly: true, color: '#fde047', secondaryColor: '#a855f7', glow: '#facc15', hullTint: '#1e1b4b', sailTint: '#fef9c3', effect: 'celestial_stars' },
 };
 
 export const BOAT_TRINKETS = {
   none: { id: 'none', label: 'Bare Deck', desc: 'No deck trinket mounted.', cost: 0, icon: '⛵' },
-  lucky_cat: { id: 'lucky_cat', label: 'Lucky Maneki-neko', desc: 'A porcelain bobbing cat waving its golden paw for lucky catches.', cost: 25, icon: '🐱' },
-  rubber_duck: { id: 'rubber_duck', label: 'Captain Rubber Ducky', desc: 'A cheerful yellow bath duck wearing a tiny sailor bicorne hat.', cost: 15, icon: '🐤' },
-  wind_chime: { id: 'wind_chime', label: 'Seashell Wind Chime', desc: 'Tinkling pearlescent shells swaying gently in the sea breeze.', cost: 20, icon: '🐚' },
-  ship_bell: { id: 'ship_bell', label: 'Brass Fog Bell', desc: 'Polished antique brass bell mounted upon the bow deck.', cost: 30, icon: '🔔' },
-  pirate_parrot: { id: 'pirate_parrot', label: 'Polly the Deck Parrot', desc: 'A colorful scarlet macaw perched loyally on a deck post.', cost: 35, icon: '🦜' },
-  crystal_orb: { id: 'crystal_orb', label: 'Arcane Divining Sphere', desc: 'A glowing sapphire orb hovering inside a brass cage.', cost: 45, icon: '🔮' },
+  lucky_cat: { id: 'lucky_cat', label: 'Lucky Maneki-neko', desc: 'A porcelain bobbing cat waving its golden paw for lucky catches.', cost: 25, coinCost: 7500, icon: '🐱' },
+  rubber_duck: { id: 'rubber_duck', label: 'Captain Rubber Ducky', desc: 'A cheerful yellow bath duck wearing a tiny sailor bicorne hat.', cost: 15, coinCost: 4200, icon: '🐤' },
+  wind_chime: { id: 'wind_chime', label: 'Seashell Wind Chime', desc: 'Tinkling pearlescent shells swaying gently in the sea breeze.', cost: 20, coinCost: 6000, icon: '🐚' },
+  ship_bell: { id: 'ship_bell', label: 'Brass Fog Bell', desc: 'Polished antique brass bell mounted upon the bow deck.', cost: 30, coinCost: 9500, icon: '🔔' },
+  pirate_parrot: { id: 'pirate_parrot', label: 'Polly the Deck Parrot', desc: 'A colorful scarlet macaw perched loyally on a deck post.', cost: 35, coinCost: 12000, icon: '🦜' },
+  crystal_orb: { id: 'crystal_orb', label: 'Arcane Divining Sphere', desc: 'A glowing sapphire orb hovering inside a brass cage.', cost: 45, coinCost: 16500, icon: '🔮' },
+  golden_compass: { id: 'golden_compass', label: 'Gilded Star Astrolabe', desc: 'Exclusive Traveling Merchant brass astrolabe spinning gently on your bow.', cost: 0, coinCost: 14000, merchantOnly: true, icon: '🧭' },
+  spirit_lantern: { id: 'spirit_lantern', label: 'Wisp-Flame Sea Lantern', desc: 'Exclusive Traveling Merchant floating azure sea-fire lantern on a carved stanchion.', cost: 0, coinCost: 18500, merchantOnly: true, icon: '🏮' },
 };
 
 export function drawBoatTrinket(ctx, trinketId, vessel = 0, time = 0, bW = 120, bH = 34, hullStyle = 'standard') {
@@ -799,6 +879,49 @@ export function drawBoatTrinket(ctx, trinketId, vessel = 0, time = 0, bW = 120, 
     ctx.beginPath();
     ctx.arc(-1.5, hoverY - 1.5, 1.2, 0, Math.PI * 2);
     ctx.fill();
+  } else if (trinketId === 'golden_compass') {
+    const cx = layout.trinketRight.x;
+    const cy = layout.trinketRight.y;
+    ctx.translate(cx, cy);
+    ctx.fillStyle = '#92400e';
+    ctx.fillRect(-5, -3, 10, 4);
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.arc(0, -11, 7.5, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.save();
+    ctx.translate(0, -11);
+    ctx.rotate((time || 0) * 1.4);
+    ctx.strokeStyle = '#fde047';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 5.2, 2.2, 0.35, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = '#38bdf8';
+    ctx.beginPath(); ctx.arc(0, 0, 2.2, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  } else if (trinketId === 'spirit_lantern') {
+    const lx = layout.trinketLeft.x;
+    const ly = layout.trinketLeft.y;
+    ctx.translate(lx, ly);
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(0, 0); ctx.lineTo(0, -19); ctx.lineTo(6, -19);
+    ctx.stroke();
+    const swing = Math.sin((time || 0) * 2.2) * 1.6;
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath(); ctx.moveTo(6, -19); ctx.lineTo(6 + swing, -14); ctx.stroke();
+    ctx.fillStyle = 'rgba(45, 212, 191, 0.25)';
+    ctx.beginPath(); ctx.arc(6 + swing, -10, 8, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#2dd4bf';
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath(); ctx.ellipse(6 + swing, -10, 3.8, 5.2, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#f0fdfa';
+    ctx.beginPath(); ctx.arc(6 + swing, -10, 1.8, 0, Math.PI * 2); ctx.fill();
   }
   } catch (err) {
     console.warn('drawBoatTrinket error:', err);

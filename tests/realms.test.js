@@ -495,8 +495,10 @@ test('dismissing an NPC allows future visitors and open menus block popup interr
 
 test('depth populations taper fish gently and increase hazards and treasure deeper down', () => {
   const originalRandom = Math.random;
+  const originalNow = Date.now;
   let seed = 98765;
   Math.random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
+  Date.now = () => 1795826800000;
   try {
     const save = advancedSave();
     const world = new OceanWorld({ width: 1280, height: 720 });
@@ -528,7 +530,10 @@ test('depth populations taper fish gently and increase hazards and treasure deep
       const surfaceFish = world.entities.fish.filter(f => (f.y - world.surfaceY) / world.pixelsPerMeter < 50);
       assert.ok(surfaceFish.length >= 4 && surfaceFish.length <= 6, 'surface population stays modest after upgrades');
     }
-  } finally { Math.random = originalRandom; }
+  } finally {
+    Date.now = originalNow;
+    Math.random = originalRandom;
+  }
 });
 
 test('Atlantis columns scroll past the camera and disappear below their world depth', () => {

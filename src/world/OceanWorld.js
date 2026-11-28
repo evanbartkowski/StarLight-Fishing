@@ -6,6 +6,11 @@ import { REALM_ECOLOGY } from '../data/RealmEcology.js';
 import { drawAngler, drawBoatTrinket, BOAT_SKIN_OPTIONS } from '../data/CustomizationData.js';
 import { drawVesselHull, drawVesselForeground, getVesselLayout, getVesselRig } from '../rendering/VesselRenderer.js';
 import { renderMoonReflectionAndGhostShip, renderAlienUfoEvent, UNION_SIGNS } from '../systems/EasterEggs.js';
+import {
+  generateMerchantStock,
+  hitTestTravelingMerchant,
+  renderTravelingMerchantShip,
+} from '../systems/TravelingMerchant.js';
 import { REALM_RELICS } from '../data/RelicsData.js';
 import { Relic } from '../entities/Relic.js';
 import { belongsToRealm, REALM_PROFILES } from '../data/RealmContent.js';
@@ -105,6 +110,19 @@ export class OceanWorld {
       alpha: 0,
       checkCooldown: 120,
     };
+    // Rare Traveling Merchant vessel sailing across all realms (docked for 4 min)
+    this.travelingMerchant = {
+      active: false,
+      seaId: 1,
+      corner: 'left',
+      x: 0,
+      timer: 0,
+      maxTimer: 240,
+      alpha: 0,
+      checkCooldown: 110,
+      stock: [],
+    };
+    this.onMerchantSpawn = null;
     this.isAnglerKnitting = false;
     this.spawnUnionPicket = false;
   }
@@ -170,6 +188,70 @@ export class OceanWorld {
     island.x = ix;
     const iy = this.surfaceY - 22;
     return Math.abs(worldX - ix) <= 68 && worldY >= iy - 65 && worldY <= this.surfaceY + 26;
+  }
+
+  spawnTravelingMerchant(seaId = null, corner = null) {
+    const targetSea = Number.isFinite(seaId) ? seaId : (this.currentSeaId || 1);
+    const chosenCorner = corner || (this.gamblerIsland?.active && this.gamblerIsland.corner === 'left'
+      ? 'right'
+      : this.gamblerIsland?.active && this.gamblerIsland.corner === 'right'
+        ? 'left'
+        : (Math.random() < 0.55 ? 'left' : 'right'));
+    const w = Number.isFinite(this.worldWidth) && this.worldWidth > 200 ? this.worldWidth : 1200;
+    const margin = Math.max(92, Math.min(138, w * 0.13));
+    this.travelingMerchant = {
+      active: true,
+      seaId: targetSea,
+      corner: chosenCorner,
+      x: chosenCorner === 'left' ? margin : Math.max(240, w - margin),
+      timer: 240,
+      maxTimer: 240,
+      alpha: 0.05,
+      checkCooldown: 200,
+      stock: generateMerchantStock(targetSea, this.saveSystem || null),
+    };
+    if (typeof this.onMerchantSpawn === 'function') {
+      this.onMerchantSpawn(this.travelingMerchant);
+    }
+    return this.travelingMerchant;
+  }
+
+  updateTravelingMerchant(deltaSec, seaId) {
+    const m = this.travelingMerchant;
+    if (!m || !Number.isFinite(deltaSec) || deltaSec <= 0) return;
+    if (m.active && m.seaId !== seaId) {
+      m.active = false;
+      m.timer = 0;
+      m.alpha = 0;
+      return;
+    }
+    if (m.active) {
+      m.timer = Math.max(0, m.timer - deltaSec);
+      const elapsed = (m.maxTimer || 240) - m.timer;
+      if (elapsed < 1.5) {
+        m.alpha = Math.min(1, elapsed / 1.5);
+      } else if (m.timer < 8) {
+        m.alpha = Math.max(0, m.timer / 8);
+      } else {
+        m.alpha = 1;
+      }
+      if (m.timer <= 0) {
+        m.active = false;
+        m.alpha = 0;
+      }
+    } else {
+      m.checkCooldown = (m.checkCooldown ?? 110) - deltaSec;
+      if (m.checkCooldown <= 0) {
+        m.checkCooldown = 120 + Math.random() * 120;
+        if (Math.random() < 0.08) {
+          this.spawnTravelingMerchant(seaId);
+        }
+      }
+    }
+  }
+
+  hitTestTravelingMerchant(worldX, worldY) {
+    return hitTestTravelingMerchant(this.travelingMerchant, worldX, worldY, this.worldWidth, this.surfaceY);
   }
 
   renderGamblerIsland(ctx, cameraY = 0) {
@@ -888,6 +970,7 @@ export class OceanWorld {
       this.driftItems.update(dt, this.surfaceY);
     }
     this.updateGamblerIsland(deltaSec, this.currentSeaId);
+    this.updateTravelingMerchant(deltaSec, this.currentSeaId);
   }
 
   renderSky(ctx, cameraY = 0) {
@@ -2274,6 +2357,7 @@ export class OceanWorld {
       this.hotspotManager.render(ctx, cameraY, this.worldWidth, this.worldHeight);
     }
     this.renderGamblerIsland(ctx, cameraY);
+    renderTravelingMerchantShip(ctx, this.travelingMerchant, this.worldWidth, this.surfaceY, cameraY, this.worldHeight, this.waveTimer || 0);
   }
 
   renderBoatAndFisherman(ctx, cameraY = 0, isSurface = false) {

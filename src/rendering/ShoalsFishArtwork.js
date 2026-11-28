@@ -104,6 +104,47 @@ export function drawShoalsFish(ctx,species,primary,secondary,finColor,time){
    ctx.strokeStyle='#78350f';ctx.lineWidth=.9;ctx.beginPath();ctx.arc(16.5,2.5,1.8,0.1,1.6);ctx.stroke();
    eye(ctx,12.5,-2.6,3.0);return true;
   }
+  if(kind==='mandarin'){
+   // Cute plump Shoals Mandarinfish with psychedelic turquoise swirls, twin soft crest fins & butterfly-like wing pectorals
+   path(ctx,c=>{c.moveTo(-17,-3);c.bezierCurveTo(-24,-10,-32,-9+wave,-31,-2+wave*0.5);c.quadraticCurveTo(-27,wave,-31,3+wave*0.5);c.bezierCurveTo(-32,10+wave,-24,9,-17,3);},'#2dd4bf','#134e4a',1.05);
+   path(ctx,c=>{c.moveTo(-12,-8.5);c.bezierCurveTo(-9,-20,1,-18,3,-9.5);c.closePath();},'#fb923c','#134e4a',.95);
+   path(ctx,c=>{c.moveTo(1,-9);c.bezierCurveTo(4,-17,10,-15,10,-8.5);c.closePath();},'#2dd4bf','#134e4a',.9);
+   path(ctx,c=>{c.moveTo(-10,8.5);c.bezierCurveTo(-5,15,4,14,7,8.5);c.closePath();},'#fb923c','#134e4a',.9);
+   const mandG=ctx.createLinearGradient(0,-13,0,13);mandG.addColorStop(0,'#fdba74');mandG.addColorStop(.52,'#f97316');mandG.addColorStop(1,'#c2410c');
+   path(ctx,c=>{c.moveTo(-18,0);c.bezierCurveTo(-15,-12.5,-1,-14,12,-10);c.bezierCurveTo(19,-7,21,-0.5,19,4);c.bezierCurveTo(17,9.5,5,13,-8,11.5);c.bezierCurveTo(-15.5,10,-18,5,-18,0);},mandG,'#134e4a',1.1);
+   ctx.save();ctx.beginPath();ctx.moveTo(-18,0);ctx.bezierCurveTo(-15,-12.5,-1,-14,12,-10);ctx.bezierCurveTo(19,-7,21,-0.5,19,4);ctx.bezierCurveTo(17,9.5,5,13,-8,11.5);ctx.bezierCurveTo(-15.5,10,-18,5,-18,0);ctx.clip();
+   for(const [sx,sy,rx,ry] of [[-11,-1,4.5,8.5],[-1,0,5,9.5],[7.5,2,3.5,6]]){
+    ctx.save();ctx.translate(sx,sy);ctx.rotate(-0.35);
+    oval(ctx,0,0,rx,ry,'#14b8a6','#0f172a');
+    oval(ctx,-0.4,-0.5,rx*0.58,ry*0.62,'#5eead4');
+    ctx.restore();
+   }
+   oval(ctx,12.5,3.2,2.4,1.5,'rgba(244,63,94,0.48)');
+   ctx.restore();
+   path(ctx,c=>{c.moveTo(4,2);c.bezierCurveTo(-4,3,-4,12,4,10.5+wave*0.35);c.bezierCurveTo(9,9.5,8.5,3.5,4,2);},'#5eead4','#134e4a',.9);
+   ctx.strokeStyle='#134e4a';ctx.lineWidth=.9;ctx.beginPath();ctx.arc(16.8,2.6,1.7,0.1,1.6);ctx.stroke();
+   eye(ctx,12.2,-2.5,3.0);return true;
+  }
+  if(kind==='parrot'){
+   // Cute plump pastel Prismatic Parrotfish with soft iridescent gradient bands, smiling cream beak & petal fins
+   path(ctx,c=>{c.moveTo(-19,-3);c.bezierCurveTo(-25,-10,-33,-11+wave,-32,-3+wave*0.45);c.quadraticCurveTo(-28,wave,-32,4+wave*0.45);c.bezierCurveTo(-33,11+wave,-25,10,-19,3);},'#a78bfa','#134e4a',1.05);
+   path(ctx,c=>{c.moveTo(-13,-8.5);c.bezierCurveTo(-6,-17,8,-16,12,-8.5);c.closePath();},'#34d399','#134e4a',.95);
+   path(ctx,c=>{c.moveTo(-10,8.5);c.bezierCurveTo(-5,15,5,14.5,8,8.5);c.closePath();},'#38bdf8','#134e4a',.9);
+   const parG=ctx.createLinearGradient(-12,-14,14,14);parG.addColorStop(0,'#2dd4bf');parG.addColorStop(.5,'#38bdf8');parG.addColorStop(.82,'#a78bfa');parG.addColorStop(1,'#f472b6');
+   path(ctx,c=>{c.moveTo(-20,0);c.bezierCurveTo(-17,-12.5,-3,-14.5,12,-11);c.bezierCurveTo(21,-8.5,23,-1.5,21,3.5);c.bezierCurveTo(19,9.5,6,13.5,-9,12);c.bezierCurveTo(-17,10.5,-20,5,-20,0);},parG,'#134e4a',1.1);
+   ctx.save();ctx.beginPath();ctx.moveTo(-20,0);ctx.bezierCurveTo(-17,-12.5,-3,-14.5,12,-11);ctx.bezierCurveTo(21,-8.5,23,-1.5,21,3.5);ctx.bezierCurveTo(19,9.5,6,13.5,-9,12);ctx.bezierCurveTo(-17,10.5,-20,5,-20,0);ctx.clip();
+   ctx.strokeStyle='rgba(255,255,255,0.34)';ctx.lineWidth=1.4;
+   for(const [sx,col] of [[-12,'rgba(167,243,208,0.45)'],[-4,'rgba(249,168,212,0.4)'],[4,'rgba(253,230,138,0.42)']]){
+    ctx.strokeStyle=col;ctx.lineWidth=4.2;ctx.beginPath();ctx.moveTo(sx,-13);ctx.quadraticCurveTo(sx+5,0,sx-1,13);ctx.stroke();
+   }
+   oval(ctx,-2,-5,8,3.2,'rgba(255,255,255,0.22)');
+   oval(ctx,14,3.5,2.6,1.6,'rgba(244,63,94,0.48)');
+   ctx.restore();
+   // Soft rounded parrotfish smile beak
+   path(ctx,c=>{c.moveTo(18.5,-2.5);c.quadraticCurveTo(24.5,-1,23.2,2.4);c.quadraticCurveTo(21.5,4.2,18.2,3);c.closePath();},'#fef3c7','#134e4a',.85);
+   path(ctx,c=>{c.moveTo(4,2);c.bezierCurveTo(-2,4,-2.5,10,3.5,9.5+wave*0.3);c.bezierCurveTo(7.5,8.5,8,4,4,2);},'#fde68a','#134e4a',.85);
+   eye(ctx,13.5,-2.8,3.0);return true;
+  }
   let l=23,h=12;
   if(kind==='minnow'||kind==='sardine'){l=26;h=7;}if(kind==='flounder'){l=27;h=12;}if(kind==='box'){l=20;h=16;}if(kind==='parrot'){l=29;h=17;}if(kind==='pip'){l=19;h=11;}
   tail(ctx,l,h,finColor,wave);

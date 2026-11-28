@@ -13,7 +13,8 @@ import { DAILY_REWARDS, achievementGems } from '../data/GemEconomy.js';
 import { Fish } from '../entities/Fish.js';
 import { FANTASY_SEAS } from '../entities/SeasData.js';
 import { Treasure } from '../entities/Treasure.js';
-import { ANGLER_OPTIONS, AQUARIUM_OPTIONS, normalizeCustomization, normalizeBoatColors, BOAT_PART_PALETTES, drawAngler, drawAquariumDecor, BOAT_TRINKETS, BOAT_SKIN_OPTIONS, EXOTIC_BOAT_HULLS, drawBoatTrinket } from '../data/CustomizationData.js';
+import { ANGLER_OPTIONS, AQUARIUM_OPTIONS, normalizeCustomization, normalizeBoatColors, BOAT_PART_PALETTES, drawAngler, drawAquariumDecor, BOAT_TRINKETS, BOAT_SKIN_OPTIONS, EXOTIC_BOAT_HULLS, drawBoatTrinket, MERCHANT_EXCLUSIVE_HATS } from '../data/CustomizationData.js';
+import { getMerchantShipTheme, purchaseMerchantOffer } from '../systems/TravelingMerchant.js';
 import { ShipsCat, PerchingPelican, BackgroundDolphin, BoatShark } from '../entities/BoatCompanions.js';
 import { getCurrentDerby, getLocalDerbyStandings } from '../systems/WeeklyDerby.js';
 import { UPGRADE_DEFINITIONS } from '../data/UpgradesData.js';
@@ -39,6 +40,16 @@ import { TRAP_LOOT_TABLE } from '../systems/TrapSystem.js';
 import { drawVesselHull, drawVesselForeground, getVesselLayout, VESSEL_NAMES } from '../rendering/VesselRenderer.js';
 import { renderAquariumFamiliarCaptain } from '../systems/EasterEggs.js';
 
+
+const LEVEL_UP_TIPS = {
+  1: { id: 'tip_lv1_customize', icon: '⛵', title: 'Customize Your Look & Ship', text: 'Visit Settings to paint your boat, customize your angler, or swap ship hulls & deck trinkets.' },
+  2: { id: 'tip_lv2_music', icon: '🎵', title: 'Change Ocean Music', text: 'Click the Music / Radio button on your top HUD bar anytime to switch surface and deep-sea tracks.' },
+  3: { id: 'tip_lv3_merchant', icon: '🧭', title: 'Watch for the Traveling Merchant', text: 'On rare occasions a Traveling Merchant anchors nearby with exclusive angler hats, special boat hulls, trinkets, finishes & rare fish!' },
+  5: { id: 'tip_lv5_map', icon: '🗺️', title: 'Explore Realms & Hotspots', text: 'Use your Map & Depth Chart to unlock new fantasy seas—and cast into sparkling Survey Marks for rare bite boosts.' },
+  7: { id: 'tip_lv7_almanac', icon: '🏺', title: 'Almanac Clues & Relics', text: 'Check your Logbook for weather/time-of-day catch hints and restore sunken relics for extra rewards!' },
+  9: { id: 'tip_lv9_aquarium', icon: '🐠', title: 'Personal Aquarium', text: 'Unlock your Personal Aquarium in the Tackle Shop to showcase trophy catches and earn passive visitor tips.' },
+  12: { id: 'tip_lv12_gambler', icon: '🎲', title: 'Lucky Drift Isle', text: 'Keep an eye on the corners of Starlight Shoals—Captain Lucky occasionally anchors for high-stakes games.' },
+};
 
 const escapeScoreboardText = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 const HUD_ICONS = {
@@ -96,9 +107,41 @@ export class UIManager {
     this.saveSystem.onLevelUp = (newLevel) => {
       this.showToast(`⭐ LEVEL UP! You reached Angler Level ${newLevel}! (+$${Math.min(750, newLevel * 100)})`);
       soundManager.playUpgrade();
+      const tip = LEVEL_UP_TIPS[newLevel];
+      if (tip) {
+        const shown = this.saveSystem.data.shownLevelTips ||= [];
+        if (!shown.includes(tip.id)) {
+          shown.push(tip.id);
+          this.saveSystem.save();
+          this.showLevelTutorialTip(tip);
+        }
+      }
     };
 
     this.syncMuteButton();
+  }
+
+  showLevelTutorialTip(tip) {
+    if (typeof document === 'undefined' || !tip) return;
+    let banner = document.getElementById('level-tip-banner');
+    if (banner) banner.remove();
+    banner = document.createElement('div');
+    banner.id = 'level-tip-banner';
+    banner.className = 'level-tip-banner';
+    banner.setAttribute('role', 'status');
+    banner.innerHTML = `
+      <span class="level-tip-icon">${tip.icon || '💡'}</span>
+      <div class="level-tip-copy">
+        <strong>${escapeScoreboardText(tip.title)}</strong>
+        <p>${escapeScoreboardText(tip.text)}</p>
+      </div>
+      <button type="button" class="level-tip-close" aria-label="Dismiss tip">&times;</button>
+    `;
+    document.body.appendChild(banner);
+    if (this._levelTipTimer) clearTimeout(this._levelTipTimer);
+    const dismiss = () => banner.remove();
+    banner.querySelector('.level-tip-close')?.addEventListener('click', dismiss);
+    this._levelTipTimer = setTimeout(dismiss, 9500);
   }
 
   syncMuteButton() {
@@ -5441,9 +5484,16 @@ export class UIManager {
     this.activeModal = 'appearance';
     let draft = normalizeCustomization(ANGLER_OPTIONS, this.saveSystem.data.appearance);
     const look = normalizeCustomization(ANGLER_OPTIONS, this.saveSystem.data.appearance);
-    const controls = Object.entries(ANGLER_OPTIONS).map(([key, config]) => `<fieldset class="appearance-group"><legend>${config.label} <span data-look-label="${key}"></span></legend><div class="appearance-choices">${config.choices.map(([value, label]) => `<button type="button" class="appearance-choice ${value.startsWith('#') ? 'appearance-swatch' : 'appearance-hat'}" data-look-key="${key}" data-look-value="${value}" title="${label}" aria-label="${label}" aria-pressed="${look[key] === value}" ${value.startsWith('#') ? `style="--swatch:${value}"` : ''}>${value.startsWith('#') ? '<span class="swatch-check" aria-hidden="true">&#10003;</span>' : label}</button>`).join('')}</div></fieldset>`).join('');
+    const controls = Object.entries(ANGLER_OPTIONS).map(([key, config]) => `<fieldset class="appearance-group"><legend>${config.label} <span data-look-label="${key}"></span></legend><div class="appearance-choices">${config.choices.map(([value, label]) => {
+      const unlocked = key !== 'hat' || !this.saveSystem.isAppearanceUnlocked || this.saveSystem.isAppearanceUnlocked(key, value);
+      const lockedCls = unlocked ? '' : 'merchant-locked';
+      const disabledAttr = unlocked ? '' : 'disabled';
+      const titleText = unlocked ? label : `${label} (Sold exclusively by the Traveling Merchant)`;
+      const text = value.startsWith('#') ? '<span class="swatch-check" aria-hidden="true">&#10003;</span>' : (unlocked ? label : `🔒 ${label} (Merchant)`);
+      return `<button type="button" class="appearance-choice ${value.startsWith('#') ? 'appearance-swatch' : 'appearance-hat'} ${lockedCls}" data-look-key="${key}" data-look-value="${value}" title="${titleText}" aria-label="${titleText}" aria-pressed="${look[key] === value}" ${disabledAttr} ${value.startsWith('#') ? `style="--swatch:${value}"` : ''}>${text}</button>`;
+    }).join('')}</div></fieldset>`).join('');
     this.openModal('Your Angler', `<div class="appearance-studio">
-      <div class="appearance-preview-panel"><canvas id="angler-preview" width="340" height="300" aria-label="Live preview of your angler"></canvas><h3>Ready for the next cast</h3><p id="appearance-status" role="status">Choose a color or a hat to try it on.</p><div class="appearance-presets"><button class="btn btn-secondary btn-sm" data-outfit="classic">Classic</button><button class="btn btn-secondary btn-sm" data-outfit="coastal">Coastal</button><button class="btn btn-secondary btn-sm" data-outfit="sunset">Sunset</button></div></div>
+      <div class="appearance-preview-panel"><canvas id="angler-preview" width="340" height="300" aria-label="Live preview of your angler"></canvas><h3>Ready for the next cast</h3><p id="appearance-status" role="status">Choose a color or unlocked hat—exclusive hats are sold by the rare Traveling Merchant.</p><div class="appearance-presets"><button class="btn btn-secondary btn-sm" data-outfit="classic">Classic</button><button class="btn btn-secondary btn-sm" data-outfit="coastal">Coastal</button><button class="btn btn-secondary btn-sm" data-outfit="sunset">Sunset</button></div></div>
       <div class="appearance-controls">${controls}<div class="appearance-actions"><button class="btn btn-secondary" id="appearance-random">Shuffle outfit</button><button class="btn btn-outline" id="appearance-reset">Reset look</button></div></div>
       <div class="appearance-footer"><span id="appearance-price"></span><button class="btn btn-secondary" id="appearance-goto-boat">⛵ Boat Studio</button><button class="btn btn-primary" id="appearance-buy">Wear this look</button><button class="btn btn-primary" id="appearance-back">Done</button></div></div>`);
     const preview = document.getElementById('angler-preview');
@@ -5475,10 +5525,19 @@ export class UIManager {
       redraw();
       document.getElementById('appearance-status').textContent = 'Preview only. Buy and wear when you are ready.';
     };
-    document.querySelectorAll('[data-look-key]').forEach(button => button.addEventListener('click', () => apply({ [button.dataset.lookKey]: button.dataset.lookValue })));
+    document.querySelectorAll('[data-look-key]').forEach(button => button.addEventListener('click', () => {
+      if (button.disabled) {
+        this.showToast('⛵ Sold exclusively by the rare Traveling Merchant!');
+        return;
+      }
+      apply({ [button.dataset.lookKey]: button.dataset.lookValue });
+    }));
     const outfits = { classic: { coat: '#eab308', hat: 'rainhat', hatColor: '#ca8a04' }, coastal: { coat: '#0d9488', hat: 'cap', hatColor: '#f8fafc' }, sunset: { coat: '#ef4444', hat: 'beanie', hatColor: '#0f172a' } };
     document.querySelectorAll('[data-outfit]').forEach(button => button.addEventListener('click', () => apply(outfits[button.dataset.outfit])));
-    document.getElementById('appearance-random').addEventListener('click', () => apply(Object.fromEntries(['coat', 'hat', 'hatColor'].map(key => { const choices = ANGLER_OPTIONS[key].choices; return [key, choices[Math.floor(Math.random() * choices.length)][0]]; }))));
+    document.getElementById('appearance-random').addEventListener('click', () => apply(Object.fromEntries(['coat', 'hat', 'hatColor'].map(key => {
+      const choices = ANGLER_OPTIONS[key].choices.filter(([val]) => key !== 'hat' || !this.saveSystem.isAppearanceUnlocked || this.saveSystem.isAppearanceUnlocked('hat', val));
+      return [key, choices[Math.floor(Math.random() * choices.length)][0]];
+    }))));
     document.getElementById('appearance-reset').addEventListener('click', () => apply(normalizeCustomization(ANGLER_OPTIONS)));
     document.getElementById('appearance-buy').addEventListener('click', async () => {
       const lookToBuy = { ...draft };
@@ -5539,14 +5598,14 @@ export class UIManager {
       const isOwned = save.hasBoatHull ? save.hasBoatHull(h.id) : h.id === 'standard';
       const isSelected = selectedHull === h.id;
       const hullArt = HULL_ART[h.id] || HULL_ART.standard;
+      const isLocked = !isOwned && h.id !== 'standard';
       let badge = '';
       if (isEquipped) badge = '<span class="boat-badge boat-badge-equipped">Equipped</span>';
       else if (isOwned) badge = '<span class="boat-badge boat-badge-owned">Owned</span>';
-      else if (!isMaxedVessel) badge = '<span class="boat-badge boat-badge-locked">Requires Max Boat</span>';
-      else badge = `<span class="boat-badge boat-badge-coin"><span class="inline-svg-xs">${BOAT_UI_ART.coinIcon}</span> $${h.cost.toLocaleString()}</span>`;
+      else badge = '<span class="boat-badge boat-badge-locked">🔒 Traveling Merchant</span>';
 
       return `
-        <div class="boat-custom-card ${isSelected ? 'selected' : ''}" data-boat-type="hull" data-boat-id="${h.id}" tabindex="0" role="button">
+        <div class="boat-custom-card ${isSelected ? 'selected' : ''} ${isLocked ? 'merchant-locked' : ''}" data-boat-type="hull" data-boat-id="${h.id}" tabindex="0" role="button">
           <div class="boat-card-header">
             <span class="boat-card-icon boat-svg-icon" style="border-color:${h.accent}44;">${hullArt}</span>
             <div class="boat-card-info">
@@ -5563,14 +5622,16 @@ export class UIManager {
       const isEquipped = (save.data.boatTrinket || 'none') === t.id;
       const isOwned = save.hasBoatTrinket(t.id);
       const isSelected = selectedTrinket === t.id;
+      const isLocked = Boolean(t.merchantOnly && !isOwned);
       const tArt = TRINKET_ART[t.id] || TRINKET_ART.none;
       let badge = '';
       if (isEquipped) badge = '<span class="boat-badge boat-badge-equipped">Equipped</span>';
       else if (isOwned) badge = '<span class="boat-badge boat-badge-owned">Owned</span>';
+      else if (t.merchantOnly) badge = '<span class="boat-badge boat-badge-locked">🔒 Traveling Merchant</span>';
       else badge = `<span class="boat-badge boat-badge-price"><span class="inline-svg-xs">${BOAT_UI_ART.gemIcon}</span> ${t.cost}</span>`;
 
       return `
-        <div class="boat-custom-card ${isSelected ? 'selected' : ''}" data-boat-type="trinket" data-boat-id="${t.id}" tabindex="0" role="button">
+        <div class="boat-custom-card ${isSelected ? 'selected' : ''} ${isLocked ? 'merchant-locked' : ''}" data-boat-type="trinket" data-boat-id="${t.id}" tabindex="0" role="button">
           <div class="boat-card-header">
             <span class="boat-card-icon boat-svg-icon">${tArt}</span>
             <div class="boat-card-info">
@@ -5587,9 +5648,11 @@ export class UIManager {
       const isEquipped = (save.data.boatSkin || 'default') === s.id;
       const isOwned = save.hasBoatSkin(s.id);
       const isSelected = selectedSkin === s.id;
+      const isLocked = Boolean(s.merchantOnly && !isOwned);
       let badge = '';
       if (isEquipped) badge = '<span class="boat-badge boat-badge-equipped">Equipped</span>';
       else if (isOwned) badge = '<span class="boat-badge boat-badge-owned">Owned</span>';
+      else if (s.merchantOnly) badge = '<span class="boat-badge boat-badge-locked">🔒 Traveling Merchant</span>';
       else badge = `<span class="boat-badge boat-badge-price"><span class="inline-svg-xs">${BOAT_UI_ART.gemIcon}</span> ${s.cost}</span>`;
 
       const bgCol = s.hullTint || '#78350f';
@@ -5598,7 +5661,7 @@ export class UIManager {
       const swatchHtml = `<span class="boat-finish-badge" style="background:radial-gradient(circle at 30% 30%, ${accentCol}, ${bgCol}); box-shadow:0 0 12px ${glowCol}66; border-color:${accentCol};"></span>`;
 
       return `
-        <div class="boat-custom-card ${isSelected ? 'selected' : ''}" data-boat-type="skin" data-boat-id="${s.id}" tabindex="0" role="button">
+        <div class="boat-custom-card ${isSelected ? 'selected' : ''} ${isLocked ? 'merchant-locked' : ''}" data-boat-type="skin" data-boat-id="${s.id}" tabindex="0" role="button">
           <div class="boat-card-header">
             <span class="boat-card-icon boat-svg-icon">${swatchHtml}</span>
             <div class="boat-card-info">
@@ -5651,10 +5714,8 @@ export class UIManager {
           </div>
 
           <div id="boat-tab-hulls" class="boat-tab-content ${activeTab === 'hulls' ? 'active' : ''}">
-            <div class="boat-hull-notice ${isMaxedVessel ? 'is-maxed' : ''}">
-              ${isMaxedVessel
-                ? '<strong>Max Vessel Tier Reached!</strong> Legendary hulls can now be commissioned permanently using Coins.'
-                : `<strong>Preview Mode:</strong> Upgrade your Angler Vessel to Tier ${maxTier + 1} (Poseidon Sovereign Galleon) in the Tackle Shop to unlock Coin purchases.`}
+            <div class="boat-hull-notice is-maxed">
+              <strong>Traveling Merchant Exclusive:</strong> Special boat hulls are sold only by the rare Traveling Merchant on the water and adapt cleanly to any boat level! Owned hulls can be equipped below.
             </div>
             <div class="boat-cards-grid">
               ${hullCards}
@@ -5729,28 +5790,21 @@ export class UIManager {
         const equippedHull = save.getBoatHull ? save.getBoatHull() : (save.data.boatHullStyle || 'standard');
         const isEquipped = equippedHull === selectedHull;
         const isOwned = save.hasBoatHull ? save.hasBoatHull(selectedHull) : selectedHull === 'standard';
-        const cost = EXOTIC_BOAT_HULLS[selectedHull]?.cost || 0;
-        const canAfford = (save.data.coins || 0) >= cost;
 
         if (isEquipped) {
           if (applyBtn) { applyBtn.textContent = 'Already Active'; applyBtn.disabled = true; }
           if (costEl) costEl.textContent = 'Currently sailing with this hull design';
         } else if (isOwned) {
           if (applyBtn) { applyBtn.textContent = 'Equip Vessel Hull'; applyBtn.disabled = false; }
-          if (costEl) costEl.textContent = 'Owned vessel chassis · Free to swap';
-        } else if (!isMaxedVessel) {
-          if (applyBtn) { applyBtn.textContent = `Requires Tier ${maxTier + 1} Boat`; applyBtn.disabled = true; }
-          if (costEl) costEl.textContent = `Max out Angler Vessel in Tackle Shop first (Tier ${vessel + 1}/${maxTier + 1})`;
+          if (costEl) costEl.textContent = 'Owned vessel chassis · Adapts to your current boat level';
         } else {
-          if (applyBtn) {
-            applyBtn.textContent = `Buy Vessel · $${cost.toLocaleString()}`;
-            applyBtn.disabled = !canAfford;
-          }
-          if (costEl) costEl.textContent = canAfford ? `Cost: $${cost.toLocaleString()} coins` : `Need $${(cost - (save.data.coins || 0)).toLocaleString()} more coins`;
+          if (applyBtn) { applyBtn.textContent = 'Sold by Traveling Merchant'; applyBtn.disabled = true; }
+          if (costEl) costEl.textContent = 'Find the rare Traveling Merchant ship on the water to purchase special hulls';
         }
       } else if (activeTab === 'trinkets') {
         const isEquipped = (save.data.boatTrinket || 'none') === selectedTrinket;
         const isOwned = save.hasBoatTrinket(selectedTrinket);
+        const trkMeta = BOAT_TRINKETS[selectedTrinket];
         const cost = save.getBoatTrinketCost(selectedTrinket);
         const canAfford = save.getGemBalance() >= cost;
 
@@ -5760,6 +5814,9 @@ export class UIManager {
         } else if (isOwned) {
           if (applyBtn) { applyBtn.textContent = 'Equip Trinket'; applyBtn.disabled = false; }
           if (costEl) costEl.textContent = 'Owned item · Free to mount';
+        } else if (trkMeta?.merchantOnly) {
+          if (applyBtn) { applyBtn.textContent = 'Sold by Traveling Merchant'; applyBtn.disabled = true; }
+          if (costEl) costEl.textContent = 'Exclusive ware sold by the rare Traveling Merchant';
         } else {
           if (applyBtn) {
             applyBtn.textContent = `Unlock & Mount (${cost} Gems)`;
@@ -5770,6 +5827,7 @@ export class UIManager {
       } else {
         const isEquipped = (save.data.boatSkin || 'default') === selectedSkin;
         const isOwned = save.hasBoatSkin(selectedSkin);
+        const skinMeta = BOAT_SKIN_OPTIONS[selectedSkin];
         const cost = save.getBoatSkinCost(selectedSkin);
         const canAfford = save.getGemBalance() >= cost;
 
@@ -5779,6 +5837,9 @@ export class UIManager {
         } else if (isOwned) {
           if (applyBtn) { applyBtn.textContent = 'Apply Finish'; applyBtn.disabled = false; }
           if (costEl) costEl.textContent = 'Owned finish · Free to apply';
+        } else if (skinMeta?.merchantOnly) {
+          if (applyBtn) { applyBtn.textContent = 'Sold by Traveling Merchant'; applyBtn.disabled = true; }
+          if (costEl) costEl.textContent = 'Exclusive finish sold by the rare Traveling Merchant';
         } else {
           if (applyBtn) {
             applyBtn.textContent = `Unlock Finish (${cost} Gems)`;
@@ -6073,11 +6134,15 @@ export class UIManager {
             <label for="setting-hide-traps">Hide Seabed Traps &amp; Buoys on Water</label>
             <input type="checkbox" id="setting-hide-traps" ${settings.hideSeabedTraps ? 'checked' : ''}>
           </div>
+          <div class="setting-toggle-row">
+            <label for="setting-legendary-rainbow">Spinning Rainbow Lights on Legendary &amp; Mythic Fish</label>
+            <input type="checkbox" id="setting-legendary-rainbow" ${!settings.disableLegendaryRainbowLights ? 'checked' : ''}>
+          </div>
         </div>
 
         <div class="settings-section settings-card-elevated">
           <h3><span class="settings-sec-icon">${SETTINGS_ART.angler}</span> Vessel &amp; Angler Customization</h3>
-          <p class="settings-subcopy">Customize boat paint, exotic max-level ship hulls, deck trinkets, and your captain look.</p>
+          <p class="settings-subcopy">Customize boat paint colors, equip ship hulls unlocked from the Traveling Merchant, deck trinkets, and your captain look.</p>
           <div class="settings-btn-row">
             <button class="btn btn-primary" id="btn-customize-boat"><span class="inline-svg-sm">${BOAT_UI_ART.tabHulls}</span> Customize Boat &amp; Hulls</button>
             <button class="btn btn-secondary" id="btn-customize-angler"><span class="inline-svg-sm">${BOAT_UI_ART.anglerIcon}</span> Customize Angler</button>
@@ -6174,6 +6239,13 @@ export class UIManager {
       this.saveSystem.save();
       accountManager.syncCloudSave();
       this.showToast(e.target.checked ? '👁️ Seabed traps view hidden on water.' : '👁️ Seabed traps view visible on water.');
+    });
+
+    document.getElementById('setting-legendary-rainbow')?.addEventListener('change', (e) => {
+      this.saveSystem.data.settings.disableLegendaryRainbowLights = !e.target.checked;
+      this.saveSystem.save();
+      accountManager.syncCloudSave();
+      this.showToast(e.target.checked ? '✨ Spinning rainbow lights enabled on Legendary & Mythic fish.' : '🌙 Spinning rainbow lights turned off for Legendary & Mythic fish.');
     });
 
     document.getElementById('music-vol').addEventListener('input', (e) => {
@@ -6319,6 +6391,113 @@ export class UIManager {
 
   openGamblerIslandModal(islandState) {
     openIslandCasinoModal(this, this.saveSystem, soundManager, islandState);
+  }
+
+  openTravelingMerchantModal(merchantState) {
+    if (!merchantState || !merchantState.active) {
+      this.showToast('⛵ The Traveling Merchant has already set sail.');
+      return;
+    }
+    this.activeModal = 'traveling_merchant';
+    const save = this.saveSystem;
+    const seaId = merchantState.seaId || save.data.currentSea || 1;
+    const theme = getMerchantShipTheme(seaId);
+    const secs = Math.max(0, Math.ceil(merchantState.timer || 0));
+    const timeLabel = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
+    const stock = Array.isArray(merchantState.stock) ? merchantState.stock : [];
+
+    const cardsHtml = stock.map((offer, idx) => {
+      let iconHtml = '';
+      if (offer.type === 'fish') {
+        iconHtml = `<canvas class="merchant-fish-canvas" data-merchant-fish="${offer.itemId}" width="92" height="54"></canvas>`;
+      } else if (offer.type === 'hull') {
+        iconHtml = `<span class="merchant-art-box">${HULL_ART[offer.itemId] || HULL_ART.standard}</span>`;
+      } else if (offer.type === 'trinket') {
+        iconHtml = `<span class="merchant-art-box">${TRINKET_ART[offer.itemId] || TRINKET_ART.none}</span>`;
+      } else if (offer.type === 'skin') {
+        const s = BOAT_SKIN_OPTIONS[offer.itemId] || {};
+        iconHtml = `<span class="boat-finish-badge" style="width:40px;height:40px;background:radial-gradient(circle at 30% 30%, ${s.color || '#fbbf24'}, ${s.hullTint || '#1e293b'}); border-color:${s.color || '#fbbf24'}; box-shadow:0 0 12px ${(s.glow || '#38bdf8')}66;"></span>`;
+      } else if (offer.type === 'hat') {
+        iconHtml = `<canvas class="merchant-hat-canvas" data-merchant-hat="${offer.itemId}" width="72" height="64"></canvas>`;
+      }
+
+      const canAfford = (save.data.coins || 0) >= offer.price;
+      const isSold = Boolean(offer.soldOut);
+      return `
+        <div class="merchant-offer-card ${isSold ? 'is-sold' : ''}">
+          <div class="merchant-offer-visual">${iconHtml}</div>
+          <div class="merchant-offer-info">
+            <span class="merchant-offer-tag">${escapeScoreboardText(offer.subtitle)}</span>
+            <h4>${escapeScoreboardText(offer.title)}</h4>
+            <p>${escapeScoreboardText(offer.desc)}</p>
+          </div>
+          <div class="merchant-offer-actions">
+            <button type="button" class="btn ${isSold ? 'btn-outline' : 'btn-primary'} btn-sm" data-merchant-buy="${idx}" ${(isSold || !canAfford) ? 'disabled' : ''}>
+              ${isSold ? '✓ Purchased' : `$${offer.price.toLocaleString()}`}
+            </button>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    const body = `
+      <div class="merchant-shop-modal">
+        <div class="merchant-shop-banner" style="border-color:${theme.trim}55;background:linear-gradient(135deg, rgba(15,23,42,0.92), ${theme.hull}cc);">
+          <div>
+            <span class="merchant-ship-pill" style="color:${theme.trim};">⛵ ${escapeScoreboardText(theme.name)}</span>
+            <h3>${escapeScoreboardText(theme.merchantTitle)}</h3>
+            <p class="merchant-quote">${escapeScoreboardText(theme.quote)}</p>
+          </div>
+          <div class="merchant-meta-col">
+            <span class="merchant-timer-pill">⏳ Sets sail in ${timeLabel}</span>
+            <span class="merchant-coins-pill">🪙 $${(save.data.coins || 0).toLocaleString()}</span>
+          </div>
+        </div>
+        <div class="merchant-stock-list">${cardsHtml}</div>
+      </div>
+    `;
+
+    this.openModal(`⛵ Traveling Merchant · ${theme.name}`, body);
+
+    document.querySelectorAll('canvas[data-merchant-fish]').forEach(canvas => {
+      const sp = FISH_SPECIES.find(s => s.id === canvas.getAttribute('data-merchant-fish'));
+      if (!sp) return;
+      const f = new Fish(sp, 0, 0);
+      f.x = 0; f.y = 0; f.isShiny = false; f.crown = null; f.scale = 0.56;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      ctx.save();
+      ctx.translate(46, 27);
+      f.render(ctx, 0);
+      ctx.restore();
+    });
+
+    document.querySelectorAll('canvas[data-merchant-hat]').forEach(canvas => {
+      const hatId = canvas.getAttribute('data-merchant-hat');
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      ctx.save();
+      ctx.translate(36, 78);
+      ctx.scale(1.5, 1.5);
+      drawAngler(ctx, { ...save.data.appearance, hat: hatId });
+      ctx.restore();
+    });
+
+    document.querySelectorAll('[data-merchant-buy]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const idx = parseInt(btn.getAttribute('data-merchant-buy'), 10);
+        const offer = stock[idx];
+        const res = purchaseMerchantOffer(offer, save, worldCycle.timeOfDay);
+        if (!res.success) {
+          this.showToast(res.reason || 'Could not complete purchase.');
+          return;
+        }
+        soundManager.playUpgrade?.();
+        this.showToast(res.message);
+        accountManager.syncCloudSave();
+        this.openTravelingMerchantModal(merchantState);
+      });
+    });
   }
 
   async triggerEndgameScene(onComplete) {
