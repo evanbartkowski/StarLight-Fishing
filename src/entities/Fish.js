@@ -1,4 +1,8 @@
 import { drawMermaid } from '../rendering/MermaidArtwork.js';
+import { SANCTUARY_GENES } from '../../functions/shared/SanctuaryCatalog.js';
+import { drawMoonlitKoi } from '../rendering/MoonlitKoiArtwork.js';
+import { intersectsFishSweep } from './FishHitGeometry.js';
+import { getMermaidDesign, MERMAID_PREVIEW_BOUNDS } from '../data/MermaidDesigns.js';
 import {drawSeahorse} from '../rendering/SeahorseArtwork.js';
 import {drawExoticFishArtwork,hasExoticArtwork} from '../rendering/ExoticFishArtwork.js';
 import {drawTrenchFishArtwork} from '../rendering/TrenchRevivalArtwork.js';
@@ -88,7 +92,10 @@ export class Fish {
     this.options = options;
     this.species = species;
     this.speciesId = species.id;
+    this.artworkBounds = species.previewBounds || (species.shape === 'mermaid' ? MERMAID_PREVIEW_BOUNDS
+      : species.shape === 'seahorse' ? { width: 60, height: 84 } : null);
     this.isMisleadingMonster = species.id === 'easter_misleading_monster';
+    this.isIllusion = !!species.isIllusion || species.id === 'moonlit_koi';
     this.name = species.name.replace(/^(?:sea|realm)[_ ]*\d+[_ :?-]+/i, '');
     this.zone = species.zone;
     this.rarity = species.rarity;
@@ -124,7 +131,7 @@ export class Fish {
     this.isShiny = shinyRoll < shinyThreshold;
 
     if (species.shape === 'mermaid') {
-      const hairPalette = ['#f59e0b', '#10b981', '#ef4444', '#8b5cf6', '#06b6d4', '#ec4899', '#f8fafc'];
+      const hairPalette = species.hairColors || getMermaidDesign(species).hairColors;
       const seed = Math.abs((Math.round(this.x * 13 + this.y * 29) || (species.name?.length || 1) * 7) % hairPalette.length);
       this.hairColor = options.hairColor || hairPalette[seed];
     }
@@ -274,6 +281,10 @@ export class Fish {
     this.y = Math.max(this.minY, Math.min(this.maxY, this.y));
     rollAberration(this, options.aberrationChance || 0);
     rollCloudkissed(this, options.cloudChance || 0);
+  }
+
+  intersectsHookSweep(ax, ay, bx, by, hookRadius = 36) {
+    return intersectsFishSweep(this, ax, ay, bx, by, hookRadius);
   }
 
   update(dt, worldWidth, hook, particles = null, environment = null) {
@@ -593,26 +604,31 @@ export class Fish {
       this.x += vx;
       this.y += vy;
 
+      // Larger fins and hair turn inside the tank glass; ocean depth rules stay shared.
+      const tankBounds = (this.isAquarium || this._inTank) && this.artworkBounds;
+      const tankPadY = tankBounds ? tankBounds.height * this.scale / 2 + 4 : 0;
+      const lowerY = this.minY + tankPadY, upperY = Math.max(lowerY, this.maxY - tankPadY);
       // Depth boundary constraints so fish remain in their natural ocean zone
-      if (this.y < this.minY) {
-        this.y = this.minY;
+      if (this.y < lowerY) {
+        this.y = lowerY;
         if (vy < 0) {
           if (this.movementType === 'vertical_pulse') this.pulseTimer += 1.0;
           this.erraticVy *= -0.5;
         }
-      } else if (this.y > this.maxY) {
-        this.y = this.maxY;
+      } else if (this.y > upperY) {
+        this.y = upperY;
         if (vy > 0) {
           this.erraticVy *= -0.5;
         }
       }
 
       // Turn around at world boundaries with smooth padding
-      const margin = 50;
-      if (this.x < margin && this.direction < 0) {
+      const margin = tankBounds ? Math.min(worldWidth / 2, Math.max(50, tankBounds.width * this.scale / 2 + 4)) : 50;
+      if (tankBounds) this.x = Math.max(margin, Math.min(worldWidth - margin, this.x));
+      if (this.x <= margin && this.direction < 0) {
         this.direction = 1;
         this.erraticVx = Math.abs(this.erraticVx);
-      } else if (this.x > worldWidth - margin && this.direction > 0) {
+      } else if (this.x >= worldWidth - margin && this.direction > 0) {
         this.direction = -1;
         this.erraticVx = -Math.abs(this.erraticVx);
       }
@@ -752,6 +768,20 @@ export class Fish {
   }
 
   render(ctx, cameraY = 0, hook = null) {
+    const gene = SANCTUARY_GENES[this.geneticMutation];
+    if (!gene) return this.renderSpecies(ctx, cameraY, hook);
+    ctx.save();
+    ctx.filter = gene.id === 'iridescent' ? `hue-rotate(${Math.round((this.wiggleTimer || 0) * 20) % 360}deg) saturate(1.5)` : gene.filter;
+    if (gene.id === 'translucent') ctx.globalAlpha *= .48;
+    if (['celestial', 'bioluminescent'].includes(gene.id)) {ctx.shadowColor = gene.color;ctx.shadowBlur = 12;}
+    this.renderSpecies(ctx, cameraY, hook);
+    ctx.restore();
+    ctx.save();ctx.translate(this.x, this.y-cameraY);ctx.fillStyle=gene.color;
+    for(let i=0;i<7;i++){const x=Math.sin(i*2.3)*22*this.scale,y=Math.cos(i*1.7)*10*this.scale;ctx.globalAlpha=.55+(i%3)*.15;ctx.beginPath();if(gene.id==='celestial'){ctx.moveTo(x,y-3);ctx.lineTo(x+1,y-1);ctx.lineTo(x+3,y);ctx.lineTo(x,y+3);ctx.lineTo(x-3,y);}else ctx.arc(x,y,gene.id==='bioluminescent'?1.6:.8,0,Math.PI*2);ctx.fill();}
+    ctx.restore();
+  }
+
+  renderSpecies(ctx, cameraY = 0, hook = null) {
     const isHooked = this.state === 'HOOKED';
 
     // When hooked, position is locked onto the line directly above the hook
@@ -1109,7 +1139,7 @@ export class Fish {
     ctx.fillStyle = primary;
     ctx.beginPath();
 
-    const isCustomMarine = drawAberrationFish(ctx, this, this.wiggleTimer) || drawExoticFishArtwork(ctx,s,this.wiggleTimer,this) || drawTrenchFishArtwork(ctx,s,this.wiggleTimer) || drawMermaid(ctx, s, this.wiggleTimer, this) || drawSeahorse(ctx,s,this.wiggleTimer,this) || drawShoalsFish(ctx, s, primary, secondary, finColor, this.wiggleTimer, this) ||
+    const isCustomMarine = drawAberrationFish(ctx, this, this.wiggleTimer) || drawMoonlitKoi(ctx,s,this.wiggleTimer,this) || drawExoticFishArtwork(ctx,s,this.wiggleTimer,this) || drawTrenchFishArtwork(ctx,s,this.wiggleTimer) || drawMermaid(ctx, s, this.wiggleTimer, this) || drawSeahorse(ctx,s,this.wiggleTimer,this) || drawShoalsFish(ctx, s, primary, secondary, finColor, this.wiggleTimer, this) ||
       drawBespokeSpecies(ctx, s, primary, secondary, finColor, this.wiggleTimer, this) ||
       drawChronoVoidFish(ctx, s, primary, secondary, finColor, this.wiggleTimer, this) ||
       drawRareEncounterCreature(ctx, s, primary, secondary, finColor, this.wiggleTimer, this) ||

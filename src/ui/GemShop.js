@@ -1,4 +1,5 @@
 import { accountManager } from '../systems/AccountManager.js';
+import { PET_SKINS } from '../data/PetSkins.js';
 import {merchantPrice,merchantOwnershipToken,merchantOwned} from '../data/MerchantPrices.js';
 
 export const GEM_BUNDLES = [
@@ -62,6 +63,9 @@ export class GemShop {
         const skinId = key;
         const target = (this.save.data.ownedBoatSkins ||= ['default']);
         if (!target.includes(skinId)) target.push(skinId);
+      } else if (kind === 'petSkin' && Object.hasOwn(PET_SKINS, key) && Object.hasOwn(PET_SKINS[key], value)) {
+        const target = ((this.save.data.ownedPetSkins ||= {})[key] ||= ['default']);
+        if (!target.includes(value)) target.push(value);
       } else if(kind==='rodSkin'){
         const target=(this.save.data.ownedRodSkins||=['classic']);
         if(!target.includes(key))target.push(key);
@@ -72,7 +76,11 @@ export class GemShop {
   async purchase(kind, values, apply) {
     if (this.busy) return false;
     let items = [];
-    if(kind==='merchant'){
+    if (kind === 'petSkin') {
+      const { petId, skinId } = values;
+      if (!Object.hasOwn(PET_SKINS, petId) || !Object.hasOwn(PET_SKINS[petId], skinId) || !this.save.hasPet(petId)) return false;
+      if (!this.save.hasPetSkin(petId, skinId)) items.push({ id: `petSkin:${petId}:${skinId}`, cost: PET_SKINS[petId][skinId].cost });
+    } else if(kind==='merchant'){
       const quote=merchantPrice(values.type,values.id);
       if(!quote||quote.currency!=='gems')return false;
       if(!merchantOwned(this.save,values.type,values.id))items.push({id:merchantOwnershipToken(values.type,values.id),cost:quote.price});

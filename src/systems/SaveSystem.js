@@ -1,4 +1,5 @@
 import {merchantPrice} from '../data/MerchantPrices.js';
+import { PET_SKINS, normalizePetLooks } from '../data/PetSkins.js';
 import { recoverCasinoRound } from './CasinoTable.js';
 import { DAILY_GEMS, DAILY_REWARDS, DAILY_MYSTERY_POOL, APPEARANCE_PRICES, achievementGems, utcDay } from '../data/GemEconomy.js';
 import { CRATE_RANKS } from '../data/CrateData.js';
@@ -10,7 +11,7 @@ import {isSalvageSpecies} from '../data/RealmContent.js';
 import { ACHIEVEMENTS } from '../data/AchievementsData.js';
 import { FISH_SPECIES, getSpeciesIcon } from '../data/FishData.js';
 import { LEGENDARY_SPECIES } from '../data/legendaries.js';
-import { getRandomBottleMessage, normalizeBottleMessage } from '../data/DriftMessages.js';
+import { getRandomBottleMessage, normalizeBottleMessage, archiveBottleMessages, SEA_ECHO_IDS, SEA_ECHOES } from '../data/DriftMessages.js';
 import { calculateGradeTier, claimZonePerk } from '../data/almanac.config.js';
 import { accountManager } from './AccountManager.js';
 
@@ -51,6 +52,7 @@ export class SaveSystem {
       ownedBoatTrinkets: ['none'],
       rodSkin: 'classic',
       ownedRodSkins: ['classic'],
+      ...normalizePetLooks(),
       xp: 0,
       coins: 0,
       upgrades,
@@ -105,6 +107,8 @@ export class SaveSystem {
         legendariesPerSea: {},
       },
       inventory: [],
+      bottleMessages: [],
+      echoesRewardUnlocked: false,
       aquarium: {
         isUnlocked: false,
         tier: 0,
@@ -136,6 +140,7 @@ export class SaveSystem {
         alwaysAskOnCatch: true,
         hideSeabedTraps: false,
         disableLegendaryRainbowLights: false,
+        echoesAuraEnabled: false,
       },
       shownLevelTips: [],
       hasSeenEndgame: false,
@@ -329,6 +334,7 @@ export class SaveSystem {
         upgrades: { ...def.upgrades, ...(parsed.upgrades || {}) },
         traps: { ...def.traps, ...(parsed.traps || {}) },
         pets: { ...def.pets, ...(parsed.pets || {}) },
+        ...normalizePetLooks(parsed.ownedPetSkins, parsed.petSkins),
         skeletons: { ...def.skeletons, ...(parsed.skeletons || {}) },
         stats: { ...def.stats, ...(parsed.stats || {}) },
         unlockedBobbers: parsed.unlockedBobbers || def.unlockedBobbers || ['pelican_bobber'],
@@ -375,8 +381,9 @@ export class SaveSystem {
       // Older versions kept the letter only inside an owned bottle. Recover it
       // into the journal as well, without replacing its original text.
       const letters = [...(Array.isArray(parsed.bottleMessages) ? parsed.bottleMessages : []),
-        ...this.data.inventory.filter(item => item.isBottle).map(item => item.bottleMessage)].map(normalizeBottleMessage);
-      this.data.bottleMessages = [...new Map(letters.map(letter => [letter.id || letter.text, letter])).values()].slice(0, 128);
+        ...this.data.inventory.filter(item => item.isBottle).map(item => item.bottleMessage)];
+      this.data.bottleMessages = archiveBottleMessages(letters);
+      this.syncEchoesCollection();
 
       if (!parsed.gemEconomyVersion) {
         this.data.ownedAppearance = Object.entries(normalizeCustomization(ANGLER_OPTIONS, this.data.appearance)).map(([key, value]) => `${key}:${value}`);
@@ -762,6 +769,35 @@ export class SaveSystem {
     return !!this.data.pets?.[petId];
   }
 
+  hasPetSkin(petId, skinId) {
+    return Object.hasOwn(PET_SKINS, petId) && Object.hasOwn(PET_SKINS[petId], skinId) && (skinId === 'default' || this.data.ownedPetSkins?.[petId]?.includes(skinId));
+  }
+
+  getPetSkin(petId) {
+    const id = this.data.petSkins?.[petId];
+    return this.hasPetSkin(petId, id) ? id : 'default';
+  }
+
+  setPetSkin(petId, skinId) {
+    if (!this.hasPet(petId) || !this.hasPetSkin(petId, skinId)) return false;
+    this.data.petSkins ||= {};
+    this.data.petSkins[petId] = skinId;
+    this.save(); return true;
+  }
+
+  purchasePetSkin(petId, skinId) {
+    const look = Object.hasOwn(PET_SKINS[petId] || {}, skinId) ? PET_SKINS[petId][skinId] : null;
+    if (!look || !this.hasPet(petId)) return false;
+    const owned = this.hasPetSkin(petId, skinId);
+    if (!owned && (!Number.isFinite(this.data.gems) || this.data.gems < look.cost)) return false;
+    if (!owned) {
+      this.data.gems -= look.cost;
+      this.data.ownedPetSkins ||= {};
+      (this.data.ownedPetSkins[petId] ||= ['default']).push(skinId);
+    }
+    return this.setPetSkin(petId, skinId);
+  }
+
   isPetEquipped(petId) {
     return this.hasPet(petId) && this.data.petEquipment?.[petId] !== false;
   }
@@ -1091,17 +1127,42 @@ export class SaveSystem {
   }
 
   // --- Aquarium Management ---
-  keepBottleMessage(message) {
+  keepBottleMessage(message, realmId = this.getCurrentSea()) {
     const entry = normalizeBottleMessage(message);
     const messages = this.getBottleMessages();
     if (messages.some(saved => entry.id ? saved.id === entry.id : saved.text === entry.text)) return false;
-    this.data.bottleMessages = [entry, ...messages].slice(0, 128);
+    const origin = Number(entry.foundRealmId || realmId);
+    entry.foundRealmId = Number.isInteger(origin) && origin >= 1 && origin <= 7 ? origin : this.getCurrentSea();
+    entry.discoveredAt = Number.isFinite(entry.discoveredAt) && entry.discoveredAt > 0 ? entry.discoveredAt : Date.now();
+    this.data.bottleMessages = archiveBottleMessages([entry, ...messages]);
+    this.syncEchoesCollection();
+    this.checkAchievements();
     this.save();
     return true;
   }
 
   getBottleMessages() {
     return Array.isArray(this.data.bottleMessages) ? this.data.bottleMessages : [];
+  }
+
+  getEchoesProgress() {
+    const count = new Set(this.getBottleMessages().filter(message => SEA_ECHO_IDS.has(message.id)).map(message => message.id)).size;
+    return { count, total: SEA_ECHOES.length, complete: count === SEA_ECHOES.length };
+  }
+
+  syncEchoesCollection() {
+    const progress = this.getEchoesProgress();
+    this.data.stats.echoesDiscovered = progress.count;
+    this.data.echoesRewardUnlocked = progress.complete;
+    if (!progress.complete) this.data.settings.echoesAuraEnabled = false;
+  }
+
+  setEchoesAuraEnabled(enabled) {
+    this.syncEchoesCollection();
+    if (enabled && !this.data.echoesRewardUnlocked) return false;
+    this.data.settings.echoesAuraEnabled = Boolean(enabled);
+    this.save();
+    return true;
   }
 
   hasAquarium() {
@@ -1122,7 +1183,7 @@ export class SaveSystem {
   getAquariumItems() {
     const ids = this.data.aquarium?.slottedItemIds || [];
     const inv = this.getInventory();
-    return ids.map((id) => inv.find((item) => String(item.instanceId) === String(id))).filter(Boolean);
+    return [...ids.map((id) => inv.find((item) => String(item.instanceId) === String(id))).filter(Boolean), ...(this.data.aquarium?.sanctuary?.offspring || [])];
   }
 
   moveItemToAquarium(instanceId) {
@@ -1133,7 +1194,7 @@ export class SaveSystem {
     this.data.aquarium.slottedItemIds = this.data.aquarium.slottedItemIds.filter((id) =>
       inv.some((item) => String(item.instanceId) === String(id))
     );
-    if (this.data.aquarium.slottedItemIds.length >= capacity) {
+    if (this.getAquariumItems().length + (this.data.aquarium.sanctuary?.nests?.length || 0) >= capacity) {
       return { success: false, reason: 'full' };
     }
     if (this.isItemInAquarium(instanceId)) {
@@ -1592,6 +1653,7 @@ export class SaveSystem {
   }
 
   getPendingVisitorTips() {
+    if (this.data.aquarium?.sanctuary?.version) return 0;
     if (!this.hasAquarium()) return 0;
     return this.data.aquarium?.bankedVisitorTips || 0;
   }
@@ -1615,6 +1677,7 @@ export class SaveSystem {
   }
 
   updateAquariumPlaytime(deltaSec) {
+    if (this.data.aquarium?.sanctuary?.version) return;
     if (!this.hasAquarium() || !deltaSec || deltaSec <= 0) return;
     const ratePerMin = this.getVisitorTipRate();
     if (ratePerMin <= 0) return;

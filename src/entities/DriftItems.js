@@ -2,43 +2,64 @@
 import { getRandomBottleMessage, DRIFTWOOD_BOBBERS } from '../data/DriftMessages.js';
 
 export class DriftBottle {
-  constructor(x, y) {
+  constructor(x, y, { message, direction, random = Math.random, reducedMotion = false } = {}) {
     this.x = x;
     this.y = y;
     this.baseY = y;
-    this.speed = (Math.random() < 0.5 ? 1 : -1) * (10 + Math.random() * 8);
-    this.bobTimer = Math.random() * Math.PI * 2;
+    this.speed = (direction || (random() < 0.5 ? 1 : -1)) * (6 + random() * 5);
+    this.bobTimer = random() * Math.PI * 2;
+    this.age = 0;
+    this.reducedMotion = reducedMotion;
     this.radius = 16;
     this.type = 'bottle';
 
     // Pick a random message
-    this.message = getRandomBottleMessage();
+    this.message = message || getRandomBottleMessage({ random });
 
     // Color variant (sea green or clear aqua glass)
-    this.tint = Math.random() < 0.5 ? '#059669' : '#0284c7';
+    this.tint = ['#48b99a', '#5ed3c0', '#88a8e8', '#65bdb4', '#b8a4d9', '#d5a26c', '#9298d9'][(this.message.realmId || 1) - 1];
   }
 
   update(dt, surfaceY) {
     const sec = dt / 1000;
-    this.bobTimer += sec * 2.0;
+    this.age += sec;
+    if (!this.reducedMotion) this.bobTimer += sec * 1.1;
     this.x += this.speed * sec;
     this.y = surfaceY + Math.sin(this.bobTimer) * 4 - 4;
   }
 
   render(ctx, cameraY = 0) {
     const drawY = this.y - cameraY;
-    const angle = Math.sin(this.bobTimer) * 0.25;
+    const angle = Math.sin(this.bobTimer * .7) * .2 + .38;
+
+    // A short broken reflection and two soft ripples anchor the glass to the water.
+    ctx.save();
+    ctx.translate(this.x, drawY + 15);
+    ctx.fillStyle = this.tint;
+    for (let i = 0; i < 4; i++) {
+      ctx.globalAlpha = .12 - i * .023;
+      ctx.fillRect(-5 + Math.sin(this.bobTimer + i) * 2, i * 3, 10 - i, 1.7);
+    }
+    ctx.globalAlpha = .25;
+    ctx.strokeStyle = '#c8d9c4'; ctx.lineWidth = .8;
+    ctx.beginPath(); ctx.ellipse(0, -3, 17, 3, 0, .2, Math.PI - .2); ctx.stroke();
+    ctx.globalAlpha = .12;
+    ctx.beginPath(); ctx.ellipse(1, 0, 23, 4, 0, Math.PI + .15, Math.PI * 2 - .15); ctx.stroke();
+    ctx.restore();
 
     ctx.save();
     ctx.translate(this.x, drawY);
     ctx.rotate(angle);
 
     // Bottle glass body
-    ctx.fillStyle = this.tint;
-    ctx.globalAlpha = 0.75;
+    const glass = ctx.createLinearGradient(-8, 0, 8, 0);
+    glass.addColorStop(0, '#0d363e'); glass.addColorStop(.4, this.tint); glass.addColorStop(1, '#123a49');
+    ctx.fillStyle = glass;
+    ctx.globalAlpha = .94;
     ctx.beginPath();
     ctx.ellipse(0, 2, 7, 12, 0, 0, Math.PI * 2);
     ctx.fill();
+    ctx.strokeStyle = this.tint; ctx.lineWidth = .9; ctx.stroke();
 
     // Bottle neck
     ctx.fillRect(-3, -15, 6, 8);
@@ -47,12 +68,15 @@ export class DriftBottle {
     ctx.fillStyle = '#b45309';
     ctx.globalAlpha = 1.0;
     ctx.fillRect(-3.5, -18, 7, 4);
+    ctx.strokeStyle = '#f2d197'; ctx.lineWidth = .8;
+    ctx.strokeRect(-3.5, -18, 7, 4);
 
     // Rolled parchment inside
     ctx.fillStyle = '#fef3c7';
     ctx.beginPath();
     ctx.ellipse(0, 2, 3, 7, 0.1, 0, Math.PI * 2);
     ctx.fill();
+    ctx.fillStyle = '#a45d43'; ctx.fillRect(-3, 0, 6, 2);
 
     // Glass shine highlight
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
@@ -61,12 +85,18 @@ export class DriftBottle {
     ctx.arc(2, 2, 8, -Math.PI * 0.4, 0);
     ctx.stroke();
 
-    // Soft sparkle hint
-    const sparkleAlpha = 0.4 + Math.sin(this.bobTimer * 2) * 0.4;
-    ctx.fillStyle = `rgba(254, 240, 138, ${sparkleAlpha})`;
-    ctx.font = '9px sans-serif';
-    ctx.fillText('✦', 7, -10);
+    ctx.restore();
 
+    // Four bounded points of celestial dust; no particle allocations or extra loop.
+    ctx.save();
+    ctx.strokeStyle = '#f5dfa2'; ctx.lineWidth = .8;
+    for (let i = 0; i < 4; i++) {
+      const phase = this.bobTimer * .5 + i * 1.57;
+      const x = this.x + Math.cos(phase) * (15 + i * 3), y = drawY - 6 + Math.sin(phase * 1.3) * 15;
+      const size = i === 0 ? 2.7 : 1.3;
+      ctx.globalAlpha = .12 + (Math.sin(phase * 1.8) + 1) * .16;
+      ctx.beginPath();ctx.moveTo(x - size, y);ctx.lineTo(x + size, y);ctx.moveTo(x, y - size);ctx.lineTo(x, y + size);ctx.stroke();
+    }
     ctx.restore();
   }
 
@@ -137,30 +167,51 @@ export class DriftWood {
 }
 
 export class DriftItemManager {
-  constructor(worldWidth, surfaceY) {
+  constructor(worldWidth, surfaceY, { random = Math.random } = {}) {
     this.worldWidth = worldWidth;
     this.surfaceY = surfaceY;
     this.items = [];
-    this.spawnTimer = 90 + Math.random() * 60; // Initial drift item delay
+    this.random = random;
+    this.realmId = 1;
+    this.spawnTimer = 25 + this.random() * 30;
+  }
+
+  setContext(realmId, saveSystem) {
+    const accountKey = saveSystem?.getActiveStorageKey?.() || saveSystem?.storageKey || 'guest';
+    if (this.realmId !== realmId || this.accountKey !== accountKey) {
+      this.items = [];
+      this.spawnTimer = 25 + this.random() * 30;
+    }
+    this.realmId = realmId;
+    this.accountKey = accountKey;
+    this.saveSystem = saveSystem;
   }
 
   resize(worldWidth) {
     this.worldWidth = worldWidth;
   }
 
-  update(dt, surfaceY) {
+  update(dt, surfaceY, surfaceActive = true) {
+    // Keep a waiting discovery safe while the player fishes or reads a modal.
+    if (!surfaceActive) return;
     const sec = dt / 1000;
     this.surfaceY = surfaceY;
     this.spawnTimer -= sec;
 
-    // Spawn a new drifting item rarely (every ~3-5 mins), max 1 active
+    // An irregular quiet interval, with only one drift item on the water at a time.
     if (this.spawnTimer <= 0 && this.items.length < 1) {
-      this.spawnTimer = 180 + Math.random() * 120;
-      const x = Math.random() < 0.5 ? 40 : this.worldWidth - 40;
-      if (Math.random() < 0.25) {
-        this.items.push(new DriftBottle(x, surfaceY));
+      this.spawnTimer = 55 + this.random() * 60;
+      const fromLeft = this.random() < .5;
+      const x = fromLeft ? 22 : this.worldWidth - 22;
+      if (this.random() < .75) {
+        const message = getRandomBottleMessage({ realmId: this.realmId,
+          discoveredIds: (this.saveSystem?.getBottleMessages?.() || []).map(entry => entry.id), random: this.random });
+        this.items.push(new DriftBottle(x, surfaceY, { message, direction: fromLeft ? 1 : -1,
+          random: this.random, reducedMotion: globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches || false }));
       } else {
-        this.items.push(new DriftWood(x, surfaceY));
+        const wood = new DriftWood(x, surfaceY);
+        wood.speed = Math.abs(wood.speed) * (fromLeft ? 1 : -1);
+        this.items.push(wood);
       }
     }
 
@@ -170,7 +221,7 @@ export class DriftItemManager {
       it.update(dt, surfaceY);
 
       // Despawn if drifted completely off screen
-      if (it.x < -80 || it.x > this.worldWidth + 80) {
+      if (it.x < -80 || it.x > this.worldWidth + 80 || it.age > 180) {
         this.items.splice(i, 1);
       }
     }

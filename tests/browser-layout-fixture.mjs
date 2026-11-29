@@ -2,7 +2,7 @@ export async function openLayoutGame(page, base = process.env.GAME_TEST_URL || '
   await page.route(/googleapis\.com|cloudfunctions\.net/, route => route.abort());
   await page.route('**/src/main.js*', async route => {
     const response = await route.fetch();
-    await route.fulfill({ response, body: `${await response.text()}\nwindow.layoutGame={save,uiManager,hook,oceanWorld,gameLoop,touchControls,npcSystem,leaderboardManager,update,render,setState:s=>{gameState=s;hook.state=s;}};` });
+    await route.fulfill({ response, body: `${await response.text()}\nwindow.layoutGame={save,uiManager,hook,oceanWorld,gameLoop,touchControls,npcSystem,leaderboardManager,worldCycle,update,render,setState:s=>{gameState=s;hook.state=s;}};` });
   });
   await page.goto(base); await page.waitForFunction(() => window.layoutGame);
   if (await page.locator('#tab-auth-guest, #panel-auth-guest').count()) throw Error('The duplicate guest entry must be removed');

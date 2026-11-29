@@ -44,7 +44,10 @@ test('unavailable pictures remain pending instead of being saved as watched',asy
  assert.equal(shouldPlayOpeningVoyage(save.data),true);
 });
 
-test('the opening promise is three short lines and leaves time to read before the film',async()=>{
- const{OPENING_PROMISE_LINES,OPENING_TIMINGS}=await policy();assert.ok(Array.isArray(OPENING_PROMISE_LINES));assert.equal(OPENING_PROMISE_LINES.length,3);
- const text=OPENING_PROMISE_LINES.join(' ');assert.match(text,/Starlight Seas/);assert.match(text,/promise/);assert.ok(text.split(/\s+/).length<=32);assert.ok(OPENING_TIMINGS.prologue>=5000&&OPENING_TIMINGS.prologue<=8000);
+test('the opening leaves reading time after the final thought appears and gives the film a gentle transition',async()=>{
+ const{OPENING_PROMISE_LINES,OPENING_TIMINGS}=await policy();
+ const lastLineReady=OPENING_TIMINGS.firstLine+(OPENING_PROMISE_LINES.length-1)*OPENING_TIMINGS.lineSpacing+OPENING_TIMINGS.lineReveal;
+ assert.ok(OPENING_TIMINGS.prologue-lastLineReady>=4500,'the last thought needs at least 4.5 seconds to read');
+ assert.ok(OPENING_TIMINGS.lineSpacing>=3500,'each thought has its own breathing room');
+ assert.ok(OPENING_TIMINGS.filmFade>=1200,'the story dissolves gently into the film');
 });

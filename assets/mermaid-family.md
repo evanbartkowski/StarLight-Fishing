@@ -1,0 +1,13 @@
+# Mermaid and seahorse artwork
+
+Original, animated Canvas 2D artwork for Starlight Fishing. The supplied pixel-art references inform the flowing hair, expressive faces, shell bodices, long scaled tails, and the rose/ivory/aqua legendary palette. Reference images are not distributed with the game. The art uses the game's vector contours, shaded color fills and pale highlights so it matches existing creatures.
+
+Mermaids swim horizontally, facing either direction. Shared head, arm, hair and tail joints prevent separation during the swimming stroke. Seven designs use distinct hair silhouettes, accessories and flukes, rather than changing hair color alone. Native catches span common, uncommon, rare and epic tiers; the existing Celestial Chrono Mermaid and new Roseveil are legendary. Individual hair colors persist through the existing inventory, aquarium and cloud-save fields. Existing IDs and already-saved traits remain supported.
+
+Roseveil has a rose bun and loose locks, an ivory upper tail, midnight lower-tail mosaic, turquoise and rose markings, and oversized fan fins. Her own legendary-roster entry rolls at 0.6% per eligible world population: Sunken Atlantis, at least 900m accessible, dawn/dusk/night, clear or fog. Her habitat is 900–2600m. Rarity and weather do not depend on opening a UI. The journal supplies corresponding hints.
+
+Seahorses keep their upright drift and curled tails, with an arched neck, coronet, cheek plates, belly rings and transparent fin rays. Leafy Trench variants, cloud lace, Sundial ornament and Hourglass markings share anatomy but differ in silhouettes and palette. The Upside-Down Oracle stays inverted. Event Horizon Oracle is intentionally handled by its separate legendary artwork.
+
+Technical frame: side view; transparent vector artwork; desktop, phone and offline web; mermaid preview bounds 148×92 world pixels; normal catch thumbnails 144×96 rasterized from the same renderer. Deterministic motion supports reduced motion without creating particles or additional animation loops. Shiny color is independent of rarity. Collision and fishing controls use the existing Fish behavior.
+
+Validation: `npm run test:mermaids` checks real Fish rendering, all 17 family members in both directions and shiny states across 204 poses per viewport, Canvas-state recovery, transparent margins, seven neutral mermaid silhouettes, motion and reduced motion, cached thumbnails, inventory save/load of hair colors, the animated aquarium and Roseveil's first-discovery reveal. Contact sheets and UI screenshots are written under `.qa/mermaid-*` and `.qa/roseveil-*`.

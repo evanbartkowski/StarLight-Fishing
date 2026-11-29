@@ -37,11 +37,31 @@ Native species occupy shallow nurseries as well as deep habitats, so arriving in
 
 ## Playing
 
+Mermaids have seven distinct designs with individual hair colors and sideways swimming. The native family spans common, uncommon, rare and epic catches. **Roseveil, the Pearl Siren** is an exceptionally rare legendary of deep Sunken Atlantis: look below 900m at dawn, dusk or night in clear weather or fog. She has rose hair, an ivory tail and aqua-and-rose fan fins. Previously caught mermaids retain their saved colors. Seahorses share newly drawn curved anatomy and translucent fins, with native leaf, cloud, sundial and hourglass details.
+
 1. Continue as a guest or select a local Captain account.
 2. Press and hold on the water to aim, then release to cast. Mouse and touch input are supported.
 3. Move the pointer or drag to steer the hook toward catches and away from hazards.
 4. Click or tap the water again, or press **Space**, during descent to retrieve early. The hook reels automatically; continue steering on the way up.
 5. Manage catches in your inventory, sell them for upgrades, or display favorites in your aquarium.
+
+## Vessel Crew and moonlight
+
+**Vessel Crew** includes two purchasable looks for each of Angela, Evan, Gracie and Sylus. The 12-Gem and 20-Gem looks include original markings and accessories, work with earned or purchased Gems, and stay owned when you switch back to the original appearance. Meet the companion before buying a look. Skins change the actual deck, swimming and flight artwork as well as the crew portrait, and persist with guest and captain progress.
+
+The Moonlit Koi has moon-white, silver-lilac butterfly fins and a crescent marking. Dive Completed labels it **Illusion fish** next to its name. Fish catch areas follow connected bodies, tails and fins through scale, facing and turns, including fast hook sweeps. A brief four-corner flash confirms catches. The night constellation has larger, separated targets below the HUD with visible alignment marks and progress; each completed puzzle still grants its existing reward once.
+
+With the development server running, `npm run test:crew` checks the crew economy, persistence, targeting, pole artwork, Koi labels, and desktop/phone interaction.
+
+## Echoes of the Sea
+
+Surface bottles carry twenty collectible fragments across the seven realms, from the Sunlit Shoals' quiet wisdom to the Chrono Void's final mysteries. Bottles drift in with glass highlights, gentle bobbing, broken reflections and a little stardust. Click or tap a bottle while resting at the surface to unfold its parchment. Fishing keeps priority during a dive; waiting bottles pause while you fish or browse a menu.
+
+Each realm favors its undiscovered fragments before offering older letters. The existing poems, haikus, sea notes, dredged bottles, driftwood bobbers and Phantom Frequency clue remain available. **Field Journal → Echoes of the Sea** records progress and each fragment's found realm, shows sealed memories for undiscovered entries, and lets you reread everything. Guest and captain saves retain the collection through the normal save and cloud snapshot paths.
+
+Achievements mark 1, 5, 10, 15 and 20 discoveries. Remembering all twenty unlocks **Celestial Wake**, a cosmetic gold constellation around your boat. Equip or hide it from the collection page; earning it does not change your selected boat appearance. Reduced motion keeps the paper and decorative lights still.
+
+The catalog and realm assignments live in `src/data/DriftMessages.js`. With the development server running on port 5173, `npm run test:echoes` checks collection, migration, realm changes, duplicates, milestones, guest/captain cloud round trips, desktop/touch controls and the original bottle flows.
 
 ## Relic restoration and quiet moments
 
@@ -73,20 +93,13 @@ Maxed-out upgrades move to the bottom of the shop, leaving available purchases f
 
 ## Personal aquarium
 
-Purchase the Personal Marine Aquarium in the tackle shop, then assign catches from your inventory. Upgrades increase capacity from 4 to 45 slots. Display fish, treasures, fossils, and relics. Choose a tank theme, golden sand/pebbles/obsidian/pearl gravel, kelp/coral/ruins/crystal scenery, lighting, and bubble density. Tap the glass and drop food into the water. Treasures use display slots and only fish generate tips; unopened crates must be opened or sold instead. Fish pursue food and gradually return to a calmer cruising speed once it is gone.
+The aquarium opens as a dedicated fullscreen Ocean Sanctuary, with realm-colored bubble transitions, layered underwater scenery, a gradual day/night cycle and relaxing ambient sound. The existing single tank expands from 4 to 45 residents and from 8 to 72 decoration spaces. Existing catches, relics, themes, paid lighting/floors and banked tips migrate in place.
 
-Visitor tips add up for every displayed fish:
+Collect 67 original decorations and 21 backgrounds across seven realm collections. Use the touch-friendly editor to drag, resize, flip, layer and store pieces, with undo/redo and explicit saving. Four purchased foods support happiness, growth and breeding. Healthy same-species adults can raise babies with family records and six rare visual genes; aquarium-born resale stays capped. Happy residents leave physical gold, pearl and treasure gifts. Signed-in legendary/mythical residents can very rarely produce a server-validated Gem, collected manually with cooldowns, durable receipts and strict limits.
 
-| Fish rarity | Coins per minute, per fish |
-| --- | ---: |
-| Common | 3 |
-| Uncommon | 5 |
-| Rare | 9 |
-| Epic | 18 |
-| Legendary | 32 |
-| Mythic | 52 |
+Visitors see the real layout, upgrades, artifacts, growing fish and genes. Canonical-account recovery, refresh and existing tips are retained, with persistent likes, daily visitor counts and limited visitor feeding. Six achievements, activity-earned keepsakes, personal prestige, collections and PNG photo mode complete the sanctuary. Guest saves remain local; registered account economy changes use authoritative transactions. Both Hosting and the updated aquariumAction Function must be deployed for production use.
 
-Shiny fish earn an extra 10 coins per minute. Relics do not generate tips. The aquarium displays the combined rate and stores up to one hour of tips for the current collection. Adding or removing fish preserves tips already earned; a newly added fish does not earn tips for time before it was displayed. Collect tips from the aquarium panel.
+The Event Horizon Oracle retains its crowned singularity, engraved astrolabe, nebula mantle and star-tipped filaments in the sanctuary and first-catch reveal. See [the sanctuary implementation and validation notes](docs/AQUARIUM_SANCTUARY.md). With Vite running on port 5173, run npm run test:sanctuary; use npm run test:sanctuary:rules for isolated Firestore transaction and privacy checks.
 
 ## Saves and accounts
 
@@ -187,7 +200,7 @@ See the official [Firebase Hosting GitHub integration guide](https://firebase.go
 | `src/audio/` | Sound and music management |
 | `public/` | Static assets copied into the production build |
 
-Aquarium food costs $1 per feeding. Seabeds, scenery, lighting, bubble settings, and water themes show their purchase prices; purchased styles remain owned and can be reapplied for free.
+The aquarium pantry sells four foods in ration packs. Standard keepsakes use gold; magical designs use Gems. Purchases, placements and earlier paid tank styles persist without another equip charge.
 
 The noticeboard now holds four missions, with six additional short contracts. Three new visitors join the NPC rotation; encounters avoid open menus and have a 90-second cooldown. Pets can rest ashore or come aboard from Journal > Crew, including Gracie the Dolphin. Deep resident fish occupy the full upgraded line range; large Sunlit Shoals hazards begin at 100m.
 

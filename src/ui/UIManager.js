@@ -1,3 +1,5 @@
+import { openSanctuary } from './SanctuaryPage.js';
+import { playSeaTransition } from './SeaTransition.js';
 import { simpleIcon } from './SimpleIcons.js';
 import {merchantPrice} from '../data/MerchantPrices.js';
 import { playOpeningVoyage } from './OpeningVoyage.js';
@@ -5,6 +7,7 @@ import { shouldPlayOpeningVoyage, completeOpeningVoyage } from '../systems/Openi
 import { specimenThumbnail } from './SpecimenArtwork.js';
 import { trophyArtwork } from './TrophyArtwork.js';
 import { openRestorationDesk as openRelicWorkshop } from './RestorationDesk.js';
+import { openBottleLetter, renderSeaEchoes } from './BottleLetters.js';
 import { REEL_ICON } from './TouchControls.js';
 import { getRandomBottleMessage, normalizeBottleMessage } from '../data/DriftMessages.js';
 import { getRealmDepthZone as getDepthSubZone } from '../data/RealmDepths.js';
@@ -27,6 +30,9 @@ import { UPGRADE_DEFINITIONS } from '../data/UpgradesData.js';
 import { ACHIEVEMENTS } from '../data/AchievementsData.js';
 import { FISH_SPECIES, TIME_EVENT_SPECIES, DEPTH_ZONES, RARITY_CONFIG, getSpeciesIcon } from '../data/FishData.js';
 import { LEGENDARY_SPECIES } from '../data/legendaries.js';
+import { isIllusionFish } from '../data/SpecimenCatalog.js';
+import { PET_SKINS } from '../data/PetSkins.js';
+import { crewPortrait } from './CrewArtwork.js';
 import { MYTHICAL_RARE_CREATURES } from '../data/RareCreaturesData.js';
 import { TREASURE_ITEMS } from '../data/TreasureData.js';
 import { RELIC_TYPES } from '../data/RelicsData.js';
@@ -112,7 +118,7 @@ export class UIManager {
 
     this.saveSystem.onAchievementUnlocked = (achievement) => {
       this.showAchievementPopup(achievement);
-      soundManager.playUpgrade();
+      if (!achievement.id.startsWith('echoes_')) soundManager.playUpgrade();
     };
 
     this.saveSystem.onLevelUp = (newLevel) => {
@@ -295,87 +301,7 @@ export class UIManager {
   }
 
   playCloudTransition(onMidpoint, onComplete) {
-    const existing = document.getElementById('realm-cloud-transition');
-    if (existing) existing.remove();
-
-    const transitionOverlay = document.createElement('div');
-    transitionOverlay.id = 'realm-cloud-transition';
-    transitionOverlay.className = 'realm-cloud-transition';
-    transitionOverlay.setAttribute('aria-hidden', 'true');
-    transitionOverlay.innerHTML = `
-      <div class="cloud-mist-backdrop"></div>
-      <div class="cloud-layer cloud-layer-left">
-        <svg class="cloud-svg-bank" viewBox="0 0 1000 700" preserveAspectRatio="none">
-          <defs>
-            <linearGradient id="cloudGradL1" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stop-color="#ffffff"/>
-              <stop offset="65%" stop-color="#f0f9ff"/>
-              <stop offset="100%" stop-color="#bae6fd"/>
-            </linearGradient>
-            <linearGradient id="cloudGradL2" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stop-color="#ffffff"/>
-              <stop offset="60%" stop-color="#e0f2fe"/>
-              <stop offset="100%" stop-color="#7dd3fc"/>
-            </linearGradient>
-          </defs>
-          <path d="M-100,750 L-100,220 Q0,100 120,170 Q240,60 390,140 Q540,40 690,160 Q840,80 960,250 L960,750 Z" fill="url(#cloudGradL2)" opacity="0.92"/>
-          <path d="M-100,750 L-100,340 Q100,220 250,310 Q400,180 570,280 Q740,160 900,320 L1050,420 L1050,750 Z" fill="url(#cloudGradL1)"/>
-        </svg>
-      </div>
-      <div class="cloud-layer cloud-layer-right">
-        <svg class="cloud-svg-bank" viewBox="0 0 1000 700" preserveAspectRatio="none">
-          <defs>
-            <linearGradient id="cloudGradR1" x1="100%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stop-color="#ffffff"/>
-              <stop offset="65%" stop-color="#f0f9ff"/>
-              <stop offset="100%" stop-color="#bae6fd"/>
-            </linearGradient>
-            <linearGradient id="cloudGradR2" x1="100%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stop-color="#ffffff"/>
-              <stop offset="60%" stop-color="#e0f2fe"/>
-              <stop offset="100%" stop-color="#7dd3fc"/>
-            </linearGradient>
-          </defs>
-          <path d="M1100,750 L1100,220 Q1000,100 880,170 Q760,60 610,140 Q460,40 310,160 Q160,80 40,250 L-50,380 L-50,750 Z" fill="url(#cloudGradR2)" opacity="0.92"/>
-          <path d="M1100,750 L1100,340 Q900,220 750,310 Q600,180 430,280 Q260,160 100,320 L-50,420 L-50,750 Z" fill="url(#cloudGradR1)"/>
-        </svg>
-      </div>
-      <div class="cloud-puffs-cluster">
-        <div class="cloud-puff puff-1"></div>
-        <div class="cloud-puff puff-2"></div>
-        <div class="cloud-puff puff-3"></div>
-        <div class="cloud-puff puff-4"></div>
-        <div class="cloud-puff puff-5"></div>
-      </div>
-    `;
-
-    document.body.appendChild(transitionOverlay);
-
-    if (soundManager && typeof soundManager.playDashWhoosh === 'function') {
-      soundManager.playDashWhoosh();
-    }
-
-    // Trigger phase-in on next frame for smooth animation
-    requestAnimationFrame(() => {
-      transitionOverlay.classList.add('phase-in');
-    });
-
-    const midDuration = 480;
-    setTimeout(() => {
-      try {
-        if (typeof onMidpoint === 'function') onMidpoint();
-      } catch (err) {
-        console.error('Error in cloud transition midpoint callback:', err);
-      }
-
-      transitionOverlay.classList.remove('phase-in');
-      transitionOverlay.classList.add('phase-out');
-
-      setTimeout(() => {
-        transitionOverlay.remove();
-        if (typeof onComplete === 'function') onComplete();
-      }, 620);
-    }, midDuration);
+    return playSeaTransition(this.saveSystem.data.currentSea || 1, onMidpoint, onComplete);
   }
 
   createDomElements() {
@@ -1484,6 +1410,11 @@ export class UIManager {
   }
 
   openModal(title, contentHtml, layout = '') {
+    if (this.aquariumOpen) {
+      const intendedModal = this.activeModal;
+      this.sanctuaryPage?.close(true);
+      this.activeModal = intendedModal === 'aquarium' ? null : intendedModal;
+    }
     clearInterval(this._merchantTimer); this._merchantTimer = null;
     this.stopScoreboardUpdates();
     if (typeof this._activeModalCleanup === 'function') {
@@ -1495,10 +1426,12 @@ export class UIManager {
     document.getElementById('modal-title').textContent = title;
     document.getElementById('modal-content').innerHTML = contentHtml;
     this._getEl('modal-container')?.classList.toggle('catch-summary-modal', layout === 'catch-summary');
+    this._getEl('modal-container')?.classList.toggle('bottle-letter-modal', layout === 'bottle-letter');
     document.getElementById('modal-overlay').className = 'modal-overlay-visible';
   }
 
   closeModal() {
+    if (this.aquariumOpen) { this.sanctuaryPage?.close(); return; }
     clearInterval(this._merchantTimer); this._merchantTimer = null;
     this.stopScoreboardUpdates();
     if (this.activeModal === 'bottleMessage' && this._bottleReturnAction) {
@@ -1531,6 +1464,9 @@ export class UIManager {
     if (typeof cleanup === 'function') {
       cleanup(false);
     }
+    // Restoration cleanup can reopen the catch summary. Keep its haul and
+    // animation active instead of notifying the game to start another dive.
+    if (this.activeModal) return;
     if (typeof this.onModalClosed === 'function') {
       this.onModalClosed();
     }
@@ -1699,58 +1635,7 @@ export class UIManager {
   }
 
   showBottleMessage(message, returnToMessages = false, onReturn = null) {
-    message = normalizeBottleMessage(message);
-    this._bottleReturnAction = returnToMessages ? () => this.openJournalLogbook('journal', 'messages') : onReturn;
-    this.activeModal = 'bottleMessage';
-    soundManager.playBottlePickup();
-    if (message?.unlocksFrequency === '7.77') {
-      const newlyFound = this.saveSystem.unlockFrequency777?.();
-      this.saveSystem.recordEasterEgg?.('secret_freq_clue');
-      if (newlyFound) {
-        this.showToast('📻 Phantom Frequency unlocked! Select Station 7.77 in your Coastal Radio!');
-      }
-    }
-
-    const categoryMap = {
-      poem: { label: "Sailor's Poem", color: '#a5b4fc', icon: '\uD83E\uDEB6' },
-      nostalgic: { label: 'Nostalgic Memory', color: '#f472b6', icon: '🌅' },
-      funny: { label: 'Humorous Note', color: '#fbbf24', icon: '😄' },
-      dumb: { label: 'Silly Drift Note', color: '#a3e635', icon: '🤪' },
-      life: { label: 'Thought on Life', color: '#38bdf8', icon: '🌊' },
-      useful: { label: 'Useful Angler Secret', color: '#34d399', icon: '💡' },
-      lore: { label: 'Ancient Sea Legend Clue', color: '#38bdf8', icon: '📜' },
-      haiku: { label: "Sailor's Drifting Haiku", color: '#a78bfa', icon: '🪶' },
-    };
-
-    const catKey = message?.category || message?.type;
-    const catInfo = categoryMap[catKey] || { label: 'Message from the Sea', color: '#fbbf24', icon: '✉️' };
-    const escape = value => String(value || '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
-    const title = escape(message.title || catInfo.label);
-    const formattedText = escape(message.text).replace(/\n/g, '<br>');
-    this.saveSystem.keepBottleMessage(message);
-
-    this.openModal('📜 Message from the Sea', `
-      <div style="text-align:center; padding:15px 10px;">
-        <div style="font-size:2.8rem; margin-bottom:8px;">🍾</div>
-        <div style="font-size:0.75rem; font-weight:700; text-transform:uppercase; letter-spacing:1px; color:${catInfo.color}; margin-bottom:4px;">
-          ${catInfo.icon} ${title}
-        </div>
-        <div style="font-size:0.75rem; color:#94a3b8; margin-bottom:12px;">
-          ${catInfo.label}${message.author ? ` &middot; ${escape(message.author)}` : ''}
-        </div>
-        <div id="bottle-message-text" style="font-family:serif; font-size:1.15rem; font-style:italic; line-height:1.7; color:#fef3c7; background:rgba(0,0,0,0.3); padding:16px 20px; border-radius:10px; border:1px solid rgba(251,191,36,0.25); margin-bottom:18px; overflow-wrap:anywhere;">
-          ${formattedText}
-        </div>
-        <button class="btn btn-primary" id="btn-bottle-close">${returnToMessages ? 'Back to Bottle Letters' : 'Keep In Journal & Close'}</button>
-      </div>
-    `);
-
-    const closeBtn = document.getElementById('btn-bottle-close');
-    if (closeBtn) {
-      closeBtn.addEventListener('click', () => {
-        this.closeModal();
-      });
-    }
+    openBottleLetter(this, message, returnToMessages, onReturn);
   }
 
   openShop() {
@@ -1961,6 +1846,7 @@ export class UIManager {
             : `<span class="crate-tag" style="background:#f59e0b;color:#1e293b;padding:2px 6px;border-radius:4px;font-size:10px;font-weight:700;">UNOPENED</span>`)
           : '';
         const mythicTag = item.isMythic ? `<span class="mythic-tag">MYTHIC</span>` : '';
+        const illusionTag = isIllusionFish(item) ? '<span class="illusion-tag">Illusion fish</span>' : '';
         const crownTag = item.crown === 'gold'
           ? `<span class="crown-tag">GIANT RECORD</span>`
           : item.crown === 'silver'
@@ -2006,7 +1892,7 @@ export class UIManager {
               ${iconHtml}
             </div>
             <div class="catch-item-details">
-              <div class="catch-item-name"><span class="catch-item-title">${escapeScoreboardText(item.name)}</span><div class="catch-item-badges">${aberrationTag} ${gradeBadge} ${shinyTag} ${mythicTag} ${crownTag} ${fossilTag} ${relicTag} ${crateTag} ${rarityBadge}</div></div>
+              <div class="catch-item-name"><span class="catch-item-title">${escapeScoreboardText(item.name)}</span><div class="catch-item-badges">${illusionTag} ${aberrationTag} ${gradeBadge} ${shinyTag} ${mythicTag} ${crownTag} ${fossilTag} ${relicTag} ${crateTag} ${rarityBadge}</div></div>
               <div class="catch-item-specs">
                 ${
                   isCrate
@@ -2176,6 +2062,8 @@ export class UIManager {
         revealFish = specimen(entry, (revealCanvas?.width || 220) / 2, (revealCanvas?.height || 136) / 2);
         if (revealFish) {
           revealFish.scale = Math.min(3.2, Math.max(2.15, (sp.scaleFactor || 1) * 2.15));
+          if (sp.previewBounds && revealCanvas) revealFish.scale = Math.min(revealFish.scale,
+            (revealCanvas.width - 12) / sp.previewBounds.width, (revealCanvas.height - 20) / sp.previewBounds.height);
           revealFish.direction = 1;
           revealFish.facingScale = 1;
         }
@@ -2188,7 +2076,7 @@ export class UIManager {
         const isRare = rKey === 'rare' || rKey === 'epic' || rKey === 'legendary' || sp?.isMythic || sp?.isGodTier;
         const seaInfo = FANTASY_SEAS.find(s => s.id === (sp?.zone || 1));
         if (tEl) tEl.textContent = entry?.name || sp?.name || 'New Discovery';
-        if (mEl) mEl.textContent = `${(sp?.rarity || 'common').toUpperCase()} • ${seaInfo?.name || 'Seven Seas'} • ${entry?.size || 0} cm • ${entry?.weight || 0} kg`;
+        if (mEl) mEl.textContent = `${(sp?.rarity || 'common').toUpperCase()}${isIllusionFish(entry) || isIllusionFish(sp) ? ' • Illusion fish' : ''} • ${seaInfo?.name || 'Seven Seas'} • ${entry?.size || 0} cm • ${entry?.weight || 0} kg`;
         if (lEl) {
           lEl.textContent = getFirstCatchLore(sp) || '';
           lEl.className = `first-catch-lore ${isRare ? 'is-rare-lore' : ''}`;
@@ -3591,14 +3479,23 @@ export class UIManager {
     };
 
     const renderCrewTab = () => `<div class="crew-panel">
-      <p class="skeleton-header-tip">Your vessel companions. Bring each friend aboard or let them rest ashore.</p>
+      <p class="skeleton-header-tip">Your vessel companions. Bring a friend aboard, or choose a new look for your next voyage. Purchased looks are yours to reuse.</p>
       <div class="crew-grid">${Object.values(PET_DEFINITIONS).map(pet => {
-        const unlocked = save.hasPet(pet.id), aboard = save.isPetEquipped(pet.id);
+        const unlocked = save.hasPet(pet.id), aboard = save.isPetEquipped(pet.id), skinId = save.getPetSkin(pet.id);
         return `<article class="crew-card ${unlocked ? '' : 'crew-locked'}">
           <div class="crew-card-top"><span>${pet.species}</span><span>${unlocked ? aboard ? 'Aboard' : 'Resting' : 'Undiscovered'}</span></div>
-          <div class="crew-art-portrait">${CREW_ART[pet.id] || pet.icon}</div><h3>${pet.name}</h3>
+          <div class="crew-art-portrait">${crewPortrait(pet.id, skinId)}</div><h3>${pet.name}</h3>
           <p>${pet.lore}</p><p class="crew-perk">${unlocked ? pet.perk : pet.unlockHint}</p>
           ${unlocked ? `<button class="btn btn-secondary" data-equip-pet="${pet.id}" aria-pressed="${aboard}">${aboard ? 'Let rest ashore' : 'Bring aboard'}</button>` : ''}
+          <div class="crew-wardrobe"><h4>Companion looks</h4><div class="crew-skin-grid">${Object.values(PET_SKINS[pet.id]).map(look => {
+            const owned = save.hasPetSkin(pet.id, look.id), equipped = look.id === skinId;
+            return `<div class="crew-skin-card ${equipped ? 'is-equipped' : ''}">
+              <div class="crew-skin-art">${crewPortrait(pet.id, look.id)}</div>
+              <strong>${look.label}</strong><p>${look.desc}</p>
+              <button type="button" class="btn btn-secondary" data-pet-skin="${look.id}" data-pet-id="${pet.id}" aria-pressed="${equipped}" ${!unlocked || equipped ? 'disabled' : ''}>
+                ${!unlocked ? 'Meet this friend first' : equipped ? 'Equipped' : owned ? 'Equip' : `Buy & equip · ${look.cost} Gems`}
+              </button></div>`;
+          }).join('')}</div></div>
         </article>`;
       }).join('')}</div></div>`;
 
@@ -3624,7 +3521,7 @@ export class UIManager {
           <div class="journal-wrapper">
             <div class="journal-tabs">
               <button class="tab-btn ${defaultSubTab === 'fieldlog' ? 'active' : ''}" id="tab-fieldlog"><span class="journal-tab-icon-svg">${JOURNAL_TAB_ART.almanac}</span> Angler's Almanac (${caughtSpeciesCount} / ${allSpecies.length})</button>
-              <button class="tab-btn ${defaultSubTab === 'messages' ? 'active' : ''}" id="tab-messages"><span class="journal-tab-icon-svg">${MISC_ART.fieldJournalBook}</span> Bottle Letters (${save.getBottleMessages().length})</button>
+              <button class="tab-btn ${defaultSubTab === 'messages' ? 'active' : ''}" id="tab-messages"><span class="journal-tab-icon-svg">${MISC_ART.fieldJournalBook}</span> Echoes of the Sea (${save.getEchoesProgress().count} / 20)</button>
               <button class="tab-btn ${defaultSubTab === 'scoreboard' ? 'active' : ''}" id="tab-scoreboard" style="border: 1px solid #facc15; color: #facc15; font-weight: 700;"><span class="journal-tab-icon-svg">${JOURNAL_TAB_ART.scoreboard}</span> Scoreboard</button>
               <button class="tab-btn ${defaultSubTab === 'aquarium' ? 'active' : ''}" id="tab-aquarium" style="border: 1px solid #38bdf8; color: #38bdf8; font-weight: 700;"><span class="journal-tab-icon-svg">${JOURNAL_TAB_ART.aquarium}</span> Aquarium ${save.hasAquarium() ? `(${save.getAquariumItems().length}/${save.getAquariumCapacity()})` : '(Unlock in Shop)'}</button>
               <button class="tab-btn ${defaultSubTab === 'crew' ? 'active' : ''}" id="tab-crew"><span class="journal-tab-icon-svg">${JOURNAL_TAB_ART.crew}</span> Vessel Crew (${unlockedPetCount} / ${Object.keys(PET_DEFINITIONS).length})</button>
@@ -3679,6 +3576,23 @@ export class UIManager {
         save.setPetEquipped(id, !save.isPetEquipped(id));
         document.getElementById('journal-tab-content').innerHTML = renderCrewTab();
         bindCrewEvents();
+      }));
+      document.querySelectorAll('[data-pet-skin]').forEach(button => button.addEventListener('click', async () => {
+        const petId = button.dataset.petId, skinId = button.dataset.petSkin;
+        const key = save.getActiveStorageKey(), panel = document.getElementById('journal-tab-content');
+        if (!save.hasPet(petId) || this._petSkinBusy) return;
+        this._petSkinBusy = true; button.disabled = true;
+        try {
+          if (!save.hasPetSkin(petId, skinId) && save.getGemBalance() < PET_SKINS[petId][skinId].cost) {
+            this.showToast(`You need ${PET_SKINS[petId][skinId].cost} Gems for this look.`); return;
+          }
+          const apply = () => save.purchasePetSkin(petId, skinId);
+          const success = save.gemShop ? await save.gemShop.purchase('petSkin', { petId, skinId }, apply) : apply();
+          if (key !== save.getActiveStorageKey() || !panel.isConnected || !document.getElementById('tab-crew')?.classList.contains('active')) return;
+          if (success) this.showToast(`${PET_SKINS[petId][skinId].label} equipped.`);
+          else if (!save.gemShop) this.showToast('Not enough Gems for that companion look.');
+          panel.innerHTML = renderCrewTab(); bindCrewEvents();
+        } finally { this._petSkinBusy = false; if (button.isConnected) button.disabled = false; }
       }));
     };
     if (defaultSubTab === 'crew') bindCrewEvents();
@@ -3823,19 +3737,7 @@ export class UIManager {
   }
 
   renderBottleLetters() {
-    const container = document.getElementById('journal-tab-content');
-    if (!container) return;
-    container.innerHTML = '<h3>Bottle Letters</h3><p>Poems and notes you have read at sea.</p><div class="bottle-letter-list"></div>';
-    const list = container.querySelector('.bottle-letter-list');
-    const messages = this.saveSystem.getBottleMessages();
-    if (!messages.length) list.textContent = 'Find a floating bottle or dredge one up to begin your collection.';
-    for (const message of messages) {
-      const button = document.createElement('button');
-      button.type = 'button'; button.className = 'btn btn-secondary';
-      button.textContent = `${message.title} - ${message.type === 'haiku' ? 'Haiku' : message.type === 'lore' ? 'Sea note' : 'Poem'}`;
-      button.addEventListener('click', () => this.showBottleMessage(message, true));
-      list.appendChild(button);
-    }
+    renderSeaEchoes(this);
   }
 
   bindTrapsTabEvents() {
@@ -4302,462 +4204,12 @@ export class UIManager {
   }
 
   openAquariumModal() {
-    this.openJournalLogbook('journal', 'aquarium');
+    if (this.aquariumEntering || this.aquariumOpen) return;
+    this.aquariumEntering = true;
+    this.playCloudTransition(() => { openSanctuary(this).finally(() => { this.aquariumEntering = false; }); });
   }
 
-  renderAquariumTab() {
-    const save = this.saveSystem;
-    const container = document.getElementById('journal-tab-content');
-    if (!container) return;
-
-    if (!save.hasAquarium()) {
-      container.innerHTML = `
-        <div class="aquarium-locked-container">
-          <div style="font-size: 3.5rem; margin-bottom: 8px;">🏛️🐠</div>
-          <h3 style="font-size: 1.5rem; color: #f8fafc; margin-bottom: 8px;">Personal Marine Aquarium (Milestone Purchase)</h3>
-          <p style="color: #94a3b8; max-width: 540px; margin: 0 auto 16px; font-size: 0.95rem; line-height: 1.5;">
-            Purchase your very own <strong>Personal Marine Aquarium</strong> from the Tackle Shop! House your favorite catches and rare sea relics in an interactive animated tank, customize water themes, and collect passive visitor tip income.
-          </p>
-          <div class="aquarium-perks-box">
-            <div class="perk-row"><span>🐠</span> Display live swimming fish with authentic species colors, scales & crowns</div>
-            <div class="perk-row"><span>🏺</span> Exhibit rare ocean relics & sunken treasures on seabed pedestals</div>
-            <div class="perk-row"><span>🎨</span> Choose between 4 themes: Sunlit Reef, Biolum Abyss, Atlantis & Nebula</div>
-            <div class="perk-row"><span>🪙</span> Earn passive visitor tip gold generated over time</div>
-            <div class="perk-row"><span>📦</span> Expandable capacity: 5 slots (Tier I), 10 slots (Tier II), 20 slots (Tier III)</div>
-          </div>
-          <button class="btn btn-buy btn-lg" id="btn-unlock-aquarium-shop" style="margin-top: 16px;">
-            🛒 View Personal Aquarium in Tackle Shop ($1,200)
-          </button>
-        </div>
-      `;
-      const visitButton = document.createElement('button');
-      visitButton.id = 'visit-aquarium'; visitButton.type = 'button'; visitButton.className = 'btn btn-secondary';
-      visitButton.textContent = "Visit a captain's aquarium";
-      visitButton.addEventListener('click', () => this.openAquariumVisit());
-      container.querySelector('.aquarium-locked-container').appendChild(visitButton);
-      document.getElementById('btn-unlock-aquarium-shop')?.addEventListener('click', () => {
-        this.openShop();
-      });
-      return;
-    }
-
-    const items = save.getAquariumItems();
-    const capacity = save.getAquariumCapacity();
-    const theme = save.data.aquarium?.theme || 'reef';
-    const pendingTips = save.calculatePendingVisitorTips();
-    const currentTier = save.getUpgradeLevel('personalAquarium') || 1;
-    const maxTipCap = save.getVisitorTipCapacity ? save.getVisitorTipCapacity() : currentTier * 750;
-
-    let inhabitantsCardsHtml = '';
-    items.forEach((item) => {
-      const isFish = item.type === 'fish';
-      const isRelic = item.type === 'relic' || item.isRelic;
-      const shinyTag = item.isShiny ? '✨' : '';
-      const crownTag = item.crown === 'gold' ? '👑' : item.crown === 'silver' ? '🥈' : '';
-
-      inhabitantsCardsHtml += `
-        <div class="inhabitant-slot-card filled rarity-border-${item.rarity}">
-          <div class="slot-icon" style="color: ${item.primaryColor || '#38bdf8'}; font-size: 1.8rem;">
-            ${isFish ? specimenThumbnail(item) : (treasureSvg(item) || item.icon || 'Relic')}
-          </div>
-          <div class="slot-info">
-            <div class="slot-name">${shinyTag} ${crownTag} ${item.name}</div>
-            <div class="slot-sub">${isFish ? [Number.isFinite(item.size)?`${item.size}cm`:'',Number.isFinite(item.weight)?`${item.weight}kg`:''].filter(Boolean).join(' • ')||'Saved specimen' : isRelic ? `Relic (${item.era || 'Ancient'})` : 'Specimen'}</div>
-          </div>
-          <button class="btn btn-sm btn-danger btn-remove-inhabitant" data-id="${item.instanceId}" title="Remove specimen from aquarium" style="display:inline-flex;align-items:center;gap:4px;padding:4px 10px;background:#dc2626;color:#ffffff;font-weight:600;font-size:0.75rem;border:1px solid #ef4444;border-radius:6px;cursor:pointer;"><svg viewBox="0 0 24 24" style="width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg><span>Remove</span></button>
-        </div>
-      `;
-    });
-
-    const emptySlots = Math.max(0, capacity - items.length);
-    for (let s = 0; s < emptySlots; s++) {
-      inhabitantsCardsHtml += `
-        <div class="inhabitant-slot-card empty btn-assign-slot">
-          <div class="slot-empty-icon">➕</div>
-          <div class="slot-empty-text">Empty Slot<br><span style="font-size:0.75rem; color:#64748b;">Click to Assign</span></div>
-        </div>
-      `;
-    }
-
-    container.innerHTML = `
-      <div class="aquarium-panel">
-        <div class="aquarium-header-bar">
-          <div class="aq-stat-pill">
-            <span class="aq-lbl">Capacity:</span>
-            <strong>${items.length} / ${capacity} Slots (Tier ${currentTier})</strong>
-            ${(() => { const rx = getAquariumReactionSummary(accountManager.getCurrentUser()); return rx.total > 0 ? `<span style="margin-left:8px;color:#facc15;font-size:0.82rem;font-weight:700;">⭐ ${rx.total} Visitor Reactions</span>` : ''; })()}
-          </div>
-          <div class="aq-stat-pill aq-tips-pill">
-            <span class="aq-lbl" title="Each fish earns tips by rarity. Max tip vault scales with tank upgrade tier and highest unlocked realm.">Visitor Tips ($${save.getVisitorTipRate().toLocaleString()}/min):</span>
-            <strong style="color: #facc15;">🪙 $${pendingTips.toLocaleString()} <span style="font-size:0.78rem; opacity:0.8; font-weight:normal; color:#cbd5e1;">/ Max $${maxTipCap.toLocaleString()}</span></strong>
-            <button class="btn btn-sm btn-buy" id="btn-collect-tips" ${pendingTips > 0 ? '' : 'disabled'}>💰 Collect</button>
-          </div>
-          <div class="aq-theme-selector">
-            <span class="aq-lbl">Theme:</span>
-            <button class="theme-btn ${theme === 'reef' ? 'active' : ''}" data-theme="reef">🪸 Reef</button>
-            <button class="theme-btn ${theme === 'abyss' ? 'active' : ''}" data-theme="abyss">🌌 Abyss</button>
-            <button class="theme-btn ${theme === 'atlantis' ? 'active' : ''}" data-theme="atlantis">🏛️ Atlantis</button>
-            <button class="theme-btn ${theme === 'nebula' ? 'active' : ''}" data-theme="nebula">✨ Nebula</button>
-          </div>
-          <div class="aq-actions-col">
-            <button class="btn btn-secondary btn-sm" id="btn-feed-fish">🌾 Feed Fish ($1)</button>
-            <button class="btn btn-secondary btn-sm" id="share-aquarium">Share Aquarium</button><button class="btn btn-secondary btn-sm" id="visit-aquarium">Visit Aquarium Link</button>
-            <button class="btn btn-outline btn-sm" id="btn-aq-upgrade">🛒 Upgrade</button>
-          </div>
-        </div>
-
-        <div class="aquarium-canvas-box">
-          <canvas id="aquarium-canvas" width="760" height="380"></canvas>
-          <div class="aquarium-canvas-hint">Click tank to tap the glass • Food attracts fish • Relics rest on seabed</div>
-        </div>
-
-        <details class="aquarium-style-shop" ${this.aquariumDecorOpen ? 'open' : ''}>
-          <summary>Decorate your aquarium <span>Owned styles are free to reuse</span></summary>
-          <div class="aq-theme-selector">
-            <span class="aq-lbl">Theme:</span>
-            <button class="theme-btn ${theme === 'reef' ? 'active' : ''}" data-theme="reef">🪸 Reef ${save.getAquariumStyleCost('theme', 'reef') ? '💎 ' + save.getAquariumStyleCost('theme', 'reef') : '(Owned)'}</button>
-            <button class="theme-btn ${theme === 'abyss' ? 'active' : ''}" data-theme="abyss">🌌 Abyss ${save.getAquariumStyleCost('theme', 'abyss') ? '💎 ' + save.getAquariumStyleCost('theme', 'abyss') : '(Owned)'}</button>
-            <button class="theme-btn ${theme === 'atlantis' ? 'active' : ''}" data-theme="atlantis">🏛️ Atlantis ${save.getAquariumStyleCost('theme', 'atlantis') ? '💎 ' + save.getAquariumStyleCost('theme', 'atlantis') : '(Owned)'}</button>
-            <button class="theme-btn ${theme === 'nebula' ? 'active' : ''}" data-theme="nebula">✨ Nebula ${save.getAquariumStyleCost('theme', 'nebula') ? '💎 ' + save.getAquariumStyleCost('theme', 'nebula') : '(Owned)'}</button>
-          </div>
-        <div class="customize-grid aquarium-decor-controls">${Object.entries(AQUARIUM_OPTIONS).map(([key, config]) => `<label class="customize-field">${config.label}<select data-aquarium-decor="${key}">${config.choices.map(([value, label]) => `<option value="${value}" ${value === (save.data.aquarium.decor?.[key] || config.default) ? 'selected' : ''}>${label} - ${save.getAquariumStyleCost(key, value) ? '💎 ' + save.getAquariumStyleCost(key, value) : 'Owned'}</option>`).join('')}</select><button class="btn btn-secondary btn-sm" data-buy-decor="${key}">Buy / Apply</button></label>`).join('')}</div>
-        <p class="customize-note">Display fish, treasures, fossils, and relics. Displayed items use tank slots; only fish earn visitor tips. You have 💎 ${save.getGemBalance()} gems. Buy styles once with gems, then switch between owned styles for free.</p>
-        </details>
-        <div class="aquarium-inhabitants-section">
-          <div class="inhabitants-header">
-            <h4>Tank Inhabitants (${items.length} / ${capacity})</h4>
-            <button class="btn btn-primary btn-sm" id="btn-assign-inhabitant-main" ${items.length >= capacity ? 'disabled title="Tank is at max capacity"' : ''}>
-              ➕ Assign Catch from Tackle Box
-            </button>
-          </div>
-          <div class="inhabitants-grid">
-            ${inhabitantsCardsHtml}
-          </div>
-        </div>
-      </div>
-    `;
-
-    document.getElementById('share-aquarium')?.addEventListener('click', () => shareAquarium(this));
-    document.getElementById('visit-aquarium')?.addEventListener('click', () => {
-      this.openAquariumVisit();
-    });
-    this.startAquariumCanvas(items, theme);
-    const styleShop = container.querySelector('.aquarium-style-shop');
-    styleShop?.addEventListener('toggle', () => { this.aquariumDecorOpen = styleShop.open; });
-    const updateStyleButtons = () => {
-      container.querySelectorAll('[data-buy-decor]').forEach(button => {
-        const key = button.dataset.buyDecor;
-        const selected = container.querySelector(`[data-aquarium-decor="${key}"]`).value;
-        const cost = save.getAquariumStyleCost(key, selected);
-        const applied = selected === (save.data.aquarium.decor?.[key] || AQUARIUM_OPTIONS[key].default);
-        button.textContent = applied ? 'Applied' : cost ? `Buy & apply - 💎 ${cost}` : 'Apply owned style';
-        button.disabled = applied || cost > save.getGemBalance();
-      });
-    };
-    container.querySelectorAll('[data-aquarium-decor]').forEach(select => select.addEventListener('change', updateStyleButtons));
-    updateStyleButtons();
-    document.querySelectorAll('[data-buy-decor]').forEach(button => button.addEventListener('click', async () => {
-      const key = button.dataset.buyDecor;
-      const value = document.querySelector(`[data-aquarium-decor="${key}"]`).value;
-      if (!(await (save.gemShop ? save.gemShop.purchase('aquarium', { [key]: value }, () => save.setAquariumDecoration(key, value)) : save.setAquariumDecoration(key, value)))) this.showToast('Not enough gems for this aquarium style.');
-      this.renderAquariumTab();
-    }));
-
-    // Event listeners
-    document.getElementById('btn-collect-tips')?.addEventListener('click', () => {
-      const tips = this.saveSystem.collectVisitorTips();
-      if (tips > 0) {
-        soundManager.playCoin();
-        this.showToast(`🪙 Collected +$${tips.toLocaleString()} in visitor tips!`);
-        this.renderAquariumTab();
-      }
-    });
-
-    document.querySelectorAll('.theme-btn').forEach(btn => {
-      btn.addEventListener('click', async (e) => {
-        const newTheme = e.currentTarget.dataset.theme;
-        if (!(await (save.gemShop ? save.gemShop.purchase('aquarium', { theme: newTheme }, () => save.setAquariumTheme(newTheme)) : save.setAquariumTheme(newTheme)))) { this.showToast('Not enough gems for this aquarium theme.'); return; }
-        soundManager.playButtonClick();
-        this.renderAquariumTab();
-      });
-    });
-
-    document.getElementById('btn-aq-upgrade')?.addEventListener('click', () => {
-      this.openShop();
-    });
-
-    document.getElementById('btn-assign-inhabitant-main')?.addEventListener('click', () => {
-      this.openAssignToAquariumModal();
-    });
-
-    document.querySelectorAll('.btn-assign-slot').forEach(btn => {
-      btn.addEventListener('click', () => {
-        this.openAssignToAquariumModal();
-      });
-    });
-
-    document.querySelectorAll('.btn-remove-inhabitant').forEach(btn => {
-      btn.addEventListener('click', (e) => {
-        const id = e.currentTarget.dataset.id;
-        const itm = items.find(i => i.instanceId === id);
-        this.saveSystem.removeItemFromAquarium(id);
-        soundManager.playButtonClick();
-        this.showToast(`🎒 Removed ${itm?.name || 'item'} from aquarium.`);
-        this.renderAquariumTab();
-      });
-    });
-  }
-
-  startAquariumCanvas(items, theme = 'reef') {
-    const canvas = document.getElementById('aquarium-canvas');
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-
-    const aquariumFish = [];
-    const aquariumRelics = [];
-
-    items.forEach((item) => {
-      if (item.type === 'fish' || (!item.type && !item.isRelic)) {
-        const spawnX = 60 + Math.random() * (canvas.width - 120);
-        const spawnY = 40 + Math.random() * (canvas.height - 120);
-        const fishEntity = specimen(item, spawnX, spawnY, { minY: 35, maxY: canvas.height - 65 });
-        if (!fishEntity) return;
-        fishEntity.x = spawnX;
-        fishEntity.y = spawnY;
-        fishEntity.minY = 35;
-        fishEntity.maxY = canvas.height - 65;
-        fishEntity.isAquarium = true;
-        fishEntity._inTank = true;
-        fishEntity.scale = Math.min(1.4, Math.max(0.4, fishEntity.scale * .85));
-
-        aquariumFish.push({
-          item,
-          entity: fishEntity,
-          x: spawnX,
-          y: spawnY,
-          vx: (Math.random() < 0.5 ? 1 : -1) * (0.8 + Math.random() * 0.9),
-          vy: (Math.random() * 2 - 1) * 0.4,
-          cruiseSpeed: 0.6 + Math.random() * 0.5,
-          timer: Math.random() * 10,
-          scale: Math.max(0.6, Math.min(1.8, item.scaleFactor || 1.0)),
-          primaryColor: item.primaryColor || '#38bdf8',
-          finColor: item.finColor || '#0284c7',
-          isShiny: !!item.isShiny,
-          crown: item.crown || null,
-        });
-      } else {
-        aquariumRelics.push(item);
-      }
-    });
-
-    const ripples = [];
-    const foodPellets = [];
-    const bubbles = [];
-    const familiarCaptain = {
-      active: Math.random() < 0.06,
-      x: 80 + Math.random() * Math.max(120, canvas.width - 160),
-      vx: (Math.random() < 0.5 ? 1 : -1) * 20,
-    };
-    if (familiarCaptain.active) {
-      this.saveSystem.recordEasterEgg?.('familiar_captain');
-    }
-
-    for (let i = 0; i < 20; i++) {
-      bubbles.push({
-        x: Math.random() * canvas.width,
-        y: Math.random() * canvas.height,
-        vy: 0.3 + Math.random() * 0.5,
-        r: 1 + Math.random() * 2.5,
-      });
-    }
-
-    canvas.addEventListener('click', (e) => {
-      const rect = canvas.getBoundingClientRect();
-      const x = (e.clientX - rect.left) * canvas.width / rect.width;
-      const y = (e.clientY - rect.top) * canvas.height / rect.height;
-      ripples.push({ x, y, r: 2, alpha: 1.0 });
-      soundManager.playSplash();
-
-      aquariumFish.forEach((f) => {
-        const dx = f.x - x;
-        const dy = f.y - y;
-        const dist = Math.sqrt(dx * dx + dy * dy);
-        if (dist < 140) {
-          f.vx = (dx / (dist || 1)) * 4.0;
-          f.vy = (dy / (dist || 1)) * 2.5;
-        }
-      });
-    });
-
-    const feedBtn = document.getElementById('btn-feed-fish');
-    if (feedBtn) {
-      feedBtn.addEventListener('click', () => {
-        if (!this.saveSystem.feedAquarium()) { this.showToast('You need $1 to feed the fish.'); return; }
-        for (let i = 0; i < 7; i++) {
-          foodPellets.push({
-            x: 60 + Math.random() * (canvas.width - 120),
-            y: 10,
-            vy: 0.7 + Math.random() * 0.5,
-          });
-        }
-        soundManager.playButtonClick();
-      });
-    }
-
-    const bgGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
-    let floorColor1 = '#fde047';
-    let floorColor2 = '#eab308';
-
-    if (theme === 'abyss') {
-      bgGrad.addColorStop(0, '#030712');
-      bgGrad.addColorStop(1, '#0f172a');
-      floorColor1 = '#1e293b';
-      floorColor2 = '#334155';
-    } else if (theme === 'atlantis') {
-      bgGrad.addColorStop(0, '#064e3b');
-      bgGrad.addColorStop(1, '#022c22');
-      floorColor1 = '#047857';
-      floorColor2 = '#065f46';
-    } else if (theme === 'nebula') {
-      bgGrad.addColorStop(0, '#3b0764');
-      bgGrad.addColorStop(1, '#1e1b4b');
-      floorColor1 = '#701a75';
-      floorColor2 = '#4a044e';
-    } else {
-      bgGrad.addColorStop(0, '#0284c7');
-      bgGrad.addColorStop(1, '#0c4a6e');
-      floorColor1 = '#fde047';
-      floorColor2 = '#eab308';
-    }
-
-    let lastDecorRef = null;
-    let cachedDecor = normalizeCustomization(AQUARIUM_OPTIONS, this.saveSystem.data.aquarium.decor);
-
-    let aqRaf = null;
-    let decorTime = 0;
-    let previousFrame = performance.now();
-    const renderAq = () => {
-      if (document.getElementById('aquarium-canvas') !== canvas) {
-        cancelAnimationFrame(aqRaf);
-        return;
-      }
-
-      ctx.fillStyle = bgGrad;
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-      // Floor Seabed
-      ctx.fillStyle = floorColor1;
-      ctx.fillRect(0, canvas.height - 35, canvas.width, 35);
-      ctx.fillStyle = floorColor2;
-      ctx.fillRect(0, canvas.height - 40, canvas.width, 5);
-
-      const now = performance.now();
-      const frameMs = Math.min(50, now - previousFrame); previousFrame = now;
-      decorTime += frameMs / 1000;
-      const rawDecor = this.saveSystem.data.aquarium.decor;
-      if (rawDecor !== lastDecorRef) {
-        lastDecorRef = rawDecor;
-        cachedDecor = normalizeCustomization(AQUARIUM_OPTIONS, rawDecor);
-      }
-      const decor = cachedDecor;
-      drawAquariumDecor(ctx, canvas.width, canvas.height, decor, decorTime);
-
-      // Ambient bubbles
-      ctx.fillStyle = theme === 'abyss' ? 'rgba(56, 189, 248, 0.4)' : theme === 'nebula' ? 'rgba(232, 121, 249, 0.4)' : 'rgba(255, 255, 255, 0.3)';
-      const bubbleCount = decor.bubbles === 'off' ? 0 : decor.bubbles === 'gentle' ? 7 : 20;
-      for (let bi = 0; bi < bubbleCount; bi++) {
-        const b = bubbles[bi];
-        b.y -= b.vy;
-        if (b.y < 0) {
-          b.y = canvas.height - 40;
-          b.x = Math.random() * canvas.width;
-        }
-        ctx.beginPath();
-        ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      // Relics on pedestals
-      const relicSpacing = canvas.width / (aquariumRelics.length + 1);
-      aquariumRelics.forEach((relic, idx) => {
-        const rx = relicSpacing * (idx + 1);
-        const ry = canvas.height - 45;
-
-        ctx.fillStyle = '#475569';
-        ctx.fillRect(rx - 22, ry + 10, 44, 12);
-        ctx.fillStyle = '#64748b';
-        ctx.fillRect(rx - 18, ry + 4, 36, 6);
-
-        ctx.font = '22px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.save(); ctx.translate(rx, ry - 14);
-        if (!drawTreasureArtwork(ctx, relic, .75)) ctx.fillText(relic.icon || '🏺', 0, 8);
-        ctx.restore();
-
-        ctx.font = '10px sans-serif';
-        ctx.fillStyle = '#f8fafc';
-        ctx.fillText((relic.name || 'Relic').substring(0, 14), rx, ry + 28);
-      });
-
-      // Food pellets
-      for (let i = foodPellets.length - 1; i >= 0; i--) {
-        const fp = foodPellets[i];
-        fp.y += fp.vy;
-        ctx.fillStyle = '#854d0e';
-        ctx.beginPath();
-        ctx.arc(fp.x, fp.y, 3.5, 0, Math.PI * 2);
-        ctx.fill();
-        if (fp.y >= canvas.height - 40) {
-          foodPellets.splice(i, 1);
-        }
-      }
-
-      // The aquarium and ocean share Fish.update/render, including species paths.
-      aquariumFish.forEach(f => {
-        const entity = f.entity;
-        entity.minY = 35;
-        entity.maxY = canvas.height - 65;
-        entity.isAquarium = true;
-        entity._inTank = true;
-        if (foodPellets.length) {
-          const food = foodPellets[0];
-          entity.direction = food.x > entity.x ? 1 : -1;
-          if (Math.hypot(food.x - entity.x, food.y - entity.y) < 20) foodPellets.shift();
-        }
-        entity.update(frameMs, canvas.width, null);
-        entity.render(ctx, 0);
-        f.x = entity.x; f.y = entity.y;
-      });
-
-      // A Familiar Captain Easter Egg: tiny miniature boat bearing your username
-      if (familiarCaptain.active) {
-        familiarCaptain.x += familiarCaptain.vx * (frameMs / 1000);
-        if (familiarCaptain.x > canvas.width - 36) familiarCaptain.vx = -Math.abs(familiarCaptain.vx);
-        if (familiarCaptain.x < 36) familiarCaptain.vx = Math.abs(familiarCaptain.vx);
-        renderAquariumFamiliarCaptain(ctx, familiarCaptain, canvas.width, decorTime, accountManager.getCurrentUser() || 'Captain');
-      }
-
-      // Ripples
-      for (let i = ripples.length - 1; i >= 0; i--) {
-        const r = ripples[i];
-        r.r += 1.8;
-        r.alpha -= 0.02;
-        ctx.save();
-        ctx.strokeStyle = `rgba(255, 255, 255, ${r.alpha})`;
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(r.x, r.y, r.r, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.restore();
-        if (r.alpha <= 0) ripples.splice(i, 1);
-      }
-
-      aqRaf = requestAnimationFrame(renderAq);
-    };
-
-    renderAq();
-  }
+  renderAquariumTab() { this.openAquariumModal(); }
 
   openAssignToAquariumModal() {
     this.activeModal = 'assignAquarium';
@@ -5699,6 +5151,9 @@ export class UIManager {
     const previewPelican = save.isPetEquipped?.('pelican') ? new PerchingPelican() : null;
     const previewDolphin = save.isPetEquipped?.('dolphin') ? new BackgroundDolphin(460) : null;
     const previewShark = save.isPetEquipped?.('shark') ? new BoatShark() : null;
+    for (const [id, pet] of Object.entries({ cat: previewCat, pelican: previewPelican, dolphin: previewDolphin, shark: previewShark })) {
+      if (pet) pet.skinId = save.getPetSkin(id);
+    }
 
     const colorSectionsHtml = Object.entries(BOAT_PART_PALETTES).map(([partKey, cfg]) => {
       const currentVal = draftColors[partKey];

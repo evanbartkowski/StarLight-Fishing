@@ -1,5 +1,6 @@
 // Dedicated Mythic & Legendary Fish Roster
 // Features atmospheric spawn conditions, size variance, and crown algorithms
+import { MERMAID_DESIGNS, MERMAID_PREVIEW_BOUNDS } from './MermaidDesigns.js';
 
 export const LEGENDARY_SPECIES = [
   {
@@ -193,6 +194,8 @@ export const LEGENDARY_SPECIES = [
     sizeRange: [210, 340],
     scaleFactor: 3.55,
     shape: 'mermaid',
+    hairColors: MERMAID_DESIGNS.chrono_void_mermaid.hairColors,
+    previewBounds: MERMAID_PREVIEW_BOUNDS,
     primaryColor: '#38bdf8',
     secondaryColor: '#ec4899',
     finColor: '#a855f7',
@@ -533,6 +536,18 @@ export const LEGENDARY_SPECIES = [
       minDepth: 880,
       chance: 0.10,
     },
+  },
+  {
+    id: 'roseveil_pearl_siren', name: 'Roseveil, the Pearl Siren',
+    zone: 4, rarity: 'legendary', isMythic: true, isSpecialDeep: true,
+    minDepth: 900, maxDepth: 2600, baseValue: 16500, baseWeight: 58,
+    sizeRange: [220, 350], scaleFactor: 3.4, shape: 'mermaid', movementType: 'sine_wave',
+    primaryColor: '#f9dfad', secondaryColor: '#fff0cc', finColor: '#56bdd4',
+    hairColors: MERMAID_DESIGNS.roseveil_pearl_siren.hairColors, previewBounds: MERMAID_PREVIEW_BOUNDS,
+    glowColor: '#f6c4b4', eyeColor: '#6ecdda', swimSpeed: 1.25, wiggleSpeed: 3,
+    evasion: { type: 'dash', cooldown: 2.8, speedMult: 2.4, label: 'PEARL REVERIE!' },
+    lore: 'A rose-haired siren said to sing the drowned city to sleep. Her ivory scales darken into midnight mosaics of turquoise and rose, unfolding into a magnificent silk fan. She appears only in the hushed light between day and dreams.',
+    spawnConditions: { timesOfDay: ['DAWN', 'DUSK', 'NIGHT'], weathers: ['CLEAR', 'FOG'], minDepth: 900, chance: .006 },
   },
 ];
 

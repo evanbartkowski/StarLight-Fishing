@@ -1,0 +1,13 @@
+.visitor-specimens {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px;}
+.visitor-specimen {display:flex;align-items:center;gap:9px;min-width:0;padding:9px 10px;border:1px solid #95b6c02b;border-radius:7px;background:#0c263740;}
+.visitor-specimen .specimen-thumbnail {width:67px;height:45px;object-fit:contain;flex:none;}
+.visitor-specimen>svg {width:39px;height:39px;flex:none;}
+.visitor-specimen>div {min-width:0;}
+.visitor-specimen strong {display:block;font-size:12px;color:#e2ecee;line-height:1.4;overflow-wrap:anywhere;}
+.visitor-specimen span {display:block;font-size:11px;color:#93abb8;line-height:1.6;}
+.visitor-specimen .visitor-artifact-mark {font-size:32px;color:#d8c494;width:39px;text-align:center;}
+#visitor-tank {height:auto;aspect-ratio:700/340;}
+#aquarium-host {overflow-wrap:anywhere;min-width:0;}
+#btn-refresh-visitor-tank {min-height:36px;padding:5px 10px;font-size:12px;}
+@media(max-width:650px){.visitor-specimens{grid-template-columns:repeat(2,minmax(0,1fr));}.visitor-specimen{gap:5px;padding:8px;}.visitor-specimen .specimen-thumbnail{width:51px;height:35px;}}
+@media(max-width:380px){.visitor-specimens{grid-template-columns:1fr;}}

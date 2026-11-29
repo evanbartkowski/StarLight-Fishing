@@ -1,0 +1,15 @@
+.crew-wardrobe { margin-top:16px; padding-top:14px; border-top:1px solid #75aeb83b; }
+.crew-wardrobe h4 { margin:0 0 12px; color:#e4d7b5; font-size:.9rem; letter-spacing:.04em; }
+.crew-skin-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:9px; }
+.crew-skin-card { display:flex; flex-direction:column; align-items:center; min-width:0; padding:10px 7px; border:1px solid #577f8b66; border-radius:12px; background:#071b2b85; text-align:center; }
+.crew-skin-card.is-equipped { border-color:#a6d9cf; background:linear-gradient(165deg,#28545980,#152e4380); box-shadow:inset 0 1px #d2ede52b; }
+.crew-skin-art { width:min(100%,84px); aspect-ratio:1; margin-bottom:9px; }
+.crew-skin-art svg { width:100%; height:100%; display:block; }
+.crew-skin-card strong { font-size:.78rem; line-height:1.25; color:#e6e8db; overflow-wrap:anywhere; }
+.crew-card .crew-skin-card p { margin:7px 0 12px; font-size:.69rem; line-height:1.4; color:#a9c1cc; }
+.crew-card .crew-skin-card .btn { width:100%; margin-top:auto; min-height:44px; padding:7px 4px; font-size:.68rem; line-height:1.3; white-space:normal; }
+.crew-skin-card .btn[aria-pressed=true] { color:#c2f2df; opacity:1; border-color:#81bdb06b; }
+.illusion-tag { display:inline-flex; align-items:center; gap:4px; padding:2px 7px; border-radius:5px; border:1px solid #aaa7e1; background:#33385e; color:#e5e8ff; font-size:10px; font-weight:700; }
+.illusion-tag::before { content:'☾'; font-size:13px; color:#f4f1df; }
+@media(max-width:680px) { .crew-grid { grid-template-columns:minmax(0,1fr); } .crew-card { padding:16px; } .crew-skin-grid { gap:8px; } .crew-skin-card { padding:10px 6px; } }
+@media(prefers-reduced-motion:reduce) { .crew-skin-card { transition:none; } }

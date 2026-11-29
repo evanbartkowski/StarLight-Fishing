@@ -406,6 +406,10 @@ for (const sea of FANTASY_SEAS) {
   }
 }
 
+ZONE_ALMANAC_DATA.sea_4.hints.roseveil_pearl_siren = {
+  weather: 'Clear / Fog', time: 'Dawn / Dusk / Night', bait: 'Any (exceptionally rare)',
+};
+
 // Aliases for legacy saves & backwards compatibility
 ZONE_ALMANAC_DATA.sunken_shallows = ZONE_ALMANAC_DATA.sea_1;
 ZONE_ALMANAC_DATA.whispering_mangrove = ZONE_ALMANAC_DATA.sea_2;

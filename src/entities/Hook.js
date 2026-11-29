@@ -188,6 +188,8 @@ export class Hook {
     // Dampen abrupt horizontal jerk on catch while preserving active target tracking
     this.vx *= 0.25;
 
+    if (entity.species) particles?.emitHitMarker?.(entity.x, entity.y, entity.rarity === 'legendary' ? '#ece3ff' : '#d6f4ff');
+
     this.caughtItems.push(entity);
     this.diveCombo = (this.diveCombo || 0) + 1;
     entity.hookTo(this, this.caughtItems.length - 1);
@@ -531,6 +533,7 @@ export class Hook {
 
   render(ctx, cameraY = 0) {
     const drawY = this.y - cameraY;
+    const deployed = !['SURFACE_IDLE', 'AIMING'].includes(this.state);
 
     // 1. Sonar pulse rings
     if (this.sonarLevel !== 'None' && this.state !== 'SURFACE_IDLE') {
@@ -607,7 +610,7 @@ export class Hook {
     ctx.ellipse(0, 6, 4, 7, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    if (this.lanternRadius > 50) {
+    if (deployed && this.lanternRadius > 50) {
       ctx.fillStyle = '#f59e0b';
       ctx.shadowColor = '#fef08a';
       ctx.shadowBlur = 14;
@@ -616,7 +619,7 @@ export class Hook {
       ctx.fill();
     }
 
-    if (this.hasConstellationBobber) {
+    if (deployed && this.hasConstellationBobber) {
       ctx.fillStyle = 'rgba(250, 204, 21, 0.32)';
       ctx.beginPath();
       ctx.arc(0, 4, 11, 0, Math.PI * 2);

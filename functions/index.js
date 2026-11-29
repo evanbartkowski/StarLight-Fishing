@@ -1,4 +1,4 @@
-import { resolveAquariumVisit } from './aquariumVisits.js';
+import { resolveAquariumVisit, publishAquarium } from './aquariumVisits.js';
 import { onCall, onRequest, HttpsError } from 'firebase-functions/v2/https';
 import { initializeApp } from 'firebase-admin/app';
 import { getFirestore, FieldValue } from 'firebase-admin/firestore';
@@ -8,7 +8,8 @@ import { checkoutInput, fulfillCheckout } from './checkout.js';
 import { onDocumentCreated, onDocumentWritten } from 'firebase-functions/v2/firestore';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { pruneFleetMessages } from './chatRetention.js';
-import { tipAquarium, publicAquarium } from './aquarium.js';
+import { tipAquarium } from './aquarium.js';
+import { sanctuaryAction, sanctuarySocial } from './sanctuary.js';
 import { purchasePremium } from './premium.js';
 
 initializeApp();
@@ -34,30 +35,30 @@ export const aquariumAction = onCall(options, async request => {
   if (action !== 'visit' && !signedIn) throw new HttpsError('unauthenticated', 'Sign in to share or tip an aquarium.');
   try {
     if (action === 'publish') {
-      const [save, profile] = await Promise.all([db.doc(`captainSaves/${uid}`).get(), db.doc(`leaderboard/${uid}`).get()]);
-      const username = profile.data()?.username || (await getAuth().getUser(uid)).displayName;
-      const exhibit = publicAquarium(save.exists ? JSON.parse(save.data().snapshot) : {}, username);
-      await db.doc(`aquariums/${uid}`).set({ ...exhibit, updatedAt: FieldValue.serverTimestamp() });
-      return { host: uid };
+      return await publishAquarium(db, getAuth(), uid, request.data.revision, FieldValue);
     }
+    if (action === 'sanctuary') return await sanctuaryAction(db, uid, request.data, FieldValue);
+    if (['like', 'visitorFeed'].includes(action)) return await sanctuarySocial(db, uid, host, action, FieldValue);
     if (action === 'visit') {
       const [resolved, daily] = await Promise.all([
         resolveAquariumVisit(db, getAuth(), host),
         signedIn ? db.doc(`daily_tips/${uid}_${Math.floor(Date.now() / 86400000)}`).get() : Promise.resolve(null),
       ]);
       const { targetUid, exhibit, hasPublished } = resolved;
+      const social = signedIn && targetUid !== uid ? await sanctuarySocial(db, uid, targetUid, 'visit', FieldValue) : {};
       if (signedIn && !hasPublished) await db.doc(`aquariums/${targetUid}`).set({ ...exhibit, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
-      return { ...exhibit, host: targetUid, remaining: Math.max(0, 3 - (daily?.data()?.count || 0)), canTip: signedIn && targetUid !== uid, isOwn: targetUid === uid, signedIn };
+      return { ...exhibit, ...social, host: targetUid, remaining: Math.max(0, 3 - (daily?.data()?.count || 0)), canTip: signedIn && targetUid !== uid, isOwn: targetUid === uid, signedIn };
     }
     if (action === 'tip') return await tipAquarium(db, uid, host, requestId, FieldValue);
     throw new Error('invalid-argument');
   } catch (error) {
-    const code = ['invalid-argument', 'not-found', 'resource-exhausted', 'failed-precondition'].includes(error.message) ? error.message : 'internal';
+    const code = ['invalid-argument', 'not-found', 'resource-exhausted', 'failed-precondition', 'aborted'].includes(error.message) ? error.message : action === 'sanctuary' ? 'failed-precondition' : 'internal';
     const message = code === 'resource-exhausted' ? 'You have used all three tips today (UTC).' :
+      code === 'failed-precondition' ? 'Your aquarium changes have not finished syncing. Wait a moment and share again.' :
       code === 'not-found' ? 'Captain account not found. Check the username or aquarium link.' :
       code === 'invalid-argument' ? 'Enter a captain username or a valid aquarium link.' :
       'The aquarium could not load. Please try again shortly.';
-    throw new HttpsError(code, message);
+    throw new HttpsError(code, action === 'sanctuary' && !['internal', 'aborted'].includes(error.message) ? error.message : message);
   }
 });
 

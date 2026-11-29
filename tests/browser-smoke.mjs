@@ -169,10 +169,11 @@ try {
     });
     await page.waitForSelector('#aquarium-canvas');
     await page.waitForTimeout(250);
-    assert.equal(await page.locator('#share-aquarium').count(), 1);
+    assert.equal(await page.locator('#aquarium-page').count(), 1);
     await page.locator('#aquarium-canvas').screenshot({ path: `tests/tank-preview-${viewport.width}.png` });
     await page.evaluate(async () => {
       const ui = window.smokeUI;
+      ui.closeModal(); ui.openJournalLogbook('journal','fieldlog');
       const entry = { id: 'aquarium-host-fixture', username: 'Unique Captain', level: 20, xp: 50, coins: 400, totalGoldEarned: 500, totalFishCaught: 10, maxDepthReached: 150, createdAt: Date.now(), isCurrent: false };
       await ui.renderScoreboardTab('level', { entries: [entry], online: true });
     });
@@ -181,9 +182,9 @@ try {
     assert.equal(await page.locator('[data-visit-aquarium]').textContent(), 'Visit');
     await page.route('**/aquariumAction', route => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ result: { username: 'Fixture Aquarium', theme: 'reef', items: [], canTip: false, remaining: 3 } }) }));
     await page.locator('[data-visit-aquarium]').click();
-    await page.waitForSelector('#visitor-tank');
-    assert.equal(await page.locator('#aquarium-host').textContent(), 'Fixture Aquarium');
-    assert.equal(await page.locator('#tip-host').isDisabled(), true);
+    await page.waitForSelector('#aquarium-page'); await page.waitForFunction(() => window.smokeUI.sanctuaryPage?.scene);
+    assert.equal(await page.locator('#aq-title').textContent(), 'Fixture Aquarium’s sanctuary');
+    await page.locator('[data-panel="social"]').first().click(); assert.equal(await page.locator('[data-social="tip"]').isDisabled(), true);
     await page.evaluate(() => window.smokeUI.openJournal());
     await page.waitForSelector('canvas[data-species]');
     await page.evaluate(async () => {
@@ -211,8 +212,13 @@ try {
     await page.evaluate(() => window.smokeUI.openJournal('crew'));
     assert.equal(await page.locator('.crew-card').count(), 4);
     const crew = await page.locator('.crew-card').evaluateAll(nodes => nodes.slice(0, 2).map(node => ({ x: node.getBoundingClientRect().x, y: node.getBoundingClientRect().y })));
-    assert.equal(crew[0].y, crew[1].y);
-    assert.ok(crew[1].x > crew[0].x);
+    if (viewport.width <= 680) {
+      assert.ok(crew[1].y > crew[0].y, 'phone crew cards stack to leave room for skin previews');
+      assert.equal(crew[1].x, crew[0].x);
+    } else {
+      assert.equal(crew[0].y, crew[1].y);
+      assert.ok(crew[1].x > crew[0].x);
+    }
     await page.screenshot({ path: `tests/crew-preview-${viewport.width}.png` });
     await page.evaluate(() => { window.smokeUI.questSystem = { getActiveQuests: () => [] }; window.smokeUI.openQuestsModal(); });
     assert.equal((await page.locator('#modal-title').textContent()).trim(), 'Harbor Noticeboard Quests');

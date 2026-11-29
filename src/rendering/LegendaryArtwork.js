@@ -1,4 +1,6 @@
 import { drawGodTierFish, drawCelestialLeviathan } from './CelestialArtwork.js';
+import { drawEventHorizonOracle } from './EventHorizonOracleArtwork.js';
+import { drawMermaid } from './MermaidArtwork.js';
 // LegendaryArtwork.js — Bespoke, large, mythic and celestial artwork for every Legendary & God-Tier species
 const TAU = Math.PI * 2;
 
@@ -92,6 +94,7 @@ const ARCHETYPE_BY_ID = {
   whispering_siren_ray: 'mythic_ray',
   aether_sea_unicorn: 'mythic_kirin',
   chrono_void_mermaid: 'mythic_mermaid',
+  roseveil_pearl_siren: 'mythic_mermaid',
   sunlit_pearl_kirin: 'mythic_kirin',
   stardust_pegasus_fish: 'mythic_kirin',
   pyroclast_phoenix_ray: 'mythic_ray',
@@ -242,6 +245,8 @@ function drawMythicKirin(ctx, time, pCol, sCol, fCol, glow) {
 
 export function drawLegendaryOrGodTier(ctx, species, primary, secondary, finColor, time = 0, appearance = null) {
   if (!hasLegendaryArtwork(species)) return false;
+  if (species.shape === 'mermaid') return drawMermaid(ctx, species, time, appearance);
+  if (species.id === 'realm_7_deep_1') return drawEventHorizonOracle(ctx, time, appearance);
   if (drawGodTierFish(ctx, species, time, appearance?.isShiny ? appearance.shinyColors : null) || drawCelestialLeviathan(ctx, species, time)) return true;
   const archetype = ARCHETYPE_BY_ID[species.id];
   const pCol = typeof primary === 'string' ? primary : (species.primaryColor || '#38bdf8');

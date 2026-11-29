@@ -24,12 +24,18 @@ export function playOpeningVoyage({src=openingVideoUrl(),fallbackSrc=openingVide
   // Explicit bounds and stacking remain usable without native modal-dialog support.
   dialog.style.cssText='position:fixed;inset:0;width:100vw;max-width:none;height:100vh;max-height:none;margin:0;padding:0;border:0;background:#000;z-index:2147483647;overflow:hidden;';
   dialog.style.height='100dvh';
+  for(const key of ['firstLine','lineSpacing','lineReveal','filmFade','black','reveal']){
+   dialog.style.setProperty('--opening-'+key,OPENING_TIMINGS[key]+'ms');
+  }
   dialog.innerHTML='<div class="opening-film-frame">'+
    '<video id="opening-voyage-video" playsinline preload="none" aria-label="Starlight Fishing opening film"></video>'+
-   '<section id="opening-voyage-prologue" class="opening-film-prologue" aria-label="A promise across the Starlight Seas">'+
-    '<div class="opening-promise-content"><span class="opening-promise-eyebrow">A promise across the tide</span><div id="opening-promise-copy">'+
+   '<section id="opening-voyage-prologue" class="opening-film-prologue" aria-label="The dreaming sea">'+
+    '<div class="opening-ocean-scene" aria-hidden="true"><img class="opening-ocean-art" src="/art/opening/dreaming-sea.webp" alt="" decoding="async" fetchpriority="high">'+
+     '<div class="opening-ocean-light"></div><div class="opening-ocean-motes">'+
+     Array.from({length:16},(_,i)=>'<i style="--mote-x:'+((i*47+11)%100)+'%;--mote-y:'+((i*31+17)%100)+'%;--mote-delay:'+(-i*.87)+'s;--mote-size:'+(i%3===0?3:2)+'px"></i>').join('')+'</div></div>'+
+    '<div class="opening-promise-content"><svg class="opening-promise-emblem" viewBox="0 0 100 74" aria-hidden="true"><path d="M8 37h23m38 0h23M50 6l5 22 17 9-17 8-5 23-5-23-17-8 17-9Z"/><circle cx="50" cy="37" r="20"/><circle cx="50" cy="37" r="3"/></svg><div id="opening-promise-copy">'+
     OPENING_PROMISE_LINES.map((text,i)=>'<p class="opening-promise-line" style="--promise-line:'+i+'">'+text+'</p>').join('')+
-    '</div><button id="opening-voyage-begin" type="button">Begin voyage <span aria-hidden="true">›</span></button></div></section>'+
+    '</div><div class="opening-promise-rule" aria-hidden="true"><span></span></div><button id="opening-voyage-begin" type="button">Follow the starlight <span aria-hidden="true">›</span></button></div></section>'+
    '<header class="opening-film-header"><span id="opening-voyage-title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 2.6 7.4L22 12l-7.4 2.6L12 22l-2.6-7.4L2 12l7.4-2.6Z"/></svg> Starlight Fishing</span><button id="opening-voyage-skip" type="button" autofocus>Skip intro <span aria-hidden="true">›</span></button></header>'+
    '<p id="opening-voyage-status" role="status"></p>'+
    '<footer class="opening-film-footer"><div class="opening-film-controls"><button id="opening-voyage-play" type="button" aria-label="Pause intro">'+pauseIcon+'<span>Pause</span></button><button id="opening-voyage-sound" type="button">'+soundIcon+'<span></span></button><button id="opening-voyage-fullscreen" type="button" aria-label="Enter fullscreen" aria-keyshortcuts="f"></button></div><progress id="opening-voyage-progress" aria-label="Opening film progress" value="0" max="1"></progress></footer>'+
@@ -104,6 +110,8 @@ export function playOpeningVoyage({src=openingVideoUrl(),fallbackSrc=openingVide
    const attempt=generation;holdingFirstFrame=true;video.pause();clearStall();status.textContent='';dialog.classList.add('opening-story-leaving');
    await wait(reduced?0:OPENING_TIMINGS.filmFade);
    if(finished||attempt!==generation)return;
+   // Keep keyboard controls inside the dialog when the focused story button disappears.
+   if(story.contains(document.activeElement))skip.focus({preventScroll:true});
    story.hidden=true;holdingFirstFrame=false;setPhase('film');dialog.classList.add('opening-film-playing');applySound();fullscreen.update();syncPlay();
    if(!userPaused&&!document.hidden)void start();
   };

@@ -1,13 +1,13 @@
 // EasterEggs.js — Whimsical hidden easter eggs across the Seven Seas
 
 export const CONSTELLATION_FISH_STARS = [
-  { id: 'nose', nx: 0.72, ny: 0.21, label: 'Snout Star' },
-  { id: 'dorsal', nx: 0.66, ny: 0.16, label: 'Dorsal Crest' },
-  { id: 'peduncle_top', nx: 0.61, ny: 0.20, label: 'Tail Spine' },
-  { id: 'tail_top', nx: 0.57, ny: 0.15, label: 'Upper Fluke' },
-  { id: 'tail_bot', nx: 0.57, ny: 0.26, label: 'Lower Fluke' },
-  { id: 'belly', nx: 0.65, ny: 0.26, label: 'Belly Fin' },
-  { id: 'chin', nx: 0.69, ny: 0.24, label: 'Gill Star' },
+  { id: 'nose', nx: 1, ny: .5, label: 'Snout Star' },
+  { id: 'dorsal', nx: .64, ny: .07, label: 'Dorsal Crest' },
+  { id: 'peduncle_top', nx: .35, ny: .38, label: 'Tail Spine' },
+  { id: 'tail_top', nx: 0, ny: .05, label: 'Upper Fluke' },
+  { id: 'tail_bot', nx: 0, ny: .95, label: 'Lower Fluke' },
+  { id: 'belly', nx: .61, ny: .94, label: 'Belly Fin' },
+  { id: 'chin', nx: .82, ny: .75, label: 'Gill Star' },
 ];
 
 // Connection edges forming the celestial fish outline
@@ -18,10 +18,14 @@ const CONSTELLATION_EDGES = [
 export function getConstellationScreenCoords(screenWidth, surfaceY, cameraY) {
   const w = Number.isFinite(screenWidth) && screenWidth > 200 ? screenWidth : 1200;
   const skyH = Math.max(120, surfaceY - cameraY);
+  const width = Math.min(300, Math.max(188, w * .24)), height = w < 680 ? 64 : 90;
+  const left = Math.min(w - width - 16, Math.max(16, w * .68 - width / 2));
+  // Keep the full target pattern below the HUD, including on narrow phones.
+  const top = Math.max(100, Math.min(skyH - height - 18, skyH * .43 - height / 2));
   return CONSTELLATION_FISH_STARS.map(s => ({
     ...s,
-    x: s.nx * w,
-    y: Math.max(22, Math.min(skyH - 20, s.ny * Math.min(skyH * 1.6, 320))),
+    x: left + s.nx * width,
+    y: top + s.ny * height,
   }));
 }
 
@@ -58,8 +62,17 @@ export function renderFishConstellation(ctx, state, screenWidth, surfaceY, camer
     // Draw the 7 interactive stars
     pts.forEach((star, idx) => {
       const isLit = solved || clicked.has(star.id);
-      const pulse = 0.8 + 0.25 * Math.sin(time * 3.2 + idx * 1.1);
+      const pulse = globalThis.__starlightSettings?.reducedMotion ? 1 : .94 + .12 * Math.sin(time * 2.1 + idx * 1.1);
       const radius = (isLit ? 5.0 : 3.6) * pulse;
+
+      // A dark backing and four crisp brackets remain readable over a bright sky.
+      ctx.fillStyle = 'rgba(8, 24, 46, .64)';
+      ctx.beginPath(); ctx.arc(star.x, star.y, 10, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = isLit ? '#ffe8a0' : '#b5dff3'; ctx.lineWidth = isLit ? 1.5 : 1;
+      for (const dx of [-1, 1]) for (const dy of [-1, 1]) {
+        ctx.beginPath(); ctx.moveTo(star.x + dx * 6, star.y + dy * 10);
+        ctx.lineTo(star.x + dx * 10, star.y + dy * 10); ctx.lineTo(star.x + dx * 10, star.y + dy * 6); ctx.stroke();
+      }
 
       // Halo glow
       ctx.fillStyle = isLit ? 'rgba(250, 204, 21, 0.36)' : 'rgba(56, 189, 248, 0.28)';
@@ -82,14 +95,25 @@ export function renderFishConstellation(ctx, state, screenWidth, surfaceY, camer
       ctx.moveTo(star.x, star.y - radius * 1.4);
       ctx.lineTo(star.x, star.y + radius * 1.4);
       ctx.stroke();
+      if (isLit) {
+        ctx.strokeStyle = '#e3fff6'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(star.x + 6, star.y - 12); ctx.lineTo(star.x + 8, star.y - 10); ctx.lineTo(star.x + 12, star.y - 15); ctx.stroke();
+      }
     });
+    const labelWidth = Math.min(176, Math.max(80, screenWidth * .25));
+    const labelX = Math.min(screenWidth - 16 - labelWidth / 2, pts[0].x + 24 + labelWidth / 2);
+    const labelY = Math.max(...pts.map(p => p.y)) + 23;
+    ctx.fillStyle = 'rgba(8, 24, 46, .76)'; ctx.fillRect(labelX - labelWidth / 2, labelY - 12, labelWidth, 21);
+    ctx.fillStyle = solved ? '#fff0bd' : '#deedf7'; ctx.font = `${screenWidth < 680 ? 10 : 12}px Outfit, sans-serif`; ctx.textAlign = 'center';
+    ctx.fillText(screenWidth < 680 ? (solved ? '7 / 7 aligned' : `Trace · ${clicked.size} / ${pts.length}`)
+      : solved ? 'Celestial fish remembered' : `Trace the stars · ${clicked.size} / ${pts.length}`, labelX, labelY + 2);
   } finally {
     ctx.restore();
   }
 }
 
 export function handleConstellationClick(state, clickX, clickY, screenWidth, surfaceY, cameraY) {
-  if (!state?.active || state.solved || cameraY >= surfaceY) return { hit: false };
+  if (!state?.active || state.solved || cameraY >= surfaceY || state.alpha <= .01 || !Number.isFinite(clickX) || !Number.isFinite(clickY)) return { hit: false };
   const pts = getConstellationScreenCoords(screenWidth, surfaceY, cameraY);
   if (!(state.clicked instanceof Set)) state.clicked = new Set(state.clicked || []);
 

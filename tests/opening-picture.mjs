@@ -29,19 +29,20 @@ try{
   const{context,page,errors}=await open({width,old:true,nonmodal:width===390});
   const old=await page.evaluate(()=>localStorage.getItem('ssf_save_user_oldcaptain'));
   await page.evaluate(()=>{const a=window.introGame.accountManager;a.loadCloud=async()=>({authenticate:async()=>({uid:'new-picture-test',createdAt:1}),readCloudSave:async()=>null,writeCloudSave:async()=>1,logoutCloud:async()=>{}});});
-  await page.click('#btn-auth-switch-account');await page.click('#tab-auth-register');await page.fill('#auth-reg-user','NewPictureCaptain');await page.fill('#auth-reg-pass','local-test-only');await page.click('#btn-auth-register');
+  await page.click('#btn-auth-switch-account');await page.click('#tab-auth-register');await page.fill('#auth-reg-user','NewPictureCaptain');await page.fill('#auth-reg-pass','local-test-only');await page.click('#btn-auth-register');await page.locator('#opening-voyage-begin').click();
   const frame=await picture(page);assert.ok(frame.light>1000,'the intro has real picture pixels');assert.ok(frame.above,'intro must cover the old account scene');assert.equal(frame.width,width);assert.equal(frame.height,900);
   assert.equal(await page.locator('#game-canvas').evaluate(n=>getComputedStyle(n).visibility),'hidden','old account Canvas is hidden during the film');
   assert.equal(await page.evaluate(()=>window.introGame.accountManager.activeUser),'NewPictureCaptain');assert.equal(await page.evaluate(()=>window.introGame.save.data.currentSea),1);
   await page.screenshot({path:`.qa/opening-switch-picture-${width}.png`});await page.locator('#opening-voyage-skip').click();await page.locator('#btn-tutorial-ready').click();
   assert.equal(await page.evaluate(()=>localStorage.getItem('ssf_save_user_oldcaptain')),old,'old captain progress remains intact');
   assert.equal(await page.locator('#game-canvas').evaluate(n=>getComputedStyle(n).visibility),'visible');
-  await page.evaluate(()=>window.introGame.uiManager.openSettings());await page.locator('#btn-rewatch-opening').click();assert.ok((await picture(page)).light>1000);await page.keyboard.press('Escape');
+  await page.evaluate(()=>window.introGame.uiManager.openSettings());await page.locator('#btn-rewatch-opening').click();await page.locator('#opening-voyage-begin').click();assert.ok((await picture(page)).light>1000);
+  assert.equal(await page.locator('#opening-voyage').evaluate(node=>node.contains(document.activeElement)),true,'keyboard focus stays in the intro when the story button disappears');await page.keyboard.press('Escape');
   await page.waitForFunction(()=>!document.getElementById('opening-voyage'));assert.equal(await page.evaluate(()=>window.introGame.uiManager.activeModal),'settings');
   assert.deepEqual(errors,[]);console.log(`PASS opening picture ${width}px: old-to-new account transition, actual visible frames, fallback dialog stacking, saved progress, Skip and Settings replay`);await context.close();
  }
  {
-  const{context,page,errors}=await open({audio:true});await page.click('#btn-guest-start');
+  const{context,page,errors}=await open({audio:true});await page.click('#btn-guest-start');await page.locator('#opening-voyage-begin').click();
   await page.waitForFunction(()=>document.querySelector('video')?.currentSrc.endsWith('.webm'));
   assert.ok((await picture(page)).light>1000,'audio-only MP4 recovers with a real fallback picture');
   assert.equal(await page.evaluate(()=>window.introGame.save.data.settings.hasSeenOpeningVoyage),false);await page.screenshot({path:'.qa/opening-fallback-picture.png'});
@@ -49,7 +50,7 @@ try{
   await page.locator('#opening-voyage-skip').click();await page.locator('#btn-tutorial-ready').waitFor();assert.deepEqual(errors,[]);console.log('PASS audio-only recovery: a stream with zero picture frames is replaced, actual fallback pixels appear and completion waits');await context.close();
  }
  for(const options of [{legacy:true},{missingFrames:true},{zeroFrameStats:true}]){
-  const{context,page,errors}=await open(options);await page.click('#btn-guest-start');
+  const{context,page,errors}=await open(options);await page.click('#btn-guest-start');await page.locator('#opening-voyage-begin').click();
   if(options.missingFrames)await page.waitForFunction(()=>document.querySelector('video')?.currentSrc.endsWith('.webm'));
   assert.ok((await picture(page)).light>1000);assert.equal(await page.evaluate(()=>window.unseenAudio),0);
   await page.locator('#opening-voyage-skip').click();await page.locator('#btn-tutorial-ready').waitFor();assert.deepEqual(errors,[]);

@@ -248,7 +248,7 @@ test('Crate timed multipliers buff Coin sales & XP, crate SVG art renders, and S
   assert.ok(snake.x - startX > Math.abs(snake.y - startY), 'Striped Sea Snake travels horizontally faster than vertical oscillation');
 
   // Bottle poems present
-  assert.ok(DRIFT_MESSAGES.length >= 10 && DRIFT_MESSAGES.every(m => m.lines.length >= 3));
+  assert.ok(DRIFT_MESSAGES.length >= 10 && DRIFT_MESSAGES.every(m => m.lines.length > 0 && m.lines.join(' ').length >= 40));
 });
 
 test('All 11 Easter Eggs trigger, persist unlocks, and render with finite canvas geometry', async () => {

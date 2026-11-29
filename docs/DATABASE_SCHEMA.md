@@ -14,6 +14,10 @@ collections. Never copy Stripe secret keys into the frontend or Firestore.
 | snapshot premium metadata | `unlockedSoundtracks: string[]`, `boatSkins: string[]`, `boatSkin: string`; legacy upgrades/ownership remain intact. |
 | `daily_tips/{visitorUid}_{utcDay}` | `uid`, `day = floor(serverMilliseconds/86400000)`, `count: 1..3`, `requests: string[]`, `updatedAt`. One transaction checks this document, spends a coin in visitor save and credits one host wallet Gem. Three tips total across all hosts. Self-tips rejected. |
 | `aquariums/{uid}` | `username`, `theme`, `items[]` (display metadata only), `updatedAt`. Published by authenticated callable from private save; visitors use callable. No private snapshot or balances returned. |
+| aquariumSanctuaries/{uid} | Server-only authoritative sanctuary: versioned care, owned decorations/backgrounds, layout, food, offspring, nurseries, six genes, bounded gifts, cooldowns and private HMAC seed. Owner cache in snapshot aquarium.sanctuary excludes the seed. |
+| sanctuaryReceipts/{uid}_{requestId} | Server-only durable operation signature and creation time. Written atomically with account purchases/rewards; retain for uncertain-response recovery. |
+| sanctuaryVisitors/{hostUid}_{visitorUid} | Server-only last counted UTC day and persistent liked flag. Prevents repeated daily visits/likes. |
+| sanctuaryFeeding/{visitorUid}_{utcDay} | Server-only daily fed host IDs; at most three, once per host. |
 | `aquariumTipReceipts/{visitorUid}_{requestId}` | Server-only durable tipping receipt with `uid`, `host`, `day`, `createdAt`. Prevents duplicate coin debits and Gem credits even when a retry crosses midnight UTC. Retain these receipts. |
 | `premiumReceipts/{uid}_{requestId}` | `uid`, `kind`, `cost`, `earnedSpent`, `paidSpent`, `createdAt`. Created in same transaction as debit and delivery. Durable idempotency marker. |
 | `gemCheckouts/{stripeSessionId}` | `uid`, `packageId`, `gems`, `amountTotal`, `currency`, `priceId`, `fulfilled`, `createdAt`. Private immutable order intent apart from fulfillment flag. |
@@ -21,7 +25,7 @@ collections. Never copy Stripe secret keys into the frontend or Firestore.
 | `catchAnnouncements/{uid}_{instanceId}` | `createdAt`; persistent retry-deduplication marker. |
 | `fleetMessages/{id}` | Existing message fields; server may create `kind: 'event'`. Client create rule continues to permit only `kind: 'player'`. |
 
-LocalStorage also stores `_pending_purchase` per account during uncertain network
+LocalStorage also stores `_pending_purchase` and `_sanctuary_pending` per account during uncertain network
 responses. Retrying resolves the previous request before allowing another debit.
 
 ## Migration behavior
@@ -52,3 +56,5 @@ is separate from failure rollback and is not automated here.
 
 See [Stripe fulfillment guidance](https://docs.stripe.com/payments/checkout/fulfill-orders)
 and [signature verification](https://docs.stripe.com/webhooks/signature).
+
+The sanctuary public projection includes the selected background, tier, bounded placements, current comfort styles and display-only care/lineage. It excludes the private generation seed, rewards, pantry, owned-shop inventory, paid balances and pair attempts. See [Ocean Sanctuary](AQUARIUM_SANCTUARY.md) for clocks, limits and emulator checks.

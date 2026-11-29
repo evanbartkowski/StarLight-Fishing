@@ -1,9 +1,12 @@
 export const OPENING_PROMISE_LINES=Object.freeze([
-  'The Starlight Seas remember every wish.',
-  'Somewhere beneath them, a promise waits.',
-  'Your voyage begins with a single cast.',
+  'Somewhere beneath these endless waters, the stars are still dreaming.',
+  'Every forgotten wish leaves a light in the deep.',
+  'Cast your line. See what the sea remembers.',
 ]);
-export const OPENING_TIMINGS=Object.freeze({prologue:6200,filmFade:650,black:350,reveal:650});
+export const OPENING_TIMINGS=Object.freeze({
+  firstLine:1100,lineSpacing:3900,lineReveal:2200,prologue:16200,
+  filmFade:1600,black:650,reveal:1100,
+});
 
 export function shouldPlayOpeningVoyage(data = {}, {newCaptain = false, guest = false} = {}) {
   const settings = data.settings || {};

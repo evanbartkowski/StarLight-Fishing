@@ -25,8 +25,8 @@ async function tutorialThenSail(page) {
 }
 try {
  for(const size of [{width:1366,height:900},{width:390,height:844},{width:320,height:568},{width:844,height:390}]) {
-  const {context,page,errors,movieRequests}=await open(size);await page.click('#btn-guest-start');
-  await page.waitForFunction(()=>document.getElementById('opening-voyage-video')?.currentTime>.2);
+  const {context,page,errors,movieRequests}=await open(size);await page.click('#btn-guest-start');await page.locator('#opening-voyage-begin').click();
+  await page.waitForFunction(()=>document.getElementById('opening-voyage')?.dataset.phase==='film'&&!document.querySelector('video').paused&&document.querySelector('video').currentTime>.2);
   assert.equal(await page.locator('#opening-voyage').evaluate(n=>n.matches(':modal')),true);
   assert.equal(await page.locator('#btn-tutorial-ready').count(),0);
   assert.ok(movieRequests.length>0);
@@ -57,7 +57,7 @@ try {
  {
   const {context,page,errors}=await open({width:390});
   await page.evaluate(()=>{const a=window.introGame.accountManager;a.loadCloud=async()=>({authenticate:async()=>({uid:'intro-test-new-captain',createdAt:1}),readCloudSave:async()=>null,writeCloudSave:async()=>1,logoutCloud:async()=>{}});});
-  await page.click('#tab-auth-register');await page.fill('#auth-reg-user','IntroCaptain');await page.fill('#auth-reg-pass','test-local-only');await page.click('#btn-auth-register');
+  await page.click('#tab-auth-register');await page.fill('#auth-reg-user','IntroCaptain');await page.fill('#auth-reg-pass','test-local-only');await page.click('#btn-auth-register');await page.locator('#opening-voyage-begin').click();
   await page.waitForFunction(()=>document.getElementById('opening-voyage-video')?.currentTime>.2);
   await page.locator('video').evaluate(v=>{v.currentTime=v.duration-.25;});await tutorialThenSail(page);
   const data=await page.evaluate(()=>({user:window.introGame.accountManager.getCurrentUser(),settings:window.introGame.save.data.settings,guest:JSON.parse(localStorage.getItem('seven_seas_fishing_save_v2')||'{}')}));
@@ -66,14 +66,14 @@ try {
  }
  for(const options of [{broken:true},{blocked:true},{reducedMotion:true},{requireMuted:true},{muted:true}]){
   const {context,page,errors}=await open(options);await page.click('#btn-guest-start');
-  if(!options.broken){await page.locator('#opening-voyage').waitFor();if(options.blocked)await page.getByText('Press Play to begin, or skip to the sea.').waitFor();
+  if(!options.broken){await page.locator('#opening-voyage').waitFor();await page.locator('#opening-voyage-begin').click();if(options.blocked)await page.getByText('Press Play to begin, or skip to the sea.').waitFor();
    if(options.requireMuted||options.muted){await page.waitForFunction(()=>document.querySelector('video')?.currentTime>.1);assert.equal(await page.locator('video').evaluate(v=>v.muted),true);}
    await page.keyboard.press('Escape');}
   await tutorialThenSail(page);assert.equal(await page.evaluate(()=>window.introGame.soundManager.isMuted),!!options.muted);assert.deepEqual(errors,[]);await context.close();
  }
  console.log('PASS opening fallbacks: unavailable media, blocked autoplay, reduced motion and keyboard exit never strand the player');
  {
-  const {context,page,errors}=await open();await page.clock.install();await page.click('#btn-guest-start');
+  const {context,page,errors}=await open();await page.clock.install();await page.click('#btn-guest-start');await page.locator('#opening-voyage-begin').click();
   await page.waitForFunction(()=>document.querySelector('video')?.currentTime>.2);await page.locator('#opening-voyage-play').click();
   await page.locator('video').evaluate(v=>v.dispatchEvent(new Event('waiting')));
   await page.clock.fastForward(13000);await page.clock.runFor(300);

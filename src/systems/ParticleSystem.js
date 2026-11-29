@@ -4,6 +4,7 @@ export class ParticleSystem {
     this.splashes = [];
     this.sparkles = [];
     this.floatingTexts = [];
+    this.hitMarkers = [];
     this.screenShake = 0; // 0 to 1 trauma
     this.shakeOffsetX = 0;
     this.shakeOffsetY = 0;
@@ -71,6 +72,12 @@ export class ParticleSystem {
     }
   }
 
+  emitHitMarker(x, y, color = '#d6f4ff') {
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+    if (this.hitMarkers.length >= 12) this.hitMarkers.shift();
+    this.hitMarkers.push({ x, y, color, life: .32 });
+  }
+
   addFloatingText(text, x, y, color = '#ffffff', fontSize = 16, glowColor = null) {
     if (this.floatingTexts.length >= 24) this.floatingTexts.shift();
     this.floatingTexts.push({
@@ -88,6 +95,10 @@ export class ParticleSystem {
 
   update(dt, surfaceY = 0) {
     const deltaSec = dt / 1000;
+    for (let i = this.hitMarkers.length - 1; i >= 0; i--) {
+      this.hitMarkers[i].life -= Math.max(0, deltaSec);
+      if (this.hitMarkers[i].life <= 0) this.hitMarkers.splice(i, 1);
+    }
 
     // Screen shake decay (trauma squared)
     if (this.screenShake > 0.001) {
@@ -153,6 +164,19 @@ export class ParticleSystem {
   }
 
   render(ctx, cameraY = 0) {
+    // A quick four-corner flash confirms every fish catch without hiding the art.
+    ctx.save();
+    for (const hit of this.hitMarkers) {
+      const alpha = Math.max(0, Math.min(1, hit.life / .16));
+      const size = globalThis.__starlightSettings?.reducedMotion ? 11 : 9 + (1 - hit.life / .32) * 8;
+      const y = hit.y - cameraY;
+      ctx.globalAlpha = alpha; ctx.lineWidth = 1.7; ctx.strokeStyle = hit.color; ctx.lineCap = 'round';
+      for (const dx of [-1, 1]) for (const dy of [-1, 1]) {
+        ctx.beginPath(); ctx.moveTo(hit.x + dx * (size - 4), y + dy * size);
+        ctx.lineTo(hit.x + dx * size, y + dy * size); ctx.lineTo(hit.x + dx * size, y + dy * (size - 4)); ctx.stroke();
+      }
+    }
+    ctx.restore();
     // Render Bubbles
     ctx.save();
     for (const b of this.bubbles) {

@@ -31,11 +31,11 @@ try {
       return {mutations:shapeCount.length,badges:new Set(ACHIEVEMENTS.map(a=>trophyArtwork(a.id))).size,expectedBadges:ACHIEVEMENTS.length};
     });
     assert.equal(art.mutations,8);assert.equal(art.badges,art.expectedBadges);
-    await page.waitForFunction(()=>[...document.querySelectorAll('.slot-icon img')].length===3 && [...document.querySelectorAll('.slot-icon img')].every(i=>i.complete&&i.naturalWidth>0));
-    assert.equal(await page.locator('.slot-icon img').count(),3);
-    assert.equal(await page.locator('.slot-icon').evaluateAll(nodes=>new Set(nodes.map(n=>n.querySelector('img')?.src)).size),3);
-    await page.waitForFunction(()=>Number(getComputedStyle(document.getElementById('modal-overlay')).opacity)>=.99);
-    await page.locator('.inhabitant-slot-card.filled').first().scrollIntoViewIfNeeded();
+    await page.waitForFunction(()=>window.layoutGame.uiManager.sanctuaryPage?.scene); await page.waitForFunction(()=>!document.getElementById('realm-cloud-transition')); await page.locator('[data-panel="residents"]').click(); await page.waitForFunction(()=>[...document.querySelectorAll('.aq-resident img')].length===3 && [...document.querySelectorAll('.aq-resident img')].every(i=>i.complete&&i.naturalWidth>0));
+    assert.equal(await page.locator('.aq-resident img').count(),3);
+    assert.equal(await page.locator('.aq-resident').evaluateAll(nodes=>new Set(nodes.map(n=>n.querySelector('img')?.src)).size),3);
+    await page.waitForFunction(()=>Number(getComputedStyle(document.getElementById('aq-panel')).opacity)>=.99);
+    await page.locator('.aq-resident').first().scrollIntoViewIfNeeded();
     await page.screenshot({path:`.qa/epoch-aquarium-${width}.png`});
     await page.evaluate(()=>{const g=window.layoutGame;for(const pet of ['cat','pelican','dolphin','shark'])g.save.data.pets[pet]=true;g.uiManager.openJournalLogbook('journal','crew');});
     await page.waitForFunction(()=>document.querySelectorAll('.crew-art-portrait svg').length===4);

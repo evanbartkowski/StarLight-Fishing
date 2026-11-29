@@ -1,4 +1,28 @@
 export const ACHIEVEMENTS = [
+  ...[
+    ['aquarium_breed', 'A New Beginning', 'aquariumBreeds', 1, 100],
+    ['aquarium_gene', 'Living Starlight', 'aquariumMutations', 1, 300],
+    ['aquarium_grown', 'A Patient Kind of Magic', 'aquariumRaised', 1, 150],
+    ['aquarium_legends', 'Keepers of Wonder', 'aquariumLegends', 3, 600],
+    ['aquarium_visitors', 'A Light for Friends', 'aquariumVisitors', 5, 200],
+    ['aquarium_palace', 'A Palace Beneath the Stars', 'aquariumTier', 6, 1000],
+  ].map(([id, name, stat, target, reward]) => ({id, name, reward, icon: '\u2727',
+    description: ({aquariumBreeds:'Welcome your first aquarium baby.',aquariumMutations:'Discover a genetic mutation.',aquariumRaised:'Raise an aquarium baby to adulthood.',aquariumLegends:'Display three different legendary species.',aquariumVisitors:'Welcome five captain visits.',aquariumTier:'Complete every sanctuary expansion.'})[stat],
+    check: stats => (stats[stat] || 0) >= target,
+    progress: stats => ({current: Math.min(target, stats[stat] || 0), target}),
+  })),
+  ...[
+    ['echoes_first', 'Whispers of the Ocean', 1, 75],
+    ['echoes_five', 'Forgotten Words', 5, 200],
+    ['echoes_ten', 'Keeper of Echoes', 10, 450],
+    ['echoes_fifteen', 'Memory of the Sea', 15, 900],
+    ['echoes_complete', 'What the Heavens Forgot', 20, 2000],
+  ].map(([id, name, target, reward]) => ({
+    id, name, reward, icon: '\u2727',
+    description: `Discover ${target === 1 ? 'your first poem' : `${target} poems`} in Echoes of the Sea.${target === 20 ? ' Unlocks the Celestial Wake boat aura.' : ''}`,
+    check: stats => (stats.echoesDiscovered || 0) >= target,
+    progress: stats => ({ current: Math.min(target, stats.echoesDiscovered || 0), target }),
+  })),
   { id: 'divine_angler', name: 'Touched by Starlight', icon: '✨', description: 'Land a god-tier ocean guardian.', reward: 1500,
     check: stats => (stats.godTierCaught || 0) >= 1, progress: stats => ({ current: Math.min(1, stats.godTierCaught || 0), target: 1 }) },
   ...['megalodonJaw', 'dunkleosteus', 'plesiosaur'].map((id, index) => ({

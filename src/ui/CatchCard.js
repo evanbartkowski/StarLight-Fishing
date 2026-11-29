@@ -14,6 +14,7 @@ export function specimen(item, x, y, options = {}) {
   const fish = new Fish(species, x, y, { shinyChance: 0, surfaceY: options.surfaceY ?? 0, hairColor: item.hairColor || species.hairColor });
   for (const key of ['size', 'weight', 'weightClass', 'mutation', 'isShiny', 'crown']) if (item[key] !== undefined) fish[key] = item[key];
   fish.rarity=item.rarity||fish.rarity;fish.isLegendary=fish.isLegendary||fish.rarity==='legendary';fish.isMythic=fish.isMythic||!!item.isMythic;
+  fish.geneticMutation = item.geneticMutation || null;
   if (item.isAberration) applyAberration(fish, item, { price: false });
   if (hasCloudkissedAppearance(item)) applyCloudkissed(fish, { price: false });
   fish.x = x;

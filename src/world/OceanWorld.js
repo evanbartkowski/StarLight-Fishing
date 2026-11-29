@@ -1,4 +1,5 @@
 import {drawCalderaThermalVents,calderaSmokeColor} from '../rendering/CalderaAtmosphere.js';
+import { drawCelestialWake } from '../rendering/EchoesArtwork.js';
 import { SkyEncounters } from '../systems/SkyEncounters.js';
 import { RealmEncounters } from '../systems/RealmEncounters.js';
 import { CLOUD_CHANCE } from '../systems/Cloudkissed.js';
@@ -431,6 +432,7 @@ export class OceanWorld {
 
   setSaveSystem(saveSys) {
     this.saveSystem = saveSys;
+    this.driftItems?.setContext(this.currentSeaId, saveSys);
   }
 
   setTrapSystem(trapSys) {
@@ -440,6 +442,7 @@ export class OceanWorld {
   setCurrentSea(seaId) {
     this.currentSeaId = parseInt(seaId, 10) || 1;
     this.hotspotManager?.setSea(this.currentSeaId);
+    this.driftItems?.setContext(this.currentSeaId, this.saveSystem);
   }
 
   setZoneManager(zoneMgr) {
@@ -988,7 +991,7 @@ export class OceanWorld {
 
     // Update drift items
     if (this.driftItems) {
-      this.driftItems.update(dt, this.surfaceY);
+      this.driftItems.update(dt, this.surfaceY, surfaceEncountersVisible);
     }
     this.updateGamblerIsland(deltaSec, this.currentSeaId);
     this.updateTravelingMerchant(deltaSec, this.currentSeaId);
@@ -2417,6 +2420,10 @@ export class OceanWorld {
     if (!this.dolphin) this.dolphin = new BackgroundDolphin(currentScreenWidth);
     if (!this.shipsCat) this.shipsCat = new ShipsCat();
     if (!this.pelican) this.pelican = new PerchingPelican();
+    this.shipsCat.skinId = this.saveSystem?.getPetSkin?.('cat') || 'default';
+    this.pelican.skinId = this.saveSystem?.getPetSkin?.('pelican') || 'default';
+    this.dolphin.skinId = this.saveSystem?.getPetSkin?.('dolphin') || 'default';
+    this.shark.skinId = this.saveSystem?.getPetSkin?.('shark') || 'default';
 
     try {
       if (this.saveSystem?.isPetEquipped('shark') && this.shark) this.shark.render(ctx, effectiveCameraY);
@@ -2441,6 +2448,10 @@ export class OceanWorld {
       const boatColors = this.saveSystem?.getBoatColors?.() || this.saveSystem?.data?.boatColors || null;
       const hullStyle = this.saveSystem?.getBoatHull?.() || this.saveSystem?.data?.boatHullStyle || 'standard';
       const vesselLayout = getVesselLayout(vessel, b.width, b.height, hullStyle);
+
+      if (this.saveSystem?.data?.echoesRewardUnlocked && this.saveSystem.data.settings?.echoesAuraEnabled) {
+        drawCelestialWake(ctx, vesselLayout.halfWidth, this.waveTimer || 0);
+      }
 
       try {
         drawVesselHull(ctx, vessel, b.width, b.height, this.waveTimer || 0, { skinColor, skinMeta, skinId: rawSkin || 'default', hullStyle, boatColors });

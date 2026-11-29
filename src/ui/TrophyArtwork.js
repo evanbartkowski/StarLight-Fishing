@@ -1,5 +1,16 @@
 // Hand-authored enamel badges. Every achievement has its own motif.
 const motifs = {
+  aquarium_breed:'<ellipse cx="17" cy="27" rx="8" ry="11" fill="none" stroke-width="2"/><ellipse cx="31" cy="25" rx="8" ry="13" fill="none" stroke-width="2"/><path d="m13 24 4 3 4-3m6-4 4 4 4-4" fill="none"/>',
+  aquarium_gene:'<path d="M16 8c24 8-8 24 16 32M32 8C8 16 40 32 16 40M18 13h12m-9 7h6m-6 8h6m-9 7h12" fill="none" stroke-width="2"/>',
+  aquarium_grown:'<path d="M24 39V17m0 13C8 31 9 16 24 24m0-1c16 1 15-14 0-7" fill="none" stroke-width="2"/><path d="m24 6 3 5-3 5-3-5Z"/>',
+  aquarium_legends:'<path d="m9 29-2-14 10 7 7-14 7 14 10-7-2 14Zm2 4h26v6H11Z" fill="none" stroke-width="2"/>',
+  aquarium_visitors:'<path d="M8 37h32M12 35V19l12-9 12 9v16M20 35V24h8v11" fill="none" stroke-width="2"/><circle cx="8" cy="18" r="4"/><circle cx="40" cy="18" r="4"/>',
+  aquarium_palace:'<path d="M7 39V23h9V13l8-7 8 7v10h9v16ZM11 23v-8l-4-4-4 4v8m34 0v-8l4-4 4 4v8M20 39V28h8v11" fill="none" stroke-width="2"/>',
+  echoes_first:'<path d="M19 9h10v6l5 5v16q0 4-10 4t-10-4V20l5-5Zm0 0V6h10v3" fill="none" stroke-width="2"/><path d="m24 21 2 5 5 2-5 2-2 5-2-5-5-2 5-2Z"/>',
+  echoes_five:'<path d="M13 10h23v25q0 5-6 5H13q-5 0-5-5t5-5h17M13 10q-5 0-5 5v20m22-5v5q0 5 6 5M17 18h13m-13 5h10" fill="none" stroke-width="2"/>',
+  echoes_ten:'<path d="M10 13q8-4 14 1 7-5 14-1v24q-7-4-14 0-6-4-14 0Zm14 1v23" fill="none" stroke-width="2"/><path d="m17 17 1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5 4-1.5Z"/>',
+  echoes_fifteen:'<path d="M9 31q8-7 15 0t15 0M9 37q8-7 15 0t15 0" fill="none" stroke-width="2"/><path d="m24 7 3 10 10 3-10 3-3 10-3-10-10-3 10-3Z"/>',
+  echoes_complete:'<circle cx="24" cy="23" r="16" fill="none"/><path d="m24 7 4 11 11 4-11 4-4 12-4-12-11-4 11-4ZM8 38q8-4 16 0t16 0" fill="none" stroke-width="2"/><circle cx="24" cy="22" r="3"/>',
   first_catch:'<path d="M12 25q9-13 20-3l6-4v15l-6-4q-11 10-20-4Z"/><circle cx="28" cy="23" r="1.3" fill="#112b42"/><path d="M19 13v6q0 4-4 4" fill="none"/>',
   divine_angler:'<path d="m24 9 4 11 11 4-11 4-4 11-4-11-11-4 11-4Z"/><circle cx="24" cy="24" r="6" fill="#9db4e8"/>',
   reach_sea2:'<path d="M18 38q-8-12 3-24m8 24q-6-17 4-26M18 28l-7-6m10-1 5-6m3 15 8-7" fill="none" stroke-width="3"/>',

@@ -170,6 +170,45 @@ export const DRIFTWOOD_BOBBERS = [
   { id: 'lantern_bobber', name: 'Brass Beacon Bobber', color: '#d97706', accent: '#fde047', description: 'Warm amber oil lamp float visible even in squalls.' },
 ];
 
+// The native waters of each fragment follow its place in the voyage's story.
+export const SEA_ECHOES = Object.freeze([
+  ['forgotten_heavens', 'Forgotten Heavens', 2, 'The ocean remembers what the heavens have forgotten. Those who venture deep enough may discover why.'],
+  ['fallen_wishes', 'Fallen Wishes', 3, 'Every fallen star carries an unfulfilled wish. Perhaps that is why the ocean never sleeps.'],
+  ['silent_sea', 'The Silent Sea', 1, 'The sea speaks loudest when the world falls silent. Few have learned to listen.'],
+  ['beyond_horizon', 'Beyond the Horizon', 1, 'The horizon is not where the world ends, but where its greatest secrets begin.'],
+  ['borrowed_light', 'Borrowed Light', 3, 'We spend our lives searching for stars, never realizing their light was borrowed from the depths.'],
+  ['timeless_waters', 'Timeless Waters', 4, 'Time passes differently beneath the waves. What the world has lost, the ocean still holds.'],
+  ['seventh_sea', 'The Seventh Sea', 7, 'Six seas may teach you the meaning of wonder. The seventh may teach you the price of knowing.'],
+  ['forgotten_names', 'Forgotten Names', 4, 'The stars have forgotten our names, yet the tides continue to call for us.'],
+  ['beneath_darkness', 'Beneath the Darkness', 2, 'Darkness is not the absence of beauty. It is where beauty waits to be discovered.'],
+  ['last_wish', 'The Last Wish', 5, 'Some wishes reach the heavens. Others sink into the sea, waiting for someone to carry them home.'],
+  ['distant_echoes', 'Distant Echoes', 2, 'Every wave carries an echo of a life once lived. Every shore is a graveyard of forgotten stories.'],
+  ['celestial_tears', 'Celestial Tears', 3, 'Perhaps the stars are not falling. Perhaps the heavens are weeping for something they once lost.'],
+  ['endless_journey', 'Endless Journey', 5, 'A sailor measures distance in miles. A dreamer measures it in the things they leave behind.'],
+  ['sleeping_gods', 'Sleeping Gods', 6, 'There are things beneath these waters that dreamed of stars long before the sky existed.'],
+  ['moons_secret', "The Moon's Secret", 5, 'Each night, the moon gazes upon the ocean as though searching for something it lost long ago.'],
+  ['a_promise', 'A Promise', 4, 'Even when the last star fades, the ocean will remember the promises made beneath its light.'],
+  ['unknown', 'The Unknown', 6, 'We fear the darkness beneath us, yet never question the endless darkness above.'],
+  ['river_of_time', 'The River of Time', 7, 'Time flows like water through our hands. We cannot hold it, only choose where it carries us.'],
+  ['sailors_heart', "A Sailor's Heart", 1, 'Perhaps we sail not to discover new worlds, but to rediscover the pieces of ourselves we have lost.'],
+  ['where_stars_rest', 'Where Stars Rest', 7, 'When the heavens grow tired and the final light disappears, even the stars must find somewhere to rest.'],
+].map(([id, title, realmId, text]) => Object.freeze({
+  id: `echo_${id}`, title, realmId, text, lines: Object.freeze([text]),
+  author: 'An unknown sailor', type: 'poem', collection: 'echoes',
+})));
+export const SEA_ECHO_IDS = new Set(SEA_ECHOES.map(poem => poem.id));
+
+// Keep the original archive limit for old letters while protecting every collectible.
+export function archiveBottleMessages(messages) {
+  const unique = new Map();
+  for (const message of messages) {
+    const entry = normalizeBottleMessage(message), key = entry.id || entry.text;
+    if (!unique.has(key)) unique.set(key, entry);
+  }
+  let legacyCount = 0;
+  return [...unique.values()].filter(entry => SEA_ECHO_IDS.has(entry.id) || legacyCount++ < 128);
+}
+
 // The same normalization is used for surface bottles, dredged bottles and old saves.
 export function normalizeBottleMessage(message) {
   const input = typeof message === 'string' ? { text: message } : (message || {});
@@ -245,13 +284,21 @@ const POEM_ADDITIONS = [
     'Which neither grieve our passing nor prevail.',
   ]],
 ];
-DRIFT_MESSAGES.push(...POEM_ADDITIONS.map(([id, title, author, lines]) => ({ id, title, author, lines, type: 'poem' })));
-const bottlePools = Object.fromEntries(['poem', 'haiku', 'lore'].map(type => [type, DRIFT_MESSAGES.filter(message => message.type === type)]));
+DRIFT_MESSAGES.push(...POEM_ADDITIONS.map(([id, title, author, lines]) => ({ id, title, author, lines, type: 'poem' })), ...SEA_ECHOES);
+const legacyMessages = DRIFT_MESSAGES.filter(message => !SEA_ECHO_IDS.has(message.id));
 
-export function getRandomBottleMessage() {
-  const roll = Math.random();
+export function getRandomBottleMessage({ realmId, discoveredIds = [], random = Math.random } = {}) {
+  const seen = new Set(discoveredIds);
+  if (realmId) {
+    const unread = SEA_ECHOES.filter(poem => poem.realmId === Number(realmId) && !seen.has(poem.id));
+    if (unread.length) return normalizeBottleMessage(unread[Math.min(unread.length - 1, Math.floor(random() * unread.length))]);
+  }
+  const unreadLegacy = realmId ? legacyMessages.filter(message => !seen.has(message.id)) : [];
+  const available = unreadLegacy.length ? unreadLegacy : legacyMessages;
+  const roll = random();
   const type = roll < .8 ? 'poem' : roll < .95 ? 'haiku' : 'lore';
   const fraction = type === 'poem' ? roll / .8 : type === 'haiku' ? (roll - .8) / .15 : (roll - .95) / .05;
-  const pool = bottlePools[type];
+  const typed = available.filter(message => message.type === type);
+  const pool = typed.length ? typed : available;
   return normalizeBottleMessage(pool[Math.min(pool.length - 1, Math.floor(fraction * pool.length))]);
 }

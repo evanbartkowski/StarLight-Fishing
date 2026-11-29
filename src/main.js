@@ -3,7 +3,12 @@ import { createTouchControls } from './ui/TouchControls.js';
 import { serverOffset } from './systems/SocialFirebase.js';
 import { visitAquarium } from './ui/AquariumSocial.js';
 import './style.css';
+import './ui/SanctuaryPage.css';
+import './ui/SeaTransition.css';
 import './ui/OpeningVoyage.css';
+import './ui/BottleLetters.css';
+import './ui/AquariumSocial.css';
+import './ui/CrewSkins.css';
 import './ui/BrowserLayout.css';
 import { GameLoop } from './GameLoop.js';
 import { soundManager } from './audio/SoundManager.js';
@@ -34,6 +39,10 @@ import { AfkManager } from './systems/AfkManager.js';
 // Setup canvas and rendering context
 const canvas = document.querySelector('#game-canvas');
 const ctx = canvas.getContext('2d');
+const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+globalThis.__starlightSettings ||= {};
+globalThis.__starlightSettings.reducedMotion = motionPreference.matches;
+motionPreference.addEventListener?.('change', event => { globalThis.__starlightSettings.reducedMotion = event.matches; });
 
 let dpr = Math.min(window.devicePixelRatio || 1, window.matchMedia('(pointer: coarse)').matches ? 1.5 : 2);
 let screenWidth = window.innerWidth;
@@ -346,7 +355,7 @@ let pointerDownCoords = { x: 0, y: 0 };
 let pointerDownState = null;
 
 function handlePointerDown(e) {
-  if (uiManager.introPlaying) return;
+  if (uiManager.introPlaying || uiManager.aquariumOpen) return;
   if (gameState === 'ENDGAME_SCENE') return;
   // If user clicks while modal is actively visible, ignore
   const overlay = document.getElementById('modal-overlay');
@@ -378,8 +387,11 @@ function handlePointerDown(e) {
     if (worldCycle.getSkyColors?.()?.isNight) {
       const cRes = handleConstellationClick(worldCycle.constellationState, mousePos.x, mousePos.y, screenWidth, oceanWorld.surfaceY, cameraY);
       if (cRes.hit) {
-        soundManager.playRareChime();
-        particles.emitSparkles(mousePos.x, mousePos.y + cameraY, cRes.completed ? 45 : 16, '#fde047');
+        isMouseDown = false; pointerDownState = null;
+        if (cRes.wasNew) {
+          soundManager.playRareChime();
+          particles.emitSparkles(cRes.star.x, cRes.star.y + cameraY, cRes.completed ? 32 : 8, '#e0e7ff');
+        }
         if (cRes.completed) {
           save.unlockBobber?.('constellation_bobber');
           save.recordEasterEgg?.('constellation_puzzle');
@@ -387,8 +399,6 @@ function handlePointerDown(e) {
           save.save();
           hook.hasConstellationBobber = true;
           uiManager.showToast('🌟 Celestial Fish Constellation Complete! Unlocked Glowing Constellation Bobber (+1 Gem)!');
-        } else if (cRes.wasNew) {
-          uiManager.showToast(`✨ Star ${cRes.clickedCount}/${cRes.total} aligned in the sky...`);
         }
         return;
       }
@@ -421,7 +431,8 @@ function handlePointerDown(e) {
       const picked = oceanWorld.driftItems.checkPickup(mousePos.x, mousePos.y + cameraY);
       if (picked) {
         if (picked.type === 'bottle') {
-          soundManager.playBottlePickup();
+          isMouseDown = false;
+          pointerDownState = null;
           uiManager.showBottleMessage(picked.message);
           return;
         } else if (picked.type === 'driftwood') {
@@ -497,7 +508,7 @@ function handlePointerDown(e) {
 }
 
 function handlePointerMove(e) {
-  if (uiManager.introPlaying) return;
+  if (uiManager.introPlaying || uiManager.aquariumOpen) return;
   if (gameState === 'ENDGAME_SCENE') return;
   const coords = getCanvasCoords(e);
   const deltaMove = Math.hypot(coords.x - lastPointerPos.x, coords.y - lastPointerPos.y);
@@ -562,7 +573,7 @@ function handlePointerMove(e) {
 }
 
 function handlePointerUp(e) {
-  if (uiManager.introPlaying) { pointerDownState = null; isMouseDown = false; return; }
+  if (uiManager.introPlaying || uiManager.aquariumOpen) { pointerDownState = null; isMouseDown = false; return; }
   if (gameState === 'ENDGAME_SCENE') return;
   if (e) {
     const coords = getCanvasCoords(e);
@@ -604,7 +615,7 @@ canvas.addEventListener('touchstart', (e) => {
 }, { passive: false });
 
 window.addEventListener('touchmove', (e) => {
-  if (uiManager.introPlaying) return;
+  if (uiManager.introPlaying || uiManager.aquariumOpen) return;
   const overlay = document.getElementById('modal-overlay');
   const isModalOpen = uiManager && uiManager.activeModal && overlay && overlay.classList.contains('modal-overlay-visible');
   const welcomePopup = document.getElementById('welcome-popup');
@@ -629,6 +640,7 @@ window.addEventListener('blur', () => { isMouseDown = false; clearPetHover(); Ob
 
 // Keyboard controls
 window.addEventListener('keydown', (e) => {
+  if (uiManager?.aquariumOpen) return;
   if (e.target?.matches?.('input, textarea, select, [contenteditable=true]')) return;
   if (uiManager?.activeModal) return;
   const k = e.key.toLowerCase();
@@ -734,6 +746,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) mark
 
 // Fixed-step Update Logic (60fps)
 const update = (rawDt) => {
+  if (uiManager?.aquariumOpen) return;
   if (uiManager?.introPlaying) return;
   if (uiManager?.premiumBusy || uiManager?.socialBusy) return;
   if (typeof document !== 'undefined' && document.hidden) return;
@@ -1220,9 +1233,7 @@ const update = (rawDt) => {
         const fish = oceanWorld.entities.fish[i];
         if (fish.state !== 'SWIMMING') continue;
 
-        const dist = distToSegment(fish.x, fish.y, prevX, prevY, hook.x, hook.y);
-
-        if (dist < hookRadius + fish.radius) {
+        if (fish.intersectsHookSweep(prevX, prevY, hook.x, hook.y, hookRadius)) {
           const hooked = hook.addCatch(fish, particles);
           if (hooked) {
             oceanWorld.entities.fish.splice(i, 1);
@@ -1402,6 +1413,7 @@ const update = (rawDt) => {
 
 // Render Logic
 const render = () => {
+  if (uiManager?.aquariumOpen) return;
   if (uiManager?.introPlaying&&!uiManager.introRevealing) return;
   ctx.reset?.();
   ctx.resetTransform();

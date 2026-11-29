@@ -52,36 +52,11 @@ try {
     await page.waitForFunction(() => document.getElementById('welcome-popup').style.display === 'none');
     assert.equal(await page.evaluate(() => window.deepGame.save.getBottleMessages().length), letters.length + 1);
 
-    const visit = async host => {
-      await page.evaluate(() => window.deepGame.uiManager.openAquariumModal());
-      await page.click('#visit-aquarium'); await page.fill('#visit-host', host); await page.click('#visit-go');
-    };
-    await visit('EmptyCaptain');
-    await page.waitForSelector('#visitor-empty-state', { timeout: 8000 }).catch(async error => {
-      console.log(await page.locator('#modal-content').innerText());
-      console.log(errors);
-      throw error;
-    });
-    assert.equal(await page.locator('#aquarium-host').textContent(), 'EmptyCaptain');
-    assert.ok(await page.locator('#visitor-tank').isVisible());
-    await page.screenshot({ path: `.qa/empty-aquarium-${width}.png` });
-    await page.evaluate(() => {
-      const ctx = document.getElementById('visitor-tank').getContext('2d'), original = ctx.fillRect;
-      window.visitorDraws = 0;
-      ctx.fillRect = function (...args) { window.visitorDraws++; return original.apply(this, args); };
-    });
-    await page.click('#btn-close-visitor-tank');
-    const closedDraws = await page.evaluate(() => window.visitorDraws);
-    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-    assert.equal(await page.evaluate(() => window.visitorDraws), closedDraws, 'closed visitor tanks must stop consuming rendering time');
-    await visit('RetryCaptain');
-    await page.waitForSelector('#retry-visitor-tank');
-    assert.ok((await page.locator('#aquarium-loading').textContent()).includes('try again'));
-    await page.click('#retry-visitor-tank'); await page.waitForSelector('#visitor-empty-state');
-    await page.click('#btn-close-visitor-tank');
-    await visit('Missing'); await page.waitForSelector('#btn-close-visitor-aquarium');
-    assert.ok((await page.locator('#modal-content').textContent()).includes('Captain account not found'));
-    await page.click('#btn-close-visitor-aquarium');
+    const visit=async host=>{await page.evaluate(()=>window.deepGame.uiManager.openAquariumModal());await page.waitForFunction(()=>window.deepGame.uiManager.sanctuaryPage?.scene);await page.waitForFunction(()=>!document.getElementById('realm-cloud-transition'));await page.locator('[data-panel="social"]').first().click();await page.fill('#aq-host-input',host);await page.click('#aq-visit-go');await page.waitForFunction(host=>{const p=window.deepGame.uiManager.sanctuaryPage;return p?.visitor&&p.options.host===host&&(p.scene||document.querySelector('#aq-retry'));},host);};
+    await visit('EmptyCaptain');await page.waitForFunction(()=>window.deepGame.uiManager.sanctuaryPage?.scene);assert.equal(await page.locator('#aq-title').innerText(),'EmptyCaptain’s sanctuary');assert.ok(await page.locator('#aquarium-canvas').isVisible());await page.locator('[data-panel="residents"]').click();await page.locator('.aq-empty').waitFor();await page.screenshot({path:'.qa/empty-aquarium-'+width+'.png'});
+    await page.evaluate(()=>{const ctx=document.getElementById('aquarium-canvas').getContext('2d'),original=ctx.fillRect;window.visitorDraws=0;ctx.fillRect=function(...args){window.visitorDraws++;return original.apply(this,args);};});await page.click('#aq-exit');const closedDraws=await page.evaluate(()=>window.visitorDraws);await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));assert.equal(await page.evaluate(()=>window.visitorDraws),closedDraws,'closed tanks stop rendering');
+    await visit('RetryCaptain');await page.waitForSelector('#aq-retry');await page.click('#aq-retry');await page.waitForFunction(()=>window.deepGame.uiManager.sanctuaryPage?.scene);await page.locator('[data-panel="residents"]').click();await page.locator('.aq-empty').waitFor();await page.click('#aq-exit');
+    await visit('Missing');await page.waitForSelector('#aq-retry');assert.match(await page.locator('#aq-panel').innerText(),/Fixture/);await page.click('#aq-exit');
     const images = await page.evaluate(async () => {
       const [{ OceanWorld }, { TRENCH_FAUNA, VOID_FAUNA, backgroundFaunaPose }, { FISH_SPECIES }, { hasFantasyTrail }] = await Promise.all([
         import('/src/world/OceanWorld.js'), import('/src/rendering/BackgroundFauna.js'), import('/src/data/FishData.js'), import('/src/rendering/FishAppearance.js'),

@@ -1,4 +1,5 @@
 import { getRealmDepthZones } from './RealmDepths.js';
+import { MERMAID_DESIGNS, MERMAID_PREVIEW_BOUNDS } from './MermaidDesigns.js';
 // Native ecology and economy shared by world generation, the chart, and the journal.
 import { FANTASY_SEAS } from '../entities/SeasData.js';
 
@@ -84,6 +85,7 @@ export function buildRealmFish(originals) {
       baseValue: profile.commonValue * [35, 75, 180][i], xpMultiplier: profile.xpMultiplier * (1.3 + i * .3),
       baseWeight: [8, 65, 720][i], sizeRange: [[40, 100], [220, 440], [880, 1950]][i],
       scaleFactor: [1.3, 3.7, 6.4][i], shape: i === 2 ? (sea.id % 2 ? 'world_serpent' : 'megalodon_behemoth') : i === 1 ? deepOneShapes[sea.id - 1] : deepZeroShapes[sea.id - 1],
+      ...(sea.id === 7 && i === 1 ? { previewBounds: { width: 84, height: 66 } } : {}),
       primaryColor: profile.colors[(i + 1) % 5], secondaryColor: profile.colors[(i + 3) % 5],
       finColor: profile.colors[i], eyeColor: '#fef3c7', pattern: 'diamonds', fantasyTrail: profile.trail,
       swimSpeed: [1.1, .8, .55][i], wiggleSpeed: 3, movementType: i === 2 ? 'sine_wave' : 'horizontal',
@@ -131,6 +133,12 @@ export function buildRealmFish(originals) {
     }));
     const habitats = getRealmDepthZones(sea.id);
     natives.forEach((fish, index) => {
+      const mermaid = MERMAID_DESIGNS[fish.id];
+      if (mermaid) {
+        fish.baseValue = Math.round(fish.baseValue * VALUE_BY_RARITY[mermaid.rarity] / VALUE_BY_RARITY[fish.rarity]);
+        Object.assign(fish, { rarity: mermaid.rarity, hairColors: mermaid.hairColors, primaryColor: mermaid.tail,
+          secondaryColor: mermaid.light, finColor: mermaid.fin, previewBounds: MERMAID_PREVIEW_BOUNDS });
+      }
       fish.name = fish.name.replace(/^(?:sea|realm)[_ ]*\d+[_ :?-]+/i, '');
       if (fish.isSpecialDeep || fish.conditions || fish.id.includes('_deep_') || fish.isGodTier) {
         const targetZone = habitats.find(z => fish.minDepth >= z.minDepth && fish.minDepth < z.maxDepth) || habitats[habitats.length - 1];

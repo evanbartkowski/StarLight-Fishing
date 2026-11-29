@@ -12,13 +12,23 @@ async function open({width=1366,height=900,register=false,reduced=false,denied=f
  await page.locator('#opening-voyage').waitFor();return{context,page,errors};
 }
 try{
- for(const size of [{width:1366,height:900},{width:390,height:844,register:true},{width:844,height:390,reduced:true}]){
+ for(const size of [{width:1366,height:900},{width:390,height:844,register:true},{width:320,height:568},{width:844,height:390,reduced:true}]){
   const{context,page,errors}=await open(size);
-  assert.equal(await page.locator('#opening-voyage').getAttribute('data-phase'),'prologue');assert.equal(await page.locator('.opening-promise-line').count(),3);assert.match(await page.locator('#opening-voyage-prologue').innerText(),/Starlight Seas[\s\S]*promise/);
+  assert.equal(await page.locator('#opening-voyage').getAttribute('data-phase'),'prologue');assert.equal(await page.locator('.opening-promise-line').count(),3);
+  assert.match(await page.locator('#opening-voyage-prologue').innerText(),/Somewhere beneath these endless waters,\s+the stars are still dreaming\./);
+  await page.waitForFunction(()=>{const art=document.querySelector('.opening-ocean-art');return art?.complete&&art.naturalWidth>1000;});
+  const lettering=await page.locator('.opening-promise-line').first().evaluate(node=>({color:getComputedStyle(node).color,glow:getComputedStyle(node).textShadow}));
+  assert.match(lettering.color,/rgb\(25[0-5], (19\d|2\d\d), (1[0-9]\d|\d\d)\)/,'opening lettering must have a warm gold base');assert.notEqual(lettering.glow,'none');
   assert.equal(await page.locator('video').evaluate(v=>v.paused),true);assert.equal(await page.locator('#game-canvas').evaluate(n=>getComputedStyle(n).visibility),'hidden');
-  await page.locator('#opening-voyage-play').click();await page.clock.install();await page.clock.fastForward(7500);assert.equal(await page.locator('#opening-voyage').getAttribute('data-phase'),'prologue');
+  if(size.width===1366){
+   await page.waitForFunction(()=>{const lines=[...document.querySelectorAll('.opening-promise-line')];return Number(getComputedStyle(lines[0]).opacity)>.99&&Number(getComputedStyle(lines[1]).opacity)<.05;});
+   await page.screenshot({path:'.qa/cinema-first-thought-1366.png'});
+  }
+  await page.clock.install();await page.clock.fastForward(8000);assert.equal(await page.locator('#opening-voyage').getAttribute('data-phase'),'prologue','the slower reading sequence must still be active after eight seconds');
+  await page.locator('#opening-voyage-play').click();await page.clock.fastForward(18000);assert.equal(await page.locator('#opening-voyage').getAttribute('data-phase'),'prologue');
   assert.ok((await page.locator('.opening-promise-line').evaluateAll(ns=>ns.map(n=>Number(getComputedStyle(n).opacity)))).every(o=>o>.99));
   const bounds=await page.locator('#opening-voyage button').evaluateAll(ns=>ns.filter(n=>n.getClientRects().length).map(n=>{const r=n.getBoundingClientRect();return{x:r.x,y:r.y,right:r.right,bottom:r.bottom,height:r.height};}));assert.ok(bounds.every(r=>r.x>=0&&r.right<=size.width&&r.y>=0&&r.bottom<=size.height&&r.height>=44));
+  const copyBounds=await page.locator('.opening-promise-content').boundingBox();assert.ok(copyBounds.y>=60&&copyBounds.y+copyBounds.height<=size.height-65,'the story and begin button must fit between the controls');
   await page.screenshot({path:`.qa/cinema-promise-${size.width}.png`});
   await page.locator('#opening-voyage-fullscreen').click();await page.waitForFunction(()=>document.fullscreenElement?.classList.contains('opening-film-frame'));assert.equal(await page.locator('#opening-voyage-fullscreen').getAttribute('aria-pressed'),'true');
   if(size.width===1366){await page.keyboard.press('Escape');await page.waitForFunction(()=>!document.fullscreenElement);assert.equal(await page.locator('#opening-voyage').count(),1);await page.locator('#opening-voyage-fullscreen').click();await page.waitForFunction(()=>document.fullscreenElement?.classList.contains('opening-film-frame'));}

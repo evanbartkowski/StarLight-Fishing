@@ -1,4 +1,6 @@
 import { drawMarinePet, drawPetNameplate } from '../rendering/MarinePetArt.js';
+import { getPetLook } from '../data/PetSkins.js';
+import { drawPetSkinMarkings } from '../rendering/PetSkinArtwork.js';
 import { getVesselLayout } from '../rendering/VesselRenderer.js';
 // BoatCompanions.js — Cozy low-maintenance crew aboard the vessel
 // ShipsCat, PerchingPelican, and BackgroundDolphin
@@ -165,6 +167,8 @@ export class ShipsCat {
     const scale = layout.catScale;
     const pose = this.getPose(vessel, hullStyle);
 
+    const look = getPetLook('cat', this.skinId), palette = look.colors;
+
     ctx.save();
     try {
       // Cushion stays on the vessel deck
@@ -204,34 +208,34 @@ export class ShipsCat {
 
     // Body with warm gradient
     const catGrad = ctx.createRadialGradient(-2, -2, 2, 0, 0, 11);
-    catGrad.addColorStop(0, '#fb923c');
-    catGrad.addColorStop(0.7, '#ea580c');
-    catGrad.addColorStop(1, '#9a3412');
+    catGrad.addColorStop(0, palette.top);
+    catGrad.addColorStop(0.7, palette.body);
+    catGrad.addColorStop(1, palette.shadow);
     ctx.fillStyle = catGrad;
     ctx.beginPath();
     ctx.ellipse(0, 0, 10, 7, 0, 0, Math.PI * 2);
     ctx.fill();
 
     // Calico spot
-    ctx.fillStyle = '#78350f';
+    ctx.fillStyle = palette.patch;
     ctx.beginPath();
     ctx.arc(-4, -2, 3.2, 0, Math.PI * 2);
     ctx.fill();
 
     // White belly patch
-    ctx.fillStyle = '#f8fafc';
+    ctx.fillStyle = palette.belly;
     ctx.beginPath();
     ctx.ellipse(1, 2, 6, 4, 0, 0, Math.PI * 2);
     ctx.fill();
 
     // Cat head
-    ctx.fillStyle = '#ea580c';
+    ctx.fillStyle = palette.body;
     ctx.beginPath();
     ctx.arc(7, -3, 5.5, 0, Math.PI * 2);
     ctx.fill();
 
     // Ears with inner pink depth
-    ctx.fillStyle = '#c2410c';
+    ctx.fillStyle = palette.fin;
     ctx.beginPath();
     ctx.moveTo(5, -7); ctx.lineTo(7, -11); ctx.lineTo(9, -6);
     ctx.closePath();
@@ -242,7 +246,7 @@ export class ShipsCat {
     ctx.closePath();
     ctx.fill();
 
-    ctx.fillStyle = '#c2410c';
+    ctx.fillStyle = palette.fin;
     ctx.beginPath();
     ctx.moveTo(8, -6); ctx.lineTo(11, -10); ctx.lineTo(12, -5);
     ctx.closePath();
@@ -254,7 +258,7 @@ export class ShipsCat {
     ctx.fill();
 
     // Sleeping closed eyes (slits) or blink
-    ctx.strokeStyle = '#451a03';
+    ctx.strokeStyle = look.id === 'default' ? '#451a03' : palette.eye;
     ctx.lineWidth = 1.3;
     if (this.isBlinking) {
       ctx.beginPath();
@@ -282,7 +286,7 @@ export class ShipsCat {
 
     // Tail (swishing gently)
     const tailWag = Math.sin(this.tailTimer) * 0.4;
-    ctx.strokeStyle = '#ea580c';
+    ctx.strokeStyle = palette.body;
     ctx.lineWidth = 2.5;
     ctx.lineCap = 'round';
     ctx.beginPath();
@@ -291,12 +295,14 @@ export class ShipsCat {
     ctx.stroke();
 
     // White tail tip
-    ctx.strokeStyle = '#f8fafc';
+    ctx.strokeStyle = palette.belly;
     ctx.lineWidth = 2.5;
     ctx.beginPath();
     ctx.moveTo(-13, -7 + tailWag * 6);
     ctx.lineTo(-13, -9 + tailWag * 6);
     ctx.stroke();
+
+    drawPetSkinMarkings(ctx, 'cat', look.id);
 
     // Little silver fish caught in Angela's mouth during her rare swim adventure!
     if (adv?.fishCaught) {
@@ -446,6 +452,7 @@ export class PerchingPelican {
     const pos = layout.pelicanPos;
     const fl = this.skyFlight;
     const scale = layout.pelicanScale;
+    const look = getPetLook('pelican', this.skinId), palette = look.colors;
 
     ctx.save();
     try {
@@ -454,9 +461,9 @@ export class PerchingPelican {
 
       // Body (white/grey pelican with subtle feather shading)
       const bodyGrad = ctx.createLinearGradient(-10, -5, 10, 8);
-      bodyGrad.addColorStop(0, '#ffffff');
-      bodyGrad.addColorStop(0.7, '#f1f5f9');
-      bodyGrad.addColorStop(1, '#cbd5e1');
+      bodyGrad.addColorStop(0, palette.top);
+      bodyGrad.addColorStop(0.7, palette.body);
+      bodyGrad.addColorStop(1, palette.shadow);
       ctx.fillStyle = bodyGrad;
       ctx.beginPath();
       ctx.ellipse(0, 0, 11, 7.5, 0.2, 0, Math.PI * 2);
@@ -465,18 +472,18 @@ export class PerchingPelican {
       // Grey wing with detailed primary feather tips
       ctx.scale(1.2, 1.2);
       const wingFlap = this.isFlapping ? Math.sin(this.flapTimer * 15) * 8 : 0;
-      ctx.fillStyle = '#64748b';
+      ctx.fillStyle = palette.fin;
       ctx.beginPath();
       ctx.ellipse(-2, -1 - wingFlap * 0.5, 7.5, 4.5 + Math.abs(wingFlap), -0.2, 0, Math.PI * 2);
       ctx.fill();
       // Wing highlight
-      ctx.fillStyle = '#94a3b8';
+      ctx.fillStyle = palette.patch;
       ctx.beginPath();
       ctx.ellipse(-2, -2 - wingFlap * 0.5, 5, 2.5, -0.2, 0, Math.PI * 2);
       ctx.fill();
 
       // Head
-      ctx.fillStyle = '#f8fafc';
+      ctx.fillStyle = palette.belly;
       ctx.beginPath();
       ctx.arc(8, -6, 5.5, 0, Math.PI * 2);
       ctx.fill();
@@ -525,6 +532,8 @@ export class PerchingPelican {
       ctx.moveTo(-1, 5); ctx.lineTo(-1, 9);
       ctx.moveTo(3, 5); ctx.lineTo(3, 9);
       ctx.stroke();
+
+      drawPetSkinMarkings(ctx, 'pelican', look.id);
 
       // Trust badge if hovered / high trust
       if (this.trust >= 70) {
@@ -611,7 +620,7 @@ export class BackgroundDolphin {
       ctx.rotate(rot);
       ctx.scale(dir * 0.88, 0.88);
 
-      drawMarinePet(ctx, 'dolphin', safeTimer);
+      drawMarinePet(ctx, 'dolphin', safeTimer, this.skinId);
     } catch (err) {
       console.warn('Dolphin render error:', err);
     } finally {
@@ -679,7 +688,7 @@ export class BoatShark {
       ctx.translate(safeX, drawY);
       ctx.rotate(rot);
       ctx.scale(dir * 0.96, 0.96);
-      drawMarinePet(ctx, 'shark', safeTimer);
+      drawMarinePet(ctx, 'shark', safeTimer, this.skinId);
     } catch (err) {
       console.warn('Shark render error:', err);
     } finally {

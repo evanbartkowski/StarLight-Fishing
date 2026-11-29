@@ -1,3 +1,4 @@
+import { getPetLook } from '../data/PetSkins.js';
 // Original portraits, safely inset inside the journal's round frames.
 const portrait = body => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" aria-hidden="true"><circle cx="48" cy="48" r="48" fill="#102b40"/><circle cx="48" cy="43" r="35" fill="#18465b"/><path d="M7 68Q27 59 48 68T89 68V96H7Z" fill="#22566b"/><path d="M12 75Q30 68 49 76T84 75" fill="none" stroke="#6aa4b4" stroke-width="1"/>${body}</svg>`;
 const eye = (x,y) => `<circle cx="${x}" cy="${y}" r="3.2" fill="#102b40"/><circle cx="${x+.9}" cy="${y-1}" r="1" fill="#fff"/>`;
@@ -7,3 +8,28 @@ export const CREW_PORTRAITS = {
   pelican: portrait(`<path d="M31 67 29 78m12-10 3 11" stroke="#d7a261" stroke-width="3"/><path d="M27 80h-8m23 0h10" stroke="#d7a261" stroke-width="2"/><path d="M17 58Q15 44 31 43L46 34Q54 34 57 42L55 54Q47 79 20 68Z" fill="#eee8d8" stroke="#294359" stroke-width="1.5"/><path d="M26 49Q37 45 45 59L27 68 20 61Z" fill="#93a6ac"/><path d="M25 52 36 61m-12-4 10 9" stroke="#c8d2ce" stroke-width="1.2"/><path d="M40 43Q35 24 48 23 60 23 61 35L56 48" fill="#f9f0d8" stroke="#294359" stroke-width="1.5"/><path d="M46 24q4-10 10-1" fill="#e4d7b8"/>${eye(54,33)}<path d="M57 37 83 39Q87 41 81 45L64 55Q58 54 57 37" fill="#e9ae52" stroke="#9b6a42" stroke-width="1.3"/><path d="M59 39 82 40M62 43q2 11 14 4" fill="none" stroke="#f9da8d" stroke-width="1.2"/>`),
   dolphin: portrait(`<path d="M29 55 12 45 17 59 10 72 31 65" fill="#6f9cb7" stroke="#254259" stroke-width="1.5"/><path d="M42 42Q43 24 57 29L51 43" fill="#779fb7" stroke="#254259" stroke-width="1.4"/><path d="M23 57Q33 34 58 40 72 42 74 52L85 56Q89 61 79 62L71 61Q50 78 23 57Z" fill="#80acc2" stroke="#254259" stroke-width="1.5"/><path d="M28 60Q51 63 72 57L81 60Q56 78 28 60" fill="#d9e9e5"/><path d="M51 61Q42 81 62 73L66 62" fill="#6a96b2" stroke="#254259" stroke-width="1.3"/>${eye(67,50)}<path d="M74 60q6 1 10-2" fill="none" stroke="#254259" stroke-width="1.1"/><path d="M30 49Q43 37 57 43" fill="none" stroke="#c0dbe1" stroke-width="1.3"/><path d="M29 26q-4-6-8-1m49 47q5-5 9 0" fill="none" stroke="#80bdd0"/>`),
 };
+
+export function crewPortrait(petId, skinId = 'default') {
+  const look = getPetLook(petId, skinId), source = CREW_PORTRAITS[petId];
+  if (!look || !source) return '';
+  if (look.id === 'default') return source;
+  const p = look.colors;
+  const maps = {
+    cat: { '#f2e4d8': p.belly, '#f5e8d9': p.body, '#ca7544': p.patch, '#4c4851': p.shadow, '#dca6a0': '#e3afc5', '#6fba90': p.eye },
+    pelican: { '#eee8d8': p.body, '#93a6ac': p.fin, '#c8d2ce': p.patch, '#f9f0d8': p.belly, '#e4d7b8': p.top },
+    dolphin: { '#6f9cb7': p.fin, '#779fb7': p.top, '#80acc2': p.body, '#d9e9e5': p.belly, '#6a96b2': p.shadow, '#c0dbe1': p.patch },
+    shark: { '#7195a8': p.fin, '#83a2b3': p.top, '#8faab8': p.body, '#e2eceb': p.belly, '#6d91a6': p.shadow, '#4b6c80': p.patch },
+  };
+  let art = source.replace(/#[0-9a-f]{6}/g, color => maps[petId][color] || color);
+  const accent = p.accent;
+  let detail = '';
+  if (petId === 'cat') {
+    detail = `<path d="M35 65q13 5 27 0" fill="none" stroke="${accent}" stroke-width="3"/>`;
+    detail += look.motif === 'stars' ? '<path d="m45 36 2 4 4 1-4 2-2 4-1-4-4-2 4-1Z" fill="#e1eaff"/>'
+      : `<path d="m47 69-7-3v7Zm0 0 7-3v7Z" fill="${accent}" stroke="#4c8e8b" stroke-width=".6"/><path d="m55 36 2-4 2 4 4-1-1 4 2 2-4 1-1 4-2-3-4 1 1-4-2-2Z" fill="#f6b8cf"/>`;
+  } else if (petId === 'pelican') detail = `<path d="M43 47q7 4 14-1l-4 6-6-1-9 13 1-8-5 1Z" fill="${accent}" stroke="#27455a" stroke-width=".7"/>`;
+  else if (look.motif === 'tiger') detail = `<path d="m33 44 6 1 1 14-6-9Zm10-4 6 1-1 15-5-10Zm11 1 6 2-4 14-2-9Z" fill="${p.patch}"/>`;
+  else if (look.motif === 'abyss') detail = `<path d="M28 54q13-18 27-9l-4-16" fill="none" stroke="${accent}" stroke-width="1.5"/><path d="m35 49 1-3 1 3 3 1-3 1-1 3-1-3-3-1Z" fill="#d9ffff"/>`;
+  else detail = `<path d="M28 55q12-16 31-7l9-1q-9 9-19 5t-21 3Z" fill="${p.patch}"/><path d="m39 48 1-3 1 3 3 1-3 1-1 3-1-3-3-1Z" fill="${accent}"/>`;
+  return art.replace('</svg>', detail + '</svg>');
+}

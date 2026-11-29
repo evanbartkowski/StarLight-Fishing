@@ -671,7 +671,7 @@ export const ROD_SKINS = {
   starlight_prism: {
     id: 'starlight_prism',
     label: 'Astral Prism Wand',
-    desc: 'Translucent amethyst-cyan crystal rod ringed by a miniature orbiting halo.',
+    desc: 'Translucent amethyst-cyan crystal rod with a luminous faceted tip.',
     coinCost: 16500,
     merchantOnly: true,
     shaft: '#a855f7',
@@ -695,7 +695,7 @@ export const ROD_SKINS = {
   chrono_halberd: {
     id: 'chrono_halberd',
     label: 'Chrono-Void Halberd',
-    desc: 'Celestial paradox staff spinning a miniature cyan timepiece at its finial.',
+    desc: 'Celestial paradox staff with a faceted cyan time crystal at its finial.',
     coinCost: 29000,
     merchantOnly: true,
     shaft: '#312e81',
@@ -763,25 +763,20 @@ export function drawFishingRod(ctx, rig, rodSkinId = 'classic', options = {}) {
       ctx.strokeStyle = skin.highlight;
       ctx.lineWidth = 1.2;
       ctx.beginPath();
-      ctx.ellipse(tx, tipY, 4.8, 2.2, t * 1.6, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.fillStyle = skin.tipColor;
-      ctx.beginPath(); ctx.arc(tx, tipY, 2.5, 0, Math.PI * 2); ctx.fill();
+      ctx.moveTo(tx, tipY - 3); ctx.lineTo(tx + 2, tipY); ctx.lineTo(tx, tipY + 3); ctx.lineTo(tx - 2, tipY); ctx.closePath();
+      ctx.fillStyle = skin.tipColor; ctx.fill(); ctx.stroke();
     } else if (skin.id !== 'classic') {
       ctx.fillStyle = skin.tipColor;
       ctx.beginPath(); ctx.arc(tx, tipY, 2.2, 0, Math.PI * 2); ctx.fill();
     }
 
-    // Custom reel spool
-    ctx.fillStyle = skin.id === 'classic' && hullStyle === 'submarine' ? '#f59e0b' : skin.spool;
-    ctx.beginPath();
-    ctx.arc(rig.rodSpool.x, rig.rodSpool.y, hullStyle === 'submarine' ? 4.3 : 4.2, 0, Math.PI * 2);
-    ctx.fill();
-    if (skin.id !== 'classic') {
-      ctx.strokeStyle = skin.highlight;
-      ctx.lineWidth = 1.1;
-      ctx.stroke();
-    }
+    // Small steel reel housing and crank, without the circular ornament.
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(rig.rodSpool.x - 2.5, rig.rodSpool.y - 2, 5, 4);
+    ctx.strokeStyle = '#b4c7d5'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(rig.rodSpool.x, rig.rodSpool.y);
+    ctx.lineTo(rig.rodSpool.x + aimDir * 4, rig.rodSpool.y + 2);
+    ctx.lineTo(rig.rodSpool.x + aimDir * 4, rig.rodSpool.y + 4); ctx.stroke();
   } finally {
     ctx.restore();
   }

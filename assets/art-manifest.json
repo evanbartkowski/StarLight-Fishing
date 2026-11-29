@@ -15,9 +15,16 @@
     {
       "path": "src/rendering/BackgroundFauna.js",
       "role": "Glass manta, giant siphonophore, ring ray and chrono nautilus in deep world habitats",
-      "source": { "kind": "original-code", "rights": "Original Canvas artwork authored for this project" },
+      "source": {
+        "kind": "original-code",
+        "rights": "Original Canvas artwork authored for this project"
+      },
       "technical_checks_passed": true,
-      "checks": ["native desktop and phone habitat renders", "fixed world depths and camera motion regression", "bounded habitat count and offscreen culling"]
+      "checks": [
+        "native desktop and phone habitat renders",
+        "fixed world depths and camera motion regression",
+        "bounded habitat count and offscreen culling"
+      ]
     },
     {
       "path": "public/art/npcs/",
@@ -79,6 +86,111 @@
         "TrueType signature",
         "browser rendering",
         "offline precache and reload"
+      ]
+    },
+    {
+      "path": "src/rendering/PetSkinArtwork.js",
+      "role": "Eight purchasable companion looks shared by actual pet animations and crew portraits",
+      "source": {
+        "kind": "original-code",
+        "rights": "Original Canvas and SVG artwork authored for this project",
+        "brief": "assets/crew-and-moonlight.md"
+      },
+      "technical_checks_passed": true,
+      "checks": [
+        "twelve native companion looks in actual renderers",
+        "desktop and phone crew shop, purchases, free reuse and save reload",
+        "shared palettes and equipped deck/swimming companions"
+      ]
+    },
+    {
+      "path": "src/rendering/MoonlitKoiArtwork.js",
+      "role": "Silver-lilac butterfly koi with translucent fin veils, crescent markings and illusion afterimage",
+      "source": {
+        "kind": "original-code",
+        "rights": "Original Canvas artwork authored for this project",
+        "brief": "assets/crew-and-moonlight.md"
+      },
+      "technical_checks_passed": true,
+      "checks": [
+        "actual Fish renderer and catch thumbnail",
+        "fitted first discovery and Illusion fish label on desktop and phones",
+        "bounded vector geometry with shared saved-specimen identity"
+      ]
+    },
+    {
+      "path": "src/rendering/MermaidArtwork.js",
+      "role": "Seven side-swimming mermaid designs, saved hair variants, scalloped shell tops, flowing locks and patterned Roseveil legendary fan fins",
+      "source": {
+        "kind": "original-code",
+        "rights": "Original Canvas artwork authored for this project; user-supplied references informed silhouettes and colors",
+        "brief": "assets/mermaid-family.md"
+      },
+      "technical_checks_passed": true,
+      "checks": [
+        "seven distinct neutral silhouettes at native resolution",
+        "normal and shiny poses in both directions, animation and reduced motion",
+        "bounded 148 by 92 game-pixel discovery art with transparent edges",
+        "desktop and touch aquarium, saved hair, thumbnails and legendary first discovery"
+      ]
+    },
+    {
+      "path": "src/rendering/SeahorseArtwork.js",
+      "role": "Nine native seahorse appearances with connected tapered curls, S-curved necks, belly plates and translucent fins",
+      "source": {
+        "kind": "original-code",
+        "rights": "Original Canvas artwork authored for this project",
+        "brief": "assets/mermaid-family.md"
+      },
+      "technical_checks_passed": true,
+      "checks": [
+        "native-scale desktop and phone contact sheets",
+        "normal and shiny poses, balanced Canvas state, animation and reduced motion",
+        "upright swimming and retained inverted Oracle pose",
+        "Event Horizon Oracle retains its separate legendary renderer"
+      ]
+    },
+    {
+      "path": "src/rendering/EventHorizonOracleArtwork.js",
+      "role": "Event Horizon Oracle legendary silhouette, crown, nebula mantle, engraved temporal orbit and singularity iris",
+      "source": {
+        "kind": "original-code",
+        "rights": "Original Canvas artwork authored for this project"
+      },
+      "technical_checks_passed": true,
+      "checks": [
+        "actual Fish renderer bypasses generic seahorse artwork",
+        "finite normal, shiny and hooked poses with balanced Canvas state",
+        "desktop and phone visitor aquarium and first-catch reveal",
+        "bounded 82 by 64 game-pixel artwork and fitted discovery preview"
+      ]
+    },
+    {
+      "path": "src/rendering/SanctuaryArtwork.js",
+      "role": "67 original aquarium decorations, 21 realm vistas and six architectural expansions",
+      "source": {
+        "kind": "original-code",
+        "rights": "Original Canvas artwork authored for this project"
+      },
+      "technical_checks_passed": true,
+      "checks": [
+        "unique native previews for all 67 decorations and 21 backgrounds",
+        "desktop and touch layouts at 1280, 390 and 320 pixels",
+        "45 real residents with 72 placements and bounded render timing"
+      ]
+    },
+    {
+      "path": "src/rendering/SanctuaryScene.js",
+      "role": "Immersive sanctuary renderer shared by owners and visitors",
+      "source": {
+        "kind": "original-code",
+        "rights": "Original Canvas artwork authored for this project"
+      },
+      "technical_checks_passed": true,
+      "checks": [
+        "six newborn genes and persistent parents in the actual renderer",
+        "time lighting, food attraction, physical gifts and decoration interactions",
+        "complete teardown and photo-mode PNG export"
       ]
     }
   ]

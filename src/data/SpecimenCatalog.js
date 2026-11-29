@@ -4,6 +4,8 @@ import {MYTHICAL_RARE_CREATURES} from './RareCreaturesData.js';
 import {NATIVE_ROSTERS,REALM_PROFILES} from './RealmContent.js';
 
 const catalog=new Map([...FISH_SPECIES,...LEGACY_SALVAGE_SPECIES,...TIME_EVENT_SPECIES,...LEGENDARY_SPECIES,...MYTHICAL_RARE_CREATURES].map(s=>[s.id,s]));
+export const isIllusionFish = item => !!item && (item.isIllusion === true || item.species?.isIllusion === true ||
+  [item.speciesId, item.species?.id, item.id].includes('moonlit_koi'));
 // Display-only archive: retired catches stay visible without changing spawn pools.
 for(const [sea,roster]of Object.entries(NATIVE_ROSTERS))for(const entry of roster.split(';')){
  const [name,shape]=entry.split('|'),id=`realm_${sea}_${name.toLowerCase().replace(/[^a-z0-9]+/g,'_')}`;

@@ -1,5 +1,6 @@
 import { playCasinoCue, playCasinoSpin, stopCasinoSounds } from './CasinoAudio.js';
 import { REALM_MUSIC } from './RealmMusic.js';
+import { startSanctuaryAmbient, stopSanctuaryAmbient } from './SanctuaryAudio.js';
 
 const createAudioElement = (src) => {
   if (typeof Audio !== 'undefined') {
@@ -242,6 +243,7 @@ export class SoundManager {
   }
 
   applyVolumes() {
+    if (this.sanctuaryGain && this.audioCtx) this.sanctuaryGain.gain.setValueAtTime(this.isMuted ? 0 : this.musicVolume * .045, this.audioCtx.currentTime);
     if (this._casinoGain && this.audioCtx) this._casinoGain.gain.setValueAtTime(this.isMuted ? 0 : this.sfxVolume * .085, this.audioCtx.currentTime);
     if (this.isMuted) this.stopCasinoSounds();
     const vol = this.isMuted ? 0 : this.musicVolume;
@@ -804,6 +806,8 @@ export class SoundManager {
   }
 
   playCasinoCue(kind) { playCasinoCue(this, kind); }
+  startSanctuaryAmbient() { startSanctuaryAmbient(this); }
+  stopSanctuaryAmbient() { stopSanctuaryAmbient(this); }
   playCasinoSpin(duration) { playCasinoSpin(this, duration); }
   stopCasinoSounds() { stopCasinoSounds(this); }
 

@@ -1,8 +1,12 @@
 // Illustrated Art rendering for Marine Companion Pets (Dolphin & Shark)
 // Faithfully matches user-provided reference illustrations with natural swimming sway
 
-export function drawMarinePet(ctx, kind, time = 0) {
+import { getPetLook } from '../data/PetSkins.js';
+import { drawPetSkinMarkings } from './PetSkinArtwork.js';
+
+export function drawMarinePet(ctx, kind, time = 0, skinId = 'default') {
   const isDolphin = kind === 'dolphin';
+  const look = getPetLook(kind, skinId), palette = look.colors;
 
   ctx.save();
   try {
@@ -28,7 +32,7 @@ export function drawMarinePet(ctx, kind, time = 0) {
     ctx.quadraticCurveTo(-11, 8.8, -10.5, 7.5);
     ctx.quadraticCurveTo(-6, 4.5, -1, 1);
     ctx.closePath();
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = palette.fin;
     ctx.fill();
     ctx.strokeStyle = '#222831';
     ctx.lineWidth = 1.6;
@@ -63,11 +67,12 @@ export function drawMarinePet(ctx, kind, time = 0) {
     drawDolphinBodyPath();
     // Rich dual-tone oceanic gradient
     const bodyGrad = ctx.createLinearGradient(0, -22, 0, 10);
-    bodyGrad.addColorStop(0, '#7c9be0');
-    bodyGrad.addColorStop(0.65, '#6583be');
-    bodyGrad.addColorStop(1, '#5370ab');
+    bodyGrad.addColorStop(0, palette.top);
+    bodyGrad.addColorStop(0.65, palette.body);
+    bodyGrad.addColorStop(1, palette.shadow);
     ctx.fillStyle = bodyGrad;
     ctx.fill();
+    ctx.save(); drawDolphinBodyPath(); ctx.clip(); drawPetSkinMarkings(ctx, kind, look.id); ctx.restore();
 
     // 3. Soft lighter belly countershading (matches dolphin body colors smoothly with no dark line)
     ctx.save();
@@ -79,7 +84,7 @@ export function drawMarinePet(ctx, kind, time = 0) {
     ctx.quadraticCurveTo(-20, 6 + tailY * 0.3, 0, 9);
     ctx.quadraticCurveTo(18, 9, 30, 4);
     ctx.closePath();
-    ctx.fillStyle = 'rgba(219, 234, 254, 0.45)';
+    ctx.fillStyle = palette.belly + '73';
     ctx.fill();
     ctx.restore();
 
@@ -146,7 +151,7 @@ export function drawMarinePet(ctx, kind, time = 0) {
     ctx.quadraticCurveTo(-16, 11.2, -14, 8.8);
     ctx.quadraticCurveTo(-7, 4.8, -2, 1);
     ctx.closePath();
-    ctx.fillStyle = '#477aa8';
+    ctx.fillStyle = palette.fin;
     ctx.fill();
     ctx.strokeStyle = '#1e293b';
     ctx.lineWidth = 1.6;
@@ -187,11 +192,12 @@ export function drawMarinePet(ctx, kind, time = 0) {
     drawSharkBodyPath();
     // Blue-grey shark body gradient
     const sharkGrad = ctx.createLinearGradient(0, -23, 0, 10);
-    sharkGrad.addColorStop(0, '#6093cd');
-    sharkGrad.addColorStop(0.6, '#5587c1');
-    sharkGrad.addColorStop(1, '#3f6fa3');
+    sharkGrad.addColorStop(0, palette.top);
+    sharkGrad.addColorStop(0.6, palette.body);
+    sharkGrad.addColorStop(1, palette.shadow);
     ctx.fillStyle = sharkGrad;
     ctx.fill();
+    ctx.save(); drawSharkBodyPath(); ctx.clip(); drawPetSkinMarkings(ctx, kind, look.id); ctx.restore();
 
     // 3. Soft lighter underbelly countershading (naturally blends with shark slate-blue with no dark dividing stroke)
     ctx.save();
@@ -203,8 +209,8 @@ export function drawMarinePet(ctx, kind, time = 0) {
     ctx.quadraticCurveTo(22, 7.5, 34, 3);
     ctx.closePath();
     const sharkBellyGrad = ctx.createLinearGradient(0, 0, 0, 9);
-    sharkBellyGrad.addColorStop(0, 'rgba(219, 234, 254, 0.45)');
-    sharkBellyGrad.addColorStop(1, 'rgba(241, 245, 249, 0.65)');
+    sharkBellyGrad.addColorStop(0, palette.belly + '73');
+    sharkBellyGrad.addColorStop(1, palette.belly + 'a6');
     ctx.fillStyle = sharkBellyGrad;
     ctx.fill();
     ctx.restore();
