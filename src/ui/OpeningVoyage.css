@@ -1,7 +1,7 @@
 #opening-voyage {
   position:fixed;inset:0;width:100vw;max-width:none;height:100dvh;max-height:none;
   padding:0;margin:0;border:0;overflow:hidden;background:#040b17;color:#eff9ff;
-  font-family:inherit;box-sizing:border-box;opacity:1;transition:opacity 240ms ease;
+  font-family:inherit;box-sizing:border-box;opacity:1;transition:opacity 240ms ease;z-index:2147483647;isolation:isolate;
 }
 #opening-voyage::backdrop {background:#040b17;opacity:1;transition:opacity 240ms ease;}
 #opening-voyage.opening-film-leaving {opacity:0;}

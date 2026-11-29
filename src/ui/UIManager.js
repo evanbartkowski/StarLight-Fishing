@@ -701,19 +701,7 @@ export class UIManager {
       }, 400);
 
       if (opening) {
-        try {
-          await playOpeningVoyage({muted:originalMuted,volume:this.saveSystem.data.settings.musicVolume ?? .5});
-        } catch (error) {
-          console.warn('Opening film unavailable:', error);
-        } finally {
-          completeOpeningVoyage(this.saveSystem);
-          this.introPlaying = false;
-          if (this.activeModal === 'opening-voyage') this.activeModal = null;
-          soundManager.setMuted(originalMuted);
-          soundManager.setMusicMode('surface');
-          soundManager.unlockActiveMusicOnGesture?.();
-          this.onIntroClosed?.();
-        }
+        await this.watchOpeningVoyage({muted:originalMuted,musicMode:'surface'});
       }
       this.showAccountChat();
       try {
@@ -6243,6 +6231,23 @@ export class UIManager {
     });
   }
 
+  async watchOpeningVoyage({muted=!!this.saveSystem.data.settings.isMuted,musicMode=soundManager.currentMusicMode||'surface'}={}) {
+    if(this._openingFilmOpen)return;
+    this._openingFilmOpen=true;
+    const previousModal=this.activeModal==='opening-voyage'?null:this.activeModal;
+    this.introPlaying=true;this.activeModal='opening-voyage';
+    soundManager.setMuted(true);soundManager.setMusicMode('none');
+    let reason='unavailable';
+    try{reason=await playOpeningVoyage({muted,volume:this.saveSystem.data.settings.musicVolume??.5});}
+    catch(error){console.warn('Opening film unavailable:',error);}
+    finally{
+      completeOpeningVoyage(this.saveSystem,reason);
+      this.introPlaying=false;this.activeModal=previousModal;this._openingFilmOpen=false;
+      soundManager.setMuted(muted);soundManager.setMusicMode(musicMode);soundManager.unlockActiveMusicOnGesture?.();this.onIntroClosed?.();
+    }
+    return reason;
+  }
+
   openSettings() {
     this.activeModal = 'settings';
     const stats = this.saveSystem.data.stats;
@@ -6294,6 +6299,12 @@ export class UIManager {
             <button class="btn btn-secondary" id="btn-cloud-save" ${accountManager.cloudSession ? '' : 'disabled'}>Save to Cloud Now</button>
           </div>
           <p class="customize-note">Sign in with your Captain account to sync catches and vessels across devices.</p>
+        </div>
+
+        <div class="settings-section settings-section-wide settings-epilogue-card">
+          <h3><span class="settings-sec-icon">${BOAT_UI_ART.tabSkins}</span> Opening Voyage</h3>
+          <p class="settings-subcopy">Watch the story that begins your adventure. You can skip at any time.</p>
+          <button class="btn btn-primary" id="btn-rewatch-opening">Watch Opening Film</button>
         </div>
 
         ${this.saveSystem.hasSeenEndgame() ? `
@@ -6351,6 +6362,7 @@ export class UIManager {
 
     document.getElementById('btn-customize-boat')?.addEventListener('click', () => this.openBoatCustomization());
     document.getElementById('btn-customize-angler')?.addEventListener('click', () => this.openAppearance());
+    document.getElementById('btn-rewatch-opening')?.addEventListener('click',()=>{void this.watchOpeningVoyage();});
     document.getElementById('btn-rewatch-endgame')?.addEventListener('click', () => {
       this.closeModal();
       this.triggerEndgameScene(() => {

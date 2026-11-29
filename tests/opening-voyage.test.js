@@ -34,3 +34,12 @@ test('production media bypasses proxy recompression while development stays loca
  assert.equal(openingVideoUrl('http://127.0.0.1:5206/'),'http://127.0.0.1:5206'+OPENING_VIDEO_SRC);
  assert.equal(openingVideoUrl('https://starlight-fishing.web.app/'),'https://starlight-fishing.web.app'+OPENING_VIDEO_SRC);
 });
+
+test('unavailable pictures remain pending instead of being saved as watched',async()=>{
+ const {completeOpeningVoyage,shouldPlayOpeningVoyage}=await policy(),save=new SaveSystem();
+ save.data.settings.openingVoyagePending=true;save.data.settings.hasStartedAdventure=true;
+ completeOpeningVoyage(save,'unavailable');
+ assert.equal(save.data.settings.hasSeenOpeningVoyage,false);
+ assert.equal(save.data.settings.openingVoyagePending,true);
+ assert.equal(shouldPlayOpeningVoyage(save.data),true);
+});

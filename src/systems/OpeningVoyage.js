@@ -8,7 +8,8 @@ export function shouldPlayOpeningVoyage(data = {}, {newCaptain = false, guest = 
     !(data.xp > 0) && !(data.inventory?.length > 0);
 }
 
-export function completeOpeningVoyage(save) {
-  Object.assign(save.data.settings, {hasSeenOpeningVoyage:true, openingVoyagePending:false});
+export function completeOpeningVoyage(save, reason = 'ended') {
+  if(reason==='ended'||reason==='skipped')Object.assign(save.data.settings, {hasSeenOpeningVoyage:true, openingVoyagePending:false});
+  else if(!save.data.settings.hasSeenOpeningVoyage)save.data.settings.openingVoyagePending=true;
   save.save();
 }
