@@ -45,7 +45,8 @@ try {
     assert.equal(trophy.emoji,false);assert.equal(trophy.icons,art.expectedBadges);assert.equal(trophy.overflow,false);
     await page.screenshot({path:`.qa/epoch-trophies-${width}.png`});
     await page.evaluate(async()=>{
-      const {leaderboardManager}=await import('/src/systems/LeaderboardManager.js');
+      // Use the game's instance; Vite may give a direct import a different HMR URL.
+      const {leaderboardManager}=window.layoutGame;
       window.epochScore=4;window.epochReads=0;
       leaderboardManager.loadBackend=async()=>({readScores:async()=>{window.epochReads++;return [{id:'qa-other',username:'SkyCaptain',level:window.epochScore,xp:0,coins:900,totalGoldEarned:900,totalFishCaught:9,maxDepthReached:180,createdAt:1}];}});
       leaderboardManager.readCache=new Map();

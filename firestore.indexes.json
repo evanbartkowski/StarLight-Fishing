@@ -4,6 +4,16 @@
       "collectionGroup": "leaderboard",
       "queryScope": "COLLECTION",
       "fields": [
+        { "fieldPath": "weeklyDerby.weekId", "order": "ASCENDING" },
+        { "fieldPath": "weeklyDerby.challengeId", "order": "ASCENDING" },
+        { "fieldPath": "weeklyDerby.score", "order": "DESCENDING" },
+        { "fieldPath": "createdAt", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "leaderboard",
+      "queryScope": "COLLECTION",
+      "fields": [
         { "fieldPath": "level", "order": "DESCENDING" },
         { "fieldPath": "xp", "order": "DESCENDING" },
         { "fieldPath": "coins", "order": "DESCENDING" },

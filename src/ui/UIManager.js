@@ -3863,6 +3863,7 @@ export class UIManager {
     const username=accountManager.getCurrentUser();
     this._scoreboardCleanup=leaderboardManager.watchBoard(this.saveSystem,mode,board=>this.renderScoreboardTab(mode,board),{
       isActive:()=>container.isConnected && this.activeModal==='journal' && document.getElementById('tab-scoreboard')?.classList.contains('active') && username===accountManager.getCurrentUser(),
+      queryOptions:()=>({derby:mode==='derby'?getCurrentDerby(Date.now(),worldCycle.serverOffset||0):null}),
     });
   }
 
@@ -3877,7 +3878,7 @@ export class UIManager {
       const username = accountManager.getCurrentUser();
       container.innerHTML = '<p role="status" class="scoreboard-loading">Connecting to the World Angler Scoreboard…</p>';
       const loading = container.firstElementChild;
-      try { board = await leaderboardManager.getBoard(this.saveSystem, sortMode, {fresh:true}); }
+      try { board = await leaderboardManager.getBoard(this.saveSystem, sortMode, {fresh:true,derby:sortMode==='derby'?getCurrentDerby(Date.now(),worldCycle.serverOffset||0):null}); }
       catch {
         board = { entries: this.saveSystem.getScoreboardData(), online: false };
       }

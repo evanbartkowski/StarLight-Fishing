@@ -69,9 +69,10 @@ window.addEventListener('orientationchange', () => {
 const save = saveSystem;
 save.load();
 
-// Publish changed public scores at most once a minute during normal play.
+// Publish only after the chosen captain's save has finished account setup.
 // Local saving remains independent of the network.
-const syncLeaderboard = () => { if(!document.hidden) return leaderboardManager.sync(save).catch(() => {}); };
+let leaderboardReady=false;
+const syncLeaderboard = () => { if(leaderboardReady&&!document.hidden) return leaderboardManager.sync(save).catch(() => {}); };
 setInterval(syncLeaderboard, 30000);
 setInterval(() => accountManager.syncCloudSave(), 30000);
 window.addEventListener('online', () => accountManager.syncCloudSave());
@@ -217,6 +218,7 @@ uiManager.setMinimapUI(minimapUI);
 uiManager.onAccountSwitched = () => {
   save.save();
   accountManager.syncCloudSave();
+  leaderboardReady=true;
   syncLeaderboard();
   if (save.data.settings) {
     if (typeof save.data.settings.musicVolume === 'number') soundManager.setMusicVolume(save.data.settings.musicVolume);

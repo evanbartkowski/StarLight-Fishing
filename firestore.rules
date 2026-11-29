@@ -1,4 +1,7 @@
 rules_version = '2';
+// Public leaderboard rows contain only bounded ranking totals and an optional
+// weeklyDerby {weekId, challengeId, score, bestCatchName}. Writes belong to the
+// document's Auth UID; username and account creation time remain immutable.
 service cloud.firestore {
   match /databases/{database}/documents {
     // Mutated only by Admin SDK transactions; public visits use a sanitized callable.
@@ -58,10 +61,19 @@ service cloud.firestore {
       function bounded(value, maximum) {
         return value is int && value >= 0 && value <= maximum;
       }
+      function validDerby(derby) {
+        return derby is map
+          && derby.keys().hasAll(['weekId', 'challengeId', 'score', 'bestCatchName'])
+          && derby.keys().hasOnly(['weekId', 'challengeId', 'score', 'bestCatchName'])
+          && bounded(derby.weekId, 1000000)
+          && derby.challengeId in ['heaviest_catch', 'crown_collector', 'deep_voyager', 'golden_haul']
+          && derby.score is number && derby.score >= 0 && derby.score <= 1000000000000000
+          && (derby.bestCatchName == null || (derby.bestCatchName is string && derby.bestCatchName.size() <= 60));
+      }
       function validScore() {
         let score = request.resource.data;
         return score.keys().hasAll(['username', 'level', 'xp', 'coins', 'totalGoldEarned', 'totalFishCaught', 'maxDepthReached', 'createdAt', 'updatedAt'])
-          && score.keys().hasOnly(['username', 'level', 'xp', 'coins', 'totalGoldEarned', 'totalFishCaught', 'maxDepthReached', 'createdAt', 'updatedAt'])
+          && score.keys().hasOnly(['username', 'level', 'xp', 'coins', 'totalGoldEarned', 'totalFishCaught', 'maxDepthReached', 'createdAt', 'updatedAt', 'weeklyDerby'])
           && score.username is string && score.username.size() >= 3 && score.username.size() <= 20
           && score.username.matches('^[a-zA-Z0-9_ -]+$')
           && bounded(score.level, 1000000)
@@ -71,6 +83,7 @@ service cloud.firestore {
           && bounded(score.totalFishCaught, 1000000000000000)
           && bounded(score.maxDepthReached, 1000000000000000)
           && bounded(score.createdAt, 1000000000000000)
+          && (!('weeklyDerby' in score) || validDerby(score.weeklyDerby))
           && score.updatedAt == request.time;
       }
       allow get: if true;

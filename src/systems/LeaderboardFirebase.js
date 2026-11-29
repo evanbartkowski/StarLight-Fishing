@@ -1,6 +1,6 @@
 import { initializeApp, getApps } from 'firebase/app';
 import { initializeAuth, browserLocalPersistence, signInAnonymously } from 'firebase/auth';
-import { getFirestore, collection, doc, setDoc, deleteDoc, getDocs, query, orderBy, limit, serverTimestamp } from 'firebase/firestore/lite';
+import { getFirestore, collection, doc, setDoc, deleteDoc, getDocs, query, where, orderBy, limit, serverTimestamp } from 'firebase/firestore/lite';
 
 // Public web configuration. Access control lives in firestore.rules.
 const config = {
@@ -47,11 +47,16 @@ export async function publishScore(accountKey, score, cloudUid = null) {
   return user.uid;
 }
 
-export async function readScores(mode) {
-  const { db } = client('public-scoreboard');
+export function buildLeaderboardQuery(db,mode,derby){
+  if(mode==='derby')return query(collection(db,'leaderboard'),where('weeklyDerby.weekId','==',derby.weekId),where('weeklyDerby.challengeId','==',derby.id),orderBy('weeklyDerby.score','desc'),orderBy('createdAt','asc'),limit(100));
   const fields = mode === 'money'
     ? [['coins', 'desc'], ['totalGoldEarned', 'desc'], ['level', 'desc'], ['createdAt', 'asc']]
     : [['level', 'desc'], ['xp', 'desc'], ['coins', 'desc'], ['totalFishCaught', 'desc'], ['createdAt', 'asc']];
-  const result = await getDocs(query(collection(db, 'leaderboard'), ...fields.map(([field, direction]) => orderBy(field, direction)), limit(100)));
+  return query(collection(db, 'leaderboard'), ...fields.map(([field, direction]) => orderBy(field, direction)), limit(100));
+}
+
+export async function readScores(mode,derby) {
+  const { db } = client('public-scoreboard');
+  const result = await getDocs(buildLeaderboardQuery(db,mode,derby));
   return result.docs.map(doc => ({ ...doc.data(), id: doc.id }));
 }

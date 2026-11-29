@@ -1,12 +1,13 @@
 import { accountManager } from './AccountManager.js';
+import {DERBY_CHALLENGES,getCurrentDerby} from './WeeklyDerby.js';
 
 const safeNumber = (value, max = 1e15) => Number.isFinite(value) ? Math.min(max, Math.max(0, Math.floor(value))) : 0;
 
-async function withTimeout(task) {
+async function withTimeout(task, timeoutMs = 10000) {
   let timer;
   try {
     return await Promise.race([task, new Promise((_, reject) => {
-      timer = setTimeout(() => reject(new Error('Leaderboard connection timed out')), 10000);
+      timer = setTimeout(() => reject(new Error('Leaderboard connection timed out')), timeoutMs);
     })]);
   } finally { clearTimeout(timer); }
 }
@@ -23,11 +24,12 @@ export function publicScore(account, data) {
     maxDepthReached: safeNumber(data.stats?.maxDepthReached),
     createdAt: safeNumber(account.createdAt),
   };
-  if (data.weeklyDerby && Number.isFinite(data.weeklyDerby.weekId) && Number.isFinite(data.weeklyDerby.score)) {
+  if (data.weeklyDerby && Number.isFinite(data.weeklyDerby.weekId) && data.weeklyDerby.weekId>=0 &&
+      Number.isFinite(data.weeklyDerby.score) && DERBY_CHALLENGES.some(d=>d.id===data.weeklyDerby.challengeId)) {
     score.weeklyDerby = {
-      weekId: Math.floor(data.weeklyDerby.weekId),
+      weekId: safeNumber(data.weeklyDerby.weekId,1000000),
       challengeId: String(data.weeklyDerby.challengeId || '').slice(0, 32),
-      score: safeNumber(data.weeklyDerby.score),
+      score: Math.round(Math.min(1e15,Math.max(0,data.weeklyDerby.score))*10)/10,
       bestCatchName: data.weeklyDerby.bestCatchName ? String(data.weeklyDerby.bestCatchName).slice(0, 60) : null,
     };
   }
@@ -35,11 +37,14 @@ export function publicScore(account, data) {
 }
 
 export class LeaderboardManager {
-  constructor(accounts = accountManager, loadBackend = () => import('./LeaderboardFirebase.js')) {
+  constructor(accounts = accountManager, loadBackend = () => import('./LeaderboardFirebase.js'), {timeoutMs=10000}={}) {
     this.accounts = accounts;
     this.loadBackend = loadBackend;
     this.published = new Map();
     this.inFlight = new Map();
+    this.pending = new Map();
+    this.readVersions = new Map();
+    this.timeoutMs=timeoutMs;
   }
 
   currentAccount() {
@@ -48,32 +53,49 @@ export class LeaderboardManager {
       account.username.toLowerCase() === username.toLowerCase());
   }
 
+  ownsSave(account,saveSystem){
+    const expected=this.accounts.getSaveKeyForUser?.(account.username);
+    return !saveSystem.storageKey||!expected||saveSystem.storageKey===expected;
+  }
+
   async sync(saveSystem) {
     const account = this.currentAccount();
-    if (!account) return null; // Guests can read the board, but never publish.
+    if (!account || !this.ownsSave(account,saveSystem)) return null;
     const key = account.username.toLowerCase();
     const score = publicScore(account, saveSystem.data);
     const signature = JSON.stringify({ score, cloudUid: account.cloudUid || null });
     const previous = this.published.get(key);
-    if (previous?.signature === signature) return previous.id;
-    if (this.inFlight.has(key)) {
-      await this.inFlight.get(key);
-      if (this.accounts.getCurrentUser()?.toLowerCase() !== key) return null;
-      return this.sync(saveSystem);
+    if (!this.inFlight.has(key)&&previous?.signature === signature) return previous.id;
+    // Keep only the newest immutable public snapshot. A UI timeout never
+    // releases the underlying write lock or allows out-of-order network writes.
+    this.pending.set(key,{account:{...account},score,signature});
+    if(!this.inFlight.has(key)){
+      const task=this.publishPending(key);
+      this.inFlight.set(key,task);
+      const clear=()=>{if(this.inFlight.get(key)===task)this.inFlight.delete(key);};
+      task.then(clear,clear);
     }
-    const task = (async () => {
-      const backend = await this.loadBackend();
-      const id = await withTimeout(backend.publishScore(key, score, account.cloudUid));
-      this.published.set(key, { signature, id });
-      this.readCache?.clear();
-      return id;
-    })();
-    this.inFlight.set(key, task);
-    try { return await task; }
-    finally { this.inFlight.delete(key); }
+    return withTimeout(this.inFlight.get(key),this.timeoutMs);
   }
 
-  async getBoard(saveSystem, mode = 'level', { fresh = false } = {}) {
+  async publishPending(key){
+    let id=this.published.get(key)?.id||null;
+    while(this.pending.has(key)){
+      const next=this.pending.get(key);this.pending.delete(key);
+      if(this.accounts.getCurrentUser()?.toLowerCase()!==key)break;
+      if(this.published.get(key)?.signature===next.signature)continue;
+      try{
+        const backend=await this.loadBackend();
+        if(this.accounts.getCurrentUser()?.toLowerCase()!==key)break;
+        id=await backend.publishScore(key,next.score,next.account.cloudUid);
+        this.published.set(key,{signature:next.signature,id});this.readCache?.clear();
+        for(const [cacheKey,version]of this.readVersions)this.readVersions.set(cacheKey,version+1);
+      }catch(error){if(!this.pending.has(key))throw error;}
+    }
+    this.pending.delete(key);return id;
+  }
+
+  async getBoard(saveSystem, mode = 'level', { fresh = false, derby = null } = {}) {
     let syncFailed = false;
     let currentId = null;
     try { currentId = await this.sync(saveSystem); }
@@ -82,21 +104,24 @@ export class LeaderboardManager {
       const account = this.currentAccount();
       currentId = account && this.published.get(account.username.toLowerCase())?.id;
     }
-    const sortField = mode === 'money' ? 'money' : 'level';
+    const sortField = mode === 'derby'?'derby':mode === 'money' ? 'money' : 'level';
+    const challenge=sortField==='derby'?(derby||getCurrentDerby()):undefined;
+    const cacheKey=challenge?`derby:${challenge.weekId}:${challenge.id}`:sortField;
     const now = Date.now();
     let entries;
-    if (!fresh && this.readCache && this.readCache.has(sortField) && (now - this.readCache.get(sortField).timestamp < 15000)) {
-      entries = this.readCache.get(sortField).entries;
+    if (!fresh && this.readCache?.has(cacheKey) && (now - this.readCache.get(cacheKey).timestamp < 15000)) {
+      entries = this.readCache.get(cacheKey).entries;
     } else {
-      const backend = await this.loadBackend();
-      entries = await withTimeout(backend.readScores(sortField));
+      const version=(this.readVersions.get(cacheKey)||0)+1;this.readVersions.set(cacheKey,version);
+      entries = await withTimeout((async()=>{const backend=await this.loadBackend();return backend.readScores(sortField,challenge);})(),this.timeoutMs);
       if (!this.readCache) this.readCache = new Map();
-      this.readCache.set(sortField, { entries, timestamp: now });
+      if(this.readVersions.get(cacheKey)===version)this.readCache.set(cacheKey, { entries, timestamp: Date.now() });
     }
     const account = this.currentAccount();
+    currentId=account?(this.published.get(account.username.toLowerCase())?.id||account.cloudUid||null):null;
     return {
       entries: entries.map(entry => ({ ...entry, isCurrent: entry.id === currentId })),
-      ownScore: account ? publicScore(account, saveSystem.data) : null,
+      ownScore: account&&this.ownsSave(account,saveSystem) ? publicScore(account, saveSystem.data) : null,
       syncFailed,
       online: true,
     };
@@ -117,7 +142,7 @@ export class LeaderboardManager {
       cancel(timer);
       if(!isVisible()){queue();return;}
       busy=true;
-      try{const board=await this.getBoard(saveSystem,mode,{fresh:true});if(!disposed&&isActive())await onBoard(board);}
+      try{const board=await this.getBoard(saveSystem,mode,{...options.queryOptions?.(),fresh:true});if(!disposed&&isActive())await onBoard(board);}
       catch(error){if(!disposed)options.onError?.(error);}
       finally{busy=false;if(!isActive())stop();else queue();}
     };

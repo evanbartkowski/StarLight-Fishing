@@ -1,4 +1,6 @@
 import { drawMermaid } from '../rendering/MermaidArtwork.js';
+import {drawSeahorse} from '../rendering/SeahorseArtwork.js';
+import {drawExoticFishArtwork,hasExoticArtwork} from '../rendering/ExoticFishArtwork.js';
 import {drawTrenchFishArtwork} from '../rendering/TrenchRevivalArtwork.js';
 import { rollCloudkissed, drawCloudkissedMantle } from '../systems/Cloudkissed.js';
 import { rollAberration } from '../systems/Aberrations.js';
@@ -337,7 +339,17 @@ export class Fish {
       }
 
       // Jet-Propelled Bursts: Squids and octopuses moving with sudden horizontal/diagonal impulses followed by gentle decelerations
-      if (this.isCephalopod || this.movementType === 'jet_burst') {
+      if(this.species.shape==='seahorse'){
+        this.glideTimer+=deltaSec*.65;
+        vx=this.direction*this.speed*13*deltaSec;
+        vy=Math.sin(this.glideTimer)*8*deltaSec;
+        this.swimAngle=Math.sin(this.glideTimer*.8)*.065;
+      }else if(this.species.shape==='mermaid'){
+        this.glideTimer+=deltaSec*.7;
+        vx=this.direction*this.speed*(35+Math.sin(this.glideTimer)*3)*deltaSec;
+        vy=Math.cos(this.glideTimer)*9*deltaSec;
+        this.swimAngle=Math.cos(this.glideTimer)*.085;
+      }else if (this.isCephalopod || this.movementType === 'jet_burst') {
         this.jetTimer = (this.jetTimer || (Math.random() * 2.2)) + deltaSec;
         const cycle = 2.2;
         const phase = (this.jetTimer % cycle) / cycle;
@@ -1051,7 +1063,7 @@ export class Fish {
     ].includes(s.shape);
 
     const anatomy = getFishAnatomy(s);
-    const hasOwnAppendages = this.isAberration || !!SHOALS_FISH_DESIGNS[s.id] || isBespokeSpecies(s) || Boolean(anatomy) || isEnhancedFishShape(s) || isChronoVoidSpecial(s) || isRareEncounterShape(s) || isCustomTailLeviathan || [
+    const hasOwnAppendages = this.isAberration || hasExoticArtwork(s) || !!SHOALS_FISH_DESIGNS[s.id] || isBespokeSpecies(s) || Boolean(anatomy) || isEnhancedFishShape(s) || isChronoVoidSpecial(s) || isRareEncounterShape(s) || isCustomTailLeviathan || [
       'mossback_turtle', 'sea_turtle', 'nautilus', 'dolphin', 'whale',
       'cuttlefish', 'salp', 'krill', 'copepod', 'seal', 'sea_lion', 'walrus',
       'sea_snake', 'manatee', 'dugong', 'sea_otter', 'penguin', 'albatross',
@@ -1097,7 +1109,7 @@ export class Fish {
     ctx.fillStyle = primary;
     ctx.beginPath();
 
-    const isCustomMarine = drawAberrationFish(ctx, this, this.wiggleTimer) || drawTrenchFishArtwork(ctx,s,this.wiggleTimer) || drawMermaid(ctx, s, this.wiggleTimer, this) || drawShoalsFish(ctx, s, primary, secondary, finColor, this.wiggleTimer, this) ||
+    const isCustomMarine = drawAberrationFish(ctx, this, this.wiggleTimer) || drawExoticFishArtwork(ctx,s,this.wiggleTimer,this) || drawTrenchFishArtwork(ctx,s,this.wiggleTimer) || drawMermaid(ctx, s, this.wiggleTimer, this) || drawSeahorse(ctx,s,this.wiggleTimer,this) || drawShoalsFish(ctx, s, primary, secondary, finColor, this.wiggleTimer, this) ||
       drawBespokeSpecies(ctx, s, primary, secondary, finColor, this.wiggleTimer, this) ||
       drawChronoVoidFish(ctx, s, primary, secondary, finColor, this.wiggleTimer, this) ||
       drawRareEncounterCreature(ctx, s, primary, secondary, finColor, this.wiggleTimer, this) ||

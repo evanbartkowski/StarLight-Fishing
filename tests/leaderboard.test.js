@@ -113,3 +113,44 @@ test('live scoreboard refreshes stop with their view and never overlap requests'
   await task();await task();assert.deepEqual(updates,[1,2]);
   active=false;await task();assert.equal(calls,2);stop();assert.ok(cancelled>0);
 });
+
+test('weekly scores keep tenths of a kilogram and invalid challenges never break ordinary uploads',()=>{
+ const account={username:'Captain',createdAt:1},data={weeklyDerby:{weekId:2969,challengeId:'heaviest_catch',score:12.7,bestCatchName:'Nautilus'}};
+ assert.equal(publicScore(account,data).weeklyDerby.score,12.7);
+ assert.equal(publicScore(account,{...data,weeklyDerby:{...data.weeklyDerby,challengeId:'corrupt'}}).weeklyDerby,undefined);
+});
+test('an account switch never publishes the previous captain save or highlights their row',async()=>{
+ const f=fixture();f.save.storageKey='ssf_save_user_captain';f.manager.accounts.getSaveKeyForUser=name=>`ssf_save_user_${name.toLowerCase()}`;
+ await f.manager.sync(f.save);f.switchUser('Other');await f.manager.sync(f.save);assert.equal(f.writes,1);
+ const board=await f.manager.getBoard(f.save);assert.equal(board.ownScore,null);assert.ok(board.entries.every(row=>!row.isCurrent));
+});
+test('a newer queued score retries after a failed older upload',async()=>{
+ const f=fixture();let reject;const first=new Promise((resolve,rejectFirst)=>reject=rejectFirst);const publish=f.backend.publishScore;let calls=0;
+ f.backend.publishScore=async(...args)=>{if(calls++===0)await first;return publish(...args);};
+ const old=f.manager.sync(f.save);f.save.data.coins=321;const latest=f.manager.sync(f.save);reject(Error('connection lost'));
+ await Promise.allSettled([old,latest]);assert.equal(f.rows.get('captain')?.coins,321);
+});
+test('a timed-out upload stays serialized so an older network response cannot overwrite new progress',async()=>{
+ const f=fixture();f.manager=new LeaderboardManager(f.manager.accounts,async()=>f.backend,{timeoutMs:15});let active=0,max=0,calls=0;const publish=f.backend.publishScore;
+ f.backend.publishScore=async(...args)=>{max=Math.max(max,++active);if(calls++===0)await new Promise(r=>setTimeout(r,90));const result=await publish(...args);active--;return result;};
+ await assert.rejects(f.manager.sync(f.save),/timed out/);f.save.data.coins=999;await f.manager.sync(f.save).catch(()=>{});
+ await new Promise(r=>setTimeout(r,120));assert.equal(max,1);assert.equal(f.rows.get('captain').coins,999);
+});
+test('derby reads use the derby query and separate weekly caches',async()=>{
+ const f=fixture();f.switchUser(null);const calls=[];f.backend.readScores=async(mode,derby)=>{calls.push({mode,derby});return[];};
+ await f.manager.getBoard(f.save,'derby',{derby:{weekId:1,id:'heaviest_catch'}});await f.manager.getBoard(f.save,'derby',{derby:{weekId:2,id:'crown_collector'}});
+ assert.deepEqual(calls,[{mode:'derby',derby:{weekId:1,id:'heaviest_catch'}},{mode:'derby',derby:{weekId:2,id:'crown_collector'}}]);
+});
+test('late reads cannot replace a newer board in the cache',async()=>{
+ const f=fixture();f.switchUser(null);const releases=[];f.backend.readScores=()=>new Promise(resolve=>releases.push(resolve));
+ const first=f.manager.getBoard(f.save,'level',{fresh:true});await new Promise(setImmediate);
+ const second=f.manager.getBoard(f.save,'level',{fresh:true});await new Promise(setImmediate);
+ releases[1]([{id:'remote',level:20}]);await second;releases[0]([{id:'remote',level:10}]);await first;
+ assert.equal((await f.manager.getBoard(f.save)).entries[0].level,20);
+});
+test('publishing progress invalidates an older read that is still in flight',async()=>{
+ const f=fixture();await f.manager.sync(f.save);const read=f.backend.readScores;let release,first=true;
+ f.backend.readScores=async()=>{if(!first)return read();first=false;const snapshot=await read();await new Promise(resolve=>release=resolve);return snapshot;};
+ const pending=f.manager.getBoard(f.save,'level',{fresh:true});await new Promise(setImmediate);f.save.data.coins=700;await f.manager.sync(f.save);release();await pending;
+ assert.equal((await f.manager.getBoard(f.save)).entries.find(e=>e.isCurrent).coins,700);
+});

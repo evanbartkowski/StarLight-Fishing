@@ -1,4 +1,5 @@
 import { drawNaturalHazard } from './NaturalHazardArt.js';
+import {drawThreatAura} from '../rendering/ThreatAura.js';
 import { updateAttack, drawAttack } from './EnemyAttacks.js';
 import { drawMarineThreat } from './MarineThreatArt.js';
 
@@ -1302,71 +1303,7 @@ export class Hazard {
     ctx.save();
     ctx.translate(this.x, drawY);
 
-    // Danger aura: prominent red danger aura for Realm 7 obstacles so players clearly know to avoid them
-    const pulse = 0.5 + 0.5 * Math.sin(this.timer * 2.5);
-    const isLava = this.realmStyle === 'lava' || this.zone === 6;
-    const isReef = this.realmStyle === 'reef';
-    const isVoid = this.realmStyle === 'void' || this.zone === 7 || this.behavior?.zone === 7 || (this.type && String(this.type).includes('_7_')) || (this.name && /void|chrono|singularity|entropy|temporal|world-eater|riftfang|event horizon/i.test(this.name));
-    const auraRadius = isVoid
-      ? (this.radius * (1.30 + pulse * 0.16) + 12)
-      : (this.radius * (1.10 + pulse * 0.08) + 4);
-    const auraStrength = isVoid
-      ? ((this.isColossal ? 0.88 : this.marineKind ? 0.80 : 0.72) * (0.85 + pulse * 0.30))
-      : isReef
-      ? 0.14
-      : (this.isColossal ? 0.48 : this.marineKind ? 0.40 : 0.35);
-
-    const auraGrad = ctx.createRadialGradient(0, 0, this.radius * (isVoid ? 0.55 : 0.80), 0, 0, auraRadius);
-    if (isLava) {
-      auraGrad.addColorStop(0, `rgba(249, 115, 22, ${auraStrength * (0.85 + pulse * 0.15)})`);
-      auraGrad.addColorStop(0.45, `rgba(239, 68, 68, ${auraStrength * 0.55})`);
-      auraGrad.addColorStop(0.80, `rgba(185, 28, 28, ${auraStrength * 0.22})`);
-      auraGrad.addColorStop(1, 'rgba(127, 29, 29, 0)');
-    } else if (isVoid) {
-      // Prominent radiant crimson danger aura so players clearly identify Realm 7 obstacles to avoid
-      auraGrad.addColorStop(0, `rgba(255, 30, 60, ${auraStrength})`);
-      auraGrad.addColorStop(0.35, `rgba(239, 68, 68, ${auraStrength * 0.80})`);
-      auraGrad.addColorStop(0.70, `rgba(220, 38, 38, ${auraStrength * 0.45})`);
-      auraGrad.addColorStop(1, 'rgba(185, 28, 28, 0)');
-    } else if (isReef) {
-      auraGrad.addColorStop(0, `rgba(251, 146, 60, ${auraStrength * (0.75 + pulse * 0.25)})`);
-      auraGrad.addColorStop(0.65, `rgba(251, 191, 36, ${auraStrength * 0.32})`);
-      auraGrad.addColorStop(1, 'rgba(251, 146, 60, 0)');
-    } else {
-      auraGrad.addColorStop(0, `rgba(244, 63, 94, ${auraStrength * (0.85 + pulse * 0.15)})`);
-      auraGrad.addColorStop(0.45, `rgba(239, 68, 68, ${auraStrength * 0.55})`);
-      auraGrad.addColorStop(0.80, `rgba(220, 38, 38, ${auraStrength * 0.22})`);
-      auraGrad.addColorStop(1, 'rgba(185, 28, 28, 0)');
-    }
-    ctx.fillStyle = auraGrad;
-    ctx.beginPath();
-    ctx.arc(0, 0, auraRadius, 0, Math.PI * 2);
-    ctx.fill();
-
-    if (isVoid) {
-      // Pulsing concentric danger warning perimeter ring for Realm 7 obstacles
-      ctx.save();
-      ctx.strokeStyle = `rgba(255, 45, 75, ${0.55 + pulse * 0.40})`;
-      ctx.lineWidth = 2.4;
-      ctx.setLineDash([8, 5]);
-      ctx.lineDashOffset = -this.timer * 8;
-      ctx.beginPath();
-      ctx.arc(0, 0, this.radius * (1.10 + pulse * 0.08), 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.setLineDash([]);
-
-      // Orbiting crimson hazard warning sparks
-      ctx.fillStyle = '#ff2555';
-      const sparkCount = this.isColossal ? 6 : 4;
-      for (let s = 0; s < sparkCount; s++) {
-        const sAngle = this.timer * 2.2 + (s / sparkCount) * Math.PI * 2;
-        const sDist = this.radius * (1.18 + pulse * 0.05);
-        ctx.beginPath();
-        ctx.arc(Math.cos(sAngle) * sDist, Math.sin(sAngle) * sDist, 2.4, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.restore();
-    }
+    drawThreatAura(ctx,this.timer,this.radius,{colossal:this.isColossal,quiet:this.realmStyle==='reef'});
 
     ctx.scale(this.sizeScale, this.sizeScale);
     try {
