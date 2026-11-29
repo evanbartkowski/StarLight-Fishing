@@ -96,6 +96,7 @@ export class UIManager {
 
     this.activeModal = null;
     this.introPlaying = false;
+    this.introRevealing = false;
     this._activeModalCleanup = null;
     this._lastHudSlowCheck = 0;
     this._lastHudGameState = null;
@@ -700,20 +701,20 @@ export class UIManager {
         welcomePopup.style.display = 'none';
       }, 400);
 
-      if (opening) {
-        await this.watchOpeningVoyage({muted:originalMuted,musicMode:'surface'});
-      }
-      this.showAccountChat();
-      try {
+      const showGuide=()=>{
         if (!this.saveSystem.data.settings.hasSeenTutorial) {
           this.openTutorial();
           this.saveSystem.data.settings.hasSeenTutorial = true;
           this.saveSystem.save();
         }
-
+      };
+      if (opening) {
+        await this.watchOpeningVoyage({muted:originalMuted,musicMode:'surface',onReveal:showGuide});
+      }
+      this.showAccountChat();
+      try { showGuide();
       } catch (e) {
         console.warn('Tutorial/Chat open error:', e);
-        console.warn('Tutorial open error:', e);
       }
       this._launchingGame = false;
     };
@@ -6232,18 +6233,20 @@ export class UIManager {
     });
   }
 
-  async watchOpeningVoyage({muted=!!this.saveSystem.data.settings.isMuted,musicMode=soundManager.currentMusicMode||'surface'}={}) {
+  async watchOpeningVoyage({muted=!!this.saveSystem.data.settings.isMuted,musicMode=soundManager.currentMusicMode||'surface',onReveal=null}={}) {
     if(this._openingFilmOpen)return;
     this._openingFilmOpen=true;
     const previousModal=this.activeModal==='opening-voyage'?null:this.activeModal;
-    this.introPlaying=true;this.activeModal='opening-voyage';
+    this.introPlaying=true;this.introRevealing=false;this.activeModal='opening-voyage';
     soundManager.setMuted(true);soundManager.setMusicMode('none');
     let reason='unavailable';
-    try{reason=await playOpeningVoyage({muted,volume:this.saveSystem.data.settings.musicVolume??.5});}
+    try{reason=await playOpeningVoyage({muted,volume:this.saveSystem.data.settings.musicVolume??.5,onReveal:async()=>{
+      this.introRevealing=true;this.activeModal=previousModal;await onReveal?.();this.onIntroReveal?.();
+    }});}
     catch(error){console.warn('Opening film unavailable:',error);}
     finally{
       completeOpeningVoyage(this.saveSystem,reason);
-      this.introPlaying=false;this.activeModal=previousModal;this._openingFilmOpen=false;
+      this.introPlaying=false;this.introRevealing=false;if(this.activeModal==='opening-voyage')this.activeModal=previousModal;this._openingFilmOpen=false;
       soundManager.setMuted(muted);soundManager.setMusicMode(musicMode);soundManager.unlockActiveMusicOnGesture?.();this.onIntroClosed?.();
     }
     return reason;
@@ -6304,8 +6307,8 @@ export class UIManager {
 
         <div class="settings-section settings-section-wide settings-epilogue-card">
           <h3><span class="settings-sec-icon">${BOAT_UI_ART.tabSkins}</span> Opening Voyage</h3>
-          <p class="settings-subcopy">Watch the story that begins your adventure. You can skip at any time.</p>
-          <button class="btn btn-primary" id="btn-rewatch-opening">Watch Opening Film</button>
+          <p class="settings-subcopy">Revisit your first voyage, from the opening promise to the film. You can skip at any time.</p>
+          <button class="btn btn-primary" id="btn-rewatch-opening">Replay Opening Film</button>
         </div>
 
         ${this.saveSystem.hasSeenEndgame() ? `

@@ -36,7 +36,7 @@ try {
   await page.keyboard.press('i');await page.waitForTimeout(200);
   assert.deepEqual(await page.evaluate(()=>({wave:window.introGame.oceanWorld.waveTimer,hook:window.introGame.hook.y,casts:window.introGame.save.data.stats.totalCasts})),before);
   assert.equal(await page.evaluate(()=>window.introGame.soundManager.isMuted),true);
-  const bounds=await page.locator('#opening-voyage button').evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect();return{height:r.height,left:r.left,right:r.right,top:r.top,bottom:r.bottom};}));
+  const bounds=await page.locator('#opening-voyage button').evaluateAll(nodes=>nodes.filter(n=>n.getClientRects().length).map(n=>{const r=n.getBoundingClientRect();return{height:r.height,left:r.left,right:r.right,top:r.top,bottom:r.bottom};}));
   assert.ok(bounds.every(r=>r.height>=44&&r.left>=0&&r.right<=size.width&&r.top>=0&&r.bottom<=size.height));
   await page.locator('#opening-voyage-play').click();assert.equal(await page.locator('video').evaluate(v=>v.paused),true);
   const time=await page.locator('video').evaluate(v=>v.currentTime);await page.waitForTimeout(150);assert.ok(Math.abs(await page.locator('video').evaluate(v=>v.currentTime)-time)<.05);

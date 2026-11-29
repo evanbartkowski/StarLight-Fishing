@@ -267,6 +267,7 @@ uiManager.onIntroClosed = () => {
   pointerDownState = null;
   Object.keys(keysDown).forEach(key => { keysDown[key] = false; });
 };
+uiManager.onIntroReveal = () => { render(); };
 
 minimapUI.onSailToSea = (sea) => {
   gameState = 'SURFACE_IDLE';
@@ -1401,7 +1402,7 @@ const update = (rawDt) => {
 
 // Render Logic
 const render = () => {
-  if (uiManager?.introPlaying) return;
+  if (uiManager?.introPlaying&&!uiManager.introRevealing) return;
   ctx.reset?.();
   ctx.resetTransform();
   ctx.globalAlpha = 1;

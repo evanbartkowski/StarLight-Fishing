@@ -43,3 +43,8 @@ test('unavailable pictures remain pending instead of being saved as watched',asy
  assert.equal(save.data.settings.openingVoyagePending,true);
  assert.equal(shouldPlayOpeningVoyage(save.data),true);
 });
+
+test('the opening promise is three short lines and leaves time to read before the film',async()=>{
+ const{OPENING_PROMISE_LINES,OPENING_TIMINGS}=await policy();assert.ok(Array.isArray(OPENING_PROMISE_LINES));assert.equal(OPENING_PROMISE_LINES.length,3);
+ const text=OPENING_PROMISE_LINES.join(' ');assert.match(text,/Starlight Seas/);assert.match(text,/promise/);assert.ok(text.split(/\s+/).length<=32);assert.ok(OPENING_TIMINGS.prologue>=5000&&OPENING_TIMINGS.prologue<=8000);
+});
