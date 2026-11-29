@@ -1,0 +1,53 @@
+{
+  "source": "Music supplied by the user; original file names preserved",
+  "tracks": [
+    {
+      "path": "public/music/aquarium/magiksolo-aquarium-fish-132518.mp3",
+      "source": "User-supplied ../StarLight-Fishing-main/public/music/magiksolo-aquarium-fish-132518.mp3",
+      "bytes": 4686994,
+      "sha256": "7cc1a090aba1ad135e98b5637aa2009b0e9908319e6bf8a770ff9288f8d3ca4d"
+    },
+    {
+      "path": "public/music/aquarium/bransboynd-depth-389669.mp3",
+      "source": "User-supplied ../StarLight-Fishing-main/public/music/bransboynd-depth-389669.mp3",
+      "bytes": 4317518,
+      "sha256": "320fb14813b38e540a2509a0ec9c5962c0f287a00b847761cc928c08c786c555"
+    },
+    {
+      "path": "public/music/aquarium/danyvin-lofi-chill-638526.mp3",
+      "source": "User-supplied ../StarLight-Fishing-main/public/music/danyvin-lofi-chill-638526.mp3",
+      "bytes": 4243121,
+      "sha256": "2a7ac6d6c46df97764a31f438d150defe30bd80e92548ce620ae59974d4123e8"
+    },
+    {
+      "path": "public/music/aquarium/marlowemusic-dreamy-ambient-587567.mp3",
+      "source": "User-supplied ../StarLight-Fishing-main/public/music/marlowemusic-dreamy-ambient-587567.mp3",
+      "bytes": 7027968,
+      "sha256": "cfe98df212562327f0eca6d0f184ab06b45e0cce20d711086c7080e6a525a3fd"
+    },
+    {
+      "path": "public/music/aquarium/mfcc-fairy-tale-fairy-tale-music-593525.mp3",
+      "source": "User-supplied ../StarLight-Fishing-main/public/music/mfcc-fairy-tale-fairy-tale-music-593525.mp3",
+      "bytes": 1156911,
+      "sha256": "d1d71c3fe388962bb5427572e379d3df0567d7cc505bfe56bb594bc9fe16da4d"
+    },
+    {
+      "path": "public/music/aquarium/peaceful.mp3",
+      "source": "User-supplied ../StarLight-Fishing-main/public/music/peaceful.mp3",
+      "bytes": 4447085,
+      "sha256": "2d473de603fae5b7f38dbe65de2bf07cc9d3493b753480ff760c3b5992097417"
+    },
+    {
+      "path": "public/music/aquarium/welc0mei0-190519-electronica-aquarium-wonder-chill-lo-fi-155490.mp3",
+      "source": "User-supplied ../StarLight-Fishing-main/public/music/welc0mei0-190519-electronica-aquarium-wonder-chill-lo-fi-155490.mp3",
+      "bytes": 3349524,
+      "sha256": "7f139aa1a0595c6218675d0b5fd60469bb7c93342a5daa434a3e3b5d8a71530e"
+    },
+    {
+      "path": "public/music/aquarium/zephiramusic-dreamy-lofi-590502.mp3",
+      "source": "User-supplied ../StarLight-Fishing-main/public/music/zephiramusic-dreamy-lofi-590502.mp3",
+      "bytes": 4076544,
+      "sha256": "69f8d1db31c8b6b62917aed6ac98bfbd605be57517aaf85416a1062095b36bf7"
+    }
+  ]
+}

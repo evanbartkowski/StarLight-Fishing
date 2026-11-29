@@ -1608,7 +1608,7 @@ test('Chrono Void rare fading circles, Whispering Aether distant palace, exclusi
   // 5. Persistent poem screen with Next button to epilogue
   assert.ok(transitionHtml.includes('endgame-poem-view'), 'Must include dedicated poem view');
   assert.ok(transitionHtml.includes('endgame-next-btn'), 'Must include Next button at bottom of poem');
-  assert.ok(transitionHtml.includes('Next ➔'), 'Next button must have Next label');
+  assert.ok(/id="endgame-next-btn"[^>]*>\s*Next\s*</.test(transitionHtml) && transitionHtml.includes('ending-art-arrow'), 'Next button retains its label with original arrow artwork');
   assert.ok(transitionHtml.includes('endgame-epilogue-view'), 'Must include epilogue view with thanks to top 3 players');
 
   // 6. View switching test

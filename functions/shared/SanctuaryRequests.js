@@ -1,0 +1,2 @@
+﻿export const sanctuaryRequestSignature=input=>JSON.stringify([input.op,input.catalogId,input.foodId,input.instanceId,input.rewardId,input.name,input.placements,input.fishIds,input.key,input.value,input.meals,input.anchors,input.position]);
+export const legacySanctuarySignature=input=>JSON.stringify([input.op,input.catalogId,input.foodId,input.instanceId,input.rewardId,input.name,input.placements,input.fishIds,input.key,input.value]);

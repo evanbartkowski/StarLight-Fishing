@@ -18,6 +18,8 @@ export interface AquariumSnapshot {
   inventory?: AquariumItem[];
 }
 export interface SanctuaryDisplayInput {
+  musicId?: string;
+  anchors?: Record<string,{x:number;y:number}>;
   comfort?: Record<string,string>;
   version: number; tier: number; backgroundId: string;
   offspring: AquariumItem[];

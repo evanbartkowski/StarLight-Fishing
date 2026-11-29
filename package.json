@@ -25,7 +25,7 @@
     "test:rules": "firebase emulators:exec --only firestore --project demo-starlight-fishing --config firebase.rules-test.json \"node --test tests/leaderboard.rules.mjs\"",
     "test:ocean": "node tests/score-sync-browser.mjs && node tests/ocean-finish.mjs",
     "sanctuary:catalog": "node scripts/generate-sanctuary-species.mjs",
-    "test:sanctuary": "node --test tests/sanctuary-*.test.js functions/tests/sanctuary.test.js && node tests/sanctuary.mjs && node tests/sanctuary-concurrency.mjs && node tests/sanctuary-accounts.mjs && node tests/sanctuary-visuals.mjs && node tests/sanctuary-navigation.mjs",
+    "test:sanctuary": "node --test tests/sanctuary-*.test.js functions/tests/sanctuary.test.js && node tests/sanctuary.mjs && node tests/sanctuary-concurrency.mjs && node tests/sanctuary-accounts.mjs && node tests/sanctuary-visuals.mjs && node tests/sanctuary-navigation.mjs && node tests/sanctuary-polish.mjs && node tests/sanctuary-music.mjs",
     "test:sanctuary:rules": "firebase emulators:exec --only firestore --project demo-starlight-fishing --config firebase.rules-test.json \"node --test tests/sanctuary.rules.mjs functions/tests/sanctuary.emulator.mjs\"",
     "sanctuary:catalog:check": "node scripts/generate-sanctuary-species.mjs --check"
   },

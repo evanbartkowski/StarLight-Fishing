@@ -1,4 +1,4 @@
-import { SANCTUARY_TIERS, SANCTUARY_DECOR, SANCTUARY_BACKGROUNDS, SANCTUARY_FOODS, SANCTUARY_GENES, BREEDING_RULES, AQUARIUM_LIMITS } from './SanctuaryCatalog.js';
+import { SANCTUARY_TIERS, SANCTUARY_DECOR, SANCTUARY_BACKGROUNDS, SANCTUARY_FOODS, SANCTUARY_MUSIC, SANCTUARY_GENES, BREEDING_RULES, AQUARIUM_LIMITS } from './SanctuaryCatalog.js';
 import { AQUARIUM_SPECIES } from './AquariumSpecies.js';
 
 export const HOUR = 3600000;
@@ -55,6 +55,7 @@ export function createSanctuary(snapshot = {}, now = Date.now()) {
   if (previous?.version > 1) throw new Error('This aquarium was saved by a newer game version. Update the game to open it.');
   if (previous?.version === 1) {
     const restored = structuredClone(previous);
+    restored.ownedMusic ||= ['quiet_current'];restored.musicId ||= 'quiet_current';restored.anchors ||= {};
     restored.fish ||= {}; restored.offspring ||= []; restored.nests ||= []; restored.rewards ||= [];
     restored.stats ||= {}; restored.food ||= { basic: 10 }; restored.discoveredGenes ||= []; restored.pairAttempts ||= {};
     restored.ownedDecor ||= {}; restored.ownedBackgrounds ||= ['shoals_dawn']; restored.placements ||= [];
@@ -84,6 +85,7 @@ export function createSanctuary(snapshot = {}, now = Date.now()) {
   for (const old of paidDecor) if (oldDecor[old]) state.ownedDecor[oldDecor[old]] ||= 1;
   if (oldDecor[aq.decor?.decoration] && aq.decor.decoration !== 'coral') state.placements.push({ id: 'legacy-garden', catalogId: oldDecor[aq.decor.decoration], x: .31, y: .89, scale: 1, flip: false, layer: 1 });
   synchronizeResidents(snapshot, state, now);
+  state.ownedMusic=['quiet_current'];state.musicId='quiet_current';state.anchors={};
   state.comfort=legacyComfort(aq);state.legacyStyles=legacyOwnership(aq,state.comfort);
   return state;
 }
@@ -273,6 +275,12 @@ export function validatePlacements(placements, state) {
   });
 }
 
+export function validateResidentAnchors(anchors,snapshot,state){
+ if(!anchors||typeof anchors!=='object'||Array.isArray(anchors)||Object.keys(anchors).length>50)throw new Error('Choose valid resident positions.');
+ const owned=new Set(sanctuaryResidents(snapshot,state).map(item=>String(item.instanceId)));
+ return Object.fromEntries(Object.entries(anchors).map(([id,p])=>{if(!owned.has(id))throw new Error('These positions must belong to residents of this aquarium.');if(!p||![p.x,p.y].every(Number.isFinite)||p.x<.04||p.x>.96||p.y<.16||p.y>.94)throw new Error('Place residents inside the aquarium.');return[id,{x:p.x,y:p.y}];}));
+}
+
 function spend(snapshot, currency, amount) {
   const field = currency === 'gems' ? 'gems' : 'coins';
   if (!Number.isFinite(snapshot[field]) || snapshot[field] < amount) throw new Error(`You need ${amount.toLocaleString()} ${currency === 'gems' ? 'Gems' : 'gold'}.`);
@@ -282,7 +290,9 @@ function spend(snapshot, currency, amount) {
 export function applySanctuaryAction(snapshot, state, input, now, options = {}) {
   const op = input?.op;
   if (op === 'get' || op === 'advance') return { changed: false };
-  if (op === 'buy' || op === 'background') {
+  if (op === 'music') {
+    const track=own(SANCTUARY_MUSIC,input.catalogId)?SANCTUARY_MUSIC[input.catalogId]:null;if(!track)throw new Error('Choose music from the aquarium collection.');state.ownedMusic ||= ['quiet_current'];if(!state.ownedMusic.includes(track.id)){spend(snapshot,'gems',track.price);state.ownedMusic.push(track.id);}state.musicId=track.id;
+  } else if (op === 'buy' || op === 'background') {
     const catalog = op === 'buy' ? SANCTUARY_DECOR : SANCTUARY_BACKGROUNDS;
     const item = own(catalog, input.catalogId) ? catalog[input.catalogId] : null;
     if (!item) throw new Error('Choose an item from the aquarium shop.');
@@ -294,7 +304,7 @@ export function applySanctuaryAction(snapshot, state, input, now, options = {}) 
     if (op === 'buy') state.ownedDecor[item.id] = owned + 1;
     else { if (!owned) state.ownedBackgrounds.push(item.id); state.backgroundId = item.id; }
   } else if (op === 'layout') {
-    state.placements = validatePlacements(input.placements, state);
+    const placements=validatePlacements(input.placements,state),anchors=input.anchors===undefined?state.anchors:validateResidentAnchors(input.anchors,snapshot,state);state.placements=placements;state.anchors=anchors;
   } else if (op === 'legacyStyle') {
     if(!own(LEGACY_COMFORT,input.key)||!LEGACY_COMFORT[input.key].includes(input.value)||!state.legacyStyles?.includes(`${input.key}:${input.value}`)) throw new Error('You do not own that legacy aquarium look.');
     state.comfort[input.key]=input.value;
@@ -311,27 +321,26 @@ export function applySanctuaryAction(snapshot, state, input, now, options = {}) 
     if ((state.food[food.id] || 0) >= 100) throw new Error('There is plenty of this food in storage.');
     spend(snapshot, 'gold', food.cost); state.food[food.id] = (state.food[food.id] || 0) + food.count;
   } else if (op === 'feed') {
-    const food = own(SANCTUARY_FOODS, input.foodId) ? SANCTUARY_FOODS[input.foodId] : null;
-    if (!food || !(state.food[food.id] > 0)) throw new Error('Buy more food from the pantry.');
-    const selected = new Set((Array.isArray(input.fishIds) ? input.fishIds : []).slice(0, 6).map(String));
-    const targets = sanctuaryResidents(snapshot, state).filter(item => isResidentFish(item) && selected.has(String(item.instanceId)));
-    if (!targets.length) throw new Error('Choose fish inside this aquarium to feed.');
-    if (state.lastFeedActionAt && now - state.lastFeedActionAt < 4000) throw new Error('Let the fish finish their food first.');
-    state.food[food.id]--; state.lastFeedActionAt = now;
-    for (const item of targets) {
-      const care = state.fish[String(item.instanceId)] ||= freshCare(item, now), preferred = preferredFood(item, care, now) === food.id ? 1.2 : 1;
-      care.hunger = clamp(care.hunger + food.nutrition * preferred, 0, 1); care.happiness = clamp(care.happiness + food.happiness * preferred, .2, 1);
-      care.lastFedAt = now; care.lastFood = food.id;
-      if (food.growthBoost && !care.matured) care.growthBonus = Math.min(breedingRules(item).growthHours * HOUR * .3, care.growthBonus + breedingRules(item).growthHours * HOUR * food.growthBoost);
-    }
-    return { changed: true, fed: targets.map(item => String(item.instanceId)) };
+    const meals=Array.isArray(input.meals)?input.meals:[{foodId:input.foodId,fishIds:input.fishIds}];
+    if(!meals.length||meals.length>12)throw new Error('Scatter up to twelve rations at a time.');
+    const residents=sanctuaryResidents(snapshot,state).filter(isResidentFish),costs={},prepared=meals.map(meal=>{
+      const food=own(SANCTUARY_FOODS,meal.foodId)?SANCTUARY_FOODS[meal.foodId]:null;
+      if(!food)throw new Error('Choose food from the pantry.');costs[food.id]=(costs[food.id]||0)+1;
+      const ids=new Set((Array.isArray(meal.fishIds)?meal.fishIds:[]).slice(0,6).map(String)),targets=residents.filter(item=>ids.has(String(item.instanceId)));
+      if(!targets.length)throw new Error('Choose fish inside this aquarium to feed.');return{food,targets};
+    });
+    for(const[id,count]of Object.entries(costs))if((state.food[id]||0)<count)throw new Error('Buy more food from the pantry.');
+    const fed=new Set();for(const{food,targets}of prepared){state.food[food.id]--;for(const item of targets){const care=state.fish[String(item.instanceId)] ||= freshCare(item,now),preferred=preferredFood(item,care,now)===food.id?1.2:1;care.hunger=clamp(care.hunger+food.nutrition*preferred,0,1);care.happiness=clamp(care.happiness+food.happiness*preferred,.2,1);care.lastFedAt=now;care.lastFood=food.id;if(food.growthBoost&&!care.matured)care.growthBonus=Math.min(breedingRules(item).growthHours*HOUR*.3,care.growthBonus+breedingRules(item).growthHours*HOUR*food.growthBoost);fed.add(String(item.instanceId));}}
+    state.lastFeedActionAt=now;return{changed:true,servings:meals.length,fed:[...fed]};
   } else if (op === 'assign') {
     const item = (snapshot.inventory || []).find(item => String(item.instanceId) === input.instanceId);
     if (!item || item.isCrate || item.isBottle) throw new Error('Choose a fish or artifact from your tackle box.');
     if (sanctuaryResidents(snapshot, state).length + state.nests.length >= sanctuaryTier(state).capacity) throw new Error('Your sanctuary is full, including reserved nursery places.');
+      const anchor = input.position ? validateResidentAnchors({[String(item.instanceId)]:input.position}, {...snapshot, aquarium:{...snapshot.aquarium, slottedItemIds:[...(snapshot.aquarium?.slottedItemIds||[]),item.instanceId]}}, state) : null;
     snapshot.aquarium ||= {}; snapshot.aquarium.slottedItemIds ||= [];
     if (!snapshot.aquarium.slottedItemIds.includes(item.instanceId)) snapshot.aquarium.slottedItemIds.push(item.instanceId);
     synchronizeResidents(snapshot, state, now);
+      if(anchor)state.anchors={...state.anchors,...anchor};
   } else if (op === 'remove') {
     const bornIndex = state.offspring.findIndex(item => String(item.instanceId) === input.instanceId);
     if (bornIndex >= 0) {

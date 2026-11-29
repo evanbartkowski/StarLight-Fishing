@@ -136,6 +136,13 @@ const backgrounds = [
   ['void_stars', 'Where the lost stars rest', 7, 'starfield', 'gold', 24000, ['#57597f', '#242e54', '#9396b8']],
   ['void_hourglass', 'The sea between seconds', 7, 'time_ruins', 'gems', 28, ['#62658d', '#2a345c', '#a2a1c6']],
   ['void_horizon', 'The last celestial horizon', 7, 'horizon', 'gems', 32, ['#5c6d91', '#202c4d', '#a3aecb']],
+  ['shoals_glasshouse', 'The sunbeam glasshouse', 1, 'glasshouse', 'gold', 1400, ['#218ca5', '#073d57', '#dacba8']],
+  ['trench_blue_grotto', 'Blue-lantern grotto', 2, 'blue_grotto', 'gems', 9, ['#205c80', '#081d38', '#8195a8']],
+  ['astral_moon_garden', 'The moon-tide conservatory', 3, 'moon_garden', 'gems', 12, ['#476d9b', '#162d55', '#b9bdcf']],
+  ['palace_pearl_court', 'The pearl empress’s courtyard', 4, 'pearl_court', 'gold', 9500, ['#337b83', '#123e50', '#d0cbb3']],
+  ['aether_lotus_pool', 'Lotus waters of the cloud sea', 5, 'lotus_pool', 'gems', 15, ['#718cae', '#354e78', '#ded1d9']],
+  ['caldera_ember_reef', 'The living ember reef', 6, 'ember_reef', 'gold', 19000, ['#6b6779', '#25253d', '#a9a2a0']],
+  ['void_starlit_vault', 'A vault of sleeping constellations', 7, 'starlit_vault', 'gems', 22, ['#3c5484', '#111d3e', '#9aa6c5']],
 ];
 export const SANCTUARY_BACKGROUNDS = Object.freeze(Object.fromEntries(backgrounds.map(([id, name, realm, art, currency, price, colors]) => [id, Object.freeze({
   id, name, realm, art, currency, price, colors, description: `A layered underwater vista from ${SANCTUARY_REALMS[realm].name}.`,
@@ -146,6 +153,16 @@ export const SANCTUARY_FOODS = Object.freeze({
   growth: { id: 'growth', name: 'Greenwater nursery blend', cost: 320, count: 5, nutrition: .38, happiness: .16, growthBoost: .15, benefit: 'Helps babies grow; a favorite of grazers.', color: '#a7d5ab' },
   breeding: { id: 'breeding', name: 'Moonblossom roe', cost: 500, count: 5, nutrition: .45, happiness: .22, breedingBoost: true, benefit: 'Encourages healthy pairs to breed.', color: '#c5b9ed' },
 });
+export const SANCTUARY_MUSIC = Object.freeze(Object.fromEntries([
+  ['quiet_current', 'The quiet current', 'magiksolo-aquarium-fish-132518.mp3', 0, 'Warm, unhurried music for your first underwater home.', '#a8dacc'],
+  ['blue_depths', 'Into the blue', 'bransboynd-depth-389669.mp3', 4, 'A soft, spacious journey beneath the glass.', '#9abbe9'],
+  ['lofi_lagoon', 'Lo-fi lagoon', 'danyvin-lofi-chill-638526.mp3', 4, 'A little rhythm, a little rain, and nowhere to hurry.', '#d9bd96'],
+  ['dreaming_tides', 'Dreaming tides', 'marlowemusic-dreamy-ambient-587567.mp3', 5, 'Long, floating notes for a garden full of stars.', '#bcb8e5'],
+  ['fairy_garden', 'A fairy-tale garden', 'mfcc-fairy-tale-fairy-tale-music-593525.mp3', 5, 'An enchanted melody among pearls and swaying leaves.', '#d7bfdc'],
+  ['stillwater', 'Stillwater', 'peaceful.mp3', 3, 'A gentle place to pause and watch the water.', '#b7d0b7'],
+  ['aquarium_wonder', 'Aquarium wonder', 'welc0mei0-190519-electronica-aquarium-wonder-chill-lo-fi-155490.mp3', 6, 'Dreamy electronica for your own small ocean.', '#9ecdd3'],
+  ['moonlit_lofi', 'Moonlit lo-fi', 'zephiramusic-dreamy-lofi-590502.mp3', 5, 'A mellow late-night soundtrack for curious fish.', '#b3c5e3'],
+].map(([id,name,file,price,description,color])=>[id,Object.freeze({id,name,src:'/music/aquarium/'+file,price,currency:'gems',description,color,gain:.32})])));
 export const SANCTUARY_GENES = Object.freeze({
   albino: { id: 'albino', name: 'Pearl albino', color: '#f4e7e9', filter: 'saturate(.08) brightness(1.6)', rarity: 'rare' },
   golden: { id: 'golden', name: 'Golden', color: '#e3c46f', filter: 'sepia(1) saturate(2.3) hue-rotate(345deg) brightness(1.1)', rarity: 'rare' },

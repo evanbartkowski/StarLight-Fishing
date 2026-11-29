@@ -1,11 +1,11 @@
 ﻿# Ocean Sanctuary
 
-The existing single personal aquarium is now a fullscreen, upgradeable sanctuary. Open the aquarium HUD button or its journal entry. Sailing and aquarium entry use the same realm-colored bubble transition. Existing displayed inventory IDs, tank tiers, unlocked themes and paid decoration styles migrate in place; banked legacy visitor tips become one collectible gold gift.
+The existing single personal aquarium is now a fullscreen, upgradeable sanctuary. Open the aquarium HUD button or its journal entry. Sailing, aquarium entry and aquarium exit share a pearl-bubble transition with illustrated sea charms. Existing displayed inventory IDs, tank tiers, unlocked themes and paid decoration styles migrate in place; banked legacy visitor tips become one collectible gold gift.
 
-- 67 original Canvas decorations, including 10 activity/milestone gifts; 21 layered backgrounds across the seven realm collections.
+- 67 original Canvas decorations, including 10 activity/milestone gifts; 28 layered backgrounds across the seven realm collections.
 - Six gold expansions preserve the layout and grow fish capacity from 4 to 45 and decoration capacity from 8 to 72. Architecture, borders and lighting evolve with the tier.
 - Four foods, individual fullness/happiness, same-species adult breeding, reserved nursery capacity, slow growth, safe neglect and six hereditary color genes. Names, parents and generation persist. Aquarium-born resale is capped at 2–250 gold and never gets a mutation price multiplier.
-- Editor supports pointer/touch drag, keyboard arrows, size, flip, four layers, storage, 50-step undo/redo, explicit save and cancel. Economy changes are outside layout history.
+- Editor supports pointer/touch drops from inventory and storage, resident placement, keyboard arrows, size, flip, four layers, storage, 50-step undo/redo, explicit save and cancel. Economy changes are outside layout history.
 - Happy adults produce a bounded queue of up to twelve physical gifts. Pearls and tiny treasures convert to gold. Legendary/mythical Gem chance is 0.04% per eligible ten-minute epoch, with a global 72-hour cooldown and one-Gem UTC-day limit. Gold generation is capped at 600/day and offline advancement at 24 hours.
 - Visitors use the same renderer and see actual backgrounds, architecture, layouts, fish, growing babies and genes. Captain likes persist once per host; visits count once per captain per UTC day. Visitor feeding is limited to once per host and three hosts per UTC day. Existing three-per-day gold-to-host-Gem tips remain available.
 - Six achievements integrate with the existing trophy system. Gifts also unlock from Moonlit Koi fishing, five crate openings, ten NPC quests and sanctuary milestones. Photo mode hides the interface and downloads the actual tank as PNG.
@@ -20,7 +20,9 @@ The owner cache lives in the existing save's `aquarium.sanctuary`. The authorita
 
 Guest saves stay browser-local and isolated from captain saves. Web Locks (or serialized IndexedDB transactions) prevent simultaneous local collections from paying twice. Guests never generate aquarium Gems. An available server clock permits offline gold settlement; otherwise rewards use elapsed monotonic session time, so refreshes and wall-clock changes do not manufacture reward epochs. Fish care and growth still persist. Registered account economy changes require a cloud connection; an unavailable account opens its cached view until reconnection.
 
-The scene caches the background, runs at 30 frames per second, bounds food/particles/rewards, and stops completely on close. One-shot nursery/reward deadlines and foreground-resume settlement replace Firebase polling. The surrounding fishing simulation and controls are suspended while the aquarium is open. Ambient sound uses the existing music volume and mute settings; reduced motion removes entrance motion and ambient fish wandering.
+The scene caches the background, runs at 30 frames per second, bounds food/particles/rewards, and stops completely on close. One-shot nursery/reward deadlines and foreground-resume settlement replace Firebase polling. The surrounding fishing simulation and controls are suspended while the aquarium is open. Eight supplied music tracks have a free starter and seven permanent Gem unlocks, with equal-power crossfades and the existing music volume and mute settings. Ocean music pauses inside and resumes on exit; a quiet water bed accompanies the selected track. Audio provenance and hashes are in `assets/aquarium-music.json`. Four illustrated food packets scatter matching morsels, accumulate rather than replace particles, and use an immediate stock reservation and serialized, idempotent batches of up to twelve meals; there is no owner feeding cooldown.
+
+Flowing currents, reflective air streams, animated ripples, seabed caustics and textured rocks enrich the cached scenery. The ending uses original SVG crest, medals and navigation art. Reduced motion removes entrance motion and ambient fish wandering.
 
 ## Checks
 

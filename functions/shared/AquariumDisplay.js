@@ -1,5 +1,5 @@
 ﻿// @ts-check
-import { SANCTUARY_BACKGROUNDS, SANCTUARY_DECOR, SANCTUARY_GENES } from './SanctuaryCatalog.js';
+import { SANCTUARY_BACKGROUNDS, SANCTUARY_DECOR, SANCTUARY_GENES, SANCTUARY_MUSIC } from './SanctuaryCatalog.js';
 /** Restrict public exhibits to display data; never expose private save snapshots.
  * @param {import('../economy-types.js').AquariumSnapshot} snapshot
  * @param {string} username
@@ -30,6 +30,8 @@ export function publicAquarium(snapshot = {}, username) {
   const theme = ['reef', 'abyss', 'atlantis', 'nebula'].includes(snapshot.aquarium?.theme || '') ? snapshot.aquarium?.theme : 'reef';
   const sanctuary = rawSanctuary?.version === 1 ? {
     version: 1, tier: Math.max(0, Math.min(6, Math.floor(rawSanctuary.tier || 0))),
+    musicId: Object.hasOwn(SANCTUARY_MUSIC,String(rawSanctuary.musicId))?String(rawSanctuary.musicId):'quiet_current',
+    anchors: Object.fromEntries(items.filter(item=>rawSanctuary.anchors?.[String(item.instanceId)]).map(item=>{const p=rawSanctuary.anchors?.[String(item.instanceId)]||{x:.5,y:.7};return[String(item.instanceId),{x:Math.max(.04,Math.min(.96,Number(p.x)||.5)),y:Math.max(.16,Math.min(.94,Number(p.y)||.7))}];})),
     comfort: Object.fromEntries(['substrate','lighting','bubbles'].filter(key=>typeof rawSanctuary.comfort?.[key]==='string').map(key=>[key,String(rawSanctuary.comfort?.[key]).slice(0,24)])),
     backgroundId: Object.hasOwn(SANCTUARY_BACKGROUNDS, rawSanctuary.backgroundId) ? rawSanctuary.backgroundId : 'shoals_dawn',
     placements: (Array.isArray(rawSanctuary.placements) ? rawSanctuary.placements : []).slice(0, 72).filter(p => p && Object.hasOwn(SANCTUARY_DECOR,p.catalogId) && [p.x,p.y,p.scale,p.layer].every(Number.isFinite)).map(p => ({id:String(p.id).slice(0,100),catalogId:p.catalogId,x:Math.max(.02,Math.min(.98,p.x)),y:Math.max(.12,Math.min(.97,p.y)),scale:Math.max(.4,Math.min(2.5,p.scale)),flip:!!p.flip,layer:Math.max(0,Math.min(3,Math.floor(p.layer)))})),

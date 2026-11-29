@@ -37,3 +37,12 @@ test('likes, visitor counts and visitor feeding are persistent, isolated and dai
  await assert.rejects(sanctuarySocial(db,'owner','owner','like',fv,at),/invalid-argument/);
  assert.equal(db.records.get('aquariumSanctuaries/owner').rewards.length,0);
 });
+test('back-to-back account meals are atomic, consume stock per tap and replay exactly once',async()=>{
+ const db=database();let r=await sanctuaryAction(db,'owner',{op:'get',revision:1,requestId:'feed-initial-open'},fv,at);const meals=Array.from({length:5},()=>({foodId:'basic',fishIds:['a']})),request={op:'feed',meals,revision:r.revision,requestId:'five-fast-taps'};const results=await Promise.all([sanctuaryAction(db,'owner',request,fv,at),sanctuaryAction(db,'owner',request,fv,at)]);assert.equal(results.at(-1).sanctuary.food.basic,5);r=results.at(-1);r=await sanctuaryAction(db,'owner',{op:'feed',foodId:'basic',fishIds:['a'],revision:r.revision,requestId:'immediate-next-tap'},fv,at+1);assert.equal(r.sanctuary.food.basic,4);assert.equal(JSON.parse(r.snapshot).gems,1);await assert.rejects(sanctuaryAction(db,'owner',{...request,meals:[{foodId:'breeding',fishIds:['a']}]},fv,at),/invalid-argument/);
+});
+test('receipts created before music and dragging still recover without accepting changed placement payloads',async()=>{
+ const db=database(),request={op:'buy',catalogId:'shoals_pearl_clam',revision:1,requestId:'legacy-receipt'};let r=await sanctuaryAction(db,'owner',request,fv,at);
+ const{legacySanctuarySignature}=await import('../shared/SanctuaryRequests.js');db.records.get('sanctuaryReceipts/owner_legacy-receipt').signature=legacySanctuarySignature(request);
+ r=await sanctuaryAction(db,'owner',request,fv,at+1);assert.equal(r.duplicate,true);assert.equal(r.sanctuary.ownedDecor.shoals_pearl_clam,1);
+ await assert.rejects(sanctuaryAction(db,'owner',{...request,position:{x:.4,y:.5}},fv,at+2),/invalid-argument/);
+});

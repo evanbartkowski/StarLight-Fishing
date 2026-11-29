@@ -1,3 +1,4 @@
+import { endingArtwork } from './EndgameArtwork.js';
 import { soundManager } from '../audio/SoundManager.js';
 import { leaderboardManager } from '../systems/LeaderboardManager.js';
 
@@ -64,7 +65,7 @@ export class EndgameScene {
   }
 
   renderTopPlayersHtml(players) {
-    const medals = ['🥇 #1 Champion', '🥈 #2 Sovereign', '🥉 #3 Voyager'];
+    const medals = ['#1 Champion', '#2 Sovereign', '#3 Voyager'];
     const classes = ['rank-1', 'rank-2', 'rank-3'];
     const safeEsc = (str) => String(str || 'Captain')
       .replace(/&/g, '&amp;')
@@ -77,7 +78,7 @@ export class EndgameScene {
       const lvl = Number.isFinite(Number(p.value)) ? `Lv. ${Number(p.value).toLocaleString()}` : (p.level ? `Lv. ${p.level}` : 'Master Angler');
       return `
         <div class="endgame-podium-card ${classes[i] || ''}">
-          <div class="endgame-podium-rank">${medals[i] || `#${i + 1}`}</div>
+          <div class="endgame-podium-art">${endingArtwork('medal',i)}</div><div class="endgame-podium-rank">${medals[i] || `#${i + 1}`}</div>
           <div class="endgame-podium-name">${name}</div>
           <div class="endgame-podium-stat">${lvl}</div>
         </div>
@@ -133,7 +134,7 @@ export class EndgameScene {
 
     this.container.innerHTML = `
       <canvas id="endgame-canvas" class="endgame-canvas"></canvas>
-      <button type="button" id="endgame-skip-btn" class="endgame-skip-btn" title="Skip to surface">Skip ⏭</button>
+      <button type="button" id="endgame-skip-btn" class="endgame-skip-btn" title="Skip to surface">Skip ${endingArtwork('arrow')}</button>
 
       <!-- 1. Underwater Visual Rainbow Bubble Transition Overlay -->
       <div class="endgame-bubble-transition active" id="endgame-bubble-transition">
@@ -141,7 +142,7 @@ export class EndgameScene {
         <div class="endgame-bubble-content">
           <div class="endgame-bubble-badge">✦ 3,000 METERS · THE CELESTIAL ABYSS ✦</div>
           <h1 class="endgame-bubble-title">You have reached the bottom of starlight fishing!</h1>
-          <div class="endgame-bubble-subtitle">✨ Entering the Eldritch Chrono Void Finale... ✨</div>
+          <div class="endgame-bubble-subtitle">${endingArtwork('constellation')} Entering the Eldritch Chrono Void Finale...</div>
         </div>
       </div>
       
@@ -150,7 +151,7 @@ export class EndgameScene {
         <!-- POEM VIEW -->
         <div class="endgame-poem-view" id="endgame-poem-view">
           <div class="endgame-prelude-badge" id="endgame-prelude">
-            <span>🌌</span> <span>Realm VII · Eldritch Chrono Void · Finale</span>
+            <span>${endingArtwork('constellation')}</span> <span>Realm VII · Eldritch Chrono Void · Finale</span>
           </div>
 
           <div class="endgame-quote-container">
@@ -172,7 +173,7 @@ export class EndgameScene {
           </div>
 
           <button type="button" class="endgame-next-btn" id="endgame-next-btn">
-            Next ➔
+            Next ${endingArtwork('arrow')}
           </button>
         </div>
 
@@ -181,7 +182,7 @@ export class EndgameScene {
           <div class="endgame-divider active" id="endgame-divider"></div>
 
           <div class="endgame-credits-block active" id="endgame-credits">
-            <div class="endgame-crown-emblem">👑 ✨ ⚓</div>
+            <div class="endgame-crown-emblem">${endingArtwork('crest')}</div>
             <h2 class="endgame-title">STARLIGHT FISHING</h2>
             <div class="endgame-subtitle">The Seven Seas · Celestial Abyss Epilogue</div>
 
@@ -204,7 +205,7 @@ export class EndgameScene {
 
             <div class="endgame-top-players-section">
               <div class="endgame-credit-role" style="color: #fde047; font-size: 0.85rem; margin-bottom: 12px;">
-                🏆 Special Thanks to the Top 3 Players of the Game 🏆
+                ${endingArtwork('medal')} Special Thanks to the Top 3 Players of the Game
               </div>
               <div id="endgame-top-players-mount">
                 ${this.renderTopPlayersHtml(initialTop3)}
@@ -217,7 +218,7 @@ export class EndgameScene {
               Back
             </button>
             <button type="button" class="endgame-finish-btn active" id="endgame-finish-btn">
-              ⚓ Return to Surface &amp; Continue Journey
+              ${endingArtwork('anchor')} Return to Surface &amp; Continue Journey
             </button>
           </div>
         </div>

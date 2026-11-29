@@ -1,3 +1,4 @@
+import { sanctuaryRequestSignature } from '../../functions/shared/SanctuaryRequests.js';
 import { createSanctuary, advanceSanctuary, applySanctuaryAction, ownerSanctuaryView, sanctuaryResidents, sanctuaryTier, unlockSanctuaryMilestones } from '../../functions/shared/SanctuaryModel.js';
 import { accountManager } from './AccountManager.js';
 import { aquariumAction, serverOffset } from './SocialFirebase.js';
@@ -10,18 +11,23 @@ async function serialized(key, callback) {
  try{return await new Promise((resolve,reject)=>{const tx=db.transaction('locks','readwrite'),req=tx.objectStore('locks').get(key);let result;req.onsuccess=()=>{try{result=callback();if(result?.then)throw Error('Use a synchronous guest transaction.');tx.objectStore('locks').put(Date.now(),key);}catch(error){tx.abort();reject(error);}};tx.oncomplete=()=>resolve(result);tx.onerror=()=>reject(tx.error);});}finally{db.close();}
 }
 export class SanctuaryController {
- constructor(save){this.save=save;this.state=null;this.busy=false;this.listeners=new Set();this.anchor=Date.now();this.clock=performance.now();this.key=save.getActiveStorageKey();}
+ constructor(save){this.save=save;this.state=null;this.busy=false;this.listeners=new Set();this.actions=Promise.resolve();this.feedBatch=[];this.reservedFood={};this.anchor=Date.now();this.clock=performance.now();this.key=save.getActiveStorageKey();}
  now(){return this.anchor+performance.now()-this.clock;}
  get residents(){return sanctuaryResidents(this.save.data,this.state);}
  get tier(){return sanctuaryTier(this.state);}
  subscribe(fn){this.listeners.add(fn);return()=>this.listeners.delete(fn);}
  emit(){for(const fn of this.listeners)fn(this);}
  async open(){if(accountManager.isGuest()){let timer;try{const offset=await Promise.race([serverOffset(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Offline clock')),1200);})]);this.anchor=Date.now()+offset;this.clock=performance.now();this.trustedClock=true;}catch{}finally{clearTimeout(timer);}}await this.act({op:'get'});if(this.closed)return this;this.onStorage=e=>{if(e.key===this.key&&!this.busy){try{this.save.data=JSON.parse(e.newValue);this.state=createSanctuary(this.save.data,this.now());this.emit();}catch{}}};this.onVisibility=()=>{if(!document.hidden&&!this.busy)this.act({op:'advance'}).catch(()=>{});};window.addEventListener('storage',this.onStorage);document.addEventListener('visibilitychange',this.onVisibility);return this;}
- close(){this.closed=true;clearTimeout(this.deadline);window.removeEventListener('storage',this.onStorage);document.removeEventListener('visibilitychange',this.onVisibility);this.listeners.clear();}
+ close(){this.flushFeed();this.closed=true;clearTimeout(this.deadline);window.removeEventListener('storage',this.onStorage);document.removeEventListener('visibilitychange',this.onVisibility);this.listeners.clear();}
  schedule(){clearTimeout(this.deadline);if(this.closed||document.hidden)return;const now=this.now();const next=Math.min(now+600000,...this.state.nests.map(n=>n.hatchesAt));this.deadline=setTimeout(()=>this.act({op:'advance'}).catch(()=>{}),Math.max(1000,next-now+50));}
- async act(input){
+ act(input){const job=this.actions.then(()=>this.performAction(input));this.actions=job.catch(()=>{});return job;}
+ availableFood(foodId){return Math.max(0,(this.state?.food?.[foodId]||0)-(this.reservedFood[foodId]||0));}
+ queueFeed(foodId,fishIds){if(!this.availableFood(foodId))return Promise.reject(Error('Your pantry is empty. Buy more food to keep scattering.'));if(!fishIds?.length)return Promise.reject(Error('Invite a fish before scattering food.'));this.reservedFood[foodId]=(this.reservedFood[foodId]||0)+1;const job=new Promise((resolve,reject)=>this.feedBatch.push({foodId,fishIds,resolve,reject}));clearTimeout(this.feedTimer);this.feedTimer=setTimeout(()=>this.flushFeed(),90);return job;}
+ flushFeed(){clearTimeout(this.feedTimer);const batch=this.feedBatch.splice(0,12);if(!batch.length)return this.actions;const meals=batch.map(({foodId,fishIds})=>({foodId,fishIds}));const job=this.act({op:'feed',meals});job.then(result=>batch.forEach(m=>m.resolve(result)),error=>batch.forEach(m=>m.reject(error))).finally(()=>{for(const m of batch)this.reservedFood[m.foodId]=Math.max(0,(this.reservedFood[m.foodId]||0)-1);this.emit();});if(this.feedBatch.length)this.feedTimer=setTimeout(()=>this.flushFeed(),90);return job;}
+ async settled(){while(this.feedBatch.length)this.flushFeed();await this.actions;}
+ async performAction(input){
   if(!accountManager.isGuest()&&!navigator.onLine)throw Error('Reconnect to change this captain’s aquarium. Your saved sanctuary is safe.');
-  if(this.busy)throw Error('Let the current aquarium change finish.');if(this.key!==this.save.getActiveStorageKey())throw Error('Your captain changed. Reopen the aquarium.');this.busy=true;
+  if(this.key!==this.save.getActiveStorageKey())throw Error('Your captain changed. Reopen the aquarium.');this.busy=true;
   try{
    if(accountManager.isGuest()){
     await serialized(this.key,()=>{
@@ -44,10 +50,10 @@ export class SanctuaryController {
      const previous=JSON.parse(localStorage.getItem(pendingKey)||'null'),pending=previous||{...input,requestId:crypto.randomUUID()};localStorage.setItem(pendingKey,JSON.stringify(pending));
      const result=await aquariumAction({action:'sanctuary',...pending,revision:session.revision});acceptServerSave(this.save,session,result);if(this.save.gemShop)this.save.gemShop.balance=result.gems;
      this.state=result.sanctuary;this.lastResult=result;this.anchor=result.serverNow;this.clock=performance.now();localStorage.removeItem(pendingKey);
-     if(previous&&JSON.stringify([previous.op,previous.catalogId,previous.rewardId])!==JSON.stringify([input.op,input.catalogId,input.rewardId]))throw Error('Your previous change was recovered. Choose the next change again.');
+     if(previous&&sanctuaryRequestSignature(previous)!==sanctuaryRequestSignature(input))this.recoveredPending=true;
     }catch(error){if(['functions/failed-precondition','functions/invalid-argument','functions/aborted','functions/resource-exhausted'].includes(error.code))localStorage.removeItem(pendingKey);throw error;}finally{session.busy=false;}
    }
-   if(!accountManager.isGuest()){this.save.checkAchievements?.();this.save.save();}this.emit();this.schedule();return this.lastResult;
+   if(!accountManager.isGuest()){this.save.checkAchievements?.();this.save.save();}if(this.recoveredPending){this.recoveredPending=false;this.busy=false;return await this.performAction(input);}this.emit();this.schedule();return this.lastResult;
   }finally{this.busy=false;}
  }
 }

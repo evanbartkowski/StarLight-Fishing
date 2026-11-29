@@ -1,3 +1,4 @@
+import { drawNaturalSeabed } from './SanctuaryWater.js';
 import { SANCTUARY_REALMS, SANCTUARY_DECOR, SANCTUARY_BACKGROUNDS } from '../../functions/shared/SanctuaryCatalog.js';
 import { oval, line, shape, linear, TAU } from './CreatureInk.js';
 const gold='#d8c28b', ink='#294757';
@@ -79,14 +80,14 @@ export function drawSanctuaryBackground(c,bg,w,h,tier=1){
  const realm=SANCTUARY_REALMS[bg.realm],art=bg.art;
  for(let layer=0;layer<3;layer++){
   c.save();c.globalAlpha=.12+layer*.09;
-  shape(c,q=>{q.moveTo(0,h);q.lineTo(-w*.1,h*.77);for(let i=0;i<=20;i++){const x=i*w/20,y=h*(.72+layer*.07)+Math.sin(i*.55+bg.realm+layer)*h*.035;q.quadraticCurveTo(x,y,x+w/40,y);}q.lineTo(w,h);q.closePath();},layer===2?sand:realm.stone);c.restore();
+  shape(c,q=>{q.moveTo(0,h);q.lineTo(-w*.1,h*.77);for(let i=0;i<=20;i++){const x=i*w/20,y=h*(.855+layer*.035)+Math.sin(i*.55+bg.realm+layer)*h*.035;q.quadraticCurveTo(x,y,x+w/40,y);}q.lineTo(w,h);q.closePath();},layer===2?sand:realm.stone);c.restore();
  }
  // Each vista has a different authored landmark composition, beyond its palette.
  const motifs={lagoon:[['arch',.15,.83,.8],['grass',.9,.86,1.2]],coral:[['fan',.14,.8,1.6],['fan',.9,.83,2],['fan',.45,.74,.7]],cove:[['rock_arch',.18,.65,2.4],['clam',.8,.87,1.6]],kelp:[['ribbon',.1,.9,2.4],['ribbon',.82,.86,2.9]],grotto:[['geode',.12,.76,2],['spires',.9,.83,3]],sponges:[['sponge',.1,.84,2.2],['sponge',.83,.8,2.8]],crater:[['meteor',.5,.8,3.3],['fern',.15,.9,2]],moons:[['planet',.26,.48,1.8],['eclipse',.8,.45,1.2]],observatory:[['observatory',.76,.75,2.6]],hall:[['columns',.16,.86,3],['columns',.85,.86,3]],aqueduct:[['arch',.18,.63,2.7],['arch',.5,.63,2.7],['arch',.82,.63,2.7]],royal:[['palace',.5,.77,3.5],['tree',.12,.87,2]],roots:[['willow',.15,.5,2],['willow',.84,.46,2.5]],terraces:[['floating_fall',.2,.59,2.2],['waterfall',.8,.82,2.4]],cloud_palace:[['pagoda',.68,.66,3.2],['lanterns',.18,.5,1.5]],basalt:[['spires',.1,.84,3.8],['crystals',.85,.87,2.6]],springs:[['vent',.2,.85,2.7],['fountain',.78,.8,2.4]],lava_hall:[['fortress',.5,.75,3.5],['rock_arch',.1,.9,2]],starfield:[['orrery',.8,.66,1.8],['memory_tree',.1,.8,2]],time_ruins:[['hourglass',.76,.77,2.5],['clock',.2,.78,2]],horizon:[['eclipse',.5,.45,2.4],['gravity',.14,.7,1.6],['gravity',.87,.75,2]]};
- for(const [motif,x,y,scale]of motifs[art]){c.save();c.globalAlpha=.22;c.translate(x*w,y*h);c.scale(scale*w/1100,scale*w/1100);drawSanctuaryDecor(c,{art:motif,realm:bg.realm,width:120,variant:1,animation:'none'},0,0);c.restore();}
+ Object.assign(motifs,{glasshouse:[['arch',.18,.78,2.6],['pavilion',.79,.82,2.2],['grass',.05,.91,3]],blue_grotto:[['rock_arch',.18,.72,3.2],['geode',.85,.8,1.8],['sponge',.08,.92,1.6]],moon_garden:[['shrine',.8,.78,2.1],['willow',.18,.82,2.3],['planet',.56,.4,.9]],pearl_court:[['palace',.66,.79,2.8],['columns',.14,.83,2.3],['amphora',.84,.9,1]],lotus_pool:[['pagoda',.82,.77,2.1],['lotus_garden',.22,.87,2.5],['willow',.08,.75,1.9]],ember_reef:[['rock_arch',.8,.8,2.7],['vent',.1,.9,2],['antler',.35,.9,1.7]],starlit_vault:[['stargate',.74,.7,2],['orrery',.15,.75,1.7],['crystals',.15,.93,1.6]]});
+ for(const [motif,x,y,scale]of (motifs[art]||motifs.lagoon)){c.save();c.globalAlpha=.22;c.translate(x*w,y*h);c.scale(scale*w/1100,scale*w/1100);drawSanctuaryDecor(c,{art:motif,realm:bg.realm,width:120,variant:1,animation:'none'},0,0);c.restore();}
  shape(c,q=>{q.moveTo(0,h);q.lineTo(0,h*.91);q.bezierCurveTo(w*.3,h*.85,w*.65,h*.98,w,h*.88);q.lineTo(w,h);q.closePath();},linear(c,0,h*.85,0,h,sand,'#40566b'));
- for(let i=0;i<140;i++){const x=(i*79.31)%w,y=h*.93+Math.sin(i*7.3)*h*.026;oval(c,x,y,.6+(i%3)*.5,.4,sand+'88');}
- for(let i=0;i<18;i++){const x=(i*169.7+43)%w,y=h*(.9+(i%3)*.02);c.save();c.translate(x,y);const scale=(.35+(i%4)*.13)*w/1100;c.scale(scale,scale);c.globalAlpha=.18+(i%3)*.07;drawSanctuaryDecor(c,{art:['grass','fan','fern','spires'][bg.realm===6?3:i%3],realm:bg.realm,width:90,variant:i,animation:'none'},i,0);c.restore();}
+ drawNaturalSeabed(c,bg,w,h);
  // Real expansions build progressively deeper stonework, colonnades and inlays.
  const border=3+tier*2;c.strokeStyle=tier>=4?gold:'#a5c9cb60';c.lineWidth=border;c.strokeRect(border/2,border/2,w-border,h-border);
  if(tier>=2)for(const x of [20,w-20]){c.save();c.globalAlpha=.48;column(c,x,h*.94,h*.62,realm.stone);c.restore();}

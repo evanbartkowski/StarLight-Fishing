@@ -1,3 +1,4 @@
+import { sanctuaryRequestSignature, legacySanctuarySignature } from './shared/SanctuaryRequests.js';
 import { randomBytes, createHmac } from 'node:crypto';
 import { createSanctuary, advanceSanctuary, applySanctuaryAction, ownerSanctuaryView, unlockSanctuaryMilestones } from './shared/SanctuaryModel.js';
 import { UPGRADE_DEFINITIONS } from './shared/UpgradesData.js';
@@ -5,19 +6,20 @@ import { publicAquarium } from './shared/AquariumDisplay.js';
 
 export async function sanctuaryAction(db, uid, input, fieldValue, now = Date.now()) {
  if (!uid || !/^[\w-]{8,80}$/.test(input?.requestId || '')) throw new Error('invalid-argument');
- const signature=JSON.stringify([input.op,input.catalogId,input.foodId,input.instanceId,input.rewardId,input.name,input.placements,input.fishIds,input.key,input.value]);
+ const signature=sanctuaryRequestSignature(input);
  return db.runTransaction(async tx=>{
   const saveRef=db.doc(`captainSaves/${uid}`), stateRef=db.doc(`aquariumSanctuaries/${uid}`), walletRef=db.doc(`players/${uid}`), receiptRef=db.doc(`sanctuaryReceipts/${uid}_${input.requestId}`);
   const [saved,stored,wallet,receipt]=await Promise.all([tx.get(saveRef),tx.get(stateRef),tx.get(walletRef),tx.get(receiptRef)]);
   const data=saved.data();if(!data)throw new Error('failed-precondition');
   const paid=Math.max(0,wallet.data()?.gems || 0);
-  if(receipt.exists){if(receipt.data().signature!==signature)throw new Error('invalid-argument');return {snapshot:data.snapshot,revision:data.revision,gems:paid,serverNow:now,sanctuary:ownerSanctuaryView(stored.data()),duplicate:true};}
+  if(receipt.exists){if(receipt.data().signature!==signature&&!(input.meals===undefined&&input.anchors===undefined&&input.position===undefined&&receipt.data().signature===legacySanctuarySignature(input)))throw new Error('invalid-argument');return {snapshot:data.snapshot,revision:data.revision,gems:paid,serverNow:now,sanctuary:ownerSanctuaryView(stored.data()),duplicate:true};}
   if(data.revision!==input.revision)throw new Error('aborted');
   const snapshot=JSON.parse(data.snapshot);snapshot.aquarium ||= {};
   // The first migration accepts only the old display selection/styles. Every
   // subsequent care, gene, nursery and reward record comes from our private doc.
   delete snapshot.aquarium.sanctuary;
-  const state=stored.exists ? stored.data() : createSanctuary(snapshot,now);
+  if(stored.exists)snapshot.aquarium.sanctuary=stored.data();
+  const state=createSanctuary(snapshot,now);delete snapshot.aquarium.sanctuary;
   state.tier=Math.max(state.tier,Math.min(6,snapshot.upgrades?.personalAquarium||0));
   state._secret ||= randomBytes(32).toString('hex');
   const random=key=>createHmac('sha256',state._secret).update(key).digest().readUInt32BE(0)/4294967296;

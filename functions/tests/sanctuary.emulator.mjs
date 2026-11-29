@@ -15,3 +15,19 @@ test('real Firestore transactions preserve one purchase and one manually collect
  assert.equal(collections.filter(r=>r.status==='fulfilled').length,1);assert.equal(JSON.parse((await saveRef.get()).data().snapshot).gems,1);assert.equal((await stateRef.get()).data().rewards.length,0);
  const publicView=(await db.doc(`aquariums/${uid}`).get()).data();assert.equal(publicView.sanctuary._secret,undefined);assert.equal(publicView.sanctuary.rewards,undefined);assert.equal(publicView.sanctuary.food,undefined);
 });
+test('real Firestore rapid feeding is replay-safe and music and drag placement persist in the public exhibit',async()=>{
+ const uid='sanctuary-emulator-polish',at=Date.UTC(2026,10,29,17),saveRef=db.doc(`captainSaves/${uid}`),stateRef=db.doc(`aquariumSanctuaries/${uid}`);
+ const snapshot={coins:5000,gems:1,level:50,unlockedSeas:[1],upgrades:{personalAquarium:2},inventory:[{instanceId:'minnow',id:'minnow',type:'fish'}],aquarium:{slottedItemIds:['minnow']}};
+ await saveRef.set({snapshot:JSON.stringify(snapshot),revision:1});await db.doc(`players/${uid}`).set({gems:20});await stateRef.delete();
+ const receipts=await db.collection('sanctuaryReceipts').where('uid','==',uid).get();for(const doc of receipts.docs)await doc.ref.delete();
+ let r=await sanctuaryAction(db,uid,{op:'get',requestId:'polish-open',revision:1},FieldValue,at);
+ const input={op:'feed',meals:Array.from({length:4},()=>({foodId:'basic',fishIds:['minnow']})),requestId:'same-rapid-meals',revision:r.revision};
+ const results=await Promise.all(Array.from({length:6},()=>sanctuaryAction(db,uid,input,FieldValue,at)));
+ assert.ok(results.every(r=>r.sanctuary.food.basic===6));r=results[0];
+ r=await sanctuaryAction(db,uid,{op:'feed',foodId:'basic',fishIds:['minnow'],requestId:'immediate-meal',revision:r.revision},FieldValue,at+1);assert.equal(r.sanctuary.food.basic,5);
+ r=await sanctuaryAction(db,uid,{op:'music',catalogId:'blue_depths',price:0,requestId:'unlock-music',revision:r.revision},FieldValue,at+2);
+ assert.equal(r.gems,17);assert.equal(JSON.parse(r.snapshot).gems,0);assert.equal(r.sanctuary.musicId,'blue_depths');assert.ok(r.sanctuary.ownedMusic.includes('blue_depths'));
+ r=await sanctuaryAction(db,uid,{op:'layout',placements:r.sanctuary.placements,anchors:{minnow:{x:.3,y:.45}},requestId:'drag-resident',revision:r.revision},FieldValue,at+3);
+ const display=(await db.doc(`aquariums/${uid}`).get()).data().sanctuary;assert.equal(display.musicId,'blue_depths');assert.deepEqual(display.anchors.minnow,{x:.3,y:.45});assert.equal(display.ownedMusic,undefined);
+ const balance=r.gems;r=await sanctuaryAction(db,uid,{op:'music',catalogId:'blue_depths',requestId:'free-reselection',revision:r.revision},FieldValue,at+4);assert.equal(r.gems,balance);assert.equal((await stateRef.get()).data().food.basic,5);
+});
