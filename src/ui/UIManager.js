@@ -1,4 +1,6 @@
 import { simpleIcon } from './SimpleIcons.js';
+import { playOpeningVoyage } from './OpeningVoyage.js';
+import { shouldPlayOpeningVoyage, completeOpeningVoyage } from '../systems/OpeningVoyage.js';
 import { specimenThumbnail } from './SpecimenArtwork.js';
 import { trophyArtwork } from './TrophyArtwork.js';
 import { openRestorationDesk as openRelicWorkshop } from './RestorationDesk.js';
@@ -92,6 +94,7 @@ export class UIManager {
     this.minimapUI = null;
 
     this.activeModal = null;
+    this.introPlaying = false;
     this._activeModalCleanup = null;
     this._lastHudSlowCheck = 0;
     this._lastHudGameState = null;
@@ -638,14 +641,27 @@ export class UIManager {
     const regPass = document.getElementById('auth-reg-pass');
     const regFeedback = document.getElementById('auth-reg-feedback');
 
-    const launchGame = () => {
+    const launchGame = async (entry = {}) => {
+      if (this._launchingGame) return;
+      this._launchingGame = true;
+      const opening = shouldPlayOpeningVoyage(this.saveSystem.data, entry);
+      const originalMuted = !!this.saveSystem.data.settings.isMuted;
+      if (opening) {
+        this.introPlaying = true;
+        this.activeModal = 'opening-voyage';
+        this.saveSystem.data.settings.openingVoyagePending = true;
+        soundManager.setMuted(true);
+        soundManager.setMusicMode('none');
+      }
+      this.saveSystem.data.settings.hasStartedAdventure = true;
+      this.saveSystem.save();
       try {
         soundManager.ensureAudio();
         soundManager.playButtonClick();
         if (this.saveSystem?.getCurrentSea) {
           soundManager.setSeaTrack(this.saveSystem.getCurrentSea());
         }
-        soundManager.setMusicMode('surface');
+        if (!opening) soundManager.setMusicMode('surface');
       } catch (e) {
         console.warn('Audio start error:', e);
       }
@@ -664,14 +680,33 @@ export class UIManager {
         console.warn('Account switched callback error:', e);
       }
 
+      // Account setup restores its audio preferences. Hold game audio until the
+      // opening is finished; the video uses the captain's own volume and mute.
+      if (opening) { soundManager.setMuted(true); soundManager.setMusicMode('none'); }
+
       this._focusedCaptain = null;
-      this.showAccountChat();
 
       welcomePopup.classList.add('welcome-overlay-hidden');
       setTimeout(() => {
         welcomePopup.style.display = 'none';
       }, 400);
 
+      if (opening) {
+        try {
+          await playOpeningVoyage({muted:originalMuted,volume:this.saveSystem.data.settings.musicVolume ?? .5});
+        } catch (error) {
+          console.warn('Opening film unavailable:', error);
+        } finally {
+          completeOpeningVoyage(this.saveSystem);
+          this.introPlaying = false;
+          if (this.activeModal === 'opening-voyage') this.activeModal = null;
+          soundManager.setMuted(originalMuted);
+          soundManager.setMusicMode('surface');
+          soundManager.unlockActiveMusicOnGesture?.();
+          this.onIntroClosed?.();
+        }
+      }
+      this.showAccountChat();
       try {
         if (!this.saveSystem.data.settings.hasSeenTutorial) {
           this.openTutorial();
@@ -683,6 +718,7 @@ export class UIManager {
         console.warn('Tutorial/Chat open error:', e);
         console.warn('Tutorial open error:', e);
       }
+      this._launchingGame = false;
     };
 
     const switchTab = (tabName, focusInput = false) => {
@@ -804,7 +840,7 @@ export class UIManager {
         this.saveSystem.switchToAccount(username);
         if (notice) this.showToast(notice);
       }
-      launchGame();
+      void launchGame();
     });
 
     const startAsGuest = () => {
@@ -814,7 +850,7 @@ export class UIManager {
         this.saveSystem.save();
       }
       this.showToast('⛵ Sailing as Guest Mariner!');
-      launchGame();
+      void launchGame({guest:true});
     };
 
     btnGuestStart?.addEventListener('click', startAsGuest);
@@ -893,7 +929,7 @@ export class UIManager {
       }
       this.saveSystem.switchToAccount(res.username);
       this.showToast(res.notice || `🎉 Account Created! Welcome, Captain ${res.username}!`);
-      setTimeout(() => launchGame(), 350);
+      setTimeout(() => launchGame({newCaptain:true}), 350);
     };
 
     document.getElementById('btn-auth-register')?.addEventListener('click', handleRegister);
@@ -964,6 +1000,7 @@ export class UIManager {
     });
 
     window.addEventListener('keydown', (e) => {
+      if (this.introPlaying) return;
       if (e.key === 'Escape') {
         this.closeMobileMenu();
         if (this.activeModal) {

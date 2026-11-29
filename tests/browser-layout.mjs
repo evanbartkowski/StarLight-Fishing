@@ -46,8 +46,11 @@ try {
         hook.reset(oceanWorld.rodTip.x, oceanWorld.rodTip.y);
         uiManager.updateHUD(hook, 'SURFACE_IDLE'); gameLoop.start();
       });
-      if (width < 500 || height < 500) await page.touchscreen.tap(40, height * .65);
-      else await page.mouse.click(40, height * .65);
+      // The left moon-reflection lane can summon a ghost captain mid-summary.
+      // Layout checks cast into clear water, as the other control fixtures do.
+      const castX = Math.round(width * .76);
+      if (width < 500 || height < 500) await page.touchscreen.tap(castX, height * .65);
+      else await page.mouse.click(castX, height * .65);
       await page.waitForFunction(() => parseFloat(document.getElementById('hud-depth').textContent) > 2);
       const reel = page.locator('#btn-manual-reel-up:visible, #touch-controls button:visible');
       await reel.waitFor({ state: 'visible', timeout: 8000 }).catch(async error => {

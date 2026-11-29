@@ -3,6 +3,7 @@ import { createTouchControls } from './ui/TouchControls.js';
 import { serverOffset } from './systems/SocialFirebase.js';
 import { visitAquarium } from './ui/AquariumSocial.js';
 import './style.css';
+import './ui/OpeningVoyage.css';
 import './ui/BrowserLayout.css';
 import { GameLoop } from './GameLoop.js';
 import { soundManager } from './audio/SoundManager.js';
@@ -259,6 +260,11 @@ uiManager.onModalClosed = () => {
     startDive();
   }
 };
+uiManager.onIntroClosed = () => {
+  isMouseDown = false;
+  pointerDownState = null;
+  Object.keys(keysDown).forEach(key => { keysDown[key] = false; });
+};
 
 minimapUI.onSailToSea = (sea) => {
   gameState = 'SURFACE_IDLE';
@@ -337,6 +343,7 @@ let pointerDownCoords = { x: 0, y: 0 };
 let pointerDownState = null;
 
 function handlePointerDown(e) {
+  if (uiManager.introPlaying) return;
   if (gameState === 'ENDGAME_SCENE') return;
   // If user clicks while modal is actively visible, ignore
   const overlay = document.getElementById('modal-overlay');
@@ -487,6 +494,7 @@ function handlePointerDown(e) {
 }
 
 function handlePointerMove(e) {
+  if (uiManager.introPlaying) return;
   if (gameState === 'ENDGAME_SCENE') return;
   const coords = getCanvasCoords(e);
   const deltaMove = Math.hypot(coords.x - lastPointerPos.x, coords.y - lastPointerPos.y);
@@ -551,6 +559,7 @@ function handlePointerMove(e) {
 }
 
 function handlePointerUp(e) {
+  if (uiManager.introPlaying) { pointerDownState = null; isMouseDown = false; return; }
   if (gameState === 'ENDGAME_SCENE') return;
   if (e) {
     const coords = getCanvasCoords(e);
@@ -592,6 +601,7 @@ canvas.addEventListener('touchstart', (e) => {
 }, { passive: false });
 
 window.addEventListener('touchmove', (e) => {
+  if (uiManager.introPlaying) return;
   const overlay = document.getElementById('modal-overlay');
   const isModalOpen = uiManager && uiManager.activeModal && overlay && overlay.classList.contains('modal-overlay-visible');
   const welcomePopup = document.getElementById('welcome-popup');
@@ -721,6 +731,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) mark
 
 // Fixed-step Update Logic (60fps)
 const update = (rawDt) => {
+  if (uiManager?.introPlaying) return;
   if (uiManager?.premiumBusy || uiManager?.socialBusy) return;
   if (typeof document !== 'undefined' && document.hidden) return;
   const dt = Math.min(50, Math.max(0, Number.isFinite(rawDt) ? rawDt : 16));
@@ -1388,6 +1399,7 @@ const update = (rawDt) => {
 
 // Render Logic
 const render = () => {
+  if (uiManager?.introPlaying) return;
   ctx.reset?.();
   ctx.resetTransform();
   ctx.globalAlpha = 1;
