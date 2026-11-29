@@ -27,6 +27,11 @@ export const MARINE_THREATS = Object.entries(names).flatMap(([realm, roster]) =>
 
 // Realm-specific special predators & legendary attackers
 MARINE_THREATS.push(
+ {id:'marine_2_isotope_maw',name:'Isotope Maw',zone:2,marineKind:'monster',mutant:'maw',monsterForm:'mutant_maw',minDepth:1050,maxDepth:3000,radius:76,sizeScale:1.55,isColossal:true,shieldCost:2,damage:3,knockback:90,speed:72,detectionRadius:420,leash:480,spawnChance:.13,color:'#527568',glow:'#b5d99a',chaseDuration:2.4,restDuration:4.5},
+ {id:'marine_2_cobalt_carapace',name:'Cobalt Carapace Colossus',zone:2,marineKind:'monster',mutant:'carapace',monsterForm:'mutant_crab',minDepth:1550,maxDepth:3000,radius:78,sizeScale:1.65,isColossal:true,shieldCost:2,damage:3,knockback:95,speed:48,detectionRadius:340,leash:380,spawnChance:.12,color:'#466e7b',glow:'#a5ce97',chaseDuration:2,restDuration:5},
+ {id:'marine_2_radspine_axolotl',name:'Radspine Abyssal Axolotl',zone:2,marineKind:'monster',mutant:'axolotl',monsterForm:'mutant_axolotl',minDepth:2050,maxDepth:3000,radius:80,sizeScale:1.6,isColossal:true,shieldCost:2,damage:3,knockback:85,speed:66,detectionRadius:400,leash:460,spawnChance:.13,color:'#727e98',glow:'#b6d9a4',chaseDuration:2.5,restDuration:4.5}
+);
+MARINE_THREATS.push(
   // Sunken Atlantis Giant Sea Serpent
   {
     id: 'marine_4_sea_serpent', name: 'Sunken Colossal Sea Serpent', zone: 4, marineKind: 'monster', monsterForm: 'serpent',

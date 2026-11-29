@@ -1,3 +1,4 @@
+import {merchantPrice} from '../data/MerchantPrices.js';
 // TravelingMerchant.js — Rare roaming sea merchant with realm-themed ships and rotating exotic wares
 import {
   ANGLER_OPTIONS,
@@ -119,12 +120,12 @@ export function generateMerchantStock(seaId = 1, save = null, rng = Math.random)
     });
   }
 
-  // 2. Merchant-Exclusive Angler Hats (1-2 rotating offers)
+  // 2. One rotating merchant hat, priced in Gems like wardrobe styles.
   const hatChoices = ANGLER_OPTIONS.hat.choices
     .filter(([val]) => MERCHANT_EXCLUSIVE_HATS.has(val))
     .map(([val, label]) => ({ id: val, label, cost: MERCHANT_HAT_COSTS[val] || 5000 }));
   const unownedHats = hatChoices.filter(h => !save?.isAppearanceUnlocked?.('hat', h.id));
-  const pickedHats = pickFrom(unownedHats.length ? unownedHats : hatChoices, Math.min(2, hatChoices.length), rng);
+  const pickedHats = pickFrom(unownedHats.length ? unownedHats : hatChoices, Math.min(1, hatChoices.length), rng);
   for (const h of pickedHats) {
     offers.push({
       offerId: `hat:${h.id}`,
@@ -138,7 +139,7 @@ export function generateMerchantStock(seaId = 1, save = null, rng = Math.random)
     });
   }
 
-  // 3. Deck Trinket (rotates exclusive + classic trinkets for coins)
+  // 3. Deck trinket; canonical Gem costs survive the merchant route.
   const trinketPool = Object.values(BOAT_TRINKETS).filter(t => t.id !== 'none');
   const unownedTrinkets = trinketPool.filter(t => !save?.hasBoatTrinket?.(t.id));
   const pickedTrinket = pickFrom(unownedTrinkets.length ? unownedTrinkets : trinketPool, 1, rng)[0];
@@ -155,7 +156,7 @@ export function generateMerchantStock(seaId = 1, save = null, rng = Math.random)
     });
   }
 
-  // 4. Ship Finish (rotates exclusive + classic finishes for coins)
+  // 4. Ship finish, with coin-only merchant exclusives and existing Gem styles.
   const skinPool = Object.values(BOAT_SKIN_OPTIONS).filter(s => s.id !== 'default');
   const unownedSkins = skinPool.filter(s => !save?.hasBoatSkin?.(s.id));
   const pickedSkin = pickFrom(unownedSkins.length ? unownedSkins : skinPool, 1, rng)[0];
@@ -189,7 +190,7 @@ export function generateMerchantStock(seaId = 1, save = null, rng = Math.random)
     });
   }
 
-  // 5. Certain Exotic / Rare Realm Fish (1-2 specimens for sale)
+  // 5. One exotic or rare native specimen.
   const realmFish = FISH_SPECIES.filter(f =>
     f.zone === seaId &&
     !isSalvageSpecies(f) &&
@@ -199,7 +200,7 @@ export function generateMerchantStock(seaId = 1, save = null, rng = Math.random)
   );
   const uncaughtFish = realmFish.filter(f => !save?.data?.journal?.[f.id]);
   const fishCandidates = uncaughtFish.length >= 2 ? uncaughtFish : realmFish;
-  const pickedFish = pickFrom(fishCandidates, 2, rng);
+  const pickedFish = pickFrom(fishCandidates, 1, rng);
   for (const sp of pickedFish) {
     const mult = sp.rarity === 'legendary' ? 24 : sp.rarity === 'epic' ? 14 : sp.rarity === 'rare' ? 10 : 7;
     const price = Math.max(90, Math.round((sp.baseValue || 20) * mult));
@@ -216,7 +217,7 @@ export function generateMerchantStock(seaId = 1, save = null, rng = Math.random)
     });
   }
 
-  return offers;
+  return offers.map(offer => offer.type==='fish' ? {...offer,currency:'coins'} : {...offer,...merchantPrice(offer.type,offer.itemId)});
 }
 
 export function purchaseMerchantOffer(offer, save, worldTime = 600) {

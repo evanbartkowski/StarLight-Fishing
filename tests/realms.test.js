@@ -506,7 +506,7 @@ test('depth populations taper fish gently and increase hazards and treasure deep
       save.data.currentSea = sea.id;
       const totals = { fish: [0, 0], hazards: [0, 0], treasures: [0, 0] };
       // Sparse salvage needs enough samples to measure density, rather than one lucky seed.
-      for (let dive = 0; dive < 160; dive++) {
+      for (let dive = 0; dive < 800; dive++) {
         world.populateWorld(save);
         for (const kind of Object.keys(totals)) {
           for (const entity of world.entities[kind]) {

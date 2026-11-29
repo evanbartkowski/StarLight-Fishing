@@ -1,4 +1,5 @@
 import { drawMermaid } from '../rendering/MermaidArtwork.js';
+import {drawTrenchFishArtwork} from '../rendering/TrenchRevivalArtwork.js';
 import { rollCloudkissed, drawCloudkissedMantle } from '../systems/Cloudkissed.js';
 import { rollAberration } from '../systems/Aberrations.js';
 import { drawAberrationFish } from '../rendering/AberrationArtwork.js';
@@ -852,15 +853,11 @@ export class Fish {
       drawAura(ctx, this.auraTime, isLegendary ? '#facc15' : color, auraRadius, 0.64);
     }
 
-    // Subtle celestial rim light keeps the authored silhouette readable.
+    // A warm, cached legendary backdrop is independent of optional rainbow FX.
     const hideRainbow = Boolean(this.options?.disableRainbowLights ?? globalThis.__starlightSettings?.disableLegendaryRainbowLights);
+    if(isLegendary && !isHooked)drawAura(ctx,this.auraTime,'#e8bb60',this.isGodTier?64:52,.68,'#fff0be');
     if (isLegendary && !isHooked && !this.isAquarium && !this._inTank) {
       ctx.save();
-      const radius = this.isGodTier ? 54 : 43;
-      const bloom = ctx.createRadialGradient(0, 0, 3, 0, 0, radius);
-      bloom.addColorStop(0, 'rgba(159, 214, 238, .13)');
-      bloom.addColorStop(1, 'rgba(159, 214, 238, 0)');
-      ctx.fillStyle = bloom; ctx.beginPath(); ctx.ellipse(0, 0, radius, radius * .66, 0, 0, Math.PI * 2); ctx.fill();
       if (!hideRainbow) for (let i = 0; i < 3; i++) {
         const angle = i * 2.1 + this.auraTime * .12;
         drawRainbowStarSparkle(ctx, Math.cos(angle) * 34, Math.sin(angle) * 23, 1.7, 0, 190 + i * 35, .55);
@@ -1100,7 +1097,7 @@ export class Fish {
     ctx.fillStyle = primary;
     ctx.beginPath();
 
-    const isCustomMarine = drawAberrationFish(ctx, this, this.wiggleTimer) || drawMermaid(ctx, s, this.wiggleTimer, this) || drawShoalsFish(ctx, s, primary, secondary, finColor, this.wiggleTimer, this) ||
+    const isCustomMarine = drawAberrationFish(ctx, this, this.wiggleTimer) || drawTrenchFishArtwork(ctx,s,this.wiggleTimer) || drawMermaid(ctx, s, this.wiggleTimer, this) || drawShoalsFish(ctx, s, primary, secondary, finColor, this.wiggleTimer, this) ||
       drawBespokeSpecies(ctx, s, primary, secondary, finColor, this.wiggleTimer, this) ||
       drawChronoVoidFish(ctx, s, primary, secondary, finColor, this.wiggleTimer, this) ||
       drawRareEncounterCreature(ctx, s, primary, secondary, finColor, this.wiggleTimer, this) ||

@@ -889,7 +889,7 @@ const update = (rawDt) => {
   oceanWorld.isReelingInput = isReelingInput;
 
   // Update world environment
-  oceanWorld.update(dt, hook, particles, !uiManager.activeModal && ['SURFACE_IDLE', 'AIMING'].includes(gameState), !uiManager.activeModal);
+  oceanWorld.update(dt, hook, particles, !uiManager.activeModal && ['SURFACE_IDLE', 'AIMING'].includes(gameState), !uiManager.activeModal,cameraY);
 
   // Update Zone-Specific Environmental Mechanics (Mangrove snags, Abyssal pressure bursts, Caldera heat)
   if (zoneManager) {
@@ -1510,6 +1510,8 @@ const render = () => {
   }
 
   // 8. Fishing Line, Hook, and Tethered Catches
+  try { oceanWorld.realmEncounters.renderHazardOverlay(ctx,cameraY,screenHeight); }
+  catch(error){console.warn('Error in realm hazard overlay:',error);}
   try {
     if (!oceanWorld.isAnglerKnitting) {
       hook.renderLine(ctx, oceanWorld.rodTip.x, oceanWorld.rodTip.y, cameraY);

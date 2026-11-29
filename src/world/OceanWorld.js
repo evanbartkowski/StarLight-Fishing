@@ -1,3 +1,4 @@
+import {drawCalderaThermalVents,calderaSmokeColor} from '../rendering/CalderaAtmosphere.js';
 import { SkyEncounters } from '../systems/SkyEncounters.js';
 import { RealmEncounters } from '../systems/RealmEncounters.js';
 import { CLOUD_CHANCE } from '../systems/Cloudkissed.js';
@@ -800,12 +801,14 @@ export class OceanWorld {
       depth => .06 + .15 * depthProgress(depth), () => 1,
       (hazard, x, y) => this.entities.hazards.push(new Hazard(hazard, x, y)));
     // Creature encounters are sparse groups, separate from static obstacles (modestly lowered density across all realms).
+    let mutantCount=0;
     for (const creature of HAZARD_TYPES.filter(h => h.marineKind && h.zone === this.currentSeaId)) {
       const end = Math.min(activeMaxDepth, creature.maxDepth);
       const populationBoost = this.currentSeaId >= 5 ? 1.25 : 1.5;
       const spacing = (creature.isColossal ? 750 : 250) / populationBoost;
       for (let depth = creature.minDepth; depth + 20 < end; depth += spacing) {
-        const baseChance = creature.isColossal ? .22 : creature.marineKind === 'jelly' ? .3 : .22;
+        if(creature.mutant && mutantCount>=3)break;
+        const baseChance = creature.spawnChance ?? (creature.isColossal ? .22 : creature.marineKind === 'jelly' ? .3 : .22);
         const realmEnemyDampener = this.currentSeaId >= 5 ? 0.72 : 1.0;
         const depthDampener = depth > 1000 ? 0.88 : 1.0;
         const chance = baseChance * realmEnemyDampener * depthDampener;
@@ -820,6 +823,7 @@ export class OceanWorld {
           hazard.minY = this.surfaceY + creature.minDepth * this.pixelsPerMeter;
           hazard.maxY = this.surfaceY + end * this.pixelsPerMeter;
           this.entities.hazards.push(hazard);
+          if(creature.mutant)mutantCount++;
         }
       }
     }
@@ -894,7 +898,7 @@ export class OceanWorld {
     this.realmEncounters.populate(this, activeMaxDepth);
   }
 
-  update(dt, hook, particles = null, surfaceEncountersVisible = true, encountersActive = true) {
+  update(dt, hook, particles = null, surfaceEncountersVisible = true, encountersActive = true, cameraY = null) {
     const deltaSec = dt / 1000;
     this.waveTimer += deltaSec;
     this.causticTimer += deltaSec * 1.5;
@@ -956,7 +960,7 @@ export class OceanWorld {
 
     // Update active entities
     this.entities.fish.forEach((fish) => fish.update(dt, this.worldWidth, hook, particles, fishEnv));
-    this.realmEncounters.update(dt, this, hook, encountersActive);
+    this.realmEncounters.update(dt, this, hook, encountersActive,cameraY);
     this.entities.hazards.forEach((hazard) => hazard.update(dt, this.worldWidth, hook));
     this.entities.treasures.forEach((treasure) => treasure.update(dt, this.worldWidth, hook));
     this.entities.flora?.forEach((flora) => flora.update(dt));
@@ -1152,12 +1156,12 @@ export class OceanWorld {
         // Billowing volcanic smoke & ash plumes
         const smokeCount = 8;
         for (let s = 0; s < smokeCount; s++) {
-          const sAge = ((t * 18 + s * 22) % 150);
+          const sAge = ((t * 7 + s * 22) % 150);
           const sy = vY - v.h - sAge;
-          const sx = v.x + Math.sin(t * 1.5 + s) * (12 + sAge * 0.25) + (sAge * 0.18);
+          const sx = v.x + Math.sin(t * .14 + s) * (12 + sAge * 0.25) + (sAge * 0.18);
           const sRad = 10 + sAge * 0.28;
-          const sAlpha = Math.max(0, (1 - sAge / 150) * (isErupting ? 0.65 : 0.38));
-          ctx.fillStyle = isErupting && sAge < 40 ? `rgba(249, 115, 22, ${sAlpha})` : `rgba(68, 64, 60, ${sAlpha})`;
+          const tint = calderaSmokeColor(t,v.eruptCycle,sAge);
+          ctx.fillStyle = `rgba(${tint.r}, ${tint.g}, ${tint.b}, ${tint.alpha})`;
           ctx.shadowBlur = 0;
           ctx.beginPath();
           ctx.arc(sx, sy, sRad, 0, Math.PI * 2);
@@ -1170,7 +1174,7 @@ export class OceanWorld {
         const seed = i * 47.3;
         const emberX = (seed * 19 + this.waveTimer * (15 + (i % 5) * 8)) % this.worldWidth;
         const emberY = (this.surfaceY - 20) - ((this.waveTimer * 30 + seed * 23) % (skyHeight + 40)) - cameraY;
-        const alpha = 0.3 + 0.6 * Math.sin(this.waveTimer * 3 + seed);
+        const alpha = .18 + .12 * Math.sin(this.waveTimer * .35 + seed);
         ctx.fillStyle = i % 2 === 0 ? `rgba(234, 88, 12, ${alpha})` : `rgba(254, 240, 138, ${alpha})`;
         ctx.shadowColor = '#f97316';
         ctx.shadowBlur = 4;
@@ -3648,36 +3652,7 @@ export class OceanWorld {
 
   // Sea 6: Magma Caldera Trench Deep Ambient Thermal Heat & Vents
   renderThermalVentBackground(ctx, cameraY, screenHeight) {
-    const ventY = Math.max(this.surfaceY - cameraY + 100, screenHeight * 0.55);
-    if (ventY < -250 || ventY > screenHeight + 250) return;
-
-    ctx.save();
-    // Warm atmospheric thermal glow in deep water
-    try {
-      const glowGrad = ctx.createRadialGradient(this.worldWidth * 0.5, ventY + 60, 20, this.worldWidth * 0.5, ventY + 60, 280);
-      glowGrad.addColorStop(0, 'rgba(239, 68, 68, 0.22)');
-      glowGrad.addColorStop(0.6, 'rgba(185, 28, 28, 0.08)');
-      glowGrad.addColorStop(1, 'rgba(69, 10, 10, 0)');
-      ctx.fillStyle = glowGrad;
-      ctx.fillRect(0, ventY - 150, this.worldWidth, 400);
-    } catch (e) {}
-
-    // Upward floating deep-sea volcanic embers & thermal plumes
-    const time = this.causticTimer * 2;
-    for (let e = 0; e < 16; e++) {
-      const ex = this.worldWidth * 0.5 - 80 + ((e * 47 + Math.sin(time + e) * 25) % 160);
-      const ey = ventY + 160 - ((e * 28 + time * 35) % 220);
-      ctx.fillStyle = 'rgba(239, 68, 68, 0.22)';
-      ctx.beginPath();
-      ctx.arc(ex, ey, 4.5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = 'rgba(249, 115, 22, 0.75)';
-      ctx.beginPath();
-      ctx.arc(ex, ey, 2.0, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    ctx.restore();
+    drawCalderaThermalVents(ctx,this.worldWidth,this.surfaceY,cameraY,screenHeight,this.causticTimer);
   }
 
   // Sea 7: Eldritch Chrono Void Auroras, Cosmic Nebulas & Gliding Space-Whales

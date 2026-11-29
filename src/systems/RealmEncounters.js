@@ -45,9 +45,14 @@ export class RealmEncounters {
   spawnGeyser(world, hook) {
     if (world.currentSeaId !== 6 || !diving(hook) || hook.y < world.surfaceY+80*15 || this.geyser) return null;
     this.world = world; this.sea = world.currentSeaId;
-    this.geyser = { x: clamp(hook.x, 45, world.worldWidth-45), sourceY: hook.y+world.worldHeight*.45+60+Math.max(0,hook.vy||0)*2.6,
-      topY: world.surfaceY+30, age: 0, phase: 'warning', halfWidth: 34, hit: false };
+    this.geyser = { x: clamp(hook.x, 45, world.worldWidth-45), sourceY:this.geyserSource(world,hook),
+      topY: world.surfaceY+30, age: 0, phase: 'warning', halfWidth: 34, hit: false,viewportWidth:world.worldWidth };
     return this.geyser;
+  }
+
+  geyserSource(world,hook){
+    const predictedCamera=hook.y-world.worldHeight*(hook.state==='REELING'?.76:.42);
+    return Math.max(this.cameraY??0,predictedCamera)+world.worldHeight+80;
   }
 
   spawnAbduction(world, hook) {
@@ -64,9 +69,10 @@ export class RealmEncounters {
     return this.abduction;
   }
 
-  update(dt, world, hook, active = true) {
+  update(dt, world, hook, active = true, cameraY = null) {
     if (this.sea !== undefined && this.sea !== world.currentSeaId) this.reset(this.world);
     this.world = world; this.sea = world.currentSeaId; this.active = active;
+    this.cameraY=Number.isFinite(cameraY)?cameraY:null;
     this.delta = active ? clamp(dt/1000, 0, 1) : 0;
     if (!active) return;
     this.elapsed += this.delta; this.step++;
@@ -77,7 +83,9 @@ export class RealmEncounters {
       }
     }
     if (this.geyser) {
-      const g = this.geyser; g.age += this.delta;
+      const g = this.geyser;
+      if(g.phase==='warning')g.sourceY=this.geyserSource(world,hook);
+      g.age += this.delta;
       g.phase = g.age < 2.6 ? 'warning' : g.age < 3.65 ? 'eruption' : 'fade';
       g.frontY = Math.max(g.topY, g.sourceY-Math.max(0, g.age-2.6)*8000);
       if (g.age >= 4.1 || !diving(hook)) this.geyser = null;
@@ -141,8 +149,8 @@ export class RealmEncounters {
 
   renderUnderwater(ctx, cameraY, height) {
     for (const barrel of this.barrels) if (Math.abs(barrel.y-cameraY-height/2)<height/2+barrel.radius) drawRadiationBarrel(ctx,barrel,cameraY,this.elapsed);
-    if(this.geyser)drawMagmaGeyser(ctx,this.geyser,cameraY,height);
   }
+  renderHazardOverlay(ctx,cameraY,height){if(this.geyser)drawMagmaGeyser(ctx,this.geyser,cameraY,height);}
   renderAbduction(ctx,cameraY,height) {
     if(this.abduction && this.abduction.y-cameraY>-180 && this.abduction.y-cameraY<height+180) drawAbductor(ctx,this.abduction,cameraY);
   }

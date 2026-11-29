@@ -1,4 +1,5 @@
 import { accountManager } from '../systems/AccountManager.js';
+import {merchantPrice,merchantOwnershipToken,merchantOwned} from '../data/MerchantPrices.js';
 
 export const GEM_BUNDLES = [
   { id: 'pocket', gems: 10, name: 'Pocket of Gems' },
@@ -61,6 +62,9 @@ export class GemShop {
         const skinId = key;
         const target = (this.save.data.ownedBoatSkins ||= ['default']);
         if (!target.includes(skinId)) target.push(skinId);
+      } else if(kind==='rodSkin'){
+        const target=(this.save.data.ownedRodSkins||=['classic']);
+        if(!target.includes(key))target.push(key);
       }
     }
   }
@@ -68,7 +72,11 @@ export class GemShop {
   async purchase(kind, values, apply) {
     if (this.busy) return false;
     let items = [];
-    if (kind === 'boatTrinket') {
+    if(kind==='merchant'){
+      const quote=merchantPrice(values.type,values.id);
+      if(!quote||quote.currency!=='gems')return false;
+      if(!merchantOwned(this.save,values.type,values.id))items.push({id:merchantOwnershipToken(values.type,values.id),cost:quote.price});
+    } else if (kind === 'boatTrinket') {
       const cost = this.save.getBoatTrinketCost(values) || 0;
       if (cost > 0) items.push({ id: `boatTrinket:${values}`, cost });
     } else if (kind === 'boatSkin') {

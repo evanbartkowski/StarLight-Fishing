@@ -1,4 +1,5 @@
 import { applyAberration } from '../systems/Aberrations.js';
+import { resolveSavedSpecies } from '../data/SpecimenCatalog.js';
 import { applyCloudkissed, hasCloudkissedAppearance } from '../systems/Cloudkissed.js';
 import { Fish } from '../entities/Fish.js';
 import { FISH_SPECIES, TIME_EVENT_SPECIES, RARITY_CONFIG } from '../data/FishData.js';
@@ -8,10 +9,11 @@ import { getSeaById } from '../entities/SeasData.js';
 
 /** Restore a specimen without changing its saved traits or the species catalog. */
 export function specimen(item, x, y, options = {}) {
-  const species = item?.species || [...FISH_SPECIES, ...LEGENDARY_SPECIES, ...MYTHICAL_RARE_CREATURES, ...TIME_EVENT_SPECIES].find(entry => entry.id === (item?.speciesId || item?.id));
+  const species = resolveSavedSpecies(item);
   if (!species) return null;
   const fish = new Fish(species, x, y, { shinyChance: 0, surfaceY: options.surfaceY ?? 0, hairColor: item.hairColor || species.hairColor });
   for (const key of ['size', 'weight', 'weightClass', 'mutation', 'isShiny', 'crown']) if (item[key] !== undefined) fish[key] = item[key];
+  fish.rarity=item.rarity||fish.rarity;fish.isLegendary=fish.isLegendary||fish.rarity==='legendary';fish.isMythic=fish.isMythic||!!item.isMythic;
   if (item.isAberration) applyAberration(fish, item, { price: false });
   if (hasCloudkissedAppearance(item)) applyCloudkissed(fish, { price: false });
   fish.x = x;

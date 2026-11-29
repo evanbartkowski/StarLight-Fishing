@@ -3418,7 +3418,8 @@ html, body {
 .fleet-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 #fleet-toggle { width: 30px; height: 30px; border: 1px solid #64748b; border-radius: 6px; background: #1e293b; color: #e2e8f0; font-size: 20px; cursor: pointer; }
 #fleet-toggle:focus-visible { outline: 2px solid #38bdf8; outline-offset: 2px; }
-#fleet-radio.fleet-minimized { width: 40px; padding: 4px; }
+#fleet-radio.fleet-minimized { width: 44px; padding: 0; }
+#fleet-radio.fleet-minimized #fleet-toggle {width:44px;height:44px;border-radius:10px;}
 .fleet-minimized .fleet-header strong { display: none; }
 #fleet-content[hidden] { display: none; }
 

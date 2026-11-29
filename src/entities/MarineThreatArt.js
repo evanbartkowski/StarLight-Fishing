@@ -1,3 +1,4 @@
+import {drawMutantThreat} from '../rendering/TrenchRevivalArtwork.js';
 function drawStar4(ctx, cx, cy, outerR, innerR) {
   ctx.beginPath();
   for (let i = 0; i < 8; i++) {
@@ -713,6 +714,9 @@ function drawCelestialEel(ctx, threat, r, t) {
 export function drawMarineThreat(ctx, threat) {
   const r = threat.radius / threat.sizeScale;
   const t = threat.timer;
+  if(threat.behavior.mutant){
+    ctx.save();try{const raw=threat.smoothFacing??threat.facing??1;const facing=Math.abs(raw)<.18?Math.sign(raw||1)*.18:raw;ctx.scale(facing,1);ctx.rotate(Math.sign(facing)*(threat.swimAngle||0));drawMutantThreat(ctx,threat,r,t);}finally{ctx.restore();}return;
+  }
   const isVoidRealm = threat.zone === 7 || threat.behavior?.zone === 7 || (threat.id && String(threat.id).includes('_7_')) || threat.behavior?.monsterForm === 'void_megalodon';
   const isCaldera = threat.zone === 6 || threat.behavior?.zone === 6 || (threat.id && String(threat.id).includes('_6_'));
   const isLavaMegalodon = threat.behavior?.monsterForm === 'lava_megalodon' || (threat.behavior?.monsterForm === 'megalodon' && isCaldera) || threat.id === 'marine_6_lava_megalodon';

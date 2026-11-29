@@ -38,8 +38,8 @@ export function drawMagmaGeyser(ctx,g,cameraY,height) {
       ctx.strokeStyle='rgba(255,164,164,.8)';ctx.lineWidth=2;
       for(let y=top+35;y<bottom;y+=75){ctx.beginPath();ctx.moveTo(-9,y+8);ctx.lineTo(0,y);ctx.lineTo(9,y+8);ctx.stroke();}
       // Keep the warning clear of the hook and its hanging haul, even at edges.
-      const labelY=Math.max(120,Math.min(height-70,top+130));
-      const labelX=Math.max(108,Math.min((ctx.canvas?.width||g.x*2)-108,g.x))-g.x;
+      const labelY=Math.max(150,Math.min(height-70,top+160));
+      const labelX=Math.max(108,Math.min((g.viewportWidth||ctx.canvas?.width||g.x*2)-108,g.x))-g.x;
       ctx.save();ctx.translate(labelX,0);
       ctx.fillStyle='#431f31';ctx.beginPath();ctx.roundRect(-104,labelY-19,208,42,10);ctx.fill();
       ctx.fillStyle='#fecdd3';ctx.textAlign='center';ctx.font='bold 11px sans-serif';ctx.fillText('MAGMA PRESSURE',0,labelY-3);ctx.font='10px sans-serif';ctx.fillText(`MOVE OUT OF RED · ${Math.max(0,2.6-g.age).toFixed(1)}s`,0,labelY+12);

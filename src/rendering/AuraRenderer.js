@@ -32,12 +32,12 @@ export function auraFrame(time, reducedMotion = motion?.matches ?? false) {
   };
 }
 
-export function drawAura(ctx, time, color, radius, aspect = 0.7) {
+export function drawAura(ctx, time, color, radius, aspect = 0.7, accentColor = '#bdefff') {
   // Catalog colors are six-digit hex. Keep invalid/legacy colors harmless.
   const base = /^#[\da-f]{6}$/i.test(color) ? color : '#c084fc';
   const glow = texture(base);
   if (!glow) return;
-  const accent = texture('#bdefff');
+  const accent = texture(accentColor);
   const frame = auraFrame(time);
   const size = radius * frame.scale;
   ctx.save();

@@ -1,4 +1,5 @@
 import { simpleIcon } from './SimpleIcons.js';
+import {merchantPrice} from '../data/MerchantPrices.js';
 import { playOpeningVoyage } from './OpeningVoyage.js';
 import { shouldPlayOpeningVoyage, completeOpeningVoyage } from '../systems/OpeningVoyage.js';
 import { specimenThumbnail } from './SpecimenArtwork.js';
@@ -181,6 +182,7 @@ export class UIManager {
       toggle.setAttribute('aria-expanded', String(!minimized));
       toggle.setAttribute('aria-label', minimized ? 'Open Fleet Radio' : 'Minimize Fleet Radio');
       toggle.title = minimized ? 'Open Fleet Radio' : 'Minimize Fleet Radio';
+      positionFleet();
       if (!minimized) {
         panel.querySelector('input').focus();
         list.scrollTop = list.scrollHeight;
@@ -188,10 +190,17 @@ export class UIManager {
     });
     const hud = document.getElementById('game-hud');
     const positionFleet = () => {
-      panel.style.top = `${hud.getBoundingClientRect().bottom + 6}px`;
+      if(panel.classList.contains('fleet-minimized')){
+        const mute=document.getElementById('btn-mute');
+        const rect=mute?.getBoundingClientRect?.(),anchor=rect?.width?rect:null;
+        panel.style.top=`${(anchor?.bottom||hud.getBoundingClientRect().bottom)+6}px`;
+        panel.style.right=`${anchor?.width?Math.max(8,(globalThis.innerWidth||0)-anchor.right+(anchor.width-44)/2):12}px`;
+      }else{panel.style.top=`${hud.getBoundingClientRect().bottom+6}px`;panel.style.right='12px';}
     };
+    this.positionFleet=positionFleet;
     this.fleetHudObserver = new ResizeObserver(positionFleet);
     this.fleetHudObserver.observe(hud);
+    for(const id of ['btn-mute','btn-mobile-menu-toggle']){const node=document.getElementById(id);if(node)this.fleetHudObserver.observe(node);}
     positionFleet();
     const list = panel.querySelector('#fleet-messages');
     manager.onMessagesChanged = messages => {
@@ -1054,6 +1063,7 @@ export class UIManager {
     if (!panel) return false;
     panel.hidden = false;
     panel.classList.remove('fleet-minimized');
+    this.positionFleet?.();
     const content = panel.querySelector('#fleet-content');
     if (content) content.hidden = false;
     const toggle = panel.querySelector('#fleet-toggle');
@@ -4362,7 +4372,7 @@ export class UIManager {
           </div>
           <div class="slot-info">
             <div class="slot-name">${shinyTag} ${crownTag} ${item.name}</div>
-            <div class="slot-sub">${isFish ? `${item.size}cm • ${item.weight}kg` : isRelic ? `Relic (${item.era || 'Ancient'})` : 'Specimen'}</div>
+            <div class="slot-sub">${isFish ? [Number.isFinite(item.size)?`${item.size}cm`:'',Number.isFinite(item.weight)?`${item.weight}kg`:''].filter(Boolean).join(' • ')||'Saved specimen' : isRelic ? `Relic (${item.era || 'Ancient'})` : 'Specimen'}</div>
           </div>
           <button class="btn btn-sm btn-danger btn-remove-inhabitant" data-id="${item.instanceId}" title="Remove specimen from aquarium" style="display:inline-flex;align-items:center;gap:4px;padding:4px 10px;background:#dc2626;color:#ffffff;font-weight:600;font-size:0.75rem;border:1px solid #ef4444;border-radius:6px;cursor:pointer;"><svg viewBox="0 0 24 24" style="width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg><span>Remove</span></button>
         </div>
@@ -4918,7 +4928,7 @@ export class UIManager {
           <div class="inventory-card rarity-border-${item.rarity} ${isLocked ? 'item-locked-border' : ''}">
             <div class="inv-card-header">
               <div class="inv-card-icon ${isFish ? 'inv-card-icon-canvas' : ''}" style="color: ${item.primaryColor || '#38bdf8'}; font-size: 1.8rem;">
-                ${isFish ? `<canvas id="inv-fish-canvas-${item.instanceId}" width="64" height="48" class="inv-specimen-canvas" aria-label="${item.name}"></canvas>` : item.isCrate || item.category === 'crate' ? `<img class="chest-small-art" src="${chestThumbnail(item)}" alt="" width="64" height="52">` : (treasureSvg(item) || item.icon || getSpeciesIcon(item))}
+                ${isFish ? `${specimenThumbnail(item)}` : item.isCrate || item.category === 'crate' ? `<img class="chest-small-art" src="${chestThumbnail(item)}" alt="" width="64" height="52">` : (treasureSvg(item) || item.icon || getSpeciesIcon(item))}
               </div>
               <div class="inv-card-title-col">
                 <div class="inv-card-name">${item.name}</div>
@@ -4930,7 +4940,8 @@ export class UIManager {
             </div>
 
             <div class="inv-card-specs">
-              ${isFish ? `<span>📏 <strong>${item.size || 0} cm</strong></span> <span>⚖️ <strong>${item.weight || 0} kg</strong></span>` : ''}
+              ${isFish && Number.isFinite(item.size) ? `<span>📏 <strong>${item.size} cm</strong></span>` : ''}
+              ${isFish && Number.isFinite(item.weight) ? `<span>⚖️ <strong>${item.weight} kg</strong></span>` : ''}
               ${isRelic ? `<span>🏺 ${item.era || 'Ancient'} Era • ${item.restored ? '✨ Restored' : '🪥 Needs Cleaning'}</span>` : ''}
               ${isFossil ? `<span>🏛️ Prehistoric Specimen</span>` : ''}
             </div>
@@ -5023,35 +5034,6 @@ export class UIManager {
     `;
 
     this.openModal("🎒 Inventory", modalBody);
-
-    // Render authentic specimen fish images on inventory cards with bulletproof fallback icon
-    filteredItems.forEach((item) => {
-      if (item.type === 'fish' || item.species) {
-        const canvas = document.getElementById(`inv-fish-canvas-${item.instanceId}`);
-        if (!canvas || typeof canvas.getContext !== 'function') return;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) return;
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        let drawn = false;
-        try {
-          const fish = specimen(item, canvas.width / 2, canvas.height / 2);
-          if (fish) {
-            fish.scale = 1.05;
-            fish.direction = 1;
-            fish.render(ctx, 0);
-            drawn = true;
-          }
-        } catch (err) {
-          console.warn('Error drawing inventory specimen canvas:', err);
-        }
-        if (!drawn) {
-          ctx.font = '24px sans-serif';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText(getSpeciesIcon(item), canvas.width / 2, canvas.height / 2);
-        }
-      }
-    });
 
     if (filter === 'crates') {
       const body = document.getElementById('modal-content');
@@ -6579,7 +6561,8 @@ export class UIManager {
         iconHtml = `<canvas class="merchant-hat-canvas" data-merchant-hat="${offer.itemId}" width="72" height="64"></canvas>`;
       }
 
-      const canAfford = (save.data.coins || 0) >= offer.price;
+      const quote=merchantPrice(offer.type,offer.itemId)||{currency:'coins',price:offer.price};
+      const canAfford=(quote.currency==='gems'?save.getGemBalance():(save.data.coins||0))>=quote.price;
       const isSold = Boolean(offer.soldOut);
       return `
         <div class="merchant-offer-card ${isSold ? 'is-sold' : ''}">
@@ -6591,7 +6574,7 @@ export class UIManager {
           </div>
           <div class="merchant-offer-actions">
             <button type="button" class="btn ${isSold ? 'btn-outline' : 'btn-primary'} btn-sm" data-merchant-buy="${idx}" ${(isSold || !canAfford) ? 'disabled' : ''}>
-              ${isSold ? '✓ Purchased' : `$${offer.price.toLocaleString()}`}
+              ${isSold ? '✓ Purchased' : quote.currency==='gems' ? `${quote.price.toLocaleString()} Gems` : `$${quote.price.toLocaleString()}`}
             </button>
           </div>
         </div>
@@ -6609,6 +6592,7 @@ export class UIManager {
           <div class="merchant-meta-col">
             <span class="merchant-timer-pill">⏳ Departs in <span id="merchant-time-left">${timeLabel}</span></span>
             <span class="merchant-coins-pill">🪙 $${(save.data.coins || 0).toLocaleString()}</span>
+            <span class="merchant-coins-pill">${save.getGemBalance().toLocaleString()} Gems</span>
           </div>
         </div>
         <div class="merchant-stock-list">${cardsHtml}</div>
@@ -6665,19 +6649,32 @@ export class UIManager {
     });
 
     document.querySelectorAll('[data-merchant-buy]').forEach(btn => {
-      btn.addEventListener('click', () => {
+      btn.addEventListener('click', async () => {
         if (!merchantState.active || merchantState.timer <= 0) { this.showToast('This trader has departed.'); this.closeModal(); return; }
+        if(this._merchantPurchaseBusy)return;
         const idx = parseInt(btn.getAttribute('data-merchant-buy'), 10);
         const offer = stock[idx];
-        const res = purchaseMerchantOffer(offer, save, worldCycle.timeOfDay);
+        if(!offer)return;
+        this._merchantPurchaseBusy=true;
+        document.querySelectorAll('[data-merchant-buy]').forEach(button=>button.disabled=true);
+        let res;
+        try{
+          const quote=merchantPrice(offer.type,offer.itemId);
+          if(quote?.currency==='gems'&&save.gemShop){
+            const applied=await save.gemShop.purchase('merchant',{type:offer.type,id:offer.itemId},()=>{res=purchaseMerchantOffer(offer,save,worldCycle.timeOfDay);return res.success;});
+            if(!applied&&!res)res={success:false,reason:'Purchase did not complete. Your item remains available.'};
+          }else res=purchaseMerchantOffer(offer,save,worldCycle.timeOfDay);
+        }catch(error){res={success:false,reason:error.message||'Purchase unavailable. Try again.'};}
+        finally{this._merchantPurchaseBusy=false;}
         if (!res.success) {
           this.showToast(res.reason || 'Could not complete purchase.');
+          if(this.activeModal==='traveling_merchant'&&merchantState.active)this.openTravelingMerchantModal(merchantState);
           return;
         }
         soundManager.playUpgrade?.();
         this.showToast(res.message);
         accountManager.syncCloudSave();
-        this.openTravelingMerchantModal(merchantState);
+        if(this.activeModal==='traveling_merchant'&&merchantState.active)this.openTravelingMerchantModal(merchantState);
       });
     });
   }

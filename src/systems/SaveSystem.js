@@ -1,3 +1,4 @@
+import {merchantPrice} from '../data/MerchantPrices.js';
 import { recoverCasinoRound } from './CasinoTable.js';
 import { DAILY_GEMS, DAILY_REWARDS, DAILY_MYSTERY_POOL, APPEARANCE_PRICES, achievementGems, utcDay } from '../data/GemEconomy.js';
 import { CRATE_RANKS } from '../data/CrateData.js';
@@ -5,6 +6,7 @@ import { ANGLER_OPTIONS, AQUARIUM_OPTIONS, AQUARIUM_PRICES, normalizeCustomizati
 import { FANTASY_SEAS, canUnlockSea } from '../entities/SeasData.js';
 import { TREASURE_ITEMS } from '../data/TreasureData.js';
 import { UPGRADE_DEFINITIONS } from '../data/UpgradesData.js';
+import {isSalvageSpecies} from '../data/RealmContent.js';
 import { ACHIEVEMENTS } from '../data/AchievementsData.js';
 import { FISH_SPECIES, getSpeciesIcon } from '../data/FishData.js';
 import { LEGENDARY_SPECIES } from '../data/legendaries.js';
@@ -333,6 +335,7 @@ export class SaveSystem {
         discoveredFrequency777: Boolean(parsed.discoveredFrequency777),
         easterEggsFound: Array.isArray(parsed.easterEggsFound) ? parsed.easterEggsFound : [],
         inventory: (Array.isArray(parsed.inventory) ? parsed.inventory : []).map(item => {
+          if(isSalvageSpecies({id:item.speciesId||item.species?.id||item.id})){item.speciesId||=item.species?.id||item.id;item.type='trinket';item.category='treasure';item.isTreasure=true;}
           if (item.isSunkenSafe || item.speciesId === 'sunken_safe' || String(item.id || '').startsWith('sunken_safe')) {
             item.type = 'trinket'; item.isSunkenSafe = true; item.category = 'treasure';
           }
@@ -1276,9 +1279,10 @@ export class SaveSystem {
       this.save();
       return { success: true, alreadyOwned: true };
     }
-    const cost = MERCHANT_HAT_COSTS[hatId] || 5000;
-    if (!this.spendCoins(cost)) {
-      return { success: false, reason: `Need $${cost.toLocaleString()} coins for this hat.` };
+    const payment = merchantPrice('hat',hatId);
+    const cost = payment.price;
+    if (!(payment.currency === 'gems' ? this.spendGems(cost) : this.spendCoins(cost))) {
+      return { success: false, reason: `Need ${cost.toLocaleString()} ${payment.currency} for this item.` };
     }
     this.data.ownedAppearance.push(`hat:${hatId}`);
     this.data.appearance = normalizeCustomization(ANGLER_OPTIONS, { ...this.data.appearance, hat: hatId });
@@ -1315,9 +1319,10 @@ export class SaveSystem {
       this.save();
       return { success: true, alreadyOwned: true };
     }
-    const cost = coinPrice ?? meta.coinCost ?? 8000;
-    if (!this.spendCoins(cost)) {
-      return { success: false, reason: `Need $${cost.toLocaleString()} coins for ${meta.label}.` };
+    const payment = merchantPrice('rod',skinId);
+    const cost = payment.price;
+    if (!(payment.currency === 'gems' ? this.spendGems(cost) : this.spendCoins(cost))) {
+      return { success: false, reason: `Need ${cost.toLocaleString()} ${payment.currency} for this item.` };
     }
     this.data.ownedRodSkins.push(skinId);
     this.data.rodSkin = skinId;
@@ -1366,9 +1371,10 @@ export class SaveSystem {
       this.save();
       return { success: true, alreadyOwned: true };
     }
-    const cost = coinPrice ?? meta.coinCost ?? 8000;
-    if (!this.spendCoins(cost)) {
-      return { success: false, reason: `Need $${cost.toLocaleString()} coins for ${meta.label}.` };
+    const payment = merchantPrice('trinket',trinketId);
+    const cost = payment.price;
+    if (!(payment.currency === 'gems' ? this.spendGems(cost) : this.spendCoins(cost))) {
+      return { success: false, reason: `Need ${cost.toLocaleString()} ${payment.currency} for this item.` };
     }
     this.data.ownedBoatTrinkets.push(trinketId);
     this.data.boatTrinket = trinketId;
@@ -1421,9 +1427,10 @@ export class SaveSystem {
       this.save();
       return { success: true, alreadyOwned: true };
     }
-    const cost = coinPrice ?? meta.coinCost ?? 15000;
-    if (!this.spendCoins(cost)) {
-      return { success: false, reason: `Need $${cost.toLocaleString()} coins for ${meta.label}.` };
+    const payment = merchantPrice('skin',skinId);
+    const cost = payment.price;
+    if (!(payment.currency === 'gems' ? this.spendGems(cost) : this.spendCoins(cost))) {
+      return { success: false, reason: `Need ${cost.toLocaleString()} ${payment.currency} for this item.` };
     }
     this.data.ownedBoatSkins.push(skinId);
     this.data.boatSkin = skinId;
