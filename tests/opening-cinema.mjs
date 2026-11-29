@@ -1,3 +1,4 @@
+import {showManualOpening} from './opening-fixture.mjs';
 import assert from 'node:assert/strict';import {chromium} from '@playwright/test';
 const base=process.env.GAME_TEST_URL||'http://127.0.0.1:5173/',browser=await chromium.launch({channel:process.env.GAME_BROWSER_CHANNEL||'msedge',headless:true});
 async function open({width=1366,height=900,register=false,reduced=false,denied=false,nativeVideo=false}={}){
@@ -9,7 +10,7 @@ async function open({width=1366,height=900,register=false,reduced=false,denied=f
  await page.goto(base);await page.waitForFunction(()=>window.cinemaGame);await page.evaluate(()=>window.cinemaGame.save.data.settings.isMuted=true);
  if(register){await page.evaluate(()=>window.cinemaGame.accountManager.loadCloud=async()=>({authenticate:async()=>({uid:'cinema-local-captain',createdAt:1}),readCloudSave:async()=>null,writeCloudSave:async()=>1,logoutCloud:async()=>{}}));await page.click('#tab-auth-register');await page.fill('#auth-reg-user','PromiseCaptain');await page.fill('#auth-reg-pass','local-test-only');await page.click('#btn-auth-register');}
  else await page.click('#btn-guest-start');
- await page.locator('#opening-voyage').waitFor();return{context,page,errors};
+ await showManualOpening(page,'cinemaGame');await page.locator('#opening-voyage').waitFor();return{context,page,errors};
 }
 try{
  for(const size of [{width:1366,height:900},{width:390,height:844,register:true},{width:320,height:568},{width:844,height:390,reduced:true}]){

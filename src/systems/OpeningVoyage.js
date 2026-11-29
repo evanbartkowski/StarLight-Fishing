@@ -9,13 +9,9 @@ export const OPENING_TIMINGS=Object.freeze({
 });
 
 export function shouldPlayOpeningVoyage(data = {}, {newCaptain = false, guest = false} = {}) {
-  const settings = data.settings || {};
-  if (settings.hasSeenOpeningVoyage) return false;
-  if (newCaptain || settings.openingVoyagePending) return true;
-  // Existing guest saves predate the intro. Do not interrupt their next visit.
-  return guest && !settings.hasStartedAdventure && !settings.hasSeenTutorial &&
-    !(data.stats?.totalCasts > 0) && !(data.stats?.totalFishCaught > 0) &&
-    !(data.xp > 0) && !(data.inventory?.length > 0);
+  // The opening is opt-in from Settings. Legacy pending flags must never
+  // interrupt registration, first-time guest play or returning logins.
+  return false;
 }
 
 export function completeOpeningVoyage(save, reason = 'ended') {

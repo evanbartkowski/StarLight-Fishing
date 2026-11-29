@@ -1,3 +1,4 @@
+import {showManualOpening} from './opening-fixture.mjs';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {chromium} from '@playwright/test';
@@ -29,7 +30,7 @@ try{
   const{context,page,errors}=await open({width,old:true,nonmodal:width===390});
   const old=await page.evaluate(()=>localStorage.getItem('ssf_save_user_oldcaptain'));
   await page.evaluate(()=>{const a=window.introGame.accountManager;a.loadCloud=async()=>({authenticate:async()=>({uid:'new-picture-test',createdAt:1}),readCloudSave:async()=>null,writeCloudSave:async()=>1,logoutCloud:async()=>{}});});
-  await page.click('#btn-auth-switch-account');await page.click('#tab-auth-register');await page.fill('#auth-reg-user','NewPictureCaptain');await page.fill('#auth-reg-pass','local-test-only');await page.click('#btn-auth-register');await page.locator('#opening-voyage-begin').click();
+  await page.click('#btn-auth-switch-account');await page.click('#tab-auth-register');await page.fill('#auth-reg-user','NewPictureCaptain');await page.fill('#auth-reg-pass','local-test-only');await page.click('#btn-auth-register');await showManualOpening(page);await page.locator('#opening-voyage-begin').click();
   const frame=await picture(page);assert.ok(frame.light>1000,'the intro has real picture pixels');assert.ok(frame.above,'intro must cover the old account scene');assert.equal(frame.width,width);assert.equal(frame.height,900);
   assert.equal(await page.locator('#game-canvas').evaluate(n=>getComputedStyle(n).visibility),'hidden','old account Canvas is hidden during the film');
   assert.equal(await page.evaluate(()=>window.introGame.accountManager.activeUser),'NewPictureCaptain');assert.equal(await page.evaluate(()=>window.introGame.save.data.currentSea),1);
@@ -42,7 +43,7 @@ try{
   assert.deepEqual(errors,[]);console.log(`PASS opening picture ${width}px: old-to-new account transition, actual visible frames, fallback dialog stacking, saved progress, Skip and Settings replay`);await context.close();
  }
  {
-  const{context,page,errors}=await open({audio:true});await page.click('#btn-guest-start');await page.locator('#opening-voyage-begin').click();
+  const{context,page,errors}=await open({audio:true});await page.click('#btn-guest-start');await showManualOpening(page);await page.locator('#opening-voyage-begin').click();
   await page.waitForFunction(()=>document.querySelector('video')?.currentSrc.endsWith('.webm'));
   assert.ok((await picture(page)).light>1000,'audio-only MP4 recovers with a real fallback picture');
   assert.equal(await page.evaluate(()=>window.introGame.save.data.settings.hasSeenOpeningVoyage),false);await page.screenshot({path:'.qa/opening-fallback-picture.png'});
@@ -50,20 +51,20 @@ try{
   await page.locator('#opening-voyage-skip').click();await page.locator('#btn-tutorial-ready').waitFor();assert.deepEqual(errors,[]);console.log('PASS audio-only recovery: a stream with zero picture frames is replaced, actual fallback pixels appear and completion waits');await context.close();
  }
  for(const options of [{legacy:true},{missingFrames:true},{zeroFrameStats:true}]){
-  const{context,page,errors}=await open(options);await page.click('#btn-guest-start');await page.locator('#opening-voyage-begin').click();
+  const{context,page,errors}=await open(options);await page.click('#btn-guest-start');await showManualOpening(page);await page.locator('#opening-voyage-begin').click();
   if(options.missingFrames)await page.waitForFunction(()=>document.querySelector('video')?.currentSrc.endsWith('.webm'));
   assert.ok((await picture(page)).light>1000);assert.equal(await page.evaluate(()=>window.unseenAudio),0);
   await page.locator('#opening-voyage-skip').click();await page.locator('#btn-tutorial-ready').waitFor();assert.deepEqual(errors,[]);
   console.log(`PASS picture compatibility: ${options.legacy?'missing native dialog/frame APIs use visible, focused fallback':options.zeroFrameStats?'unimplemented frame counters still recognize real decoded video':'stalled picture callbacks recover through the alternate codec'}`);await context.close();
  }
  {
-  const{context,page,errors}=await open({zeroFrameStats:true,noCurrentData:true});await page.click('#btn-guest-start');await page.locator('#opening-voyage-begin').click();
+  const{context,page,errors}=await open({zeroFrameStats:true,noCurrentData:true});await page.click('#btn-guest-start');await showManualOpening(page);await page.locator('#opening-voyage-begin').click();
   await page.waitForFunction(()=>!document.getElementById('opening-voyage'),{},{timeout:16000});await page.locator('#btn-tutorial-ready').waitFor();
   const settings=await page.evaluate(()=>window.introGame.save.data.settings);assert.equal(settings.hasSeenOpeningVoyage,false);assert.equal(settings.openingVoyagePending,true);assert.equal(await page.evaluate(()=>window.unseenAudio),0);
   assert.deepEqual(errors,[]);console.log('PASS unsupported decoder: an advancing clock without current picture data never unmutes or traps the captain');await context.close();
  }
  {
-  const{context,page,errors}=await open({broken:true});await page.click('#btn-guest-start');await page.locator('#btn-tutorial-ready').waitFor();
+  const{context,page,errors}=await open({broken:true});await page.click('#btn-guest-start');await showManualOpening(page);await page.locator('#btn-tutorial-ready').waitFor();await page.waitForFunction(()=>!window.introGame.uiManager.introPlaying);
   const settings=await page.evaluate(()=>window.introGame.save.data.settings);assert.equal(settings.hasSeenOpeningVoyage,false);assert.equal(settings.openingVoyagePending,true);
   assert.deepEqual(errors,[]);console.log('PASS failed opening: tutorial remains accessible and the unwatched film can retry');await context.close();
  }

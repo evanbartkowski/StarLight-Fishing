@@ -590,6 +590,7 @@ export class UIManager {
         soundManager.setMusicMode('none');
       }
       this.saveSystem.data.settings.hasStartedAdventure = true;
+      this.saveSystem.data.settings.openingVoyagePending = false;
       this.saveSystem.save();
       try {
         soundManager.ensureAudio();
