@@ -1171,7 +1171,7 @@ test('Legendary rainbow toggle, Mandarinfish/Parrotfish redesign, Sea Lion flipp
     new Fish(sp, 200, 280).render(ctx, 0);
   }
 
-  // 3. Selective Whispering Aether Sea white circle clouds (only cloud-themed subset, not all Realm 5 fish)
+  // 3. Cloud mantles are a rare rolled trait, no longer automatic species decoration.
   const cloudSp = FISH_SPECIES.find(s => s.id === 'realm_5_cottoncloud_puffer');
   const albatrossSp = FISH_SPECIES.find(s => s.id === 'realm_5_wandering_albatross');
   assert.ok(cloudSp && albatrossSp);
@@ -1179,15 +1179,15 @@ test('Legendary rainbow toggle, Mandarinfish/Parrotfish redesign, Sea Lion flipp
   let whiteCloudsB = 0;
   const trackCloudCtx = (incFn) => new Proxy(ctx, {
     set(t, p, v) {
-      if (p === 'fillStyle' && v === 'rgba(248, 250, 252, 0.24)') incFn();
+      if (p === 'fillStyle' && v === '#edfaff') incFn();
       t[p] = v;
       return true;
     },
   });
-  new Fish(cloudSp, 200, 300).render(trackCloudCtx(() => whiteCloudsA++), 0);
-  new Fish(albatrossSp, 200, 300).render(trackCloudCtx(() => whiteCloudsB++), 0);
-  assert.equal(whiteCloudsA, 1, 'Cloud-themed Realm 5 species render white cloud wisps');
-  assert.equal(whiteCloudsB, 0, 'Non-cloud Realm 5 species do NOT carry white cloud circles behind them');
+  new Fish(cloudSp, 200, 300, {cloudChance:1}).render(trackCloudCtx(() => whiteCloudsA++), 0);
+  new Fish(albatrossSp, 200, 300, {cloudChance:0}).render(trackCloudCtx(() => whiteCloudsB++), 0);
+  assert.equal(whiteCloudsA, 1, 'Cloudkissed specimens render their authored cloud mantle');
+  assert.equal(whiteCloudsB, 0, 'Ordinary Aether specimens have no cloud mantle');
 
   // 4. Traveling Merchant realm ships, rotating stock, coin purchases at low vessel tier & exclusive angler hats
   const themes = [1, 2, 3, 4, 5, 6, 7].map(seaId => getMerchantShipTheme(seaId).name);

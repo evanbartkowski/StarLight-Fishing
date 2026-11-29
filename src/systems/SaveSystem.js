@@ -955,6 +955,8 @@ export class SaveSystem {
       isShiny: !!item.isShiny,
       hairColor: item.hairColor || null,
       isAberration: !!item.isAberration,
+      isCloudkissed: !!item.isCloudkissed,
+      cloudValueMultiplier: item.cloudValueMultiplier || 1,
       aberrationId: item.aberrationId || null,
       aberrationMult: item.aberrationMult || 1,
       baseSpeciesId: item.baseSpeciesId || null,

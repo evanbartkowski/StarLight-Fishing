@@ -1,10 +1,11 @@
 import { specimen } from './CatchCard.js';
+import { hasCloudkissedAppearance } from '../systems/Cloudkissed.js';
 const cache = new Map();
 const escape = value => String(value || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 /** One static render per appearance; list cards never start animation loops. */
 export function specimenThumbnail(item) {
-  const key = JSON.stringify([item.speciesId || item.species?.id || item.id, !!item.isShiny, item.mutation, !!item.isAberration, item.hairColor]);
+  const key = JSON.stringify([item.speciesId || item.species?.id || item.id, !!item.isShiny, item.mutation, !!item.isAberration, item.hairColor, hasCloudkissedAppearance(item)]);
   if (!cache.has(key)) {
     const canvas = document.createElement('canvas'); canvas.width = 320; canvas.height = 200;
     const ctx = canvas.getContext('2d', { willReadFrequently: true });

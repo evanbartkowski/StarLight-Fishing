@@ -246,7 +246,7 @@ export class Hook {
   }
 
   takeHazardHit(hazard, particles) {
-    if (this.hazardCooldown > 0) return;
+    if (this.hazardCooldown > 0 && !hazard.piercesCooldown) return;
     this.hazardCooldown = 1.2;
     hazard.restTime = 3;
     this.tookDamage = true;
@@ -267,7 +267,7 @@ export class Hook {
     } else {
       this.shields = Math.max(0, this.shields - shieldCost);
       // Heavy impacts break two shields or always dislodge a fish.
-      if (this.state === 'REELING' && this.caughtItems.length > 0) {
+      if (this.state === 'REELING' && this.caughtItems.length > 0 && !hazard.skipFishLoss) {
         const fishIndexes = this.caughtItems.map((item, index) => item.speciesId && !item.isTreasure && !item.isRelic ? index : -1).filter(index => index >= 0);
         if (fishIndexes.length && Math.random() < (shieldCost >= 2 ? 1 : .5)) {
           const lostIdx = fishIndexes[Math.floor(Math.random() * fishIndexes.length)];

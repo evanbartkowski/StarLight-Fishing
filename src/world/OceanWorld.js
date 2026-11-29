@@ -1,4 +1,6 @@
 import { SkyEncounters } from '../systems/SkyEncounters.js';
+import { RealmEncounters } from '../systems/RealmEncounters.js';
+import { CLOUD_CHANCE } from '../systems/Cloudkissed.js';
 import { TRENCH_FAUNA, VOID_FAUNA, backgroundFaunaPose, drawBackgroundFauna } from '../rendering/BackgroundFauna.js';
 import { depthWaterColor, getRealmDepthZone } from '../data/RealmDepths.js';
 import { drawDepthScenery } from '../rendering/DepthScenery.js';
@@ -125,6 +127,7 @@ export class OceanWorld {
     };
     this.onMerchantSpawn = null;
     this.skyEncounters = new SkyEncounters();
+    this.realmEncounters = new RealmEncounters();
     this.isAnglerKnitting = false;
     this.spawnUnionPicket = false;
   }
@@ -513,7 +516,7 @@ export class OceanWorld {
     const realmProfile = REALM_PROFILES[this.currentSeaId];
     const ecology = REALM_ECOLOGY[this.currentSeaId];
     const mutationWeather = /night|storm/i.test(`${worldCycle.getTimeOfDay()} ${worldCycle.getWeather()}`);
-    const fishOptions = { shinyChance, surfaceY: this.surfaceY, sizeMultiplier: ecology.size, valueMultiplier: ecology.value, aberrationChance: this.currentSeaId === 7 ? (mutationWeather ? .04 : .02) : 0 };
+    const fishOptions = { shinyChance, surfaceY: this.surfaceY, sizeMultiplier: ecology.size, valueMultiplier: ecology.value, cloudChance: this.currentSeaId === 5 ? CLOUD_CHANCE : 0, aberrationChance: this.currentSeaId === 7 ? (mutationWeather ? .04 : .02) : 0 };
 
     // Depth-band budgets prevent overlapping species habitats crowding the surface.
     const currentEvent = worldCycle.getGlobalEvent ? worldCycle.getGlobalEvent() : null;
@@ -888,16 +891,17 @@ export class OceanWorld {
       const pConfig = POWERUP_TYPES[Math.floor(Math.random() * POWERUP_TYPES.length)];
       this.entities.powerups.push(new Powerup(pConfig, px, py));
     }
+    this.realmEncounters.populate(this, activeMaxDepth);
   }
 
-  update(dt, hook, particles = null, surfaceEncountersVisible = true) {
+  update(dt, hook, particles = null, surfaceEncountersVisible = true, encountersActive = true) {
     const deltaSec = dt / 1000;
     this.waveTimer += deltaSec;
     this.causticTimer += deltaSec * 1.5;
 
     // Update world atmospheric cycle
     worldCycle.update(dt, this.worldWidth, this.surfaceY);
-    this.skyEncounters.update(dt, this.currentSeaId, surfaceEncountersVisible && !this.ufoState.active && ['SURFACE_IDLE', 'AIMING'].includes(hook?.state), this.saveSystem);
+    this.skyEncounters.update(dt, this.currentSeaId, surfaceEncountersVisible && !this.ufoState.active && !this.realmEncounters.abduction && ['SURFACE_IDLE', 'AIMING'].includes(hook?.state), this.saveSystem);
 
     // Update surface hotspots
     if (this.hotspotManager) {
@@ -952,6 +956,7 @@ export class OceanWorld {
 
     // Update active entities
     this.entities.fish.forEach((fish) => fish.update(dt, this.worldWidth, hook, particles, fishEnv));
+    this.realmEncounters.update(dt, this, hook, encountersActive);
     this.entities.hazards.forEach((hazard) => hazard.update(dt, this.worldWidth, hook));
     this.entities.treasures.forEach((treasure) => treasure.update(dt, this.worldWidth, hook));
     this.entities.flora?.forEach((flora) => flora.update(dt));

@@ -765,7 +765,7 @@ const update = (rawDt) => {
       save.recordEasterEgg?.('patient_captain');
     }
 
-    if (ufoCooldownTimer <= 0 && !oceanWorld.ufoState?.active && !oceanWorld.skyEncounters.trader?.active) {
+    if (ufoCooldownTimer <= 0 && oceanWorld.currentSeaId !== 3 && !oceanWorld.ufoState?.active && !oceanWorld.skyEncounters.trader?.active && !oceanWorld.realmEncounters.abduction) {
       ufoCooldownTimer = 120 + Math.random() * 120;
       if (Math.random() < 0.10) {
         oceanWorld.ufoState = { active: true, x: -50, y: 74, phase: 'approach', timer: 0 };
@@ -878,7 +878,7 @@ const update = (rawDt) => {
   oceanWorld.isReelingInput = isReelingInput;
 
   // Update world environment
-  oceanWorld.update(dt, hook, particles, !uiManager.activeModal && ['SURFACE_IDLE', 'AIMING'].includes(gameState));
+  oceanWorld.update(dt, hook, particles, !uiManager.activeModal && ['SURFACE_IDLE', 'AIMING'].includes(gameState), !uiManager.activeModal);
 
   // Update Zone-Specific Environmental Mechanics (Mangrove snags, Abyssal pressure bursts, Caldera heat)
   if (zoneManager) {
@@ -1281,6 +1281,7 @@ const update = (rawDt) => {
 
     // Collision detection: Hook vs Hazards
     if (gameState === 'DESCENDING' || gameState === 'REELING') {
+      oceanWorld.realmEncounters.checkHook(hook, particles);
       for (const haz of oceanWorld.entities.hazards) {
         if (haz.intersectsHook(hook.x, hook.y, hookRadius) && !(hook.hazardCooldown > 0)) {
           hook.takeHazardHit(haz, particles);
@@ -1425,6 +1426,7 @@ const render = () => {
 
   // 4. Hazards (reactive flora drawn first so it sits behind obstacles)
   try {
+    oceanWorld.realmEncounters.renderUnderwater(ctx, cameraY, screenHeight);
     (oceanWorld.entities.flora || []).forEach((flora) => {
       if (flora.y - cameraY > -80 && flora.y - cameraY < screenHeight + 80) { ctx.save(); try { flora.render(ctx, cameraY); } finally { ctx.restore(); } }
     });
@@ -1488,6 +1490,7 @@ const render = () => {
   }
 
   // 7. Abyssal Darkness & Hook Lantern Light Cone
+  oceanWorld.realmEncounters.renderAbduction(ctx, cameraY, screenHeight);
   try {
     oceanWorld.renderAbyssalDarkness(ctx, cameraY, screenHeight, hook);
   } catch (e) {

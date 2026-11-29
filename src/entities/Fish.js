@@ -1,4 +1,5 @@
 import { drawMermaid } from '../rendering/MermaidArtwork.js';
+import { rollCloudkissed, drawCloudkissedMantle } from '../systems/Cloudkissed.js';
 import { rollAberration } from '../systems/Aberrations.js';
 import { drawAberrationFish } from '../rendering/AberrationArtwork.js';
 import { drawAura } from '../rendering/AuraRenderer.js';
@@ -269,6 +270,7 @@ export class Fish {
     this.maxY = Math.max(this.minY, Math.min(this.maxY, y + 120));
     this.y = Math.max(this.minY, Math.min(this.maxY, this.y));
     rollAberration(this, options.aberrationChance || 0);
+    rollCloudkissed(this, options.cloudChance || 0);
   }
 
   update(dt, worldWidth, hook, particles = null, environment = null) {
@@ -1092,27 +1094,7 @@ export class Fish {
       ctx.restore();
     }
 
-    // Only cloud-themed Whispering Aether Sea species carry soft pillowy cumulus cloud wisps around & behind them
-    const sNameLow = String(s.name || '').toLowerCase();
-    const isAetherZone = this.zone === 5 || s.zone === 5 || s.realmId === 5 || (s.id && s.id.startsWith('realm_5_'));
-    const isAetherCloudFish = isAetherZone && !s.isLeviathan && /(?:cloud|nimbus|cirrus|halo|puffer|windchime)/.test(sNameLow);
-    if (isAetherCloudFish) {
-      ctx.save();
-      const ct = this.wiggleTimer * 0.8;
-      ctx.fillStyle = 'rgba(248, 250, 252, 0.24)';
-      for (const [cx, cy, rx, ry] of [
-        [-14, -4 + Math.sin(ct) * 1.4, 11, 7.5],
-        [-3, -8 + Math.cos(ct + 1) * 1.2, 12, 8],
-        [8, -5 + Math.sin(ct + 2) * 1.2, 10, 7],
-        [-18, 4 + Math.cos(ct) * 1.3, 9, 6],
-        [-26, 1 + Math.sin(ct * 1.3) * 1.8, 6.5, 4.5],
-      ]) {
-        ctx.beginPath();
-        ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.restore();
-    }
+    drawCloudkissedMantle(ctx, this, this.wiggleTimer);
 
     // Body based on shape
     ctx.fillStyle = primary;
