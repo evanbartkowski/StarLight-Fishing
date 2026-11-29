@@ -27,3 +27,10 @@ test('a pending new-character opening resumes, while completion or skipping is d
  assert.equal(shouldPlayOpeningVoyage(save.data,{newCaptain:true}),false);
  accountManager.activeUser='intro-captain-b';save.load();assert.equal(shouldPlayOpeningVoyage(save.data,{newCaptain:true}),true);
 });
+test('production media bypasses proxy recompression while development stays local',async()=>{
+ const {openingVideoUrl,OPENING_VIDEO_SRC}=await import('../src/ui/OpeningVoyage.js');
+ assert.equal(openingVideoUrl('https://starlightfishing.com/'),'https://starlight-fishing.web.app'+OPENING_VIDEO_SRC);
+ assert.equal(openingVideoUrl('https://www.starlightfishing.com/'),'https://starlight-fishing.web.app'+OPENING_VIDEO_SRC);
+ assert.equal(openingVideoUrl('http://127.0.0.1:5206/'),'http://127.0.0.1:5206'+OPENING_VIDEO_SRC);
+ assert.equal(openingVideoUrl('https://starlight-fishing.web.app/'),'https://starlight-fishing.web.app'+OPENING_VIDEO_SRC);
+});

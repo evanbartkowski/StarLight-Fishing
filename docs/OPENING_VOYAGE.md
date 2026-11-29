@@ -8,4 +8,6 @@ The full viewport dialog uses the game's navy/seafoam styling, safe-area control
 
 The movie is not part of the required offline core or music downloads. An offline first visit or failed media request continues to the tutorial/game, and later play remains available without downloading a film. A loading/stall timeout also prevents a lost connection from trapping the captain.
 
+Production movie requests use the same Hosting deployment's `web.app` endpoint, bypassing the custom-domain proxy's compressed range rewriting. Local development remains same-origin. The content policy allows only this additional trusted media host. Live checks verify exact file hashes and 206 byte-range responses. See [Cloudflare range behavior](https://developers.cloudflare.com/cache/reference/range-requests/) and [Firebase's shared Hosting domains](https://firebase.google.com/docs/hosting/).
+
 Verification covers real guest entry, account registration with an isolated test cloud, returning saves, actual decoded playback and video ending, skip and Escape, audio/volume, pause/resume, simulation freeze, tutorial ordering, repeat visits, casting/reeling, focus-safe controls at desktop/phone/landscape sizes, blocked autoplay, unavailable media and reduced motion. Existing gameplay suites and the offline lifecycle remain separate checks.

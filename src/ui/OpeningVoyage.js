@@ -1,10 +1,19 @@
 export const OPENING_VIDEO_SRC = '/videos/starlight-opening-7ab1fedf4e.mp4';
+
+export function openingVideoUrl(pageUrl = globalThis.location?.href) {
+  const page = new URL(pageUrl);
+  // The custom-domain proxy rewrites compressed byte ranges. The project's
+  // own Hosting endpoint serves the same film with correct media range reads.
+  const origin = ['starlightfishing.com','www.starlightfishing.com'].includes(page.hostname)
+    ? 'https://starlight-fishing.web.app' : page.origin;
+  return new URL(OPENING_VIDEO_SRC, origin).href;
+}
 const playIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 11 7-11 7Z"/></svg>';
 const pauseIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>';
 const soundIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4ZM15 8q5 4 0 8M18 5q8 7 0 14"/></svg>';
 
 /** The movie is requested only when opened, never on the title screen. */
-export function playOpeningVoyage({src = OPENING_VIDEO_SRC, muted = false, volume = .5} = {}) {
+export function playOpeningVoyage({src = openingVideoUrl(), muted = false, volume = .5} = {}) {
   if (navigator.onLine === false) return Promise.resolve('unavailable');
   return new Promise(resolve => {
     const previousFocus = document.activeElement;
