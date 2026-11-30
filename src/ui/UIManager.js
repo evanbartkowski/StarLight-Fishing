@@ -2,7 +2,7 @@ import { VoyageObjective } from './VoyageObjective.js';
 import { renderDailyCalendar } from './DailyCalendar.js';
 import { renderProgressionShop, bindShopBrowse } from './ShopProgression.js';
 import { openSanctuary } from './SanctuaryPage.js';
-import { playSeaTransition } from './SeaTransition.js';
+import { playRealmCloudTransition } from './SeaTransition.js';
 import { simpleIcon } from './SimpleIcons.js';
 import {merchantPrice} from '../data/MerchantPrices.js';
 import { playOpeningVoyage } from './OpeningVoyage.js';
@@ -305,7 +305,7 @@ export class UIManager {
   }
 
   playCloudTransition(onMidpoint, onComplete) {
-    return playSeaTransition(this.saveSystem.data.currentSea || 1, onMidpoint, onComplete);
+    return playRealmCloudTransition(this.saveSystem.data.currentSea || 1, onMidpoint, onComplete);
   }
 
   createDomElements() {

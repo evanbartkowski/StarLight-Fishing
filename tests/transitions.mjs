@@ -1,0 +1,74 @@
+import assert from 'node:assert/strict';
+import {chromium} from '@playwright/test';
+import {openLayoutGame} from './browser-layout-fixture.mjs';
+
+const browser=await chromium.launch({channel:'msedge',headless:true});
+try {
+ for(const width of [1280,390]) {
+  const page=await browser.newPage({viewport:{width,height:850}}),errors=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  await openLayoutGame(page);
+  await page.clock.install({time:new Date('2026-11-30T12:00:00Z')});
+  await page.clock.pauseAt(new Date('2026-11-30T12:00:01Z'));
+  await page.evaluate(()=>{
+   const {save,uiManager}=layoutGame;
+   save.data.unlockedSeas=[1,2,3,4,5,6,7];
+   uiManager.minimapUI.sailToSea(5);
+  });
+  const root=page.locator('#realm-cloud-transition');
+  assert.equal(await root.getAttribute('data-transition-kind'),'cloud','realm travel must use clouds');
+  assert.ok(await root.locator('.realm-cloud-shape').count()>0,'realm travel paints actual cloud shapes');
+  assert.equal(await root.locator('.sea-pearl-bubble').count(),0,'realm travel must not create bubbles');
+  await page.clock.runFor(1400);
+  assert.equal(await root.count(),0);
+  assert.equal(await page.evaluate(()=>layoutGame.oceanWorld.currentSeaId),5);
+
+  await page.evaluate(()=>{
+   const {save,uiManager}=layoutGame;
+   save.data.level=30;save.data.upgrades.personalAquarium=2;
+   save.data.inventory=[{id:'minnow',speciesId:'minnow',instanceId:'transition-fish',name:'Silver Minnow',type:'fish',rarity:'common'}];
+   save.data.aquarium.slottedItemIds=['transition-fish'];save.save();
+   void uiManager.openAquariumModal();
+  });
+  await root.waitFor();
+  assert.equal(await root.getAttribute('data-transition-kind'),'aquarium');
+  assert.ok(await root.locator('.sea-pearl-bubble').count()>0);
+  assert.equal(await root.locator('.realm-cloud-shape').count(),0);
+  await page.clock.runFor(1400);
+  await page.waitForFunction(()=>layoutGame.uiManager.sanctuaryPage&&!layoutGame.uiManager.sanctuaryPage.preparing);
+  await page.evaluate(()=>{void layoutGame.uiManager.sanctuaryPage.close();});
+  await root.waitFor();
+  assert.equal(await root.getAttribute('data-transition-kind'),'aquarium','returning from an aquarium also uses bubbles');
+  await page.clock.runFor(1400);
+  assert.equal(await page.locator('#aquarium-page').count(),0);
+  assert.equal(await root.count(),0);
+
+  await page.evaluate(async()=>{
+   const {playSeaTransition,playRealmCloudTransition}=await import('/src/ui/SeaTransition.js');
+   window.transitionCalls=[];
+   playSeaTransition(1,()=>transitionCalls.push('aquarium-mid'),()=>transitionCalls.push('aquarium-done'));
+   playRealmCloudTransition(5,()=>transitionCalls.push('cloud-mid'),()=>transitionCalls.push('cloud-done'));
+  });
+  assert.equal(await root.count(),1,'a replacement transition cleans up the previous overlay');
+  await page.clock.runFor(1400);
+  assert.deepEqual(await page.evaluate(()=>transitionCalls),['aquarium-mid','aquarium-done','cloud-mid','cloud-done']);
+  assert.equal(await root.count(),0);
+
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.evaluate(()=>{layoutGame.uiManager.playCloudTransition(()=>window.reducedCloudDone=true);});
+  assert.equal(await root.getAttribute('data-transition-kind'),'cloud');
+  assert.equal(await root.locator('.realm-cloud-shape,.sea-pearl-bubble').count(),0);
+  await page.clock.runFor(350);
+  assert.equal(await page.evaluate(()=>window.reducedCloudDone),true);
+  assert.equal(await root.count(),0);
+  await page.evaluate(async()=>{const {playSeaTransition}=await import('/src/ui/SeaTransition.js');playSeaTransition(1,()=>window.reducedAquariumDone=true);});
+  assert.equal(await root.getAttribute('data-transition-kind'),'aquarium');
+  assert.equal(await root.locator('.realm-cloud-shape,.sea-pearl-bubble').count(),0);
+  await page.clock.runFor(350);
+  assert.equal(await page.evaluate(()=>window.reducedAquariumDone),true);
+  assert.equal(await root.count(),0);
+  assert.deepEqual(errors,[]);
+  console.log(`PASS ${width}px: realm clouds, aquarium entry/exit bubbles, shared interruption cleanup, callback order and reduced motion`);
+  await page.close();
+ }
+} finally {await browser.close();}
