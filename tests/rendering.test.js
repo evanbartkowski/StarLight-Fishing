@@ -1804,7 +1804,7 @@ test('public SEO describes the game accurately with one canonical URL', async ()
   assert.ok(!html.includes('id="seo-game-hub"'), 'the start screen must not contain the removed guide');
   assert.ok(!html.includes('class="game-guide-links"'), 'the start screen must not contain added guide navigation');
   assert.ok(!html.includes('seo-sr-content'), 'public game information must not use clipped SEO text');
-  assert.ok(html.includes('href="/site.css"'), 'the public page has styles without JavaScript');
+  assert.match(html, /href="\/site\.css(?:\?[^"\s]+)?"/, 'the public page has styles without JavaScript');
   const endgame = fs.readFileSync('src/ui/EndgameScene.js', 'utf8');
   assert.ok(!endgame.includes('Read Poem'));
   assert.match(endgame, /<button[^>]*id="endgame-back-btn"[^>]*>\s*Back\s*<\/button>/);

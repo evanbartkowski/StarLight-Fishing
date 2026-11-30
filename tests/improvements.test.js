@@ -581,7 +581,7 @@ test('Welcome screen keeps single Instant Guest Sail CTA and centers Log In and 
   const { readFileSync } = await import('node:fs');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const css = readFileSync(new URL('../src/style.css', import.meta.url), 'utf8');
-  assert.ok(html.includes('Play Free Now (Instant Guest Sail) ⛵'));
+  assert.ok(html.includes('Play Free Now (Instant Guest Sail)'));
   assert.ok(html.includes('id="btn-guest-start"'));
   assert.ok(!html.includes('id="tab-auth-guest"'));
   assert.ok(!html.includes('id="panel-auth-guest"'));

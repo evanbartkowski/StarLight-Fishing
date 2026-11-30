@@ -30,7 +30,7 @@ export function offlineBuild() {
         }
         // Hosting deliberately returns 404 for its error document. It cannot
         // participate in an all-or-nothing successful-response game download.
-        else if (!['sw.js', '404.html', 'art/aquarium/vistas-v1.webp'].includes(relative) && /\.(html|js|css|png|webp|ico|webmanifest|ttf|woff2?|txt)$/.test(relative)) {
+        else if (!['sw.js', '404.html', 'art/aquarium/vistas-v1.webp'].includes(relative) && /\.(html|js|css|svg|png|webp|ico|webmanifest|ttf|woff2?|txt)$/.test(relative)) {
           core.push(url); hash.update(relative); hash.update(await readFile(file));
         }
       }

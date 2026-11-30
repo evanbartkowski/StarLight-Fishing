@@ -48,6 +48,7 @@ try {
     assert.ok(installed.urls.some(url => /EndgameScene.*\.js$/.test(url)), 'offline must include the unopened ending and lazy-loaded screens');
     assert.ok(installed.urls.some(url => /game-world.*\.js$/.test(url)));
     assert.ok(installed.urls.some(url => /\.woff2?$|\.ttf$/.test(url)), 'offline font must be local');
+    assert.ok(installed.urls.includes('/art/welcome-sailboat.svg'), 'the sail button artwork must be available offline');
     const portraits = installed.urls.filter(url => url.startsWith('/art/npcs/') && url.endsWith('.webp'));
     assert.equal(portraits.length, 9, 'every quest portrait must be included in the offline download');
     assert.ok(!installed.urls.some(url => url.endsWith('.mp3')), 'large soundtracks require the explicit download button');
@@ -75,6 +76,11 @@ try {
     assert.equal(await page.locator('#btn-install-game').evaluate(node => node === document.activeElement), true);
     await context.setOffline(true);
     await page.reload({ waitUntil: 'domcontentloaded' });
+    const sailWidth = await page.locator('#btn-guest-start .welcome-sail-art').evaluate(async image => {
+      await image.decode();
+      return image.naturalWidth;
+    });
+    assert.ok(sailWidth > 0, 'the sail button artwork decodes after an offline reload');
     const portraitStatus = await page.evaluate(async urls => Promise.all(urls.map(async url => {
       const image = new Image(); image.src = url; await image.decode();
       return [image.naturalWidth, image.naturalHeight];

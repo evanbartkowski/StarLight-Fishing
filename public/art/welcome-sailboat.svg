@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" fill="none">
+  <defs>
+    <linearGradient id="sail" x1="24" y1="13" x2="48" y2="55" gradientUnits="userSpaceOnUse"><stop stop-color="#fffce7"/><stop offset=".53" stop-color="#e6fbff"/><stop offset="1" stop-color="#8ccfef"/></linearGradient>
+    <linearGradient id="jib" x1="48" y1="25" x2="65" y2="54" gradientUnits="userSpaceOnUse"><stop stop-color="#fff8dc"/><stop offset="1" stop-color="#b8e6f5"/></linearGradient>
+    <linearGradient id="hull" x1="25" y1="55" x2="49" y2="70" gradientUnits="userSpaceOnUse"><stop stop-color="#ffcf83"/><stop offset=".36" stop-color="#b96a46"/><stop offset="1" stop-color="#5c426d"/></linearGradient>
+    <linearGradient id="water" x1="11" y1="66" x2="69" y2="72" gradientUnits="userSpaceOnUse"><stop stop-color="#5eead4" stop-opacity="0"/><stop offset=".25" stop-color="#5eead4"/><stop offset=".7" stop-color="#b3f9ff"/><stop offset="1" stop-color="#67e8f9" stop-opacity="0"/></linearGradient>
+    <linearGradient id="mast" x1="42" y1="12" x2="46" y2="59" gradientUnits="userSpaceOnUse"><stop stop-color="#ffe9ab"/><stop offset="1" stop-color="#b77d4e"/></linearGradient>
+  </defs>
+  <!-- Full-bellied stitched sails, brass fittings and a carved wooden hull. -->
+  <path d="M46 11V59" stroke="#304761" stroke-width="4" stroke-linecap="round"/>
+  <path d="M46 11V59" stroke="url(#mast)" stroke-width="2.3" stroke-linecap="round"/>
+  <path d="M45 14C41 27 28 41 16 49C26 47 35 51 44 52C39 42 41 27 45 14Z" fill="url(#sail)" stroke="#e8fbff" stroke-width="1.1" stroke-linejoin="round"/>
+  <path d="M42 24C37 35 29 43 23 47M41 45L27 43" stroke="#78b4cf" stroke-width=".85" stroke-linecap="round" opacity=".7"/>
+  <path d="M49 25C52 35 59 44 66 51C58 49 54 50 49 52V25Z" fill="url(#jib)" stroke="#f2fbff" stroke-width="1.1" stroke-linejoin="round"/>
+  <path d="M52 35L52 47L60 47" stroke="#8cc9dd" stroke-width=".85" stroke-linecap="round"/>
+  <path d="M47 12C53 7 56 13 62 9L58 19C53 21 52 14 47 17Z" fill="#5eead4" stroke="#d2fff3" stroke-width=".8" stroke-linejoin="round"/>
+  <path d="M17 54L26 57L65 54C60 63 54 68 37 67C27 66 21 62 17 54Z" fill="url(#hull)" stroke="#342c4e" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M18 54L27 57L65 54" stroke="#ffe0a0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M27 61C36 63 48 63 57 59" stroke="#f5b679" stroke-width=".9" stroke-linecap="round" opacity=".8"/>
+  <circle cx="32" cy="60" r="1.1" fill="#382d4b"/><circle cx="41" cy="60" r="1.1" fill="#382d4b"/><circle cx="50" cy="59" r="1.1" fill="#382d4b"/>
+  <path d="M9 68C18 64 23 70 31 68C41 65 47 72 57 68C62 66 68 67 72 69M18 73C28 70 35 76 44 73C50 71 56 74 63 72" stroke="url(#water)" stroke-width="2" stroke-linecap="round"/>
+  <path d="M17 18L18.5 22.5L23 24L18.5 25.5L17 30L15.5 25.5L11 24L15.5 22.5Z" fill="#fff2bd"/>
+  <path d="M65 29L66 32L69 33L66 34L65 37L64 34L61 33L64 32Z" fill="#c2fff2"/>
+  <circle cx="26" cy="11" r="1.1" fill="#e6fffb"/>
+</svg>

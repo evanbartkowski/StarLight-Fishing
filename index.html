@@ -153,7 +153,7 @@
     </script>
 
     <!-- Public welcome and guide styles work before the game module loads. -->
-    <link rel="stylesheet" href="/site.css" />
+    <link rel="stylesheet" href="/site.css?v=welcome-aurora-1" />
   </head>
   <body>
     <!-- Small Screen Welcome Popup (Appears on Load Before You Play) -->
@@ -169,9 +169,9 @@
         <p class="welcome-tagline">Embark on a tranquil starlight voyage. Cast deep into mythical waters, upgrade your tackle, and reel in legendary ocean titans.</p>
 
         <div class="welcome-features">
-          <div class="wfeat"><span>🌊</span> Journey across 7 enchanted ocean seas & abyssal depths</div>
-          <div class="wfeat"><span>🎣</span> Reel in hundreds of exotic species, crowns, and mythics</div>
-          <div class="wfeat"><span>💎</span> Unearth sunken treasures, ancient fossils, and lost relics</div>
+          <div class="wfeat">Journey across 7 enchanted ocean seas & abyssal depths</div>
+          <div class="wfeat">Reel in hundreds of exotic species, crowns, and mythics</div>
+          <div class="wfeat">Unearth sunken treasures, ancient fossils, and lost relics</div>
         </div>
 
         <!-- Auth & Play Mode Container -->
@@ -186,7 +186,8 @@
               </div>
             </div>
             <button class="btn btn-primary btn-welcome-start" id="btn-welcome-start">
-              Set Sail ⛵
+              <span>Set Sail</span>
+              <img class="welcome-sail-art" src="/art/welcome-sailboat.svg" width="40" height="40" alt="" aria-hidden="true" />
             </button>
             <div class="auth-action-links">
               <button type="button" class="auth-text-btn" id="btn-auth-switch-account">Switch Account / Log Out</button>
@@ -198,7 +199,8 @@
           <!-- Guest vs Login/Register Selector (shown if not logged in or switching) -->
           <div class="auth-form-view" id="auth-form-view">
             <button type="button" class="btn btn-primary btn-welcome-instant" id="btn-guest-start">
-              Play Free Now (Instant Guest Sail) ⛵
+              <span>Play Free Now (Instant Guest Sail)</span>
+              <img class="welcome-sail-art" src="/art/welcome-sailboat.svg" width="40" height="40" alt="" aria-hidden="true" />
             </button>
 
             <div class="auth-nav-tabs" role="tablist" aria-label="Account options">
@@ -220,7 +222,8 @@
                 </div>
                 <div class="auth-feedback" id="auth-login-feedback"></div>
                 <button type="submit" class="btn btn-primary btn-welcome-start" id="btn-auth-login">
-                  Log In & Set Sail ⛵
+                  <span>Log In &amp; Set Sail</span>
+                  <img class="welcome-sail-art" src="/art/welcome-sailboat.svg" width="40" height="40" alt="" aria-hidden="true" />
                 </button>
               </form>
             </div>
@@ -239,7 +242,8 @@
                 </div>
                 <div class="auth-feedback" id="auth-reg-feedback"></div>
                 <button type="submit" class="btn btn-primary btn-welcome-start" id="btn-auth-register">
-                  Create Account & Set Sail ⛵
+                  <span>Create Account &amp; Set Sail</span>
+                  <img class="welcome-sail-art" src="/art/welcome-sailboat.svg" width="40" height="40" alt="" aria-hidden="true" />
                 </button>
               </form>
             </div>
