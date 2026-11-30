@@ -19,6 +19,20 @@ try {
   assert.equal(await root.getAttribute('data-transition-kind'),'cloud','realm travel must use clouds');
   assert.ok(await root.locator('.realm-cloud-shape').count()>0,'realm travel paints actual cloud shapes');
   assert.equal(await root.locator('.sea-pearl-bubble').count(),0,'realm travel must not create bubbles');
+  await page.clock.runFor(550);
+  const coverage=await root.evaluate(node=>{
+   const paths=[...node.querySelectorAll('.realm-cloud-shape > path:first-of-type, .realm-cloud-mass > path:first-of-type')].map(path=>({path,bounds:path.getBoundingClientRect(),inverse:path.getScreenCTM().inverse()}));
+   let uncovered=0,samples=0;
+   const xs=[.5],ys=[.5];
+   for(let x=16;x<innerWidth;x+=24)xs.push(x);xs.push(innerWidth-.5);
+   for(let y=16;y<innerHeight;y+=24)ys.push(y);ys.push(innerHeight-.5);
+   for(const y of ys)for(const x of xs){
+    samples++;
+    if(!paths.some(({path,bounds,inverse})=>x>=bounds.left&&x<=bounds.right&&y>=bounds.top&&y<=bounds.bottom&&path.isPointInFill(new DOMPoint(x,y).matrixTransform(inverse))))uncovered++;
+   }
+   return{uncovered,samples};
+  });
+  assert.equal(coverage.uncovered,0,'actual cloud shapes must cover the center, corners and edges before the realm changes');
   await page.clock.runFor(1400);
   assert.equal(await root.count(),0);
   assert.equal(await page.evaluate(()=>layoutGame.oceanWorld.currentSeaId),5);

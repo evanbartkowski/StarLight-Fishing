@@ -31,29 +31,43 @@ const CLOUD_FORMS = [
 ];
 
 function appendCloudBanks(el, palette, colors, width, height) {
-  const cloudWidth = Math.max(350, Math.min(840, width * .68));
-  const step = cloudWidth * .31, rows = Math.ceil(height / step) + 2;
+  const cloudWidth = Math.max(350, Math.min(740, width * .45));
+  const stepX = cloudWidth * .62, stepY = cloudWidth * .24;
+  const columns = Math.ceil(width / stepX) + 2, rows = Math.ceil(height / stepY) + 2;
   const sequence = ++cloudSequence;
+  const rim = palette?.rim || colors[0], spectrum = palette?.pearls || [rim, rim, rim];
+  const stops = spectrum.map((color, index) => `<stop offset="${index / (spectrum.length - 1) * 100}%" stop-color="color-mix(in srgb,${color} 32%,#e3e9f0)"/>`).join('');
+  const mass = 'M-80-80H420C500-80 598-20 570 70C674 65 715 148 642 218C750 260 738 370 637 407C724 464 710 563 628 600C730 654 704 756 613 785C704 835 693 953 586 975C646 1051 526 1100 430 1080H-80Z';
+  const banks = {};
   for (const side of ['left', 'right']) {
     const bank = document.createElement('div');
     bank.className = `realm-cloud-bank realm-cloud-bank-${side}`;
-    for (let row = -1; row < rows; row++) {
-      const i = (row + 1) * 2 + (side === 'right' ? 1 : 0), id = `realm-cloud-${sequence}-${i}`;
+    // Continuous scalloped banks overlap across the whole screen. Individual
+    // billows then give their interiors shape, rather than exposing a flat veil.
+    const id = `realm-cloud-${sequence}-${side}`;
+    bank.innerHTML = `<svg class="realm-cloud-mass" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="${id}-fill" x2=".25" y2="1"><stop stop-color="#fffefb"/><stop offset="1" stop-color="#e8f0f7"/></linearGradient><linearGradient id="${id}-rim" x2="1" y2=".6">${stops}</linearGradient></defs><path d="${mass}" ${side === 'right' ? 'transform="translate(1000 0) scale(-1 1)"' : ''} fill="url(#${id}-fill)" stroke="url(#${id}-rim)" stroke-width="1" stroke-opacity=".3" vector-effect="non-scaling-stroke"/></svg>`;
+    el.append(bank);
+    const billows = document.createElement('div');
+    billows.className = `realm-cloud-bank realm-cloud-bank-${side} realm-cloud-billows`;
+    banks[side] = billows;
+  }
+  el.append(banks.left, banks.right);
+  for (let row = -1; row < rows; row++) {
+    for (let column = -1; column < columns; column++) {
+      const i = (row + 1) * (columns + 1) + column + 1, id = `realm-cloud-${sequence}-${i}`;
       const [outline, wisps] = CLOUD_FORMS[i % CLOUD_FORMS.length];
-      const size = cloudWidth * (.84 + scatter(i + 19) * .26);
-      const x = side === 'left' ? -size * (.29 - scatter(i + 3) * .17) : width - size * (.84 - scatter(i + 5) * .12);
-      const y = (row + (side === 'right' ? .42 : 0)) * step - size * .10 + scatter(i + 13) * step * .12;
-      const rim = palette?.rim || colors[0], spectrum = palette?.pearls || [rim, rim, rim];
-      const stops = spectrum.map((color, index) => `<stop offset="${index / (spectrum.length - 1) * 100}%" stop-color="${color}"/>`).join('');
+      const size = cloudWidth * (.9 + scatter(i + 19) * .24);
+      const x = (column + (row % 2 ? .5 : 0)) * stepX - cloudWidth * .17 + (scatter(i + 3) - .5) * cloudWidth * .1;
+      const y = row * stepY - cloudWidth * .12 + (scatter(i + 13) - .5) * cloudWidth * .04;
+      if (x > width + 40 || y > height + 40 || x + size < -40 || y + size * .5 < -40) continue;
       const cloud = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
       cloud.setAttribute('viewBox', '0 0 360 180');
       cloud.setAttribute('aria-hidden', 'true');
       cloud.classList.add('realm-cloud-shape');
-      cloud.style.cssText = `left:${x}px;top:${y}px;width:${size}px;--cloud-tilt:${(scatter(i + 31) - .5) * 7}deg`;
-      cloud.innerHTML = `<defs><linearGradient id="${id}-fill" x1="0" y1="0" x2=".22" y2="1"><stop stop-color="#fffefa"/><stop offset=".48" stop-color="#f8fbff"/><stop offset="1" stop-color="#d4e0ee"/></linearGradient><linearGradient id="${id}-rim" x1="0" y1="0" x2="1" y2=".6">${stops}</linearGradient></defs><path d="${outline}" fill="url(#${id}-fill)" stroke="url(#${id}-rim)" stroke-width="2.3" stroke-opacity=".8" vector-effect="non-scaling-stroke"/><path d="${wisps}" fill="none" stroke="#b9cbdc" stroke-width="1.1" stroke-opacity=".6" stroke-linecap="round"/><path d="M76 112C103 100 137 113 158 106M220 102Q244 95 264 103" fill="none" stroke="#ffffff" stroke-width="1.7" stroke-opacity=".7" stroke-linecap="round"/>`;
-      bank.append(cloud);
+      cloud.style.cssText = `left:${x}px;top:${y}px;width:${size}px;--cloud-tilt:${(scatter(i + 31) - .5) * 6}deg`;
+      cloud.innerHTML = `<defs><linearGradient id="${id}-fill" x1="0" y1="0" x2=".22" y2="1"><stop stop-color="#fffefa"/><stop offset=".48" stop-color="#f8fbff"/><stop offset="1" stop-color="#e2eaf3"/></linearGradient><linearGradient id="${id}-rim" x1="0" y1="0" x2="1" y2=".6">${stops}</linearGradient></defs><path d="${outline}" fill="url(#${id}-fill)" stroke="url(#${id}-rim)" stroke-width=".85" stroke-opacity=".45" vector-effect="non-scaling-stroke"/><path d="${wisps}" fill="none" stroke="#c7d5df" stroke-width=".85" stroke-opacity=".32" stroke-linecap="round"/><path d="M76 112C103 100 137 113 158 106M220 102Q244 95 264 103" fill="none" stroke="#ffffff" stroke-width="1.3" stroke-opacity=".65" stroke-linecap="round"/>`;
+      banks[x + size * .5 < width * .5 ? 'left' : 'right'].append(cloud);
     }
-    el.append(bank);
   }
 }
 

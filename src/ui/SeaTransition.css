@@ -19,7 +19,7 @@
 .sea-bubble-veil{transition-duration:.14s}
 }
 
-/* Pale, sculpted cloud banks frame a realm change; color stays on their edges. */
+/* Overlapping cloud banks fill the view, with a quiet realm tint on the edges. */
 .realm-cloud-wipe {
   position:fixed;inset:0;z-index:20000;pointer-events:all;overflow:hidden;isolation:isolate;
 }
@@ -35,9 +35,12 @@
 }
 .realm-cloud-bank-left { transform:translate3d(-105%,0,0); }
 .realm-cloud-bank-right { transform:translate3d(105%,0,0); }
+.realm-cloud-mass {
+  position:absolute;inset:0;display:block;width:100%;height:100%;overflow:visible;
+}
 .realm-cloud-shape {
   position:absolute;display:block;height:auto;aspect-ratio:2/1;overflow:visible;max-width:none;
-  transform:rotate(var(--cloud-tilt));filter:drop-shadow(0 7px 10px #61739924);
+  transform:rotate(var(--cloud-tilt));filter:drop-shadow(0 4px 9px #8da5be1c);
 }
 .realm-cloud-wipe.phase-in .realm-cloud-veil { opacity:1; }
 .realm-cloud-wipe.phase-in .realm-cloud-bank { opacity:1;transform:translate3d(0,0,0); }
