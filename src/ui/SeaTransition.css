@@ -8,14 +8,18 @@
 }
 .sea-bubble-transition.phase-in .sea-bubble-veil { opacity:1; }
 .sea-bubble-transition.phase-out .sea-bubble-veil { opacity:0;transition-duration:.55s; }
+.sea-bubble-field {
+  position:absolute;inset:0;opacity:0;transform:translate3d(0,105vh,0);
+  transition:transform .44s cubic-bezier(.2,.75,.35,1),opacity .22s ease;
+  will-change:transform,opacity;
+}
+.sea-bubble-foreground { transition-duration:.48s,.24s; }
 .sea-bubble-transition .sea-pearl-bubble {
-  position:absolute;aspect-ratio:1;border-radius:50%;opacity:0;
+  position:absolute;aspect-ratio:1;border-radius:50%;opacity:var(--opacity);
   background:radial-gradient(circle at 29% 23%,#ffffff75,transparent 24%),radial-gradient(circle,transparent 52%,color-mix(in srgb,var(--pearl) 12%,transparent) 78%,#e3f7ff52 100%);
+  background-color:#163b566b;
   border:1.5px solid color-mix(in srgb,var(--pearl) 82%,#f4fcff);
   box-shadow:inset -1px -2px 5px color-mix(in srgb,var(--pearl) 20%,transparent),inset 1px 1px 3px #ffffff40,0 0 5px color-mix(in srgb,var(--pearl) 14%,transparent);
-  transform:translate3d(0,105vh,0) scale(.94);
-  transition:transform .56s cubic-bezier(.2,.75,.35,1),opacity .24s ease;
-  transition-delay:var(--delay);will-change:transform,opacity;
 }
 .sea-pearl-bubble::before {
   content:'';position:absolute;inset:13% 42% 52% 14%;border-radius:50%;
@@ -33,14 +37,14 @@
   mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
   -webkit-mask-composite:xor;mask-composite:exclude;
 }
-.sea-bubble-transition.phase-in .sea-pearl-bubble {
-  opacity:var(--opacity);transform:translate3d(var(--drift),0,0) scale(1);
+.sea-bubble-transition.phase-in .sea-bubble-field {
+  opacity:1;transform:translate3d(0,0,0);
 }
 .sea-bubble-transition.phase-out { pointer-events:none; }
-.sea-bubble-transition.phase-out .sea-pearl-bubble {
-  opacity:0;transform:translate3d(var(--drift),-110vh,0) scale(1.03);transition-duration:.58s;
+.sea-bubble-transition.phase-out .sea-bubble-field {
+  opacity:0;transform:translate3d(0,-110vh,0);transition-duration:.58s,.38s;
 }
 @media(prefers-reduced-motion:reduce) {
-  .sea-bubble-transition .sea-pearl-bubble { display:none; }
+  .sea-bubble-field { display:none; }
   .sea-bubble-veil { transition-duration:.14s; }
 }

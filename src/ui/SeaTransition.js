@@ -31,23 +31,41 @@ export function playSeaTransition(realm, onMidpoint, onComplete) {
 
   if (!reduced) {
     const width = Math.max(320, window.innerWidth), height = Math.max(320, window.innerHeight);
-    const count = Math.min(260, Math.max(180, Math.round(width * height / 4500)));
-    const columns = Math.ceil(Math.sqrt(count * width / height)), rows = Math.ceil(count / columns);
+    const cellSize = Math.min(140, Math.max(56, Math.min(width, height) / 10));
+    const columns = Math.ceil(width / cellSize), rows = Math.ceil(height / cellSize);
     const largestSize = Math.min(176, Math.max(104, width * .14));
-    const bubbles = document.createDocumentFragment();
-    for (let i = 0; i < count; i++) {
+    const cover = document.createElement('div'), foreground = document.createElement('div');
+    cover.className = 'sea-bubble-field sea-bubble-cover';
+    foreground.className = 'sea-bubble-field sea-bubble-foreground';
+    const addBubble = (field, x, y, size, index, opacity, drift) => {
       const b = document.createElement('i');
-      const variation = scatter(i + 23), band = i % 12;
-      const size = largestSize * (band < 6 ? .12 + variation * .18 : band < 10 ? .34 + variation * .30 : .72 + variation * .28);
-      const x = ((i % columns) + .1 + scatter(i + 1) * .8) / columns * 100;
-      const y = (Math.floor(i / columns) + scatter(i + 9)) / rows * 108 - 4;
       b.className = 'sea-pearl-bubble';
-      b.style.cssText = `left:${x}%;top:${y}%;width:${size}px;--delay:${Math.round(scatter(i + 57) * 80)}ms;--drift:${(scatter(i + 91) - .5) * 44}px;--opacity:${.45 + scatter(i + 137) * .45}`;
-      b.style.setProperty('--pearl', palette?.pearls?.[i % palette.pearls.length] || palette?.rim || colors[2]);
-      if (palette?.theme === 'rainbow') b.style.setProperty('--rim-angle', `${Math.round(scatter(i + 173) * 360)}deg`);
-      bubbles.append(b);
+      b.style.cssText = `left:${x + drift}px;top:${y}px;width:${size}px;margin-left:${-size / 2}px;margin-top:${-size / 2}px;--opacity:${opacity}`;
+      b.style.setProperty('--pearl', palette?.pearls?.[index % palette.pearls.length] || palette?.rim || colors[2]);
+      if (palette?.theme === 'rainbow') b.style.setProperty('--rim-angle', `${Math.round(scatter(index + 173) * 360)}deg`);
+      field.append(b);
+    };
+
+    // Every cell, including the viewport edges, lies inside an overlapping bubble.
+    let index = 0;
+    for (let row = -1; row <= rows; row++) for (let col = -1; col <= columns; col++) {
+      const x = (col + .5 + (scatter(index + 1) - .5) * .08) * cellSize;
+      const y = (row + .5 + (scatter(index + 9) - .5) * .08) * cellSize;
+      const size = cellSize * (1.85 + scatter(index + 23) * .45);
+      addBubble(cover, x, y, size, index, .62 + scatter(index + 137) * .28, (scatter(index + 91) - .5) * cellSize * .08);
+      index++;
     }
-    el.append(bubbles);
+    const count = Math.max(index + 240, Math.min(1100, Math.max(560, Math.ceil(width * height / 1300))));
+    const coverCount = index, detailCount = count - coverCount;
+    const detailColumns = Math.ceil(Math.sqrt(detailCount * width / height)), detailRows = Math.ceil(detailCount / detailColumns);
+    for (; index < count; index++) {
+      const i = index - coverCount, variation = scatter(index + 23), band = index % 12;
+      const size = largestSize * (band < 6 ? .12 + variation * .18 : band < 10 ? .34 + variation * .30 : .72 + variation * .28);
+      const x = ((i % detailColumns) + scatter(index + 1)) / detailColumns * width;
+      const y = (Math.floor(i / detailColumns) + scatter(index + 9)) / detailRows * height;
+      addBubble(foreground, x, y, size, index, .58 + scatter(index + 137) * .36, (scatter(index + 91) - .5) * 24);
+    }
+    el.append(cover, foreground);
   }
   document.body.append(el);
 
