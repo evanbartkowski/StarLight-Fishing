@@ -15,6 +15,8 @@ try {
       if (!localStorage.getItem('seven_seas_fishing_save_v2')) localStorage.setItem('seven_seas_fishing_save_v2', JSON.stringify({ settings: { hasSeenTutorial: true } }));
     });
     await page.goto(base);
+    await page.locator('#welcome-poem[data-poem-id]').waitFor();
+    const initialPoem = await page.locator('#welcome-poem').getAttribute('data-poem-id');
     await page.locator('#btn-install-game').waitFor({ state: 'visible', timeout: 5000 });
     const box = await page.locator('#btn-install-game').boundingBox();
     assert.ok(box.width >= 44 && box.x >= 0 && box.x + box.width <= width);
@@ -76,6 +78,8 @@ try {
     assert.equal(await page.locator('#btn-install-game').evaluate(node => node === document.activeElement), true);
     await context.setOffline(true);
     await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.locator('#welcome-poem[data-poem-id]').waitFor();
+    assert.notEqual(await page.locator('#welcome-poem').getAttribute('data-poem-id'), initialPoem, 'offline reloads also draw a different welcome poem');
     const sailWidth = await page.locator('#btn-guest-start .welcome-sail-art').evaluate(async image => {
       await image.decode();
       return image.naturalWidth;

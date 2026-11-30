@@ -230,12 +230,6 @@ html, body {
   justify-content: center;
 }
 
-.welcome-tagline {
-  font-size: 0.88rem;
-  color: #cbd5e1;
-  line-height: 1.4;
-}
-
 .welcome-stats-preview {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -264,25 +258,6 @@ html, body {
   font-size: 1rem;
   font-weight: 800;
   color: #38bdf8;
-}
-
-.welcome-features {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  width: 100%;
-  background: rgba(30, 41, 59, 0.4);
-  padding: 10px 14px;
-  border-radius: 12px;
-  text-align: left;
-  font-size: 0.82rem;
-  color: #e2e8f0;
-}
-
-.wfeat {
-  display: flex;
-  align-items: center;
-  gap: 8px;
 }
 
 .btn-welcome-start {

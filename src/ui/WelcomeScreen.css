@@ -1,0 +1,73 @@
+.welcome-card .welcome-title {
+  background: none;
+  -webkit-text-fill-color: currentColor;
+  filter: none;
+  animation: none;
+  position: relative;
+  isolation: isolate;
+  font-size: clamp(1.7rem, 6vw, 2rem);
+  font-weight: 900;
+  line-height: 1.25;
+  letter-spacing: 1px;
+  margin: 0;
+  color: #c6fff2;
+}
+.welcome-title::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -.25em -.15em;
+  background: linear-gradient(110deg, #22d3ee80, #a78bfa66, #5eead46b);
+  filter: blur(18px);
+  border-radius: 50%;
+  pointer-events: none;
+}
+.welcome-title-ink, .welcome-title-aura {
+  display: block;
+  animation: starlight-title-spectrum 10s ease-in-out infinite;
+}
+.welcome-title-ink {
+  position: relative;
+  filter: drop-shadow(0 0 4px #8af7ffc9) drop-shadow(0 0 12px #38bdf899);
+}
+.welcome-title-aura {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  filter: blur(6px);
+  opacity: .9;
+  pointer-events: none;
+}
+@supports (background-clip: text) or (-webkit-background-clip: text) {
+  .welcome-title-ink, .welcome-title-aura {
+    background: linear-gradient(110deg, #e6fffa 0%, #67e8f9 18%, #a5b4fc 36%, #f0abfc 53%, #fde68a 70%, #6ee7b7 85%, #e6fffa 100%);
+    background-size: 280% 100%;
+    background-clip: text;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: transparent;
+  }
+}
+@keyframes starlight-title-spectrum {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+.welcome-poem {
+  width: 100%;
+  margin: 0;
+  padding: 15px 4px 12px;
+  min-height: 7rem;
+  display: grid;
+  place-content: center;
+  color: #dbeaf5;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 1rem;
+  font-style: italic;
+  font-weight: 400;
+  line-height: 1.75;
+  text-align: center;
+  white-space: pre-line;
+  text-wrap: pretty;
+}
+
+@media(prefers-reduced-motion:reduce) { .welcome-title-ink, .welcome-title-aura { animation: none!important; } }

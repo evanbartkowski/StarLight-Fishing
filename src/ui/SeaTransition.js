@@ -16,6 +16,14 @@ const scatter = seed => {
 };
 
 let cloudSequence = 0;
+const aquariumCharm = index => {
+  const art = [
+    '<path d="m40 12 8 18 20-2-12 16 8 20-21-8-17 13 2-22-17-11 22-4Z" fill="#f4dbab" stroke="#fff7de" stroke-width="1.2"/><circle cx="34" cy="39" r="1.5" fill="#6f91a2"/><circle cx="44" cy="38" r="1.5" fill="#6f91a2"/><path d="M37 43q3 3 6-1" fill="none" stroke="#9caeac"/>',
+    '<path d="M19 40c0-29 42-29 42 0q-10 12-21 0-11 12-21 0Z" fill="#e6e4f2aa" stroke="#fff7e9"/><path d="M27 45q-8 8 0 16m13-16q-6 8 0 20m13-20q10 8 0 15" fill="none" stroke="#f9e9ef" stroke-width="1.4"/><circle cx="34" cy="32" r="1.5" fill="#7d95b1"/><circle cx="46" cy="32" r="1.5" fill="#7d95b1"/>',
+    '<path d="M17 45Q8 20 40 14q32 6 23 31L40 61Z" fill="#eadcd4aa" stroke="#fff0d9"/><path d="M40 57 24 26m16 31V19m0 38 16-31" fill="none" stroke="#fcf3dd" stroke-width="1.2"/><circle cx="40" cy="47" r="5" fill="#f6efdb"/>',
+  ];
+  return `<svg viewBox="0 0 80 80" aria-hidden="true">${art[index % art.length]}</svg>`;
+};
 const CLOUD_FORMS = [
   ['M48 146C21 148 7 128 13 109C17 92 34 83 54 86C49 62 66 39 92 40C102 16 132 9 154 27C177 11 207 23 214 48C243 32 273 48 278 76C303 68 330 85 331 107C354 113 352 139 329 147C299 157 267 150 236 154H83C68 154 57 152 48 146Z','M54 89Q72 85 81 99M95 43Q116 43 122 62M216 51Q235 51 241 68M277 80Q283 95 276 106M77 132Q111 143 139 133M229 136Q260 146 287 135'],
   ['M35 148C10 139 7 116 24 103C35 94 47 93 61 97C54 74 69 50 92 49C104 22 138 20 157 42C178 24 211 29 222 55C245 44 270 54 278 77C297 69 321 83 324 102C349 107 358 134 335 147C316 160 287 154 267 156H80C60 156 44 154 35 148Z','M61 100Q77 97 87 108M96 52Q116 49 125 66M158 45Q180 40 189 57M280 81Q285 95 278 107M49 131Q75 143 102 135M216 139Q246 147 270 139'],
@@ -60,7 +68,8 @@ export function playRealmCloudTransition(realm, onMidpoint, onComplete) {
 function playTransition(kind, realm, onMidpoint, onComplete) {
   active?.finish();
   const palette = TRANSITION_PALETTES[realm];
-  const colors = palette?.colors || SANCTUARY_REALMS[realm]?.colors || SANCTUARY_REALMS[1].colors;
+  const sanctuaryColors = SANCTUARY_REALMS[realm]?.colors || SANCTUARY_REALMS[1].colors;
+  const colors = kind === 'aquarium' ? sanctuaryColors : palette?.colors || sanctuaryColors;
   const reduced = matchMedia('(prefers-reduced-motion:reduce)').matches;
   const el = document.createElement('div');
   el.id = 'realm-cloud-transition';
@@ -73,29 +82,22 @@ function playTransition(kind, realm, onMidpoint, onComplete) {
   el.style.setProperty('--bubble-deep', colors[1]);
   el.style.setProperty('--bubble-light', colors[2]);
   el.innerHTML = `<div class="${kind === 'cloud' ? 'realm-cloud-veil' : 'sea-bubble-veil'}"></div>`;
+  if (kind === 'aquarium') el.insertAdjacentHTML('beforeend', '<div class="sea-bubble-ribbon ribbon-a"></div><div class="sea-bubble-ribbon ribbon-b"></div>');
 
   if (!reduced) {
     const width = Math.max(320, window.innerWidth), height = Math.max(320, window.innerHeight);
     if (kind === 'cloud') appendCloudBanks(el, palette, colors, width, height);
     else {
-      const count = Math.min(640, Math.max(360, Math.ceil(width * height / 2200)));
-      const columns = Math.ceil(Math.sqrt(count * width / height)), rows = Math.ceil(count / columns);
-      const largestSize = Math.min(152, Math.max(88, width * .12));
-      const field = document.createElement('div');
-      field.className = 'sea-bubble-field sea-bubble-foreground';
-      for (let index = 0; index < count; index++) {
+      const pearls = document.createDocumentFragment();
+      for (let index = 0; index < 34; index++) {
         const b = document.createElement('i');
-        const variation = scatter(index + 23), band = index % 12;
-        const size = largestSize * (band < 6 ? .18 + variation * .16 : band < 10 ? .38 + variation * .26 : .72 + variation * .28);
-        const x = ((index % columns) + scatter(index + 1)) / columns * width;
-        const y = (Math.floor(index / columns) + scatter(index + 9)) / rows * height;
+        const size = 55 + (index * 37) % 160;
         b.className = 'sea-pearl-bubble';
-        b.style.cssText = `left:${x}px;top:${y}px;width:${size}px;margin-left:${-size / 2}px;margin-top:${-size / 2}px;--opacity:${.44 + scatter(index + 137) * .4}`;
-        b.style.setProperty('--pearl', palette?.pearls?.[index % palette.pearls.length] || palette?.rim || colors[2]);
-        if (palette?.theme === 'rainbow') b.style.setProperty('--rim-angle', `${Math.round(scatter(index + 173) * 360)}deg`);
-        field.append(b);
+        b.style.cssText = `left:${(index * 31.7) % 116 - 8}%;top:${(index * 47.3) % 110 - 5}%;width:${size}px;--delay:${(index % 6) * 15}ms;--drift:${Math.sin(index) * 32}px;--tilt:${(index % 2 ? 1 : -1) * (index % 5) * 4}deg`;
+        if (index % 5 === 0) b.innerHTML = aquariumCharm(index);
+        pearls.append(b);
       }
-      el.append(field);
+      el.append(pearls);
     }
   }
   document.body.append(el);

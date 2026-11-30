@@ -32,7 +32,8 @@ try {
   });
   await root.waitFor();
   assert.equal(await root.getAttribute('data-transition-kind'),'aquarium');
-  assert.ok(await root.locator('.sea-pearl-bubble').count()>0);
+  assert.equal(await root.locator('.sea-pearl-bubble').count(),34,'aquariums restore the original airy pearl count');
+  assert.equal(await root.locator('.sea-bubble-ribbon').count(),2);
   assert.equal(await root.locator('.realm-cloud-shape').count(),0);
   await page.clock.runFor(1400);
   await page.waitForFunction(()=>layoutGame.uiManager.sanctuaryPage&&!layoutGame.uiManager.sanctuaryPage.preparing);

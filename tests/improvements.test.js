@@ -725,7 +725,12 @@ test('Richer scenery, water lighting, smooth angler animation, fish turns/school
       test_school: { sumX: leader.x + wingman.x, sumY: leader.y + wingman.y, sumDir: 2, count: 2, members: [leader, wingman] },
     },
   };
-  wingman.update(100, 1280, null, null, env);
+  // Isolate schooling from the independent spontaneous-turn chance.
+  const randomBeforeSchooling = Math.random;
+  try {
+    Math.random = () => .5;
+    wingman.update(100, 1280, null, null, env);
+  } finally { Math.random = randomBeforeSchooling; }
   assert.equal(wingman.direction, 1, 'Schoolmate aligns direction with school');
   assert.ok(wingman.facingScale > -1 && wingman.facingScale < 1, 'Facing scale eases smoothly during natural turn');
 

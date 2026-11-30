@@ -153,7 +153,9 @@
     </script>
 
     <!-- Public welcome and guide styles work before the game module loads. -->
-    <link rel="stylesheet" href="/site.css?v=welcome-aurora-1" />
+    <link rel="stylesheet" href="/site.css?v=welcome-poetry-2" />
+    <!-- Bundled with a content hash so cached offline styles cannot hide updates. -->
+    <link rel="stylesheet" href="/src/ui/WelcomeScreen.css" />
   </head>
   <body>
     <!-- Small Screen Welcome Popup (Appears on Load Before You Play) -->
@@ -165,14 +167,10 @@
         <div class="welcome-icon">
           <img src="/starlight-welcome-logo.webp" alt="Starlight Fishing Logo" class="brand-logo-img" width="76" height="76" fetchpriority="high" />
         </div>
-        <h1 class="welcome-title">Starlight Fishing</h1>
-        <p class="welcome-tagline">Embark on a tranquil starlight voyage. Cast deep into mythical waters, upgrade your tackle, and reel in legendary ocean titans.</p>
-
-        <div class="welcome-features">
-          <div class="wfeat">Journey across 7 enchanted ocean seas & abyssal depths</div>
-          <div class="wfeat">Reel in hundreds of exotic species, crowns, and mythics</div>
-          <div class="wfeat">Unearth sunken treasures, ancient fossils, and lost relics</div>
-        </div>
+        <h1 class="welcome-title"><span class="welcome-title-aura" aria-hidden="true">Starlight Fishing</span><span class="welcome-title-ink">Starlight Fishing</span></h1>
+        <blockquote id="welcome-poem" class="welcome-poem">“The stars do not ask the water to be still.
+They shine in every piece of it.”</blockquote>
+        <script type="module" src="/src/ui/WelcomePoetry.js"></script>
 
         <!-- Auth & Play Mode Container -->
         <div class="welcome-auth-container" id="welcome-auth-container">
