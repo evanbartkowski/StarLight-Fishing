@@ -2,13 +2,13 @@ import { SANCTUARY_REALMS } from '../../functions/shared/SanctuaryCatalog.js';
 
 let active = null;
 const TRANSITION_PALETTES = {
-  1: { theme: 'aqua', colors: ['#38bfcf', '#1598b3', '#b7f3fa'], rim: '#65e5f3' },
-  2: { theme: 'cyan', colors: ['#20aebc', '#0e7490', '#b3fff3'], rim: '#69f4df' },
-  3: { theme: 'lavender', colors: ['#8d78da', '#6d55b8', '#e9d5ff'], rim: '#cbb0ff' },
-  4: { theme: 'green', colors: ['#10b981', '#059669', '#bbf7d0'], rim: '#65efab' },
-  5: { theme: 'purple', colors: ['#a855f7', '#7c3aed', '#efd9ff'], rim: '#cd8dff' },
-  6: { theme: 'ember', colors: ['#d97338', '#a3412c', '#ffe1b3'], rim: '#ffad68' },
-  7: { theme: 'rainbow', colors: ['#a5b4fc', '#22d3ee', '#ddd6fe'], pearls: ['#ff8fa9', '#ffbd7a', '#f9e887', '#8beaaf', '#7ce5f7', '#aab4ff', '#d9acff'] },
+  1: { theme: 'aqua', colors: ['#12b7ce', '#087f9c', '#b7f3fa'], rim: '#40eaff' },
+  2: { theme: 'cyan', colors: ['#06bcae', '#075f78', '#b3fff3'], rim: '#15ffe0' },
+  3: { theme: 'lavender', colors: ['#9860e8', '#5430a4', '#e9d5ff'], rim: '#bd86ff' },
+  4: { theme: 'green', colors: ['#08c477', '#046c47', '#bbf7d0'], rim: '#22ff96' },
+  5: { theme: 'purple', colors: ['#a733eb', '#5d179e', '#efd9ff'], rim: '#d05cff' },
+  6: { theme: 'ember', colors: ['#ec7430', '#a6331b', '#ffe1b3'], rim: '#ff8c3d' },
+  7: { theme: 'rainbow', colors: ['#9258e8', '#372078', '#ddd6fe'], pearls: ['#ff4f91', '#ff9c3d', '#ffe344', '#41f99d', '#29e5ff', '#8d8aff', '#d75cff'] },
 };
 const scatter = seed => {
   const value = Math.sin(seed * 12.9898) * 43758.5453;
@@ -26,6 +26,7 @@ export function playSeaTransition(realm, onMidpoint, onComplete) {
   el.dataset.bubbleTheme = palette?.theme || 'pearl';
   el.setAttribute('aria-hidden', 'true');
   el.style.setProperty('--bubble', colors[0]);
+  el.style.setProperty('--bubble-deep', colors[1]);
   el.style.setProperty('--bubble-light', colors[2]);
   el.innerHTML = '<div class="sea-bubble-veil"></div>';
 
@@ -52,7 +53,7 @@ export function playSeaTransition(realm, onMidpoint, onComplete) {
       const x = (col + .5 + (scatter(index + 1) - .5) * .08) * cellSize;
       const y = (row + .5 + (scatter(index + 9) - .5) * .08) * cellSize;
       const size = cellSize * (1.85 + scatter(index + 23) * .45);
-      addBubble(cover, x, y, size, index, .62 + scatter(index + 137) * .28, (scatter(index + 91) - .5) * cellSize * .08);
+      addBubble(cover, x, y, size, index, .72 + scatter(index + 137) * .24, (scatter(index + 91) - .5) * cellSize * .08);
       index++;
     }
     const count = Math.max(index + 240, Math.min(1100, Math.max(560, Math.ceil(width * height / 1300))));
@@ -63,7 +64,7 @@ export function playSeaTransition(realm, onMidpoint, onComplete) {
       const size = largestSize * (band < 6 ? .12 + variation * .18 : band < 10 ? .34 + variation * .30 : .72 + variation * .28);
       const x = ((i % detailColumns) + scatter(index + 1)) / detailColumns * width;
       const y = (Math.floor(i / detailColumns) + scatter(index + 9)) / detailRows * height;
-      addBubble(foreground, x, y, size, index, .58 + scatter(index + 137) * .36, (scatter(index + 91) - .5) * 24);
+      addBubble(foreground, x, y, size, index, .70 + scatter(index + 137) * .28, (scatter(index + 91) - .5) * 24);
     }
     el.append(cover, foreground);
   }
