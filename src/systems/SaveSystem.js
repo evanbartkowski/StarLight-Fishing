@@ -139,6 +139,7 @@ export class SaveSystem {
         hasStartedAdventure: false,
         alwaysAskOnCatch: true,
         hideSeabedTraps: false,
+        showHoverNames: true,
         disableLegendaryRainbowLights: false,
         echoesAuraEnabled: false,
       },
@@ -153,6 +154,7 @@ export class SaveSystem {
     }
     const settings = this.data?.settings || {};
     globalThis.__starlightSettings.disableLegendaryRainbowLights = Boolean(settings.disableLegendaryRainbowLights);
+    globalThis.__starlightSettings.showHoverNames = settings.showHoverNames !== false;
   }
 
   getXpRequired(level) {

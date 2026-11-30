@@ -5633,6 +5633,10 @@ export class UIManager {
             <input type="checkbox" id="setting-hide-traps" ${settings.hideSeabedTraps ? 'checked' : ''}>
           </div>
           <div class="setting-toggle-row">
+            <label for="setting-hover-names">Show names on hover (fish, enemies &amp; objects)</label>
+            <input type="checkbox" id="setting-hover-names" ${settings.showHoverNames !== false ? 'checked' : ''}>
+          </div>
+          <div class="setting-toggle-row">
             <label for="setting-legendary-rainbow">Spinning Rainbow Lights on Legendary &amp; Mythic Fish</label>
             <input type="checkbox" id="setting-legendary-rainbow" ${!settings.disableLegendaryRainbowLights ? 'checked' : ''}>
           </div>
@@ -5740,6 +5744,11 @@ export class UIManager {
     });
 
     document.getElementById('setting-voyage-objective')?.addEventListener('change', e => { this.saveSystem.data.settings.hideVoyageObjective = !e.target.checked; this.saveSystem.save(); });
+    document.getElementById('setting-hover-names')?.addEventListener('change', e => {
+      this.saveSystem.data.settings.showHoverNames = e.target.checked;
+      this.saveSystem.save();
+      accountManager.syncCloudSave();
+    });
     document.getElementById('setting-hide-traps')?.addEventListener('change', (e) => {
       this.saveSystem.data.settings.hideSeabedTraps = e.target.checked;
       this.saveSystem.save();

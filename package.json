@@ -10,6 +10,7 @@
     "test:mermaids": "node --test tests/mermaid-family.test.js tests/graceful-creatures.test.js tests/oracle.test.js && node tests/mermaid-family.mjs",
     "test:crew": "node --test tests/crew-targeting.test.js tests/companion-fit.test.js tests/voyage-polish.test.js && node tests/crew-targeting.mjs",
     "test:catch-summary": "node tests/catch-summary-restoration.mjs",
+    "test:hover-names": "node --test tests/hover-names.test.js && node tests/hover-names.mjs && node tests/fish-hover.mjs",
     "test:echoes": "node --test tests/echoes.test.js && node tests/echoes.mjs && node tests/treasure-bottles.mjs",
     "test:browser": "node tests/browser-smoke.mjs && node tests/aura-browser.mjs && node tests/visual-polish.mjs && node tests/voyage-polish.mjs && node tests/rendering-matrix.mjs && node tests/asset-identity.mjs && node tests/harbor-polish.mjs && node tests/deep-ocean-polish.mjs && node tests/browser-layout.mjs && node tests/browser-notices.mjs && node tests/treasure-bottles.mjs && node tests/treasure-art.mjs && node tests/shoals-art.mjs && node tests/epoch-polish.mjs && node tests/casino-polish.mjs && node tests/realm-encounters.mjs && node tests/first-play.mjs && node tests/opening-voyage.mjs && node tests/opening-picture.mjs && node tests/opening-cinema.mjs && node tests/trench-revival.mjs && node tests/score-sync-browser.mjs && node tests/ocean-finish.mjs && node tests/echoes.mjs",
     "typecheck": "tsc --project tsconfig.json",

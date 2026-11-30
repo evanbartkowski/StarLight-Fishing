@@ -1,4 +1,4 @@
-import {FishNameplate,hoveredFish} from './ui/FishNameplate.js';
+import {FishNameplate,hoveredEntity} from './ui/FishNameplate.js';
 import { initializeInstallGame } from './ui/InstallGame.js';
 import { createTouchControls } from './ui/TouchControls.js';
 import { serverOffset } from './systems/SocialFirebase.js';
@@ -1511,7 +1511,11 @@ const render = () => {
     console.warn('Error in treasures/relics render:', e);
   }
 
-  if(oceanHover&&!uiManager.activeModal&&!uiManager.aquariumOpen){const fish=hoveredFish([...oceanWorld.entities.fish,...hook.caughtItems.filter(i=>i.species)],oceanHover.x,oceanHover.y+cameraY);oceanNameplate.show(fish,{cameraY,width:screenWidth,height:screenHeight});}else oceanNameplate.hide();
+  if (oceanHover && save.data.settings.showHoverNames !== false && !uiManager.activeModal && !uiManager.aquariumOpen) {
+    const { flora = [], powerups = [], hazards = [], treasures = [], relics = [], fish = [] } = oceanWorld.entities;
+    const entity = hoveredEntity([...flora, ...powerups, ...hazards, ...treasures, ...relics, ...fish, ...hook.caughtItems], oceanHover.x, oceanHover.y + cameraY);
+    oceanNameplate.show(entity, { cameraY, width: screenWidth, height: screenHeight });
+  } else oceanNameplate.hide();
 
   // 6. Fish (with dynamic size scaling, shapes, and uncalibrated sonar silhouettes)
   try {

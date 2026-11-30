@@ -325,7 +325,7 @@ export class Hook {
       if (this.y >= surfaceY) {
         this.state = 'DESCENDING';
         this.y = surfaceY + 2;
-        this.vy = 200;
+        this.vy = 220;
         this.vx *= 0.4;
         this.targetX = this.x;
         soundManager.playSplash();
@@ -335,7 +335,7 @@ export class Hook {
         }
       }
     } else if (this.state === 'DESCENDING') {
-      const targetSinkSpeed = 240 + (this.caughtItems.length * 10);
+      const targetSinkSpeed = (240 + this.caughtItems.length * 10) * 1.1;
       this.vy += (targetSinkSpeed - this.vy) * 4 * deltaSec;
 
       const steerDiff = this.targetX - this.x;
