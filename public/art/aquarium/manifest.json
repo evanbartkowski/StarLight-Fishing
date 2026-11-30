@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "created": "2026-11-29",
+  "assets": [
+    {
+      "path": "vistas-v1.webp",
+      "kind": "ai_generated_environment_atlas",
+      "runtime_status": "retired; replaced by native vector habitats at the user's request; excluded from the offline pack",
+      "source": "Built-in image_gen; original project artwork",
+      "generation_brief": "Eight coherent underwater fantasy habitats in a precise two-column, four-row grid. No text, UI, fish or characters.",
+      "native_source_size": [1254, 1254],
+      "normalized_size": [2048, 2048],
+      "grid": [2, 4],
+      "transparency": "opaque",
+      "cells": ["coral lagoon", "bioluminescent grotto", "astral moon garden", "Atlantis courtyard", "aether waterfalls", "volcanic caldera", "cosmic observatory", "aurora ice cathedral"],
+      "technical_checks_passed": true,
+      "checks": ["native browser decoding", "eight aligned cells", "inset source crops", "36 distinct rendered compositions", "desktop and phone in-engine inspection", "offline pack inclusion"],
+      "review": "User rejected the photographic style; retained as historical source artwork only"
+    },
+    {
+      "path": "../../../src/rendering/SanctuaryVistas.js",
+      "kind": "original_procedural_canvas_habitats",
+      "runtime_status": "active",
+      "source": "Original vector habitats with gentle moving vegetation; no bitmap dependency",
+      "variants": 36,
+      "checks": ["distinct compositions", "no photo requests", "animated native silhouettes", "stable reduced motion", "Canvas state restoration", "desktop and phone in-engine review"]
+    },
+    {
+      "path": "../../../src/rendering/SanctuaryDecorEffects.js",
+      "kind": "original_procedural_canvas_art",
+      "source": "Authored for this project; existing project licensing applies",
+      "variants": 10,
+      "technical_checks_passed": true,
+      "checks": ["three animation times per decoration", "nonblank output", "Canvas state restoration", "live purchased placement", "reduced-motion integration"]
+    },
+    {
+      "path": "../../../src/rendering/SanctuaryRewardArtwork.js",
+      "kind": "original_procedural_canvas_art",
+      "source": "Authored for this project; existing project licensing applies",
+      "variants": 5,
+      "technical_checks_passed": true,
+      "checks": ["distinct gold, gem, pearl, chest and present designs", "native Canvas output", "in-water preview", "larger touch pickup areas"]
+    }
+  ]
+}

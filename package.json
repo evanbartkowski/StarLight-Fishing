@@ -27,7 +27,15 @@
     "sanctuary:catalog": "node scripts/generate-sanctuary-species.mjs",
     "test:sanctuary": "node --test tests/sanctuary-*.test.js functions/tests/sanctuary.test.js && node tests/sanctuary.mjs && node tests/sanctuary-concurrency.mjs && node tests/sanctuary-accounts.mjs && node tests/sanctuary-visuals.mjs && node tests/sanctuary-navigation.mjs && node tests/sanctuary-polish.mjs && node tests/sanctuary-music.mjs",
     "test:sanctuary:rules": "firebase emulators:exec --only firestore --project demo-starlight-fishing --config firebase.rules-test.json \"node --test tests/sanctuary.rules.mjs functions/tests/sanctuary.emulator.mjs\"",
-    "sanctuary:catalog:check": "node scripts/generate-sanctuary-species.mjs --check"
+    "sanctuary:catalog:check": "node scripts/generate-sanctuary-species.mjs --check",
+    "test:seo": "node tests/seo-browser.mjs",
+    "test:journal": "node tests/journal-navigation.mjs",
+    "test:seahorses": "node --test tests/seahorse-motion.test.js tests/graceful-creatures.test.js && node tests/mermaid-family.mjs",
+    "test:aquarium:expansion": "node --test tests/aquarium-expansion.test.js && node tests/aquarium-expansion.mjs && node tests/aquarium-art.mjs",
+    "test:guidance": "node --test tests/voyage-guidance.test.js && node tests/first-play.mjs && node tests/guided-cast.mjs && node tests/first-cast-shop.mjs && node tests/shoals-scenery.mjs",
+    "test:harbor": "node tests/aquarium-opening.mjs && node tests/harbor-refinement.mjs && node tests/aquarium-habitat.mjs && node tests/shoals-scenery.mjs",
+    "test:fish:living": "node --test tests/aquarium-layout-autosave.test.js tests/aquarium-gift-progression.test.js && node tests/fish-hover.mjs && node tests/aquarium-autosave.mjs",
+    "test:aquarium:vitality": "node --test tests/aquarium-life.test.js && node tests/aquarium-vitality.mjs && node tests/aquarium-transition-visits.mjs"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^5.0.2",

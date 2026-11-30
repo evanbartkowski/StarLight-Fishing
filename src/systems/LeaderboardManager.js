@@ -95,6 +95,33 @@ export class LeaderboardManager {
     this.pending.delete(key);return id;
   }
 
+  // Visiting an aquarium only needs public names. Never publish or sync a save
+  // while someone is choosing a captain from this list.
+  async getPublicCaptains() {
+    const cached = this.readCache?.get('level');
+    if (cached && Date.now() - cached.timestamp < 15000) return this.captainNames(cached.entries);
+    if (!this.captainRead) {
+      this.captainRead = withTimeout((async () => {
+        const backend = await this.loadBackend();
+        const entries = await backend.readScores('level');
+        if (!this.readCache) this.readCache = new Map();
+        this.readCache.set('level', {entries, timestamp: Date.now()});
+        return this.captainNames(entries);
+      })(), this.timeoutMs).finally(() => { this.captainRead = null; });
+    }
+    return this.captainRead;
+  }
+
+  captainNames(entries) {
+    const seen = new Set();
+    return entries.filter(entry => {
+      if (typeof entry.username !== 'string' || !entry.username.trim()) return false;
+      const name = entry.username.trim().toLowerCase();
+      if (seen.has(name)) return false;
+      seen.add(name); return true;
+    }).slice(0, 100).map(entry => ({username: entry.username.trim(), level: safeNumber(entry.level)}));
+  }
+
   async getBoard(saveSystem, mode = 'level', { fresh = false, derby = null } = {}) {
     let syncFailed = false;
     let currentId = null;

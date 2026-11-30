@@ -1,4 +1,6 @@
 import { drawNaturalSeabed } from './SanctuaryWater.js';
+import { drawSanctuaryVista, sanctuaryVistaRevision } from './SanctuaryVistas.js';
+import { drawInteractiveAquariumDecor } from './SanctuaryDecorEffects.js';
 import { SANCTUARY_REALMS, SANCTUARY_DECOR, SANCTUARY_BACKGROUNDS } from '../../functions/shared/SanctuaryCatalog.js';
 import { oval, line, shape, linear, TAU } from './CreatureInk.js';
 const gold='#d8c28b', ink='#294757';
@@ -23,6 +25,7 @@ function castle(c,kind,stone,palette,t){
  arch(c,0,0,27,33,gold);for(let i=-2;i<3;i++)oval(c,i*22,-4,4,2,palette[0]);
 }
 export function drawSanctuaryDecor(c,item,t=0,night=0){
+ if(drawInteractiveAquariumDecor(c,item,t,night))return;
  const r=SANCTUARY_REALMS[item.realm]||SANCTUARY_REALMS[1],p=r.colors,s=r.stone,art=item.art;
  c.save();c.lineCap='round';c.lineJoin='round';
  if(item.animation!=='none'){c.translate(0,Math.sin(t*.7+item.variant)*1.8);if(night>.4){c.shadowColor=p[0];c.shadowBlur=8*night;}}
@@ -77,24 +80,26 @@ export function drawSanctuaryDecor(c,item,t=0,night=0){
 }
 export function drawSanctuaryBackground(c,bg,w,h,tier=1){
  const [top,bottom,sand]=bg.colors;rect(c,0,0,w,h,linear(c,0,0,0,h,top,bottom));
+ const painted=drawSanctuaryVista(c,bg,w,h);
  const realm=SANCTUARY_REALMS[bg.realm],art=bg.art;
- for(let layer=0;layer<3;layer++){
+ for(let layer=0;layer<(painted?0:3);layer++){
   c.save();c.globalAlpha=.12+layer*.09;
   shape(c,q=>{q.moveTo(0,h);q.lineTo(-w*.1,h*.77);for(let i=0;i<=20;i++){const x=i*w/20,y=h*(.855+layer*.035)+Math.sin(i*.55+bg.realm+layer)*h*.035;q.quadraticCurveTo(x,y,x+w/40,y);}q.lineTo(w,h);q.closePath();},layer===2?sand:realm.stone);c.restore();
  }
  // Each vista has a different authored landmark composition, beyond its palette.
  const motifs={lagoon:[['arch',.15,.83,.8],['grass',.9,.86,1.2]],coral:[['fan',.14,.8,1.6],['fan',.9,.83,2],['fan',.45,.74,.7]],cove:[['rock_arch',.18,.65,2.4],['clam',.8,.87,1.6]],kelp:[['ribbon',.1,.9,2.4],['ribbon',.82,.86,2.9]],grotto:[['geode',.12,.76,2],['spires',.9,.83,3]],sponges:[['sponge',.1,.84,2.2],['sponge',.83,.8,2.8]],crater:[['meteor',.5,.8,3.3],['fern',.15,.9,2]],moons:[['planet',.26,.48,1.8],['eclipse',.8,.45,1.2]],observatory:[['observatory',.76,.75,2.6]],hall:[['columns',.16,.86,3],['columns',.85,.86,3]],aqueduct:[['arch',.18,.63,2.7],['arch',.5,.63,2.7],['arch',.82,.63,2.7]],royal:[['palace',.5,.77,3.5],['tree',.12,.87,2]],roots:[['willow',.15,.5,2],['willow',.84,.46,2.5]],terraces:[['floating_fall',.2,.59,2.2],['waterfall',.8,.82,2.4]],cloud_palace:[['pagoda',.68,.66,3.2],['lanterns',.18,.5,1.5]],basalt:[['spires',.1,.84,3.8],['crystals',.85,.87,2.6]],springs:[['vent',.2,.85,2.7],['fountain',.78,.8,2.4]],lava_hall:[['fortress',.5,.75,3.5],['rock_arch',.1,.9,2]],starfield:[['orrery',.8,.66,1.8],['memory_tree',.1,.8,2]],time_ruins:[['hourglass',.76,.77,2.5],['clock',.2,.78,2]],horizon:[['eclipse',.5,.45,2.4],['gravity',.14,.7,1.6],['gravity',.87,.75,2]]};
  Object.assign(motifs,{glasshouse:[['arch',.18,.78,2.6],['pavilion',.79,.82,2.2],['grass',.05,.91,3]],blue_grotto:[['rock_arch',.18,.72,3.2],['geode',.85,.8,1.8],['sponge',.08,.92,1.6]],moon_garden:[['shrine',.8,.78,2.1],['willow',.18,.82,2.3],['planet',.56,.4,.9]],pearl_court:[['palace',.66,.79,2.8],['columns',.14,.83,2.3],['amphora',.84,.9,1]],lotus_pool:[['pagoda',.82,.77,2.1],['lotus_garden',.22,.87,2.5],['willow',.08,.75,1.9]],ember_reef:[['rock_arch',.8,.8,2.7],['vent',.1,.9,2],['antler',.35,.9,1.7]],starlit_vault:[['stargate',.74,.7,2],['orrery',.15,.75,1.7],['crystals',.15,.93,1.6]]});
- for(const [motif,x,y,scale]of (motifs[art]||motifs.lagoon)){c.save();c.globalAlpha=.22;c.translate(x*w,y*h);c.scale(scale*w/1100,scale*w/1100);drawSanctuaryDecor(c,{art:motif,realm:bg.realm,width:120,variant:1,animation:'none'},0,0);c.restore();}
- shape(c,q=>{q.moveTo(0,h);q.lineTo(0,h*.91);q.bezierCurveTo(w*.3,h*.85,w*.65,h*.98,w,h*.88);q.lineTo(w,h);q.closePath();},linear(c,0,h*.85,0,h,sand,'#40566b'));
+ Object.assign(motifs,{reef_sunbeams:[['fan',.06,.96,2],['grass',.94,.92,2]],jelly_garden:[['jelly_lamp',.12,.62,3],['sponge',.92,.94,2]],moon_conservatory:[['moon_lantern',.84,.48,2.2],['crystals',.12,.95,2]],golden_tides:[['statue',.12,.92,2],['amphora',.87,.91,2]],wish_falls:[['floating_fall',.84,.56,3],['lotus_garden',.12,.94,2]],ember_cathedral:[['volcano',.12,.94,2],['spires',.9,.93,3]],orbital_observatory:[['ufo',.88,.48,1.6],['orrery',.14,.89,1.2]],aurora:[['moon_lantern',.18,.58,2],['crystals',.9,.94,3]]});
+ for(const [motif,x,y,scale]of (motifs[art]||motifs.lagoon)){c.save();c.globalAlpha=painted?.12:.22;c.translate(x*w,y*h);c.scale(scale*w/1100,scale*w/1100);drawSanctuaryDecor(c,{art:motif,realm:bg.realm,width:120,variant:1,animation:'none'},0,0);c.restore();}
+ shape(c,q=>{q.moveTo(0,h);q.lineTo(0,h*.91);q.bezierCurveTo(w*.3,h*.85,w*.65,h*.98,w,h*.88);q.lineTo(w,h);q.closePath();},linear(c,0,h*.85,0,h,painted?sand+'00':sand,painted?'#142b3c55':'#40566b'));
  drawNaturalSeabed(c,bg,w,h);
  // Real expansions build progressively deeper stonework, colonnades and inlays.
- const border=3+tier*2;c.strokeStyle=tier>=4?gold:'#a5c9cb60';c.lineWidth=border;c.strokeRect(border/2,border/2,w-border,h-border);
- if(tier>=2)for(const x of [20,w-20]){c.save();c.globalAlpha=.48;column(c,x,h*.94,h*.62,realm.stone);c.restore();}
+ const border=painted?(tier>=4?2.5:1.5):3+tier*2;c.strokeStyle=tier>=4?gold:'#a5c9cb60';c.lineWidth=border;c.strokeRect(border/2,border/2,w-border,h-border);
+ if(tier>=2&&!painted)for(const x of [20,w-20]){c.save();c.globalAlpha=.48;column(c,x,h*.94,h*.62,realm.stone);c.restore();}
  if(tier>=3){c.strokeStyle='#d4d4bc40';c.lineWidth=1;c.strokeRect(14,14,w-28,h-28);}
- if(tier>=4)for(const x of [w*.17,w*.83]){c.save();c.globalAlpha=.25;arch(c,x,h*.88,w*.24,h*.68,realm.stone);c.restore();}
+ if(tier>=4&&!painted)for(const x of [w*.17,w*.83]){c.save();c.globalAlpha=.25;arch(c,x,h*.88,w*.24,h*.68,realm.stone);c.restore();}
  if(tier>=5)for(const x of [34,w-34]){c.save();c.translate(x,h*.3);c.scale(1.4,1.4);lantern(c,0,0,9,realm.colors[0]);c.restore();}
  if(tier>=6)for(let i=1;i<8;i++)diamond(c,w*i/8,18,4,realm.colors[i%3]);
 }
 const previewCache=new Map();
-export function sanctuaryPreview(item,background=false){const key=item.id;if(!previewCache.has(key)){const canvas=document.createElement('canvas');canvas.width=240;canvas.height=144;const c=canvas.getContext('2d');if(background)drawSanctuaryBackground(c,item,240,144,1);else{rect(c,0,0,240,144,linear(c,0,0,0,144,'#18394c','#0d2738'));c.translate(120,130);const scale=Math.min(1,210/item.width,118/item.height);c.scale(scale,scale);drawSanctuaryDecor(c,item,.8,.4);}previewCache.set(key,canvas.toDataURL());}return previewCache.get(key);}
+export function sanctuaryPreview(item,background=false){const key=item.id+':'+sanctuaryVistaRevision();if(!previewCache.has(key)){const canvas=document.createElement('canvas');canvas.width=240;canvas.height=144;const c=canvas.getContext('2d');if(background)drawSanctuaryBackground(c,item,240,144,1);else{rect(c,0,0,240,144,linear(c,0,0,0,144,'#18394c','#0d2738'));c.translate(120,130);const scale=Math.min(1,210/item.width,118/item.height);c.scale(scale,scale);drawSanctuaryDecor(c,item,.8,.4);}previewCache.set(key,canvas.toDataURL('image/webp',.84));}return previewCache.get(key);}

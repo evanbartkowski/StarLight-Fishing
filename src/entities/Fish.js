@@ -185,6 +185,7 @@ export class Fish {
     this.realmVisualBoost = realmVisualBoost;
     const maxScaleCap = (species.isLeviathan || baseScale >= 3.8 || realmSize > 1.5) ? 6.5 : 5.2;
     this.scale = Math.min(maxScaleCap, Math.max(0.55, baseScale * (0.8 + (sizeRatio - 1) * 0.55) * realmSize * realmVisualBoost));
+    if (species.shape === 'seahorse' && ['common', 'uncommon'].includes(species.rarity)) this.scale *= .86;
 
     // Special species classifications & behaviors
     this.isCephalopod = ['squid', 'octopus', 'flying_squid', 'cuttlefish'].includes(species.shape) || species.movementType === 'jet_burst';

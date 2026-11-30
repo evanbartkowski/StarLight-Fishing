@@ -84,7 +84,7 @@ try {
  }
  {
   const {context,page,errors,movieRequests}=await open();await context.setOffline(true);await page.click('#btn-guest-start');
-  await tutorialThenSail(page);assert.equal(movieRequests.length,0);assert.deepEqual(errors,[]);await context.close();
+  await page.waitForFunction(()=>document.getElementById('welcome-popup').style.display==='none');assert.equal(await page.evaluate(()=>introGame.getState()),'SURFACE_IDLE');assert.equal(await page.locator('#btn-tutorial-ready').count(),0);assert.equal(movieRequests.length,0);assert.deepEqual(errors,[]);await context.close();
  }
  console.log('PASS opening resilience: a paused film survives delayed buffering, and a fresh offline guest can start without a video download');
 } finally {await browser.close();}

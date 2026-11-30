@@ -41,7 +41,11 @@ export async function resolveAquariumVisit(db, auth, rawHost) {
   // Old leaderboard IDs can still have a valid but outdated save/public tank.
   // Resolve their registered identity before deciding which exhibit to serve.
   let user = await accountLookup(() => auth.getUser(host));
-  if (!user) user = await accountLookup(() => auth.getUserByEmail(captainEmail(target.profile.data()?.username || target.published.data()?.username || host)));
+  // An old anonymous UID can still exist in Auth after the captain registers.
+  // Resolve the registered username as well, instead of treating that empty
+  // anonymous save as the captain's current display.
+  const registeredName=target.profile.data()?.username || target.published.data()?.username || user?.displayName || (!user?host:null);
+  if(registeredName&&user?.email!==captainEmail(registeredName)){const registered=await accountLookup(()=>auth.getUserByEmail(captainEmail(registeredName)));if(registered)user=registered;}
   if (user && user.uid !== target.uid) target = await read(user.uid);
   if (!user && !target.save.exists && !target.published.exists) {
     if (!target.profile.exists) {

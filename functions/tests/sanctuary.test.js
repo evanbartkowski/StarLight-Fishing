@@ -8,6 +8,17 @@ function database() {
  return {records,doc:path=>path,runTransaction(fn){ const job=queue.then(async()=>{const draft=structuredClone(records); const put=(path,data)=>draft.set(path,{...draft.get(path),...structuredClone(data)});const result=await fn({get:async path=>({exists:draft.has(path),data:()=>structuredClone(draft.get(path))}),set:put,update:put,create(path,data){assert.ok(!draft.has(path));put(path,data);}});records.clear();for(const entry of draft)records.set(...entry);return result;});queue=job.catch(()=>{});return job;}};
 }
 const at=Date.UTC(2026,10,29,12);
+test('account hatch and adult events persist once across retries and stay out of public exhibits',async()=>{
+ const db=database();let r=await sanctuaryAction(db,'owner',{op:'get',revision:1,requestId:'life-initial-open'},fv,at);
+ const state=db.records.get('aquariumSanctuaries/owner');state.nests=[{id:'account-baby',speciesId:'minnow',createdAt:at,hatchesAt:at+1000,generation:1,parents:[],mutation:null}];
+ const request={op:'advance',revision:r.revision,requestId:'hatch-account-baby'};
+ r=await sanctuaryAction(db,'owner',request,fv,at+1000);assert.equal(r.sanctuary.events[0].kind,'birth');
+ const replay=await sanctuaryAction(db,'owner',request,fv,at+2000);assert.equal(replay.duplicate,true);assert.equal(replay.sanctuary.events.length,1);assert.equal(replay.sanctuary.stats.born,1);
+ db.records.get('aquariumSanctuaries/owner').fish['account-baby'].growthBonus=24*3600000;
+ r=await sanctuaryAction(db,'owner',{op:'advance',revision:r.revision,requestId:'grow-account-baby'},fv,at+3000);
+ assert.deepEqual(r.sanctuary.events.map(e=>e.kind),['birth','adult']);assert.equal(r.sanctuary.stats.raised,1);
+ const published=db.records.get('aquariums/owner');assert.ok(published.items.some(i=>i.instanceId==='account-baby'));assert.equal(published.sanctuary.events,undefined);
+});
 test('sanctuary account purchases serialize, use canonical prices and cannot replay or trust a posted state', async()=>{
  assert.equal(typeof sanctuaryAction,'function');const db=database();
  const input={op:'buy',catalogId:'shoals_pearl_clam',revision:1,requestId:'purchase-clam',now:9e15,state:{rewards:[{kind:'gem',amount:999}]}};

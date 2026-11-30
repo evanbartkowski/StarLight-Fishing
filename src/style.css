@@ -4,7 +4,6 @@
 #game-hud .simple-icon { width: 18px; height: 18px; }
 #hud-buffs .simple-icon { width: 15px; height: 15px; }
 #world-event-banner > .simple-icon { width: 20px; height: 20px; margin-right: 5px; }
-@font-face { font-family: 'Outfit'; src: url('/fonts/outfit-variable.ttf') format('truetype'); font-style: normal; font-weight: 100 900; font-display: swap; }
 
 * {
   box-sizing: border-box;
@@ -6267,24 +6266,7 @@ canvas.journal-fish-preview { width: 240px; height: 100px; max-width: 100%; obje
   }
 }
 
-/* =========================================
-   Accessible & SEO Semantic Content
-   Accessible to screen readers and search engine crawlers;
-   Kept out of canvas interaction path without visual intrusion.
-   ========================================= */
-.seo-sr-content {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: normal;
-  border: 0;
-  pointer-events: none;
-  z-index: 0;
-}
+
 
 
 

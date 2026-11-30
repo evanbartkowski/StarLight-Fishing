@@ -351,7 +351,7 @@ test('appearance, aquarium decor, and displayed treasure survive reload without 
 test('shop places completed upgrades after every available upgrade', async () => {
   const { UIManager } = await import('../src/ui/UIManager.js');
   const oldDocument = globalThis.document;
-  globalThis.document = { getElementById: () => null, querySelectorAll: () => [] };
+  globalThis.document = { getElementById: () => null, querySelector: () => null, querySelectorAll: () => [] };
   try {
     const save = new SaveSystem();
     save.data.upgrades.lineLength = UPGRADE_DEFINITIONS.lineLength.tiers.length - 1;

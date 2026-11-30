@@ -28,7 +28,8 @@ try {
   assert.deepEqual(movies,[],'first play never requests opening media');
   assert.equal(await page.evaluate(()=>!!firstPlay.uiManager.introPlaying),false);
   assert.equal(await page.locator('#game-canvas').evaluate(c=>getComputedStyle(c).visibility),'visible');
-  await page.locator('#btn-tutorial-ready').click();
+  assert.equal(await page.locator('#btn-tutorial-ready').count(),0,'first play starts directly with contextual guidance');
+  await page.locator('#voyage-objective:not([hidden])').waitFor();
   assert.equal(await page.evaluate(()=>firstPlay.getState()),'SURFACE_IDLE');
   const result=await page.evaluate(()=>({user:firstPlay.accountManager.getCurrentUser(),settings:firstPlay.save.data.settings,coins:firstPlay.save.data.coins,muted:firstPlay.soundManager.isMuted}));
   assert.equal(result.settings.hasStartedAdventure,true);assert.equal(result.settings.openingVoyagePending,false);
@@ -37,7 +38,7 @@ try {
   if(pending){assert.equal(result.coins,4321);assert.equal(result.muted,true);assert.equal(result.settings.musicVolume,.23);}
   if(!offline){await page.reload();await page.locator(register?'#btn-welcome-start':'#btn-guest-start').click();await page.waitForFunction(()=>document.getElementById('welcome-popup').style.display==='none');assert.equal(await page.locator('#opening-voyage').count(),0);assert.deepEqual(movies,[]);}
   assert.deepEqual(errors,[]);
-  console.log(`PASS direct first play ${width}x${height}: ${register?'registration':pending?'legacy pending intro':offline?'offline guest':'fresh guest'}, visible game, tutorial, no message/movie/download, saved preferences and returning entry`);
+  console.log(`PASS direct first play ${width}x${height}: ${register?'registration':pending?'legacy pending intro':offline?'offline guest':'fresh guest'}, guided cast, no handbook/message/movie/download, saved preferences and returning entry`);
   await context.close();
  }
 }finally{await browser.close();}

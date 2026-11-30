@@ -8,6 +8,9 @@ let release = 'one';
 const server = createServer((request, response) => {
   response.setHeader('Cache-Control', 'no-store');
   const url = new URL(request.url, 'http://localhost');
+  if (url.pathname === '/index.html') {
+    response.statusCode = 301; response.setHeader('Location', '/'); response.end(); return;
+  }
   if (url.pathname === '/sw.js') {
     const core = ['/index.html', `/assets/game-${release}.js`, ...(release === 'broken' ? ['/missing.js'] : [])];
     response.setHeader('Content-Type', 'text/javascript');
@@ -34,6 +37,11 @@ try {
     await navigator.serviceWorker.register('/sw.js'); await navigator.serviceWorker.ready;
   });
   await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+  const missing = await context.newPage();
+  const missingResponse = await missing.goto(base + 'unknown-page');
+  assert.equal(missingResponse.status(), 404, 'the service worker preserves real online 404 responses');
+  assert.equal(await missing.locator('body').textContent(), 'missing');
+  await missing.close();
   await page.evaluate(async () => {
     const registration = await navigator.serviceWorker.ready;
     await new Promise((resolve, reject) => {

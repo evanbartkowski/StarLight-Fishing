@@ -57,7 +57,7 @@ export function createSanctuary(snapshot = {}, now = Date.now()) {
     const restored = structuredClone(previous);
     restored.ownedMusic ||= ['quiet_current'];restored.musicId ||= 'quiet_current';restored.anchors ||= {};
     restored.fish ||= {}; restored.offspring ||= []; restored.nests ||= []; restored.rewards ||= [];
-    restored.stats ||= {}; restored.food ||= { basic: 10 }; restored.discoveredGenes ||= []; restored.pairAttempts ||= {};
+    restored.stats ||= {}; restored.food ||= { basic: 10 }; restored.discoveredGenes ||= []; restored.pairAttempts ||= {}; restored.events ||= [];
     restored.ownedDecor ||= {}; restored.ownedBackgrounds ||= ['shoals_dawn']; restored.placements ||= [];
     restored.comfort ||= legacyComfort(snapshot.aquarium);restored.legacyStyles ||= legacyOwnership(snapshot.aquarium,restored.comfort);
     restored.tier = Math.max(restored.tier || 0, clamp(snapshot.upgrades?.personalAquarium || 0, 0, 6));
@@ -79,7 +79,7 @@ export function createSanctuary(snapshot = {}, now = Date.now()) {
       { id: 'starter-coral', catalogId: 'shoals_rose_coral', x: .73, y: .9, scale: .9, flip: false, layer: 1 },
     ], fish: {}, offspring: [], nests: [], food: { basic: 10, premium: 0, growth: 0, breeding: 0 }, rewards: [], discoveredGenes: [], pairAttempts: {},
     stats: { born: 0, mutations: 0, raised: 0, collectedGold: 0, collectedGems: 0, lastGemAt: 0, visitors: 0, likes: 0 },
-    milestones: [], nextId: 0, legacyTips: Math.max(0, Math.min(18000, Math.floor(aq.bankedVisitorTips || 0))) };
+    milestones: [], events: [], nextId: 0, legacyTips: Math.max(0, Math.min(18000, Math.floor(aq.bankedVisitorTips || 0))) };
   const oldDecor = { coral: 'shoals_rose_coral', ruins: 'palace_ivory_columns', crystals: 'void_black_crystals' };
   const paidDecor = new Set([aq.decor?.decoration, ...(aq.ownedStyles || []).filter(id => id.startsWith('decoration:')).map(id => id.slice(11))]);
   for (const old of paidDecor) if (oldDecor[old]) state.ownedDecor[oldDecor[old]] ||= 1;
@@ -115,14 +115,15 @@ export function advanceSanctuary(snapshot, state, now, options = {}) {
   const safeNow = Math.max(state.lastAt || now, now);
   const elapsed = Math.min(AQUARIUM_LIMITS.offlineMs, Math.max(0, safeNow - (state.lastAt || safeNow)));
   synchronizeResidents(snapshot, state, safeNow);
+  hatchNursery(snapshot, state, safeNow);
   for (const item of sanctuaryResidents(snapshot, state).filter(isResidentFish)) {
     const care = state.fish[String(item.instanceId)];
-    if (!care.matured && (care.hunger < .35 || care.happiness < .5)) care.growthDelay = (care.growthDelay || 0) + elapsed * .45;
-    care.hunger = clamp(care.hunger - elapsed / HOUR * .035, 0, 1);
-    care.happiness = clamp(care.happiness - elapsed / HOUR * (care.hunger < .35 ? .018 : .003), .2, 1);
-    if (!care.matured && growthFraction(item, care, safeNow) >= 1) { care.matured = true; state.stats.raised++; }
+    const lived=care.bornAt===null?elapsed:Math.min(elapsed,Math.max(0,safeNow-care.bornAt));
+    if (!care.matured && (care.hunger < .35 || care.happiness < .5)) care.growthDelay = (care.growthDelay || 0) + lived * .45;
+    care.hunger = clamp(care.hunger - lived / HOUR * .035, 0, 1);
+    care.happiness = clamp(care.happiness - lived / HOUR * (care.hunger < .35 ? .018 : .003), .2, 1);
+    if (!care.matured && growthFraction(item, care, safeNow) >= 1) { care.matured = true; state.stats.raised++; recordLifeEvent(state,'adult',item,care,safeNow); }
   }
-  hatchNursery(snapshot, state, safeNow);
   findBreedingPairs(snapshot, state, safeNow, options);
   generateRewards(snapshot, state, Number.isFinite(options.rewardNow) ? options.rewardNow : safeNow, options);
   unlockSanctuaryMilestones(snapshot, state);
@@ -137,6 +138,14 @@ function randomAt(state, key, options) {
   for (const char of `${state._secret || state.createdAt}:${key}`) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619) >>> 0;
   hash ^= hash >>> 16; hash = Math.imul(hash, 0x45d9f3b) >>> 0; hash ^= hash >>> 16;
   return (hash >>> 0) / 4294967296;
+}
+
+function recordLifeEvent(state,kind,item,care,at){
+  state.events ||= [];
+  const id=kind+':'+item.instanceId;
+  if(state.events.some(e=>e.id===id))return;
+  state.events.push({id,kind,fishId:String(item.instanceId),speciesId:idOf(item),name:care.nickname||speciesInfo(item).name,mutation:care.mutation||null,at});
+  state.events=state.events.slice(-40);
 }
 
 function hatchNursery(snapshot, state, now) {
@@ -155,6 +164,7 @@ function hatchNursery(snapshot, state, now) {
     };
     if (meta.hairColors?.length) item.hairColor = meta.hairColors[0];
     state.offspring.push(item); state.fish[item.instanceId] = freshCare(item, nest.hatchesAt);
+    recordLifeEvent(state,'birth',item,state.fish[item.instanceId],nest.hatchesAt);
     state.nests.splice(i, 1); state.stats.born++;
     if (nest.mutation) {
       state.stats.mutations++; if (!state.discoveredGenes.includes(nest.mutation)) state.discoveredGenes.push(nest.mutation);
@@ -209,6 +219,15 @@ function findBreedingPairs(snapshot, state, now, options) {
   }
 }
 
+export function sanctuaryRewardProfile(item){
+ const meta=speciesInfo(item),rarity=meta.archived?'common':meta.rarity;
+ const rank=({common:0,uncommon:1,rare:2,epic:3,legendary:4,mythic:5})[rarity]||0;
+ const realm=meta.archived?1:clamp(Math.floor(meta.zone||1),1,7);
+ return{rarity,realm,speciesId:meta.id,name:meta.name,rank,goldMultiplier:[1,1.35,2,3.25,5,7][rank]*[1,1.6,2.4,3.4,4.8,6.4,9][realm-1],
+  chance:Math.min(.4,.12+rank*.025+(realm-1)*.008),treasureChance:Math.min(.3,.04+rank*.02+(realm-1)*.015),
+  pearlChance:Math.min(.72,.2+rank*.025+(realm-1)*.02),gems:1+Math.floor((realm-1)/3),gemChance:.0004*realm*(1+rank*.25)};
+}
+
 function generateRewards(snapshot, state, now, options) {
   if (state.legacyTips > 0 && !state.rewards.some(item => item.id === 'legacy-visitor-tips')) {
     state.rewards.push({ id: 'legacy-visitor-tips', kind: 'legacy', amount: state.legacyTips, createdAt: now, x: .53, y: .83 });
@@ -218,27 +237,28 @@ function generateRewards(snapshot, state, now, options) {
   const start = Math.max(state.lastRewardAt || now, now - AQUARIUM_LIMITS.offlineMs);
   const first = Math.floor(start / interval) + 1, last = Math.floor(now / interval);
   const residents = sanctuaryResidents(snapshot, state).filter(isResidentFish);
+  const dailyGold=Math.min(AQUARIUM_LIMITS.dailyGold,600*Math.max(1,...residents.map(item=>sanctuaryRewardProfile(item).realm)));
   for (let epoch = first; epoch <= last; epoch++) {
     const at = epoch * interval, day = Math.floor(at / 86400000);
     if (state.generationDay?.day !== day) state.generationDay = { day, gold: 0, gems: 0 };
     if (state.rewards.length >= AQUARIUM_LIMITS.maxRewards) break;
     for (const item of residents) {
       if (state.rewards.length >= AQUARIUM_LIMITS.maxRewards) break;
-      const care = state.fish[String(item.instanceId)], meta = speciesInfo(item);
+      const care = state.fish[String(item.instanceId)], meta = speciesInfo(item),profile=sanctuaryRewardProfile(item);
       if (!care || care.happiness < .65 || care.hunger < .45 || growthFraction(item, care, at) < 1) continue;
       const key = `${epoch}:${item.instanceId}`;
       let kind, amount;
       const legendary = !meta.archived && (meta.rarity === 'legendary' || meta.isMythic);
       if (options.allowGems === true && legendary && at - (state.stats.lastGemAt || 0) >= AQUARIUM_LIMITS.gemCooldown &&
-        state.generationDay.gems < AQUARIUM_LIMITS.dailyGems && randomAt(state, 'gem-roll:' + key, options) < .0004) {
-        kind = 'gem'; amount = 1; state.stats.lastGemAt = at; state.generationDay.gems++;
-      } else if (randomAt(state, 'reward-roll:' + key, options) < .12 * care.happiness && state.generationDay.gold < AQUARIUM_LIMITS.dailyGold) {
+        state.generationDay.gems < AQUARIUM_LIMITS.dailyGems && randomAt(state, 'gem-roll:' + key, options) < profile.gemChance) {
+        kind = 'gem'; amount = Math.min(profile.gems,AQUARIUM_LIMITS.dailyGems-state.generationDay.gems); state.stats.lastGemAt = at; state.generationDay.gems+=amount;
+      } else if (!legendary && randomAt(state, 'reward-roll:' + key, options) < profile.chance * care.happiness && state.generationDay.gold < dailyGold) {
         const roll = randomAt(state, 'reward-kind:' + key, options);
-        kind = roll < .04 ? 'treasure' : roll < .2 ? 'pearl' : 'gold';
-        amount = Math.min(kind === 'treasure' ? 35 : kind === 'pearl' ? 12 : 3 + Math.floor(randomAt(state, 'gold-value:' + key, options) * 6), AQUARIUM_LIMITS.dailyGold - state.generationDay.gold);
+        kind = roll < profile.treasureChance ? 'treasure' : roll < profile.pearlChance ? 'pearl' : 'gold';
+        amount = Math.min(Math.max(1,Math.round((kind === 'treasure' ? 35 : kind === 'pearl' ? 12 : 3 + Math.floor(randomAt(state, 'gold-value:' + key, options) * 6))*profile.goldMultiplier)), dailyGold - state.generationDay.gold);
         state.generationDay.gold += amount;
       }
-      if (kind) state.rewards.push({ id: `r-${epoch}-${String(item.instanceId).replace(/[^\w-]/g, '').slice(0, 70)}`, kind, amount, createdAt: at,
+      if (kind) state.rewards.push({ id: `r-${epoch}-${String(item.instanceId).replace(/[^\w-]/g, '').slice(0, 70)}`, kind, amount, createdAt: at,sourceId:String(item.instanceId),sourceSpeciesId:profile.speciesId,fishName:care.nickname||profile.name,rarity:profile.rarity,realm:profile.realm,
         x: .1 + randomAt(state, 'reward-x:' + key, options) * .8, y: .56 + randomAt(state, 'reward-y:' + key, options) * .32 });
     }
   }

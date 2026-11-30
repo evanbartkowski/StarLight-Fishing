@@ -1007,7 +1007,7 @@ test('Deep abyss fishing line stability, Realm 7 creature & treasure icons, and 
   };
   globalThis.document = {
     getElementById: (id) => getOrCreate(id),
-    createElement: () => ({ appendChild: () => {}, setAttribute: () => {}, querySelector: () => null, addEventListener: () => {} }),
+    createElement: () => ({ style: {}, appendChild: () => {}, setAttribute: () => {}, querySelector(selector) { return this.id === 'voyage-objective' ? getOrCreate(selector) : null; }, addEventListener: () => {} }),
     querySelectorAll: () => [],
     body: { appendChild: () => {} }
   };
@@ -1780,69 +1780,34 @@ test('Realm 7 fishing playlist (including alexrockbeat angel) and surface playli
   }
 });
 
-test('Technical SEO, sitemap, robots.txt, structured data, and endgame Back button verification', async () => {
-  const fs = await import('fs');
-
-  // 1. Verify robots.txt exists and contains sitemap and multi-engine bot directives
-  assert.ok(fs.existsSync('public/robots.txt'), 'public/robots.txt must exist');
-  const robotsTxt = fs.readFileSync('public/robots.txt', 'utf-8');
-  assert.ok(robotsTxt.includes('User-agent: *'), 'robots.txt must allow search engines');
-  assert.ok(robotsTxt.includes('User-agent: Googlebot'), 'robots.txt must explicitly allow Googlebot');
-  assert.ok(robotsTxt.includes('User-agent: Bingbot'), 'robots.txt must explicitly allow Bingbot');
-  assert.ok(robotsTxt.includes('User-agent: DuckDuckBot'), 'robots.txt must explicitly allow DuckDuckBot');
-  assert.ok(robotsTxt.includes('User-agent: Bravebot'), 'robots.txt must explicitly allow Bravebot');
-  assert.ok(robotsTxt.includes('User-agent: YandexBot'), 'robots.txt must explicitly allow YandexBot');
-  assert.ok(robotsTxt.includes('Sitemap: https://starlightfishing.com/sitemap.xml'), 'robots.txt must reference sitemap.xml');
-
-  // 2. Verify sitemap.xml exists, has canonical domain, and image extensions
-  assert.ok(fs.existsSync('public/sitemap.xml'), 'public/sitemap.xml must exist');
-  const sitemapXml = fs.readFileSync('public/sitemap.xml', 'utf-8');
-  assert.ok(sitemapXml.includes('<loc>https://starlightfishing.com/</loc>'), 'sitemap.xml must include canonical URL');
-  assert.ok(sitemapXml.includes('xmlns:image='), 'sitemap.xml must support image sitemap extension');
-
-  // 3. Verify IndexNow key file exists and matches scripts/notify-indexnow.js key
-  const indexNowKey = '89c1b7f23e4a49688da53f9e2d6b701c';
-  assert.ok(fs.existsSync(`public/${indexNowKey}.txt`), 'IndexNow verification key file must exist in public/');
-  assert.equal(fs.readFileSync(`public/${indexNowKey}.txt`, 'utf-8').trim(), indexNowKey, 'IndexNow key file content must match key');
-  assert.ok(fs.existsSync('scripts/notify-indexnow.js'), 'scripts/notify-indexnow.js must exist');
-
-  // 4. Verify index.html contains essential SEO tags, multi-engine crawler tags, Open Graph, and Structured Data
-  assert.ok(fs.existsSync('index.html'), 'index.html must exist');
-  const indexHtml = fs.readFileSync('index.html', 'utf-8');
-  assert.ok(indexHtml.includes('<link rel="canonical" href="https://starlightfishing.com/" />'), 'index.html must specify canonical URL');
-  assert.ok(indexHtml.includes('<title>Starlight Fishing'), 'index.html must have optimized title');
-  assert.ok(indexHtml.includes('name="description"'), 'index.html must have meta description');
-  assert.ok(indexHtml.includes('name="googlebot"'), 'index.html must have googlebot tag');
-  assert.ok(indexHtml.includes('name="bingbot"'), 'index.html must have bingbot tag');
-  assert.ok(indexHtml.includes('name="bravebot"'), 'index.html must have bravebot tag');
-  assert.ok(indexHtml.includes('name="yandex"'), 'index.html must have yandex tag');
-  assert.ok(indexHtml.includes('name="duckduckbot"'), 'index.html must have duckduckbot tag');
-  assert.ok(indexHtml.includes('property="og:title"'), 'index.html must have Open Graph title');
-  assert.ok(indexHtml.includes('property="og:image"'), 'index.html must have Open Graph image');
-  assert.ok(indexHtml.includes('name="twitter:card"'), 'index.html must have Twitter card');
-  assert.ok(indexHtml.includes('"@type": ["VideoGame", "WebApplication"]'), 'index.html must include VideoGame/WebApplication JSON-LD');
-  assert.ok(indexHtml.includes('"@type": "FAQPage"'), 'index.html must include FAQPage JSON-LD');
-  assert.ok(indexHtml.includes('id="seo-game-hub"'), 'index.html must have semantic crawlable game content');
-
-  // 5. Verify Google Search favicon requirements: favicon.ico, 48x48 PNG, webmanifest, and Google-Favicon in robots.txt
-  assert.ok(fs.existsSync('public/favicon.ico'), 'public/favicon.ico must exist for Googlebot and browsers');
-  assert.ok(fs.existsSync('public/favicon-48x48.png'), 'public/favicon-48x48.png must exist (Google 48px multiple requirement)');
-  assert.ok(fs.existsSync('public/favicon-192x192.png'), 'public/favicon-192x192.png must exist');
-  assert.ok(fs.existsSync('public/apple-touch-icon.png'), 'public/apple-touch-icon.png must exist');
-  assert.ok(fs.existsSync('public/site.webmanifest'), 'public/site.webmanifest must exist');
-  assert.ok(robotsTxt.includes('User-agent: Google-Favicon'), 'robots.txt must explicitly allow Google-Favicon');
-  assert.ok(robotsTxt.includes('User-agent: Googlebot-Image'), 'robots.txt must explicitly allow Googlebot-Image');
-  assert.ok(indexHtml.includes('href="/starlight-favicon.ico"'), 'index.html must reference the branded ICO');
-  assert.ok(indexHtml.includes('href="/starlight-favicon-48x48.png"'), 'index.html must reference the branded 48px PNG');
-  assert.ok(indexHtml.includes('href="/site.webmanifest"'), 'index.html must reference site.webmanifest');
-  assert.ok(indexHtml.includes('"@type": "WebSite"'), 'index.html must include WebSite JSON-LD');
-  assert.ok(indexHtml.includes('"@type": "Organization"'), 'index.html must include Organization JSON-LD');
-
-  // 6. Verify EndgameScene credit button says "Back" instead of "Read Poem"
-  const endgameCode = fs.readFileSync('src/ui/EndgameScene.js', 'utf-8');
-  assert.ok(!endgameCode.includes('Read Poem'), 'Endgame credit button must not say Read Poem');
-  assert.ok(endgameCode.includes('id="endgame-back-btn"'), 'EndgameScene must retain back button id');
-  assert.ok(/<button[^>]*id="endgame-back-btn"[^>]*>\s*Back\s*<\/button>/.test(endgameCode), 'EndgameScene back button must say Back');
+test('public SEO describes the game accurately with one canonical URL', async () => {
+  const fs = await import('node:fs');
+  const html = fs.readFileSync('index.html', 'utf8');
+  const robots = fs.readFileSync('public/robots.txt', 'utf8');
+  const sitemap = fs.readFileSync('public/sitemap.xml', 'utf8');
+  assert.match(robots, /User-agent: \*\s+Allow: \//, 'all search crawlers can read public pages and assets');
+  assert.ok(robots.includes('Sitemap: https://starlightfishing.com/sitemap.xml'));
+  assert.equal((sitemap.match(/<loc>/g) || []).length, 1, 'the sitemap lists the one canonical public page');
+  assert.ok(sitemap.includes('<loc>https://starlightfishing.com/</loc>'));
+  assert.ok(html.includes('<link rel="canonical" href="https://starlightfishing.com/" />'));
+  const schema = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+  const graph = schema['@graph'];
+  const game = graph.find(node => [].concat(node['@type']).includes('VideoGame'));
+  const organization = graph.find(node => node['@type'] === 'Organization');
+  const website = graph.find(node => node['@type'] === 'WebSite');
+  assert.equal(game.name, 'Starlight Fishing');
+  assert.equal(game.publisher['@id'], organization['@id']);
+  assert.equal(website.publisher['@id'], organization['@id']);
+  assert.equal(game.aggregateRating, undefined, 'no invented reviews');
+  assert.equal(game.softwareVersion, undefined, 'no unsupported release version');
+  assert.equal(game.datePublished, undefined, 'no unsupported release date');
+  assert.ok(!html.includes('id="seo-game-hub"'), 'the start screen must not contain the removed guide');
+  assert.ok(!html.includes('class="game-guide-links"'), 'the start screen must not contain added guide navigation');
+  assert.ok(!html.includes('seo-sr-content'), 'public game information must not use clipped SEO text');
+  assert.ok(html.includes('href="/site.css"'), 'the public page has styles without JavaScript');
+  const endgame = fs.readFileSync('src/ui/EndgameScene.js', 'utf8');
+  assert.ok(!endgame.includes('Read Poem'));
+  assert.match(endgame, /<button[^>]*id="endgame-back-btn"[^>]*>\s*Back\s*<\/button>/);
 });
 
 test('Bioluminescent Trench fee is 4000, titan spawn rate is lowered, and aquarium & visiting aquarium work reliably', async () => {

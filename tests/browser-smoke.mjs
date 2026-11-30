@@ -183,7 +183,7 @@ try {
     await page.route('**/aquariumAction', route => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ result: { username: 'Fixture Aquarium', theme: 'reef', items: [], canTip: false, remaining: 3 } }) }));
     await page.locator('[data-visit-aquarium]').click();
     await page.waitForSelector('#aquarium-page'); await page.waitForFunction(() => window.smokeUI.sanctuaryPage?.scene);
-    assert.equal(await page.locator('#aq-title').textContent(), 'Fixture Aquarium’s sanctuary');
+    assert.equal(await page.locator('#aq-host-name').textContent(), 'Visiting Fixture Aquarium');
     await page.locator('[data-panel="social"]').first().click(); assert.equal(await page.locator('[data-social="tip"]').isDisabled(), true);
     await page.evaluate(() => window.smokeUI.openJournal());
     await page.waitForSelector('canvas[data-species]');

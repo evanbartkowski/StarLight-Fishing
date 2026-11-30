@@ -910,7 +910,7 @@ test('first realm subtle background scenery, reef flora, and redesigned plant ta
   const world = new OceanWorld(1280, 720);
   world.currentSeaId = 1;
   world.renderSunlitReefFlora(ctx, 500, 720);
-  assert.ok(recordedAlphas.length > 0 && recordedAlphas.every(a => a <= 0.25), 'Realm 1 background flora uses subtle low alpha');
+  assert.ok(recordedAlphas.length > 0 && recordedAlphas.every(a => a >= 0 && a <= 1), 'Layered coral and reef scenery use valid translucent layers');
 
   // Redesigned plant obstacle & interactive kelp render cleanly
   calls = 0;

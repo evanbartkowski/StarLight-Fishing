@@ -125,9 +125,9 @@ test('rare legendary Gems are physical, manually collected, cooldown-limited and
   model.advanceSanctuary(save, state, now + 20 * 60000, { random, allowGems: true });
   assert.equal(state.rewards.filter(reward => reward.kind === 'gem').length, 1);
   model.applySanctuaryAction(save, state, { op: 'collect', rewardId: gem.id }, now + 20 * 60000);
-  assert.equal(save.gems, 101);
+  assert.equal(save.gems, 102);
   model.applySanctuaryAction(save, state, { op: 'collect', rewardId: gem.id }, now + 20 * 60000);
-  assert.equal(save.gems, 101, 'replayed collections cannot grant another Gem');
+  assert.equal(save.gems, 102, 'replayed collections cannot grant another Gem');
   const guest = model.createSanctuary(snapshot(), now);
   model.advanceSanctuary(save, guest, now + 86400000, { random, allowGems: false });
   assert.equal(guest.rewards.some(reward => reward.kind === 'gem'), false);

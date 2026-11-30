@@ -11,10 +11,25 @@ export function drawNaturalSeabed(c,bg,w,h){
  for(let i=0;i<10;i++){const x=noise(i*37+8)*w,y=h*(.94+noise(i*13)*.045),s=2+noise(i)*3;oval(c,x,y,s*1.2,s*.5,'#e1dcc0','#879f9a',.4);line(c,q=>{q.moveTo(x-s*.5,y);q.lineTo(x+s*.5,y);},'#9bab9f',.3);}
 }
 export class SanctuaryWater{
- constructor(){this.bubbles=new Map();this.tile=document.createElement('canvas');this.tile.width=this.tile.height=384;this.paintCaustics();this.pattern=null;this.ripples=[];}
+ constructor(){this.bubbles=new Map();this.tile=document.createElement('canvas');this.tile.width=this.tile.height=384;this.paintCaustics();this.pattern=null;this.ripples=[];this.wakes=[];}
  paintCaustics(){const c=this.tile.getContext('2d'),n=384;c.clearRect(0,0,n,n);c.lineWidth=1.2;c.lineCap='round';c.strokeStyle='#c2f2da';for(let row=-1;row<8;row++)for(let col=-1;col<8;col++){const x=col*64+(row%2)*32,y=row*55;const points=Array.from({length:6},(_,i)=>{const a=i*TAU/6,r=29+noise(row*19+col*7+i)*8;return[x+Math.cos(a)*r,y+Math.sin(a)*r];});c.beginPath();points.forEach(([px,py],i)=>{const p=points[(i+1)%6];if(!i)c.moveTo(px,py);c.quadraticCurveTo((px+p[0])/2+(noise(i+col)-.5)*10,(py+p[1])/2+(noise(i+row)-.5)*10,p[0],p[1]);});c.stroke();}c.globalCompositeOperation='destination-over';c.lineWidth=5;c.strokeStyle='#99dacc18';c.stroke();}
  bubbleSprite(tint){if(!this.bubbles.has(tint)){const canvas=document.createElement('canvas');canvas.width=canvas.height=40;const c=canvas.getContext('2d');const g=c.createRadialGradient(14,12,1,20,20,16);g.addColorStop(0,'#f6fff522');g.addColorStop(.6,'#b8e7df00');g.addColorStop(.91,tint+'50');g.addColorStop(1,'#effff022');oval(c,20,20,16,16,g,tint+'b0',1.2);c.strokeStyle='#fcfff6b0';c.lineWidth=1.8;c.beginPath();c.arc(20,20,12,Math.PI*1.12,Math.PI*1.62);c.stroke();oval(c,26,29,2.5,1,'#bbdcec70');this.bubbles.set(tint,canvas);}return this.bubbles.get(tint);}
  splash(x,y,color='#c8e5d8'){this.ripples.push({x,y,at:performance.now()/1000,color});if(this.ripples.length>12)this.ripples.shift();}
+ fishWake(x,y,kind,t){this.wakes.push({x,y,kind,at:t});this.wakes=this.wakes.slice(-40);}
+ drawLife(c,w,h,t,reduced=false){
+  const time=reduced?0:t;c.save();
+  // Tiny suspended plankton follow separate depths, with rare silver glints.
+  for(let i=0;i<48;i++){const depth=.35+noise(i*19)*.65,x=(noise(i*17)*w+time*(1.2+depth*2))%w,y=h*(.2+noise(i*23)*.67)+Math.sin(time*.28+i)*9;
+   const pulse=.3+.7*Math.max(0,Math.sin(time*.6+i*4))**10;c.globalAlpha=(.08+depth*.12)*pulse;oval(c,x,y,.65+depth*.9,.5+depth*.6,'#d7f5e5');
+  }
+  if(!reduced)for(let i=0;i<3;i++){const x=w*(.16+i*.34)+Math.sin(time*.09+i)*w*.07,y=h*(.36+i*.14);c.globalAlpha=.055;c.strokeStyle='#b4eadb';c.lineWidth=.65;
+   c.beginPath();for(let j=0;j<30;j++){const a=j*.11+time*.06,r=12+j*1.7,px=x+Math.cos(a)*r*1.7,py=y+Math.sin(a)*r*.35;j?c.lineTo(px,py):c.moveTo(px,py);}c.stroke();
+  }
+  this.wakes=this.wakes.filter(p=>t-p.at<2.4&&t>=p.at);
+  for(const p of this.wakes){const f=(t-p.at)/2.4;c.globalAlpha=(1-f)*.32;for(let i=0;i<3;i++){const x=p.x+Math.sin(i*2.3+f*3)*(3+f*12),y=p.y-f*(p.kind==='forage'?6:28)+i*3;
+   if(p.kind==='forage')oval(c,x,y,.9+f, .5,'#d8c9a5');else oval(c,x,y,1.2+f*1.5,1.2+f*1.5,null,'#d3f7ed',.6);
+  }}c.restore();
+ }
  drawCurrent(c,w,h,t,night,reduced=false){
   if(!this.pattern)this.pattern=c.createPattern(this.tile,'repeat');const time=reduced?0:t;
   // Refracted caustics travel more strongly across the sand than open water.

@@ -6,7 +6,7 @@ export const SANCTUARY_TIERS = [
   { tier: 3, name: 'Moonwater gallery', cost: 7500, reqLevel: 10, capacity: 13, decorLimit: 22 },
   { tier: 4, name: 'Grand ocean sanctuary', cost: 19000, reqLevel: 15, capacity: 20, decorLimit: 34 },
   { tier: 5, name: 'Leviathan lagoon', cost: 48000, reqLevel: 21, capacity: 30, decorLimit: 50 },
-  { tier: 6, name: 'Palace beneath the stars', cost: 120000, reqLevel: 28, capacity: 45, decorLimit: 72 },
+  { tier: 6, name: 'Celestial oceanarium', cost: 120000, reqLevel: 28, capacity: 45, decorLimit: 72 },
 ];
 export const SANCTUARY_REALMS = {
   1: { name: 'Sunlit Shoals', colors: ['#58c8bd', '#edcf8c', '#dc8d9a'], stone: '#c7bba2', plant: '#399f89' },
@@ -112,7 +112,19 @@ const gifts = [
   ['eternal_garden', 'The garden that remembers', 7, 'eternal_garden', 'Reach prestige 1200', 'prestige'],
 ].map(([suffix, name, realm, art, hint, unlock], variant) => ({ id: `gift_${suffix}`, name, realm, art, currency: 'earned', price: 0,
   description: hint + '. An exclusive memento of your adventures.', hint, unlock, source: 'earned', animation: 'glow', variant, width: 130, height: 140 }));
-export const SANCTUARY_DECOR = Object.freeze(Object.fromEntries([...baseDecor, ...gifts].map(item => [item.id, Object.freeze(item)])));
+const interactiveDecor = [
+  ['shoals_pearl_bubbler','Pearl-shell bubbler',1,'bubbler','gold',850,'bubbles','A shell air stone sends shimmering bubbles through the water. Tap it for an extra burst.'],
+  ['caldera_mini_volcano','Little lava volcano',6,'volcano','gold',5200,'eruption','A miniature basalt volcano erupts with glowing lava droplets and warm mineral plumes.'],
+  ['astral_floating_ufo','Starlight visitor UFO',3,'ufo','gems',14,'float','A floating saucer with orbiting lights and a soft, sweeping tractor beam.'],
+  ['astral_starlight_rocket','Starlight rocket ship',3,'rocket','gold',4200,'float','A tiny silver rocket hovers on a bright ion flame, trailing little star bubbles.'],
+  ['void_constellation_mobile','Orbiting constellation',7,'constellation','gold',7800,'orbit','Five golden stars turn around a moonstone heart and trace their constellation.'],
+  ['shoals_submarine_bubbler','Yellow submarine',1,'submarine','gold',1600,'bubbles','A cheerful brass submarine releases bubbles from its propeller.'],
+  ['aether_crescent_lantern','Crescent moon lantern',5,'moon_lantern','gems',12,'float','A pearly crescent carries gently drifting star lanterns.'],
+  ['trench_jelly_lamp','Jellybell lamp',2,'jelly_lamp','gold',2100,'float','A glowing glass jellyfish lamp pulses softly above its stone base.'],
+  ['palace_clockwork_diver','Clockwork diving bell',4,'diving_bell','gold',3600,'bubbles','An old brass diving bell lights up and vents silver bubbles.'],
+  ['void_comet_garden','The comet garden',7,'comet','gems',18,'orbit','A crystal comet travels around a ring of stardust above a midnight garden.'],
+].map(([id,name,realm,art,currency,price,animation,description],variant)=>({id,name,realm,art,currency,price,animation,description,variant,source:'shop',width:150,height:190}));
+export const SANCTUARY_DECOR = Object.freeze(Object.fromEntries([...baseDecor, ...gifts, ...interactiveDecor].map(item => [item.id, Object.freeze(item)])));
 
 const backgrounds = [
   ['shoals_dawn', 'Pearl-sand shallows', 1, 'lagoon', 'gold', 0, ['#2d7e9a', '#12506c', '#dfc992']],
@@ -143,9 +155,17 @@ const backgrounds = [
   ['aether_lotus_pool', 'Lotus waters of the cloud sea', 5, 'lotus_pool', 'gems', 15, ['#718cae', '#354e78', '#ded1d9']],
   ['caldera_ember_reef', 'The living ember reef', 6, 'ember_reef', 'gold', 19000, ['#6b6779', '#25253d', '#a9a2a0']],
   ['void_starlit_vault', 'A vault of sleeping constellations', 7, 'starlit_vault', 'gems', 22, ['#3c5484', '#111d3e', '#9aa6c5']],
+  ['shoals_sunbeam_reef','The sunbeam coral garden',1,'reef_sunbeams','gold',2200,['#4baec1','#0e4e70','#e9d5a6']],
+  ['trench_jelly_garden','Garden of blue lanterns',2,'jelly_garden','gold',4800,['#326895','#121e4c','#87b9bd']],
+  ['astral_lunar_garden','The silver-moon conservatory',3,'moon_conservatory','gems',16,['#8d99da','#2e3b77','#c2c4df']],
+  ['palace_golden_court','The golden-tide courtyard',4,'golden_tides','gold',12500,['#58b4ba','#174f66','#e2d2b2']],
+  ['aether_waterfall_garden','A thousand falling wishes',5,'wish_falls','gems',22,['#b2abda','#537eaa','#e4d0d7']],
+  ['caldera_ember_cathedral','The emberglass cathedral',6,'ember_cathedral','gold',24000,['#9b637b','#33233f','#bb8b7b']],
+  ['void_orbital_garden','The ringed-planet observatory',7,'orbital_observatory','gems',28,['#7167ae','#19143c','#c3b4d6']],
+  ['void_aurora_cathedral','The aurora ice cathedral',7,'aurora','gems',26,['#72cbd4','#28508b','#d0eef0']],
 ];
 export const SANCTUARY_BACKGROUNDS = Object.freeze(Object.fromEntries(backgrounds.map(([id, name, realm, art, currency, price, colors]) => [id, Object.freeze({
-  id, name, realm, art, currency, price, colors, description: `A layered underwater vista from ${SANCTUARY_REALMS[realm].name}.`,
+  id, name, realm, art, currency, price, colors, vista: id === 'void_aurora_cathedral' ? 7 : realm - 1, description: `A layered underwater vista from ${SANCTUARY_REALMS[realm].name}.`,
 })])));
 export const SANCTUARY_FOODS = Object.freeze({
   basic: { id: 'basic', name: 'Tidegrain pellets', cost: 60, count: 10, nutrition: .3, happiness: .12, benefit: 'Everyday nutrition for every fish.', color: '#e3c99b' },
@@ -179,4 +199,4 @@ export const BREEDING_RULES = Object.freeze({
   legendary: { growthHours: 72, hatchHours: 24, cooldownHours: 72, attemptHours: 24, chance: .04, minTier: 5, food: 'breeding', night: true },
 });
 export const AQUARIUM_LIMITS = Object.freeze({ offlineMs: 24 * 3600000, rewardInterval: 10 * 60000, maxRewards: 12,
-  gemCooldown: 72 * 3600000, dailyGems: 1, dailyGold: 600, maxPending: 6, maxOwnedCopies: 12 });
+  gemCooldown: 72 * 3600000, dailyGems: 3, dailyGold: 6000, maxPending: 6, maxOwnedCopies: 12 });

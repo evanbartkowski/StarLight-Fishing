@@ -1,0 +1,26 @@
+#voyage-objective { position:fixed; left:max(18px,env(safe-area-inset-left)); z-index:250; display:flex; gap:10px; width:min(340px,calc(100vw - 36px)); box-sizing:border-box; padding:11px 12px; color:#e7f4f7; background:linear-gradient(130deg,#102d3ef2,#0b2033f0); border:1px solid #4e8c98; border-radius:13px; box-shadow:0 8px 25px #031a2633; pointer-events:none; font-family:Outfit,system-ui,sans-serif; }
+#voyage-objective[hidden],#voyage-objective button[hidden] { display:none; }
+body:has(#aquarium-page) #voyage-objective { visibility:hidden; }
+.voyage-objective-copy { min-width:0; flex:1; }
+.voyage-objective-copy small { display:block; font-size:10px; letter-spacing:.1em; text-transform:uppercase; color:#9ad7df; margin-bottom:3px; }
+.voyage-objective-copy strong { display:block; font-size:15px; line-height:1.2; color:#fff1c3; }
+.voyage-objective-copy p { margin:5px 0 0; font-size:12px; line-height:1.4; }
+.voyage-objective-copy > span { display:block; font-size:11px; color:#b2d3df; margin-top:5px; }
+.voyage-objective-copy > span:empty { display:none; }
+.voyage-objective-controls { display:flex; flex-direction:column; align-items:flex-end; justify-content:space-between; }
+#voyage-objective button { pointer-events:auto; cursor:pointer; color:#d7f3f7; border:1px solid #447584; background:#123b4b; border-radius:7px; font:inherit; }
+#voyage-objective-dismiss { width:30px; min-height:30px; font-size:20px!important; background:transparent!important; border-color:transparent!important; }
+#voyage-objective-action { padding:7px; font-size:11px!important; }
+#voyage-objective button:focus-visible,.shop-future summary:focus-visible { outline:2px solid #fde68a; outline-offset:3px; }
+.shop-top-bar { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:12px; background:#0f243c; border:1px solid #2a4663; border-radius:10px; }
+.shop-top-bar strong { display:block; color:#fde68a; font-size:20px; }
+.shop-recommendation { display:flex; align-items:center; gap:14px; justify-content:space-between; border:1px solid #448d91; padding:14px; border-radius:12px; background:linear-gradient(125deg,#123c4a,#172e48); margin:14px 0 20px; }
+.shop-recommendation small { color:#a7dbd8; text-transform:uppercase; font-size:10px; letter-spacing:.12em; }
+.shop-recommendation h3 { margin:4px 0; color:#fef3c7; font-size:20px; }.shop-recommendation p { margin:0; color:#d1e7ec; font-size:13px; line-height:1.4; }
+.shop-section-heading { font-size:18px; color:#edf5ff; margin:18px 0 8px; }.shop-section-heading span { color:#7dd3c7; font-size:13px; }
+.shop-purpose > h3 { color:#a2bacb; font-size:12px; letter-spacing:.07em; text-transform:uppercase; margin:14px 0 8px; }.shop-purpose .shop-grid { margin-bottom:14px; }
+.shop-future { margin:18px 0; border:1px solid #334e68; border-radius:10px; padding:12px; }.shop-future summary { cursor:pointer; color:#d9e9f2; font-weight:600; font-size:15px; }.shop-future summary span { color:#94b4c9; font-weight:400; font-size:12px; margin-left:8px; }
+.shop-card .btn-upgrade-gem { margin-top:6px; width:100%; font-size:12px; color:#ead5ff; }.shop-status,.shop-empty { color:#a9c2d3; font-size:13px; line-height:1.5; }.shop-card:focus { outline:2px solid #9bd5cf; outline-offset:2px; }
+.first-sale-prompt { margin:0 0 8px; color:#c3ece7; font-size:12px; line-height:1.4; }
+@media(max-width:600px) { #voyage-objective { left:8px; width:min(310px,calc(100vw - 16px)); padding:9px 10px; }.shop-top-bar,.shop-recommendation { flex-wrap:wrap; }.shop-recommendation h3 { font-size:18px; } }
+@media(max-height:480px) { #voyage-objective { width:300px; padding:6px 9px; }.voyage-objective-copy small { display:none; }.voyage-objective-copy strong { font-size:13px; }.voyage-objective-copy p { font-size:11px; margin-top:3px; } }

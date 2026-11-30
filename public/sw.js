@@ -14,7 +14,10 @@ self.addEventListener('install', event => {
       // Versioned requests bypass previously cached CDN copies of unhashed files.
       // Store under canonical paths so ordinary and offline requests share them.
       await Promise.all(CORE_ASSETS.map(async url => {
-        const response = await fetch(new Request(`${url}?offline=${RELEASE}`, { cache: 'reload' }));
+        // Fetch the canonical home directly: a cached redirected index response
+        // cannot be used for an offline navigation with redirect mode "manual".
+        const source = url === '/index.html' ? '/' : url;
+        const response = await fetch(new Request(`${source}?offline=${RELEASE}`, { cache: 'reload' }));
         if (!response.ok) throw Error(`Offline download failed: ${url}`);
         await cache.put(url, response);
       }));
@@ -60,7 +63,9 @@ self.addEventListener('fetch', event => {
     event.respondWith((async () => {
       try {
         const networkResponse = await fetch(request);
-        if (networkResponse && networkResponse.ok) return networkResponse;
+        // Preserve real HTTP errors, especially 404s. Only a network failure
+        // should turn an unknown URL into the offline game shell.
+        if (networkResponse) return networkResponse;
       } catch {
         // Offline or unreachable network falls through to cached release shell.
       }

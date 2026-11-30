@@ -38,6 +38,15 @@ test('stale leaderboard IDs resolve to the registered account and current displa
   assert.equal(result.exhibit.items[0].private, undefined); assert.equal(result.exhibit.coins, undefined);
 });
 
+test('a surviving anonymous legacy Auth identity does not hide the registered captain’s fish',async()=>{
+ const {db,auth}=fixture([
+  ['leaderboard/anonymous-old',{username:'Captain'}],
+  ['captainSaves/anonymous-old',{snapshot:JSON.stringify({aquarium:{slottedItemIds:[]},inventory:[]})}],
+  ['captainSaves/registered',{snapshot:JSON.stringify({aquarium:{slottedItemIds:['oracle']},inventory:[{instanceId:'oracle',speciesId:'realm_7_deep_1',type:'fish',name:'Event Horizon Oracle'},{instanceId:'private',type:'fish'}]})}],
+ ],[{uid:'anonymous-old',displayName:'Anonymous mariner',providerData:[]},{uid:'registered',displayName:'Captain',email:captainEmail('Captain')}]);
+ const result=await resolveAquariumVisit(db,auth,'anonymous-old');assert.equal(result.targetUid,'registered');assert.deepEqual(result.exhibit.items.map(i=>i.instanceId),['oracle']);
+});
+
 test('UIDs, legacy published names and damaged saves can use safe published exhibits', async () => {
   const { db, auth } = fixture([
     ['captainSaves/old-uid', { snapshot: '{bad-json' }],

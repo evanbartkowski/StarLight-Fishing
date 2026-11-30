@@ -1,0 +1,15 @@
+# Aquarium transitions and living water
+
+All aquarium entry routes now use the same bubble transition: the main HUD, visits, shared links, refreshing a public tank and returning to the owner's tank. Exiting during loading also uses bubbles. Leaving fullscreen exits its browser layer before starting the overlay. Duplicate navigation is coalesced; a disposed loading page releases its navigation lock, and late responses cannot reopen it.
+
+Water has suspended motes, faint eddies, drifting caustics and small fish wakes. Each fish has its own staggered activity clock. Occasional foraging, bubble chasing, curiosity, gliding and paired swimming last a few seconds, with at most three special activities in a full tank. Feeding and editing take priority, and reduced motion disables these excursions. Movement retains the aquarium bounds and separation forces.
+
+The bottom tool labels and right panel headings use brighter lettering, heavier type and restrained brass/sea-glass accents. Active tools have a visible selected state.
+
+Collecting a physical gift displays only its actual amount and currency over the water, such as `+28 Gold` or `+2 Gems`. It no longer produces the generic Gift collected banner. New gifts from canonical legendary/mythic species are Gems only, and only on successful rare rolls for signed-in accounts. The existing 72-hour Gem cooldown, daily cap, manual pickup and server receipts remain. Other fish retain realm/rarity-scaled Gold, pearl and treasure gifts. Previously generated gifts retain their earned value.
+
+Hatching and adulthood now append bounded, durable milestone events. Owner-only cards announce each birth and adult, acknowledge locally per captain and avoid repeating on refresh. Hatching runs before growth evaluation, so babies that reached adulthood while the player was away update in the same advance. Newborn care decays only for time actually lived, and the controller schedules both hatch and maturity deadlines. Capacity, nursery reservations, parental care, cooldowns, food preferences, rare genes and server-authoritative breeding remain in force.
+
+Run `npm run test:aquarium:vitality` for the transition/visit, gift feedback, birth/adult and behavior regressions. Model and account tests also verify Gem-only legendary rewards, cooldowns, offline growth and exactly-once lifecycle events. Browser tests use disposable local saves and isolated server fixtures.
+
+Validation on November 29, 2026: 271 game unit tests and 30 backend tests passed, along with the full aquarium browser suite at desktop/phone widths, timer-driven birth/adult notifications, interrupted-save recovery and offline install/update/cold reload checks. A full tank with 45 residents and 72 decorations averaged 6–7 ms per update/render. The built release matched the local asset hashes and rendered 15 actual public residents at 1280/390 pixels, including hover names and automatic placement saves through exit/reopen. No real player saves or balances were changed by purchase or breeding tests.

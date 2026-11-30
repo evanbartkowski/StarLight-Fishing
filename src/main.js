@@ -1,15 +1,20 @@
+import {FishNameplate,hoveredFish} from './ui/FishNameplate.js';
 import { initializeInstallGame } from './ui/InstallGame.js';
 import { createTouchControls } from './ui/TouchControls.js';
 import { serverOffset } from './systems/SocialFirebase.js';
 import { visitAquarium } from './ui/AquariumSocial.js';
 import './style.css';
 import './ui/SanctuaryPage.css';
+import './ui/AquariumPolish.css';
 import './ui/SeaTransition.css';
 import './ui/OpeningVoyage.css';
 import './ui/BottleLetters.css';
 import './ui/AquariumSocial.css';
 import './ui/CrewSkins.css';
 import './ui/BrowserLayout.css';
+import './ui/VoyageProgression.css';
+import './ui/HarborRefinement.css';
+import './ui/AquariumLiving.css';
 import { GameLoop } from './GameLoop.js';
 import { soundManager } from './audio/SoundManager.js';
 import { saveSystem } from './systems/SaveSystem.js';
@@ -39,6 +44,9 @@ import { AfkManager } from './systems/AfkManager.js';
 // Setup canvas and rendering context
 const canvas = document.querySelector('#game-canvas');
 const ctx = canvas.getContext('2d');
+const oceanNameplate=new FishNameplate(canvas,{id:'ocean-fish-nameplate'});let oceanHover=null;
+canvas.addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;const p=getCanvasCoords(e);oceanHover={x:p.x,y:p.y};});
+canvas.addEventListener('pointerleave',()=>{oceanHover=null;oceanNameplate.hide();});
 const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
 globalThis.__starlightSettings ||= {};
 globalThis.__starlightSettings.reducedMotion = motionPreference.matches;
@@ -503,6 +511,7 @@ function handlePointerDown(e) {
   } else if (gameState === 'DESCENDING' || gameState === 'REELING') {
     isMouseDown = true;
     lastSteerMode = 'mouse';
+    if (Math.abs(mousePos.x - hook.x) > 6) uiManager.voyageObjective.action('steer');
     hook.setTargetX(mousePos.x, screenWidth);
   }
 }
@@ -568,6 +577,7 @@ function handlePointerMove(e) {
     oceanWorld.hoveredCompanion = null;
     if (oceanWorld.dolphin) oceanWorld.dolphin.isHovered = false;
     lastSteerMode = 'mouse';
+    if (Math.abs(mousePos.x - hook.x) > 6) uiManager.voyageObjective.action('steer');
     hook.setTargetX(mousePos.x, screenWidth);
   }
 }
@@ -692,6 +702,7 @@ function triggerCast() {
   hook.applyUpgrades(save);
   hook.cast(oceanWorld.rodTip.x, oceanWorld.rodTip.y, vx, vy);
   gameState = 'CASTING';
+  uiManager.voyageObjective.action('cast');
 }
 
 function startDive() {
@@ -884,6 +895,7 @@ const update = (rawDt) => {
   }
 
   if (gameState === 'DESCENDING' || gameState === 'REELING') {
+    if (isArrowLeft || isArrowRight) uiManager.voyageObjective.action('steer');
     if (isArrowLeft) {
       hook.steer(-1, deltaSec, screenWidth);
     }
@@ -1084,6 +1096,7 @@ const update = (rawDt) => {
 
     // Surfaced
     if (gameState === 'REELING' && hook.state === 'SURFACED') {
+      uiManager.voyageObjective.action(hook.caughtItems.length ? 'land' : 'empty');
       gameState = 'CATCH_SUMMARY';
       cameraY = 0;
       targetCameraY = 0;
@@ -1236,6 +1249,7 @@ const update = (rawDt) => {
         if (fish.intersectsHookSweep(prevX, prevY, hook.x, hook.y, hookRadius)) {
           const hooked = hook.addCatch(fish, particles);
           if (hooked) {
+            uiManager.voyageObjective.action('catch');
             oceanWorld.entities.fish.splice(i, 1);
 
             const spId = fish.speciesId || fish.id;
@@ -1497,6 +1511,8 @@ const render = () => {
     console.warn('Error in treasures/relics render:', e);
   }
 
+  if(oceanHover&&!uiManager.activeModal&&!uiManager.aquariumOpen){const fish=hoveredFish([...oceanWorld.entities.fish,...hook.caughtItems.filter(i=>i.species)],oceanHover.x,oceanHover.y+cameraY);oceanNameplate.show(fish,{cameraY,width:screenWidth,height:screenHeight});}else oceanNameplate.hide();
+
   // 6. Fish (with dynamic size scaling, shapes, and uncalibrated sonar silhouettes)
   try {
     oceanWorld.entities.fish.forEach((fish) => {
@@ -1669,7 +1685,8 @@ setTimeout(() => {
 }, 350);
 
 // Start game loop
-const gameLoop = new GameLoop(update, render, () => uiManager.activeModal ? 1000 / 15 : 0);
+const welcomeScreen = document.getElementById('welcome-popup');
+const gameLoop = new GameLoop(update, render, () => (uiManager.activeModal || welcomeScreen?.style.display !== 'none') ? 1000 / 15 : 0);
 gameLoop.start();
 
 // Global audio gesture unlock: ensure music starts seamlessly on any user interaction or window focus

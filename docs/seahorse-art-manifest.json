@@ -1,0 +1,249 @@
+{
+  "version": 1,
+  "updated": "2026-11-29",
+  "assets": [
+    {
+      "id": "golden_seahorse",
+      "name": "Gilded Seahorse",
+      "renderer": "src/rendering/SeahorseArtwork.js",
+      "frame": {
+        "width": 60,
+        "height": 84,
+        "pivot": "center",
+        "alpha": "native Canvas transparency"
+      },
+      "source": {
+        "kind": "original procedural code",
+        "references": [
+          "fsafsacxzcxzwsad.png",
+          "User attachmentdasdsa.png"
+        ],
+        "note": "Reference imagery is not redistributed. Existing project licensing applies to authored code."
+      },
+      "motion": [
+        "dorsal and pectoral fin beats",
+        "small head nod",
+        "slow continuous tail curl",
+        "stable reduced-motion pose"
+      ],
+      "technical_checks_passed": true,
+      "review": "In-engine native-scale, thumbnails, both facings, shiny palettes, reduced motion, Canvas state and aquarium animation; user acceptance pending"
+    },
+    {
+      "id": "realm_2_glowroot_horsesea",
+      "name": "Glowroot Horsesea",
+      "renderer": "src/rendering/SeahorseArtwork.js",
+      "frame": {
+        "width": 60,
+        "height": 84,
+        "pivot": "center",
+        "alpha": "native Canvas transparency"
+      },
+      "source": {
+        "kind": "original procedural code",
+        "references": [
+          "fsafsacxzcxzwsad.png",
+          "User attachmentdasdsa.png"
+        ],
+        "note": "Reference imagery is not redistributed. Existing project licensing applies to authored code."
+      },
+      "motion": [
+        "dorsal and pectoral fin beats",
+        "small head nod",
+        "slow continuous tail curl",
+        "stable reduced-motion pose"
+      ],
+      "technical_checks_passed": true,
+      "review": "In-engine native-scale, thumbnails, both facings, shiny palettes, reduced motion, Canvas state and aquarium animation; user acceptance pending"
+    },
+    {
+      "id": "realm_2_visitor_2",
+      "name": "Neon Trench Horsesea",
+      "renderer": "src/rendering/SeahorseArtwork.js",
+      "frame": {
+        "width": 60,
+        "height": 84,
+        "pivot": "center",
+        "alpha": "native Canvas transparency"
+      },
+      "source": {
+        "kind": "original procedural code",
+        "references": [
+          "fsafsacxzcxzwsad.png",
+          "User attachmentdasdsa.png"
+        ],
+        "note": "Reference imagery is not redistributed. Existing project licensing applies to authored code."
+      },
+      "motion": [
+        "dorsal and pectoral fin beats",
+        "small head nod",
+        "slow continuous tail curl",
+        "stable reduced-motion pose"
+      ],
+      "technical_checks_passed": true,
+      "review": "In-engine native-scale, thumbnails, both facings, shiny palettes, reduced motion, Canvas state and aquarium animation; user acceptance pending"
+    },
+    {
+      "id": "realm_3_sundial_seahorse",
+      "name": "Sundial Seahorse",
+      "renderer": "src/rendering/SeahorseArtwork.js",
+      "frame": {
+        "width": 60,
+        "height": 84,
+        "pivot": "center",
+        "alpha": "native Canvas transparency"
+      },
+      "source": {
+        "kind": "original procedural code",
+        "references": [
+          "fsafsacxzcxzwsad.png",
+          "User attachmentdasdsa.png"
+        ],
+        "note": "Reference imagery is not redistributed. Existing project licensing applies to authored code."
+      },
+      "motion": [
+        "dorsal and pectoral fin beats",
+        "small head nod",
+        "slow continuous tail curl",
+        "stable reduced-motion pose"
+      ],
+      "technical_checks_passed": true,
+      "review": "In-engine native-scale, thumbnails, both facings, shiny palettes, reduced motion, Canvas state and aquarium animation; user acceptance pending"
+    },
+    {
+      "id": "realm_4_corinthian_seahorse",
+      "name": "Corinthian Seahorse",
+      "renderer": "src/rendering/SeahorseArtwork.js",
+      "frame": {
+        "width": 60,
+        "height": 84,
+        "pivot": "center",
+        "alpha": "native Canvas transparency"
+      },
+      "source": {
+        "kind": "original procedural code",
+        "references": [
+          "fsafsacxzcxzwsad.png",
+          "User attachmentdasdsa.png"
+        ],
+        "note": "Reference imagery is not redistributed. Existing project licensing applies to authored code."
+      },
+      "motion": [
+        "dorsal and pectoral fin beats",
+        "small head nod",
+        "slow continuous tail curl",
+        "stable reduced-motion pose"
+      ],
+      "technical_checks_passed": true,
+      "review": "In-engine native-scale, thumbnails, both facings, shiny palettes, reduced motion, Canvas state and aquarium animation; user acceptance pending"
+    },
+    {
+      "id": "realm_5_cloudlace_seahorse",
+      "name": "Cloudlace Seahorse",
+      "renderer": "src/rendering/SeahorseArtwork.js",
+      "frame": {
+        "width": 60,
+        "height": 84,
+        "pivot": "center",
+        "alpha": "native Canvas transparency"
+      },
+      "source": {
+        "kind": "original procedural code",
+        "references": [
+          "fsafsacxzcxzwsad.png",
+          "User attachmentdasdsa.png"
+        ],
+        "note": "Reference imagery is not redistributed. Existing project licensing applies to authored code."
+      },
+      "motion": [
+        "dorsal and pectoral fin beats",
+        "small head nod",
+        "slow continuous tail curl",
+        "stable reduced-motion pose"
+      ],
+      "technical_checks_passed": true,
+      "review": "In-engine native-scale, thumbnails, both facings, shiny palettes, reduced motion, Canvas state and aquarium animation; user acceptance pending"
+    },
+    {
+      "id": "realm_6_brimstone_seahorse",
+      "name": "Brimstone Seahorse",
+      "renderer": "src/rendering/SeahorseArtwork.js",
+      "frame": {
+        "width": 60,
+        "height": 84,
+        "pivot": "center",
+        "alpha": "native Canvas transparency"
+      },
+      "source": {
+        "kind": "original procedural code",
+        "references": [
+          "fsafsacxzcxzwsad.png",
+          "User attachmentdasdsa.png"
+        ],
+        "note": "Reference imagery is not redistributed. Existing project licensing applies to authored code."
+      },
+      "motion": [
+        "dorsal and pectoral fin beats",
+        "small head nod",
+        "slow continuous tail curl",
+        "stable reduced-motion pose"
+      ],
+      "technical_checks_passed": true,
+      "review": "In-engine native-scale, thumbnails, both facings, shiny palettes, reduced motion, Canvas state and aquarium animation; user acceptance pending"
+    },
+    {
+      "id": "realm_7_hourglass_seahorse",
+      "name": "Hourglass Seahorse",
+      "renderer": "src/rendering/SeahorseArtwork.js",
+      "frame": {
+        "width": 60,
+        "height": 84,
+        "pivot": "center",
+        "alpha": "native Canvas transparency"
+      },
+      "source": {
+        "kind": "original procedural code",
+        "references": [
+          "fsafsacxzcxzwsad.png",
+          "User attachmentdasdsa.png"
+        ],
+        "note": "Reference imagery is not redistributed. Existing project licensing applies to authored code."
+      },
+      "motion": [
+        "dorsal and pectoral fin beats",
+        "small head nod",
+        "slow continuous tail curl",
+        "stable reduced-motion pose"
+      ],
+      "technical_checks_passed": true,
+      "review": "In-engine native-scale, thumbnails, both facings, shiny palettes, reduced motion, Canvas state and aquarium animation; user acceptance pending"
+    },
+    {
+      "id": "realm_7_visitor_2",
+      "name": "Upside-Down Oracle",
+      "renderer": "src/rendering/SeahorseArtwork.js",
+      "frame": {
+        "width": 60,
+        "height": 84,
+        "pivot": "center",
+        "alpha": "native Canvas transparency"
+      },
+      "source": {
+        "kind": "original procedural code",
+        "references": [
+          "fsafsacxzcxzwsad.png",
+          "User attachmentdasdsa.png"
+        ],
+        "note": "Reference imagery is not redistributed. Existing project licensing applies to authored code."
+      },
+      "motion": [
+        "dorsal and pectoral fin beats",
+        "small head nod",
+        "slow continuous tail curl",
+        "stable reduced-motion pose"
+      ],
+      "technical_checks_passed": true,
+      "review": "In-engine native-scale, thumbnails, both facings, shiny palettes, reduced motion, Canvas state and aquarium animation; user acceptance pending"
+    }
+  ]
+}

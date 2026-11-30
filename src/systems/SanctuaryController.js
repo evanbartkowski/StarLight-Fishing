@@ -1,5 +1,5 @@
 import { sanctuaryRequestSignature } from '../../functions/shared/SanctuaryRequests.js';
-import { createSanctuary, advanceSanctuary, applySanctuaryAction, ownerSanctuaryView, sanctuaryResidents, sanctuaryTier, unlockSanctuaryMilestones } from '../../functions/shared/SanctuaryModel.js';
+import { createSanctuary, advanceSanctuary, applySanctuaryAction, ownerSanctuaryView, sanctuaryResidents, sanctuaryTier, unlockSanctuaryMilestones, breedingRules, HOUR } from '../../functions/shared/SanctuaryModel.js';
 import { accountManager } from './AccountManager.js';
 import { aquariumAction, serverOffset } from './SocialFirebase.js';
 import { acceptServerSave } from './PremiumPurchases.js';
@@ -17,9 +17,23 @@ export class SanctuaryController {
  get tier(){return sanctuaryTier(this.state);}
  subscribe(fn){this.listeners.add(fn);return()=>this.listeners.delete(fn);}
  emit(){for(const fn of this.listeners)fn(this);}
- async open(){if(accountManager.isGuest()){let timer;try{const offset=await Promise.race([serverOffset(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Offline clock')),1200);})]);this.anchor=Date.now()+offset;this.clock=performance.now();this.trustedClock=true;}catch{}finally{clearTimeout(timer);}}await this.act({op:'get'});if(this.closed)return this;this.onStorage=e=>{if(e.key===this.key&&!this.busy){try{this.save.data=JSON.parse(e.newValue);this.state=createSanctuary(this.save.data,this.now());this.emit();}catch{}}};this.onVisibility=()=>{if(!document.hidden&&!this.busy)this.act({op:'advance'}).catch(()=>{});};window.addEventListener('storage',this.onStorage);document.addEventListener('visibilitychange',this.onVisibility);return this;}
+ async open(){
+  if(accountManager.isGuest()){
+   let timer;
+   this.clockReady=Promise.race([serverOffset(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Offline clock')),1200);})]).then(offset=>{
+    if(this.closed||this.key!==this.save.getActiveStorageKey()||!Number.isFinite(offset))return;
+    this.anchor=Date.now()+offset;this.clock=performance.now();this.trustedClock=true;
+    return this.act({op:'advance'});
+   }).catch(()=>{}).finally(()=>clearTimeout(timer));
+  }
+  if(this.closed)return this;
+  await this.act({op:'get'});if(this.closed)return this;
+  this.onStorage=e=>{if(e.key===this.key&&!this.busy){try{this.save.data=JSON.parse(e.newValue);this.state=createSanctuary(this.save.data,this.now());this.emit();}catch{}}};
+  this.onVisibility=()=>{if(!document.hidden&&!this.busy)this.act({op:'advance'}).catch(()=>{});};
+  window.addEventListener('storage',this.onStorage);document.addEventListener('visibilitychange',this.onVisibility);return this;
+ }
  close(){this.flushFeed();this.closed=true;clearTimeout(this.deadline);window.removeEventListener('storage',this.onStorage);document.removeEventListener('visibilitychange',this.onVisibility);this.listeners.clear();}
- schedule(){clearTimeout(this.deadline);if(this.closed||document.hidden)return;const now=this.now();const next=Math.min(now+600000,...this.state.nests.map(n=>n.hatchesAt));this.deadline=setTimeout(()=>this.act({op:'advance'}).catch(()=>{}),Math.max(1000,next-now+50));}
+ schedule(){clearTimeout(this.deadline);if(this.closed||document.hidden)return;const now=this.now();const adults=this.residents.filter(i=>this.state.fish[i.instanceId]?.matured===false).map(i=>{const c=this.state.fish[i.instanceId];return c.bornAt+breedingRules(i).growthHours*HOUR+(c.growthDelay||0)-(c.growthBonus||0);});const next=Math.min(now+600000,...this.state.nests.map(n=>n.hatchesAt),...adults);this.deadline=setTimeout(()=>this.act({op:'advance'}).catch(()=>{}),Math.max(1000,next-now+50));}
  act(input){const job=this.actions.then(()=>this.performAction(input));this.actions=job.catch(()=>{});return job;}
  availableFood(foodId){return Math.max(0,(this.state?.food?.[foodId]||0)-(this.reservedFood[foodId]||0));}
  queueFeed(foodId,fishIds){if(!this.availableFood(foodId))return Promise.reject(Error('Your pantry is empty. Buy more food to keep scattering.'));if(!fishIds?.length)return Promise.reject(Error('Invite a fish before scattering food.'));this.reservedFood[foodId]=(this.reservedFood[foodId]||0)+1;const job=new Promise((resolve,reject)=>this.feedBatch.push({foodId,fishIds,resolve,reject}));clearTimeout(this.feedTimer);this.feedTimer=setTimeout(()=>this.flushFeed(),90);return job;}
@@ -42,7 +56,7 @@ export class SanctuaryController {
      state.revision++;data.aquarium.sanctuary=ownerSanctuaryView(state);data.aquarium.bankedVisitorTips=0;this.save.data=data;this.save.checkAchievements?.();localStorage.setItem(this.key,JSON.stringify(data));this.state=state;this.anchor=now;this.clock=performance.now();
     });
    }else{
-    this.save.save();await accountManager.syncCloudSave();const session=accountManager.cloudSession;
+    this.save.save();await accountManager.syncCloudSave();if(this.closed&&input.op==='get')return null;if(this.key!==this.save.getActiveStorageKey())throw Error('Your captain changed. Reopen the aquarium.');const session=accountManager.cloudSession;
     if(!session||session.busy||session.snapshot!==localStorage.getItem(this.key))throw Error('Reconnect and finish syncing your captain to change this aquarium.');
     session.busy=true;
     const pendingKey=`${this.key}_sanctuary_pending`;

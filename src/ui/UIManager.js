@@ -1,3 +1,6 @@
+import { VoyageObjective } from './VoyageObjective.js';
+import { renderDailyCalendar } from './DailyCalendar.js';
+import { renderProgressionShop, bindShopBrowse } from './ShopProgression.js';
 import { openSanctuary } from './SanctuaryPage.js';
 import { playSeaTransition } from './SeaTransition.js';
 import { simpleIcon } from './SimpleIcons.js';
@@ -113,6 +116,7 @@ export class UIManager {
     this.endgameScene = null;
 
     this.createDomElements();
+    this.voyageObjective = new VoyageObjective(this);
     this.bindEvents();
     this.initWelcomePopup();
 
@@ -628,13 +632,7 @@ export class UIManager {
         welcomePopup.style.display = 'none';
       }, 400);
 
-      const showGuide=()=>{
-        if (!this.saveSystem.data.settings.hasSeenTutorial) {
-          this.openTutorial();
-          this.saveSystem.data.settings.hasSeenTutorial = true;
-          this.saveSystem.save();
-        }
-      };
+      const showGuide=()=>this.voyageObjective.start();
       if (opening) {
         await this.watchOpeningVoyage({muted:originalMuted,musicMode:'surface',onReveal:showGuide});
       }
@@ -1053,7 +1051,8 @@ export class UIManager {
     const levelTip = document.getElementById('level-tip-banner');
     if (levelTip) levelTip.hidden = isDiving || gameState === 'AIMING' || Boolean(this.activeModal);
     const isBeginner = (this.saveSystem.data.stats?.totalCasts || 0) <= 2 && (this.saveSystem.data.stats?.totalFishCaught || 0) < 3;
-    const hint = isBeginner && !this.activeModal ? fishingHints[gameState] || '' : '';
+    this.voyageObjective.refresh(hook, gameState);
+    const hint = isBeginner && !this.activeModal && this.voyageObjective.root.hidden && !this.saveSystem.data.settings.hideVoyageObjective ? fishingHints[gameState] || '' : '';
     this._setText('hud-hint', hint);
     this._setHidden('hud-hint', !hint);
     if (isDiving) {
@@ -1429,6 +1428,7 @@ export class UIManager {
     this._getEl('modal-container')?.classList.toggle('catch-summary-modal', layout === 'catch-summary');
     this._getEl('modal-container')?.classList.toggle('bottle-letter-modal', layout === 'bottle-letter');
     document.getElementById('modal-overlay').className = 'modal-overlay-visible';
+    if (this.voyageObjective) this.voyageObjective.root.hidden = true;
   }
 
   closeModal() {
@@ -1641,79 +1641,15 @@ export class UIManager {
 
   openShop() {
     this.activeModal = 'shop';
-    const upgrades = UPGRADE_DEFINITIONS;
     const save = this.saveSystem;
-    const playerLevel = save.data.level;
-
-    let shopHeaderHtml = `
-      <div class="shop-top-bar" style="display: flex; justify-content: space-between; align-items: center; background: rgba(15, 23, 42, 0.6); padding: 10px 14px; border-radius: 10px; margin-bottom: 14px; border: 1px solid rgba(255, 255, 255, 0.08);">
-        <div style="font-size: 1rem; color: #f8fafc;">
-          🪙 Current Purse: <strong style="color: #facc15; font-size: 1.15rem;">$${save.data.coins.toLocaleString()}</strong>
-        </div>
-        <button class="btn btn-secondary btn-sm" id="btn-shop-inventory" title="Open tackle box to view or sell catches">
-          🎒 Sell Catches from Inventory
-        </button>
-      </div>
-    `;
-
-    let itemsHtml = '<div class="shop-grid">';
-
-    Object.values(upgrades).sort((a, b) => {
-      const aMaxed = save.getUpgradeLevel(a.id) >= a.tiers.length - 1;
-      const bMaxed = save.getUpgradeLevel(b.id) >= b.tiers.length - 1;
-      return Number(aMaxed) - Number(bMaxed);
-    }).forEach((upg) => {
-      const currentLvl = save.getUpgradeLevel(upg.id);
-      const currentTier = upg.tiers[currentLvl] || upg.tiers[0];
-      const nextTier = upg.tiers[currentLvl + 1] || null;
-      const isMax = !nextTier;
-      const meetsLevel = nextTier ? playerLevel >= nextTier.reqLevel : true;
-      const canAfford = nextTier && meetsLevel && save.data.coins >= nextTier.cost;
-
-      itemsHtml += `
-        <div class="shop-card ${isMax ? 'shop-card-max' : ''} ${!meetsLevel ? 'shop-card-locked' : ''}">
-          <div class="shop-card-header">
-            <span class="shop-icon">${SHOP_ART[upg.id] || upg.icon}</span>
-            <div class="shop-info">
-              <h3>${upg.name}</h3>
-              <p class="shop-desc">${upg.description}</p>
-            </div>
-          </div>
-          <div class="shop-stat">
-            <div class="stat-tier">Level: <strong>${currentLvl} / ${upg.tiers.length - 1}</strong></div>
-            <div class="stat-perk">Current: <span class="perk-highlight">${currentTier.label}</span></div>
-            ${
-              nextTier
-                ? `<div class="stat-next">Next: <span>${nextTier.label}</span></div>`
-                : '<div class="stat-max">⭐ MAXED OUT ⭐</div>'
-            }
-          </div>
-          <div class="shop-card-action">
-            ${
-              isMax
-                ? `<button class="btn btn-disabled" disabled>MAX</button>`
-                : !meetsLevel
-                ? `<button class="btn btn-disabled" disabled>🔒 Unlocks at Lv. ${nextTier.reqLevel}</button>`
-                : `
-                  <button class="btn ${canAfford ? 'btn-buy' : 'btn-disabled'} btn-upgrade" data-upgrade="${upg.id}">
-                    ${currentLvl === 0 && upg.id === 'seabedTraps' ? 'Deploy Pots: ' : currentLvl === 0 && upg.id === 'personalAquarium' ? 'Purchase Tank: ' : 'Upgrade: '}$${nextTier.cost.toLocaleString()}
-                  </button>
-                  <button class="btn btn-secondary btn-sm btn-upgrade-gem" data-upgrade="${upg.id}" title="Upgrade this tier using Gems" style="margin-top: 6px; width: 100%; font-size: 0.8rem; background: rgba(147, 51, 234, 0.22); border: 1px solid rgba(192, 132, 252, 0.45); color: #f0abfc;">
-                    💎 Upgrade: ${Math.max(1, Math.ceil(nextTier.cost / 600))} Gems
-                  </button>
-                `
-            }
-            ${currentLvl > 0 && upg.id === 'personalAquarium' ? `
-              <button class="btn btn-secondary btn-sm" id="btn-shop-view-aquarium" style="margin-top: 6px; width: 100%;">🐠 View Aquarium</button>
-            ` : ''}
-          </div>
-        </div>
-      `;
+    this.openModal('Starlight Shop', renderProgressionShop(save));
+    bindShopBrowse(this);
+    document.getElementById('shop-show-recommendation')?.addEventListener('click', e => {
+      document.querySelector('.progression-shop')?.dispatchEvent(new Event('shop-reveal-recommendation'));
+      const card = document.querySelector('[data-upgrade-card="' + e.currentTarget.dataset.target + '"]');
+      const details = card?.closest('details'); if (details) details.open = true;
+      card?.scrollIntoView({block:'center', behavior:globalThis.__starlightSettings?.reducedMotion?'instant':'smooth'}); card?.focus({preventScroll:true});
     });
-
-    itemsHtml += '</div>';
-
-    this.openModal('🎣 Starlight Shop', shopHeaderHtml + '<button class="btn btn-secondary" id="shop-gems">Gem Store &middot; Angler and Aquarium Styles</button>' + itemsHtml);
 
     document.getElementById('shop-gems')?.addEventListener('click', () => save.gemShop?.open());
     document.getElementById('btn-shop-inventory')?.addEventListener('click', () => {
@@ -1745,7 +1681,7 @@ export class UIManager {
           if (upgId === 'seabedTraps' && currentLvl === 0) {
             this.showToast(`🪤 Purchased Seabed Drift Pots! Deployed ${nextTier.trapCount} pot in coastal waters.`);
           } else if (upgId === 'personalAquarium' && currentLvl === 0) {
-            this.showToast(`🐠 Unlocked Personal Marine Aquarium! Visit your Journal or Inventory to view your tank.`);
+            this.showToast(`🐠 Unlocked Personal Marine Aquarium! Open Aquarium from the game menu to view your tank.`);
           } else if (upgId === 'maritimeRadio' && currentLvl === 0) {
             const captainName = accountManager.getCurrentUser() || 'A new captain';
             this.chatManager?.sendBroadcast('[Fleet Radio]', `${captainName} has acquired a radio and joined the frequency!`);
@@ -1792,6 +1728,7 @@ export class UIManager {
   }
 
   openCatchSummary(hook, onContinue, storageOverflow = false) {
+    this.voyageObjective?.action(hook.caughtItems.length ? 'land' : 'empty');
     this.activeModal = 'catchSummary';
     this._onCatchSummaryContinue = onContinue;
     this._returnToCatchSummary = null;
@@ -2033,6 +1970,7 @@ export class UIManager {
         ${listHtml}
         </div>
         <div class="summary-footer">
+          ${this.saveSystem.data.settings.firstCastStep === 'sell' && !this.saveSystem.data.settings.hideVoyageObjective ? '<p class="first-sale-prompt" role="status">First catch aboard! Sell All turns this haul into Gold for your first line upgrade. You can keep a favorite instead.</p>' : ''}
           <div class="total-earnings">
             <span>Haul Value:</span>
             <strong class="total-cash" id="summary-total-cash">${formatSummaryTotal()}</strong>
@@ -2263,6 +2201,7 @@ export class UIManager {
         }
 
         if (soldGold > 0 || soldGems > 0) {
+          this.voyageObjective?.action('sell');
           soldIds.add(instId);
           if (item) item._isSold = true;
           soundManager.playCoin();
@@ -2309,6 +2248,7 @@ export class UIManager {
         }
       });
       if (autoSoldCount > 0) {
+        this.voyageObjective?.action('sell');
         soundManager.playCoin();
         this.showToast(`⚠️ Tackle box full! Auto-sold ${autoSoldCount} overflow catches for +$${autoSoldTotal.toLocaleString()}!`, { dismissOnFishing: true });
       }
@@ -2360,6 +2300,7 @@ export class UIManager {
         }
       });
       if (soldCount > 0) {
+        this.voyageObjective?.action('sell');
         soundManager.playCoin();
         const parts = [];
         if (totalSoldGold > 0) parts.push(`+$${totalSoldGold.toLocaleString()}`);
@@ -3077,6 +3018,8 @@ export class UIManager {
   }
 
   openJournalLogbook(primaryMenu = 'journal', defaultSubTab = 'fieldlog') {
+    // Preserve older inventory links while keeping the Journal focused on collections.
+    if (defaultSubTab === 'aquarium') { this.openAquariumModal(); return; }
     this.activeModal = primaryMenu === 'logbook' ? 'achievements' : 'journal';
     const save = this.saveSystem;
     const allSpecies = [...FISH_SPECIES, ...LEGENDARY_SPECIES, ...MYTHICAL_RARE_CREATURES, ...TIME_EVENT_SPECIES];
@@ -3524,7 +3467,6 @@ export class UIManager {
               <button class="tab-btn ${defaultSubTab === 'fieldlog' ? 'active' : ''}" id="tab-fieldlog"><span class="journal-tab-icon-svg">${JOURNAL_TAB_ART.almanac}</span> Angler's Almanac (${caughtSpeciesCount} / ${allSpecies.length})</button>
               <button class="tab-btn ${defaultSubTab === 'messages' ? 'active' : ''}" id="tab-messages"><span class="journal-tab-icon-svg">${MISC_ART.fieldJournalBook}</span> Echoes of the Sea (${save.getEchoesProgress().count} / 20)</button>
               <button class="tab-btn ${defaultSubTab === 'scoreboard' ? 'active' : ''}" id="tab-scoreboard" style="border: 1px solid #facc15; color: #facc15; font-weight: 700;"><span class="journal-tab-icon-svg">${JOURNAL_TAB_ART.scoreboard}</span> Scoreboard</button>
-              <button class="tab-btn ${defaultSubTab === 'aquarium' ? 'active' : ''}" id="tab-aquarium" style="border: 1px solid #38bdf8; color: #38bdf8; font-weight: 700;"><span class="journal-tab-icon-svg">${JOURNAL_TAB_ART.aquarium}</span> Aquarium ${save.hasAquarium() ? `(${save.getAquariumItems().length}/${save.getAquariumCapacity()})` : '(Unlock in Shop)'}</button>
               <button class="tab-btn ${defaultSubTab === 'crew' ? 'active' : ''}" id="tab-crew"><span class="journal-tab-icon-svg">${JOURNAL_TAB_ART.crew}</span> Vessel Crew (${unlockedPetCount} / ${Object.keys(PET_DEFINITIONS).length})</button>
               <button class="tab-btn ${defaultSubTab === 'relics' ? 'active' : ''}" id="tab-relics"><span class="journal-tab-icon-svg">${JOURNAL_TAB_ART.relics}</span> Cabin Shelf (${restoredRelicsCount} / ${RELIC_TYPES.length})</button>
               <button class="tab-btn ${defaultSubTab === 'skeletons' ? 'active' : ''}" id="tab-skeletons"><span class="journal-tab-icon-svg">${JOURNAL_TAB_ART.fossils}</span> Fossils</button>
@@ -3709,11 +3651,6 @@ export class UIManager {
         this.renderFossilMuseumTab();
       });
 
-      document.getElementById('tab-aquarium')?.addEventListener('click', () => {
-        soundManager.playButtonClick();
-        activateTab('tab-aquarium');
-        this.renderAquariumTab();
-      });
     };
 
     setupTabListeners();
@@ -4207,7 +4144,7 @@ export class UIManager {
   openAquariumModal() {
     if (this.aquariumEntering || this.aquariumOpen) return;
     this.aquariumEntering = true;
-    this.playCloudTransition(() => { openSanctuary(this).finally(() => { this.aquariumEntering = false; }); });
+    openSanctuary(this).finally(() => { this.aquariumEntering = false; });
   }
 
   renderAquariumTab() { this.openAquariumModal(); }
@@ -4964,55 +4901,9 @@ export class UIManager {
     const save = this.saveSystem;
     const status = save.getDailyLoginStatus();
     const guest = accountManager.isGuest();
-    const streak = save.data.dailyLogin.streak || 0;
-    const claimedDays = status.claimed ? streak : (status.nextStreak > 1 ? status.nextStreak - 1 : 0);
-    const msLeft = Math.max(0, (Math.floor(Date.now() / 86400000) + 1) * 86400000 - Date.now());
-    const hrsLeft = Math.floor(msLeft / 3600000);
-    const minsLeft = Math.floor((msLeft % 3600000) / 60000);
-    const describe = reward => `${reward.gems} Gems${reward.xp ? ` + ${reward.xp} XP` : ''}${reward.crates?.length ? ` + ${reward.crates.length} sealed crate${reward.crates.length > 1 ? 's' : ''}` : ''}${reward.mysteryPrize ? ` + ${reward.mysteryPrize.icon} ${reward.mysteryPrize.name}` : ''}`;
-    const lastMystery = status.claimed ? save.data.dailyLogin.lastReward?.mysteryPrize : null;
+    const describe = reward => reward.gems+' Gems'+(reward.xp?' + '+reward.xp+' XP':'')+(reward.crates?.length?' + '+reward.crates.length+' sealed crates':'')+(reward.mysteryPrize?' + '+reward.mysteryPrize.name:'');
+    this.openModal('Daily Check-in & Mystery Vault', renderDailyCalendar(save,status,guest));
 
-    this.openModal('🗓️ Daily Check-in & Mystery Vault', `<div class="daily-rewards">
-      <div class="daily-rewards-hero">
-        <div class="daily-hero-top">
-          <div class="daily-hero-badge">
-            <span class="daily-hero-gems">💎 ${save.getGemBalance().toLocaleString()} Gems</span>
-            <span class="daily-hero-streak">🔥 ${streak}-Day Streak</span>
-          </div>
-          <div class="daily-hero-actions">
-            <span class="daily-reset-pill">⏳ Reset: ${hrsLeft}h ${minsLeft}m UTC</span>
-            <button class="btn btn-secondary btn-sm" id="open-gem-store">Gem Store</button>
-          </div>
-        </div>
-        <div class="daily-streak-track">
-          <div class="daily-streak-fill" style="width:${Math.min(100, Math.round((claimedDays / 30) * 100))}%"></div>
-        </div>
-        <p class="daily-hero-sub">Claim daily Gems! Every <strong>3rd day</strong> unlocks a 🔮 <strong>Mystery Prize</strong> (potions, charts, crates &amp; bonus gems); Days <strong>7, 14, 21, 28</strong> &amp; <strong>30</strong> grant huge Vault hauls.</p>
-      </div>
-      ${lastMystery ? `<div class="daily-mystery-banner"><span>${lastMystery.icon}</span><div><strong>Today's Mystery Prize: ${lastMystery.name}</strong><small>${lastMystery.desc}</small></div></div>` : ''}
-      <div class="daily-reward-grid">${DAILY_REWARDS.map(reward => {
-        const isClaimed = reward.day <= claimedDays;
-        const isReady = status.available && reward.day === status.nextStreak;
-        const cls = [
-          'daily-reward-day',
-          (reward.weekly || reward.monthly) ? 'milestone' : '',
-          reward.mystery ? 'mystery' : '',
-          isClaimed ? 'claimed' : '',
-          isReady ? 'ready' : '',
-        ].filter(Boolean).join(' ');
-        const tag = reward.monthly ? '👑 Day 30 Vault' : reward.weekly ? `🎁 Week ${reward.day / 7}` : reward.mystery ? `🔮 Day ${reward.day}` : `Day ${reward.day}`;
-        return `<div class="${cls}">
-          <span class="day-badge">${tag} ${isClaimed ? '✓' : ''}</span>
-          <strong>💎 ${reward.gems}${reward.xp ? `<br><small>+${reward.xp} XP</small>` : ''}${reward.crates.length ? `<br><small>📦 ×${reward.crates.length}</small>` : ''}${reward.mystery ? '<br><small class="mystery-tag">+ Mystery</small>' : ''}</strong>
-        </div>`;
-      }).join('')}</div>
-      <div class="daily-footer-cta">
-        <p>${guest ? '🔒 Sign in to a Captain account to claim daily check-in streaks &amp; mystery prizes.' : status.claimed ? `✅ Claimed today! Active Streak: <strong>${streak} / 30 days</strong>.` : `🎁 Ready to claim: <strong>${describe(status)}</strong>${status.mystery ? ' + 🔮 Mystery Tide Prize!' : ''}`}</p>
-        <button class="btn btn-primary" id="claim-daily-gems" ${status.available ? '' : 'disabled'}>${status.claimed ? '✓ Claimed Today' : '🎁 Claim Daily Rewards'}</button>
-        ${(save.data.dailyLogin.pendingCrates || []).length ? `<p class="pending-crates-note">📦 ${save.data.dailyLogin.pendingCrates.length} reward crates waiting for inventory space.</p><button class="btn btn-secondary" id="collect-daily-crates">Collect Waiting Crates</button>` : ''}
-        <p class="customize-note">Ordinary days also have an 8% chance of +200 bonus XP and a 3% chance of a sealed crate. Resets at 00:00 UTC.</p>
-      </div>
-    </div>`);
     document.getElementById('open-gem-store').onclick = () => save.gemShop?.open();
     document.getElementById('claim-daily-gems').onclick = () => {
       const gems = save.claimDailyLogin();
@@ -5734,6 +5625,10 @@ export class UIManager {
             <input type="checkbox" id="setting-always-ask" ${settings.alwaysAskOnCatch ? 'checked' : ''}>
           </div>
           <div class="setting-toggle-row">
+            <label for="setting-voyage-objective">Show fishing guidance &amp; next objective</label>
+            <input type="checkbox" id="setting-voyage-objective" ${!settings.hideVoyageObjective ? 'checked' : ''}>
+          </div>
+          <div class="setting-toggle-row">
             <label for="setting-hide-traps">Hide Seabed Traps &amp; Buoys on Water</label>
             <input type="checkbox" id="setting-hide-traps" ${settings.hideSeabedTraps ? 'checked' : ''}>
           </div>
@@ -5844,6 +5739,7 @@ export class UIManager {
       this.showToast(e.target.checked ? '🔔 Catch resolution popup enabled.' : '🎒 Catches will now be added directly to inventory.');
     });
 
+    document.getElementById('setting-voyage-objective')?.addEventListener('change', e => { this.saveSystem.data.settings.hideVoyageObjective = !e.target.checked; this.saveSystem.save(); });
     document.getElementById('setting-hide-traps')?.addEventListener('change', (e) => {
       this.saveSystem.data.settings.hideSeabedTraps = e.target.checked;
       this.saveSystem.save();
@@ -5943,7 +5839,7 @@ export class UIManager {
           <div class="step-num">4</div>
           <div class="step-text">
             <h4>Relaxed Rhythm & Calming Lulls</h4>
-            <p>When hauling in rare and legendary titans, a rhythmic tension wave guides your retrieval. Reeling during the gentle <strong>Lull</strong> retrieves faster and smoother. Lines are unbreakable!</p>
+            <p>When hauling in rare and legendary titans, a rhythmic tension wave guides your retrieval. Reeling during the gentle <strong>Lull</strong> retrieves faster and smoother. Hazard hits push your hook sideways; reinforced line reduces that knockback by 5% per tier, up to 40%.</p>
           </div>
         </div>
 
@@ -5951,7 +5847,7 @@ export class UIManager {
           <div class="step-num">5</div>
           <div class="step-text">
             <h4>Port Upgrades & Crate Vault</h4>
-            <p>Cash in your haul at the Starlight Shop to upgrade <strong>Line Depth, Hook Capacity, and Reel Speed</strong>. Salvaged mystery crates are stored in your Crate Vault for bonus gems, skins, and loot.</p>
+            <p>Sell your haul from the catch summary or Inventory, then visit the Shop to upgrade <strong>Line Depth, Hook Capacity, and Reel Speed</strong>. Salvaged mystery crates are stored in your Crate Vault for bonus gems, skins, and loot.</p>
           </div>
         </div>
 
@@ -5964,6 +5860,7 @@ export class UIManager {
         </div>
 
         <div class="tutorial-footer">
+          <button class="btn btn-secondary" id="btn-practice-first-cast">Practice a guided cast</button>
           <button class="btn btn-primary" id="btn-tutorial-ready">Let's Fish! 🎣</button>
         </div>
       </div>
@@ -5971,6 +5868,7 @@ export class UIManager {
 
     this.openModal("Starlight Angler's Field Guide", modalBody);
 
+    document.getElementById('btn-practice-first-cast').onclick = () => { this.closeModal(); this.voyageObjective.start({practice:true}); };
     document.getElementById('btn-tutorial-ready').addEventListener('click', () => {
       this.closeModal();
     });

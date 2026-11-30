@@ -1091,6 +1091,7 @@ export class SaveSystem {
     this.removeItemFromInventory(instanceId);
     if (gems > 0) this.addGems(gems);
     if (gold > 0) this.addCoins(gold);
+    this.onInventorySold?.();
     return { item, gold, gems };
   }
 
@@ -1119,6 +1120,7 @@ export class SaveSystem {
     if (totalGems > 0) this.addGems(totalGems);
     if (totalGold > 0) this.addCoins(totalGold);
     this.save();
+    this.onInventorySold?.();
     return { count: itemsToSell.length, totalGold, totalGems };
   }
 
