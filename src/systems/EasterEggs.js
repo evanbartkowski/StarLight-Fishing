@@ -100,13 +100,6 @@ export function renderFishConstellation(ctx, state, screenWidth, surfaceY, camer
         ctx.beginPath(); ctx.moveTo(star.x + 6, star.y - 12); ctx.lineTo(star.x + 8, star.y - 10); ctx.lineTo(star.x + 12, star.y - 15); ctx.stroke();
       }
     });
-    const labelWidth = Math.min(176, Math.max(80, screenWidth * .25));
-    const labelX = Math.min(screenWidth - 16 - labelWidth / 2, pts[0].x + 24 + labelWidth / 2);
-    const labelY = Math.max(...pts.map(p => p.y)) + 23;
-    ctx.fillStyle = 'rgba(8, 24, 46, .76)'; ctx.fillRect(labelX - labelWidth / 2, labelY - 12, labelWidth, 21);
-    ctx.fillStyle = solved ? '#fff0bd' : '#deedf7'; ctx.font = `${screenWidth < 680 ? 10 : 12}px Outfit, sans-serif`; ctx.textAlign = 'center';
-    ctx.fillText(screenWidth < 680 ? (solved ? '7 / 7 aligned' : `Trace · ${clicked.size} / ${pts.length}`)
-      : solved ? 'Celestial fish remembered' : `Trace the stars · ${clicked.size} / ${pts.length}`, labelX, labelY + 2);
   } finally {
     ctx.restore();
   }
