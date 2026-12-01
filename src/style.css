@@ -319,9 +319,10 @@ html, body {
 }
 
 .auth-user-badge {
-  display: flex;
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) 32px;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
   background: rgba(30, 41, 59, 0.7);
   border: 1px solid rgba(56, 189, 248, 0.35);
   border-radius: 12px;
@@ -331,6 +332,7 @@ html, body {
 }
 
 .auth-user-avatar {
+  justify-self: center;
   font-size: 1.8rem;
   line-height: 1;
 }
@@ -338,7 +340,9 @@ html, body {
 .auth-user-info {
   display: flex;
   flex-direction: column;
-  text-align: left;
+  align-items: center;
+  min-width: 0;
+  text-align: center;
 }
 
 .auth-user-sub {
@@ -350,6 +354,8 @@ html, body {
 }
 
 .auth-user-name {
+  max-width: 100%;
+  overflow-wrap: anywhere;
   font-size: 1.15rem;
   font-weight: 800;
   color: #38bdf8;

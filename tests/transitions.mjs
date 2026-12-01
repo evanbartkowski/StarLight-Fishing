@@ -21,6 +21,10 @@ try {
   assert.equal(await root.locator('.sea-pearl-bubble').count(),0,'realm travel must not create bubbles');
   await page.clock.runFor(550);
   const coverage=await root.evaluate(node=>{
+   // The virtual timer clock does not advance the native CSS animation clock.
+   // Sample the painted entrance endpoint before checking its cloud geometry.
+   getComputedStyle(node.firstElementChild).opacity;
+   for(const animation of node.getAnimations({subtree:true}))animation.finish();
    const paths=[...node.querySelectorAll('.realm-cloud-shape > path:first-of-type, .realm-cloud-mass > path:first-of-type')].map(path=>({path,bounds:path.getBoundingClientRect(),inverse:path.getScreenCTM().inverse()}));
    let uncovered=0,samples=0;
    const xs=[.5],ys=[.5];
@@ -46,7 +50,7 @@ try {
   });
   await root.waitFor();
   assert.equal(await root.getAttribute('data-transition-kind'),'aquarium');
-  assert.equal(await root.locator('.sea-pearl-bubble').count(),34,'aquariums restore the original airy pearl count');
+  assert.equal(await root.locator('.sea-pearl-bubble').count(),38,'aquariums keep the airy pearls with just four extra bubbles');
   assert.equal(await root.locator('.sea-bubble-ribbon').count(),2);
   assert.equal(await root.locator('.realm-cloud-shape').count(),0);
   await page.clock.runFor(1400);
