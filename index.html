@@ -177,13 +177,15 @@ They shine in every piece of it.”</blockquote>
           <!-- Active Logged In View (shown if an account is already active) -->
           <div class="auth-logged-in-view" id="auth-logged-in-view" style="display: none;">
             <div class="auth-user-badge">
-              <span class="auth-user-avatar">⚓</span>
+              <span class="auth-user-avatar" aria-hidden="true">⚓</span>
               <div class="auth-user-info">
                 <span class="auth-user-sub">Current Captain</span>
                 <span class="auth-user-name" id="auth-current-username">Captain</span>
               </div>
+              <span class="auth-user-avatar" aria-hidden="true">⚓</span>
             </div>
             <button class="btn btn-primary btn-welcome-start" id="btn-welcome-start">
+              <img class="welcome-sail-art" src="/art/welcome-sailboat.svg" width="40" height="40" alt="" aria-hidden="true" />
               <span>Set Sail</span>
               <img class="welcome-sail-art" src="/art/welcome-sailboat.svg" width="40" height="40" alt="" aria-hidden="true" />
             </button>
@@ -197,6 +199,7 @@ They shine in every piece of it.”</blockquote>
           <!-- Guest vs Login/Register Selector (shown if not logged in or switching) -->
           <div class="auth-form-view" id="auth-form-view">
             <button type="button" class="btn btn-primary btn-welcome-instant" id="btn-guest-start">
+              <img class="welcome-sail-art" src="/art/welcome-sailboat.svg" width="40" height="40" alt="" aria-hidden="true" />
               <span>Play Free Now (Instant Guest Sail)</span>
               <img class="welcome-sail-art" src="/art/welcome-sailboat.svg" width="40" height="40" alt="" aria-hidden="true" />
             </button>
@@ -220,6 +223,7 @@ They shine in every piece of it.”</blockquote>
                 </div>
                 <div class="auth-feedback" id="auth-login-feedback"></div>
                 <button type="submit" class="btn btn-primary btn-welcome-start" id="btn-auth-login">
+                  <img class="welcome-sail-art" src="/art/welcome-sailboat.svg" width="40" height="40" alt="" aria-hidden="true" />
                   <span>Log In &amp; Set Sail</span>
                   <img class="welcome-sail-art" src="/art/welcome-sailboat.svg" width="40" height="40" alt="" aria-hidden="true" />
                 </button>
@@ -240,6 +244,7 @@ They shine in every piece of it.”</blockquote>
                 </div>
                 <div class="auth-feedback" id="auth-reg-feedback"></div>
                 <button type="submit" class="btn btn-primary btn-welcome-start" id="btn-auth-register">
+                  <img class="welcome-sail-art" src="/art/welcome-sailboat.svg" width="40" height="40" alt="" aria-hidden="true" />
                   <span>Create Account &amp; Set Sail</span>
                   <img class="welcome-sail-art" src="/art/welcome-sailboat.svg" width="40" height="40" alt="" aria-hidden="true" />
                 </button>

@@ -170,11 +170,12 @@ export class Fish {
     this.size = Math.round(this.size * realmSize * 10) / 10;
     this.weight = Math.round(this.weight * realmSize ** 2.2 * 100) / 100;
 
-    // Visual scale based on species base scale + individual fish size (Atlantis boosted slightly; Aether & Magma Trench unchanged)
+    // Realm presentation only; Trench fish are 12% larger without changing their catch size or value.
     const baseScale = species.scaleFactor || 1.0;
+    const isBioluminescentRealm = this.zone === 2 || species.zone === 2 || species.realmId === 2 || (species.id && species.id.startsWith('realm_2_'));
     const isAtlantisRealm = this.zone === 4 || species.zone === 4 || species.realmId === 4 || (species.id && species.id.startsWith('realm_4_'));
     const isAetherRealm = this.zone === 5 || species.zone === 5 || species.realmId === 5 || (species.id && species.id.startsWith('realm_5_'));
-    const realmVisualBoost = species.isLeviathan
+    const realmVisualBoost = (species.isLeviathan
       ? 1.0
       : isAetherRealm
       ? (baseScale <= 0.85 ? 1.78 : baseScale <= 1.2 ? 1.56 : 1.34)
@@ -182,7 +183,7 @@ export class Fish {
       ? 1.15
       : isAtlantisRealm
       ? 1.44
-      : 1.28;
+      : 1.28) * (isBioluminescentRealm ? 1.12 : 1);
     this.realmVisualBoost = realmVisualBoost;
     const maxScaleCap = (species.isLeviathan || baseScale >= 3.8 || realmSize > 1.5) ? 6.5 : 5.2;
     this.scale = Math.min(maxScaleCap, Math.max(0.55, baseScale * (0.8 + (sizeRatio - 1) * 0.55) * realmSize * realmVisualBoost));

@@ -280,9 +280,10 @@ html, body {
 
 .btn-welcome-start,
 .btn-welcome-instant {
-  display: flex;
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) 40px;
   align-items: center;
-  justify-content: center;
+  justify-items: center;
   gap: 10px;
   min-height: 54px;
   padding-block: 7px;
