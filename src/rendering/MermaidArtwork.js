@@ -70,11 +70,11 @@ function drawTail(c, d, p, tail, fin, special) {
   const ty = p.tail;
   drawFlukes(c, d, p, fin, special);
   const outline = q => {
-    q.moveTo(-1, 5); q.bezierCurveTo(-11, 10, -17, 18 + ty * .2, -30, 15 + ty * .5);
+    q.moveTo(-2, 10.5); q.bezierCurveTo(-12, 12, -18, 19 + ty * .2, -30, 16 + ty * .5);
     q.quadraticCurveTo(-38, 12 + ty, -46, 5 + ty);
     q.quadraticCurveTo(-49, 4 + ty, -48, 10 + ty);
     q.bezierCurveTo(-43, 23 + ty, -27, 29 + ty * .3, -12, 23);
-    q.quadraticCurveTo(0, 20, 5, 12); q.closePath();
+    q.quadraticCurveTo(-1, 22, 5.5, 15); q.closePath();
   };
   shape(c, outline, linear(c, 0, 6, -19, 26, special ? '#fff1d0' : d.light, tail), '#375268', .85);
   c.save(); c.beginPath(); outline(c); c.clip();
@@ -91,7 +91,7 @@ function drawTail(c, d, p, tail, fin, special) {
       line(c, q => { q.moveTo(x - 2, y); q.quadraticCurveTo(x, y + 3, x + 2, y); }, row % 2 ? '#f4f8ef7a' : '#243a5d3d', .48);
     }
   }
-  line(c, q => { q.moveTo(0, 7); q.bezierCurveTo(-17, 14, -26, 23 + ty, -44, 10 + ty); }, '#fff8e9a0', .7);
+  line(c, q => { q.moveTo(-1, 12); q.bezierCurveTo(-17, 14, -26, 23 + ty, -44, 10 + ty); }, '#fff8e9a0', .7);
   c.restore();
   if (['royal', 'moon', 'chrono', 'song'].includes(d.style)) {
     shape(c, q => { q.moveTo(-5, 9); q.quadraticCurveTo(-12, -3, -25, 4 + ty);
@@ -117,64 +117,153 @@ function drawAccessory(c, d, hx, hy) {
   }
 }
 
+function drawBody(c, d, tail, special) {
+  // One continuous neck-to-hip contour, with the tail overlapping the hip seam.
+  shape(c, q => {
+    q.moveTo(22, -13); q.bezierCurveTo(22, -10, 21, -8, 18, -7);
+    q.bezierCurveTo(12, -8, 10, -4, 9, 0);
+    q.bezierCurveTo(7, 4, 4, 6, 0, 8); q.quadraticCurveTo(-2, 10, -3, 12);
+    q.quadraticCurveTo(0, 16, 4, 16);
+    q.bezierCurveTo(8, 12, 9, 9, 13, 7);
+    q.bezierCurveTo(17, 5, 21, 3, 23, -1);
+    q.quadraticCurveTo(25, -4, 27, -6); q.quadraticCurveTo(28, -8, 28.5, -10);
+    q.bezierCurveTo(26, -11, 24, -12, 22, -13); q.closePath();
+  }, linear(c, 12, -8, 19, 12, '#ffead7', d.skin), '#a7767b', .55);
+  line(c, q => { q.moveTo(23.5, -9); q.quadraticCurveTo(21.5, -5.2, 18, -4.9); }, '#b47f7d65', .6);
+  line(c, q => { q.moveTo(14.5, 4.6); q.quadraticCurveTo(11, 6.9, 7.5, 8.2); }, '#ba8a812c', .7);
+
+  // Fitted scalloped shell bodice follows the ribcage instead of floating over it.
+  shape(c, q => {
+    q.moveTo(11.3, -4.2); q.quadraticCurveTo(13.7, -8, 16.8, -4.2);
+    q.quadraticCurveTo(20.6, -7.2, 23.6, -2.4);
+    q.quadraticCurveTo(22.3, 1.2, 19, 2.5); q.quadraticCurveTo(16, 5, 12, 4);
+    q.quadraticCurveTo(10.1, 1, 10.8, -1.2); q.closePath();
+  }, linear(c, 14, -6, 18, 4, '#fff0dd', d.bodice), '#806078', .55);
+  for (const [x, y] of [[11.9, -3.5], [14, -5.4], [16.3, -3.9], [19.2, -4.6], [22.1, -2.8]]) {
+    line(c, q => { q.moveTo(16.8, 2.5); q.quadraticCurveTo(x + .4, -.5, x, y); }, '#fff5dfb3', .42);
+  }
+  oval(c, 17.4, 1.8, 1, 1.15, special ? '#88d6dc' : '#fff0c9', '#c0a480', .3);
+
+  // A curved high-waist scale cuff conceals the skin/tail overlap in every pose.
+  shape(c, q => {
+    q.moveTo(-3.1, 10.9); q.quadraticCurveTo(1, 14.8, 6, 14);
+    q.quadraticCurveTo(4.2, 18.3, -.1, 18.1); q.quadraticCurveTo(-3.1, 15.6, -3.1, 10.9);
+  }, linear(c, 0, 11, 2, 19, d.light, tail), '#4e778575', .4);
+  line(c, q => { q.moveTo(-2.8, 11.2); q.quadraticCurveTo(1, 14.9, 5.7, 14.2); },
+    special || d.style === 'royal' ? '#e6bd71' : '#f1e8d1', .85);
+  oval(c, 2.5, 14.2, 1.05, .8, '#fff0d2', '#b0957d', .3);
+}
+
+function drawForwardArm(c, d, p) {
+  const a = p.arm * .75;
+  // Shoulder, elbow and wrist share a tapered contour, avoiding a uniform tube.
+  shape(c, q => {
+    q.moveTo(20.5, -5); q.bezierCurveTo(23, -5.6, 24.3, -2.3, 26.5, .4 + a);
+    q.bezierCurveTo(28.5, 3.2 + a, 30.2, 5 + a, 32.7, 4.2 + a);
+    q.bezierCurveTo(36, 3, 38.7, -.1 + a, 42, -1.6 + a);
+    q.quadraticCurveTo(44, -2.8 + a, 46, -3 + a);
+    q.quadraticCurveTo(47.3, -2.6 + a, 45.7, -1.3 + a);
+    q.bezierCurveTo(42.8, .9 + a, 39.9, 2.5 + a, 36.6, 5.2 + a);
+    q.bezierCurveTo(33.3, 8.1 + a, 30, 7.8 + a, 27, 5.5 + a);
+    q.bezierCurveTo(23.3, 2.7, 22, -.1, 19.5, -1.7);
+    q.quadraticCurveTo(19.1, -3.7, 20.5, -5); q.closePath();
+  }, linear(c, 28, 0, 30, 7, '#ffe7d1', d.skin), '#a9797c', .45);
+  line(c, q => { q.moveTo(24, -1.5); q.quadraticCurveTo(28, 5.3 + a, 32, 5.9 + a); }, '#fff1dc99', .65);
+  for (let i = 0; i < 3; i++) {
+    line(c, q => { q.moveTo(44.3, -1.8 + a + i * .4);
+      q.quadraticCurveTo(47.3, -2.1 + a - i * .15, 49.8 - i * .65, -3.9 + a + i * .7); }, d.skin, .7);
+  }
+  line(c, q => { q.moveTo(43.8, -2.7 + a); q.quadraticCurveTo(43.8, -4.5 + a, 45.3, -4.5 + a); }, d.skin, .8);
+}
+
+function drawAlmondEye(c, x, y, scale, iris) {
+  c.save(); c.translate(x, y); c.scale(scale, scale);
+  const contour = q => {
+    q.moveTo(-2.65, .15); q.bezierCurveTo(-1.45, -1.7, 1.2, -1.75, 2.65, -.15);
+    q.quadraticCurveTo(.7, 1.7, -1.5, 1.05); q.quadraticCurveTo(-2.15, .7, -2.65, .15);
+  };
+  shape(c, contour, '#fff6e8');
+  c.save(); c.beginPath(); contour(c); c.clip();
+  oval(c, .55, .1, 1.15, 1.48, iris);
+  oval(c, .7, .12, .48, 1.03, '#293d50');
+  oval(c, .3, -.5, .38, .42, '#ffffff');
+  oval(c, 1.1, .65, .19, .19, '#f0fcff');
+  c.restore();
+  line(c, q => { q.moveTo(-2.65, .15); q.bezierCurveTo(-1.45, -1.7, 1.2, -1.75, 2.65, -.15); }, '#5d4656', .65);
+  line(c, q => { q.moveTo(-2.1, .75); q.quadraticCurveTo(.4, 1.7, 2.45, .05); }, '#aa788474', .35);
+  line(c, q => { q.moveTo(-2.2, -.25); q.lineTo(-2.9, -.9); }, '#5d4656', .48);
+  c.restore();
+}
+
+function drawFace(c, d, hair, p) {
+  const hx = 30, hy = -16 + p.head;
+  const outline = q => {
+    q.moveTo(hx - 7, hy - 4);
+    q.bezierCurveTo(hx - 6, hy - 12, hx + 3, hy - 14, hx + 7, hy - 8);
+    q.bezierCurveTo(hx + 9, hy - 5, hx + 8, hy - 2, hx + 8, hy - 1);
+    q.quadraticCurveTo(hx + 8.4, hy + .6, hx + 9.6, hy + 1.3);
+    q.quadraticCurveTo(hx + 9.7, hy + 2.3, hx + 8, hy + 2.6);
+    q.quadraticCurveTo(hx + 7.9, hy + 5.7, hx + 5.8, hy + 7.8);
+    q.bezierCurveTo(hx + 4, hy + 9.6, hx + .8, hy + 8.5, hx - 1, hy + 7);
+    q.bezierCurveTo(hx - 5, hy + 4.6, hx - 7, hy + .8, hx - 7, hy - 4);
+  };
+  shape(c, outline, linear(c, hx - 4, hy - 7, hx + 4, hy + 8, '#ffebd9', d.skin), '#aa777c', .5);
+  oval(c, hx + 3.3, hy + 3.8, 2.2, 1.1, '#df8e9940');
+  drawAlmondEye(c, hx + 6.4, hy - .35, .52, '#648f9e');
+  drawAlmondEye(c, hx + 1.2, hy + .1, 1, d.style === 'roseveil' ? '#98708e' : '#5f9c9f');
+  // Small brows, a soft nose bridge and a restrained smile survive native scale.
+  line(c, q => { q.moveTo(hx - 1.3, hy - 3.4); q.quadraticCurveTo(hx + .8, hy - 4.7, hx + 3.8, hy - 3.5); }, '#875c6c', .55);
+  line(c, q => { q.moveTo(hx + 5.7, hy - 3.6); q.quadraticCurveTo(hx + 6.7, hy - 4, hx + 7.5, hy - 3.4); }, '#875c6c99', .4);
+  line(c, q => { q.moveTo(hx + 5.3, hy + 1); q.quadraticCurveTo(hx + 4.9, hy + 3.6, hx + 6.7, hy + 3.1); }, '#b882813d', .5);
+  line(c, q => { q.moveTo(hx + 6, hy + 1.2); q.lineTo(hx + 6.8, hy + 2.3); }, '#fff6e5b3', .5);
+  shape(c, q => {
+    q.moveTo(hx + 3.9, hy + 5.6); q.quadraticCurveTo(hx + 5, hy + 4.6, hx + 5.6, hy + 5.1);
+    q.quadraticCurveTo(hx + 6.1, hy + 4.8, hx + 7.4, hy + 4.9);
+    q.quadraticCurveTo(hx + 6.2, hy + 6.5, hx + 4.7, hy + 6.1); q.closePath();
+  }, '#ce8a96b3');
+  line(c, q => { q.moveTo(hx + 4.2, hy + 5.6); q.quadraticCurveTo(hx + 5.8, hy + 5.8, hx + 7.3, hy + 4.95); }, '#9f6675', .4);
+  line(c, q => { q.moveTo(hx + 5.1, hy + 6.2); q.lineTo(hx + 6.4, hy + 6.1); }, '#ffe4d7b3', .4);
+
+  // A swept part opens the forehead; side locks frame the cheek, never the eyes.
+  shape(c, q => {
+    q.moveTo(hx - 7.2, hy + 1.8);
+    q.bezierCurveTo(hx - 13, hy - 7, hx - 7.8, hy - 17, hx + 1.6, hy - 14.5);
+    q.quadraticCurveTo(hx + 11, hy - 13.5, hx + 7.5, hy - 6.2);
+    q.quadraticCurveTo(hx + 3.2, hy - 11.1, hx - 2.8, hy - 7.5);
+    q.quadraticCurveTo(hx - 3.8, hy - 2, hx - 7.2, hy + 1.8);
+  }, linear(c, hx, hy - 14, hx - 8, hy + 2, hair, '#3b3b58'), '#3b3d5755', .55);
+  line(c, q => { q.moveTo(hx - 8, hy - 2); q.quadraticCurveTo(hx - 9, hy - 12, hx + 1.5, hy - 12); }, '#fff1dc6b', .7);
+  for (const [x, len] of [[hx - 7, d.style === 'roseveil' ? 16 : 11], [hx - 10, d.style === 'roseveil' ? 12 : 8]]) {
+    line(c, q => { q.moveTo(x, hy - 3); q.bezierCurveTo(x - 5, hy + 2, x + 1, hy + len - 3, x - 5, hy + len); }, '#42374f', 2.5);
+    line(c, q => { q.moveTo(x, hy - 3); q.bezierCurveTo(x - 5, hy + 2, x + 1, hy + len - 3, x - 5, hy + len); }, hair, 1.7);
+  }
+  oval(c, hx - 6.1, hy + 2.5, 1.3, 1.85, d.skin, '#b2828199', .3);
+  oval(c, hx - 6.1, hy + 4.8, .7, 1.05, '#fff1c9', '#af8b75', .35);
+  drawAccessory(c, d, hx, hy);
+}
+
 export function drawMermaid(c, s, t = 0, fish = null) {
   if (s.shape !== 'mermaid' && s.id !== 'chrono_void_mermaid') return false;
   const d = getMermaidDesign(s), p = mermaidPose(fish?.options?.reducedMotion || globalThis.__starlightSettings?.reducedMotion ? .9 : t);
   const special = d.style === 'roseveil', shiny = fish?.isShiny;
   const hair = fish?.hairColor || s.hairColors?.[0] || d.hairColors[0];
   const tail = shiny ? fish.shinyColors[0] : d.tail, fin = shiny ? fish.shinyColors[2] : d.fin;
-  const skin = d.skin, shade = '#b88085', hx = 29, hy = -12 + p.head;
   c.save();
   try {
     c.lineCap = 'round'; c.lineJoin = 'round';
     c.translate(special ? 16 : 12, 0);
     drawHair(c, d, hair, p);
-    line(c, q => { q.moveTo(16, -6); q.quadraticCurveTo(10, 5, -2, 3 + p.arm); }, shade, 4);
-    line(c, q => { q.moveTo(16, -6); q.quadraticCurveTo(10, 5, -2, 3 + p.arm); }, skin, 3);
-    for (let i = 0; i < 3; i++) line(c, q => { q.moveTo(-1, 3 + p.arm); q.lineTo(-5 - i * .5, 1 + i * 1.2 + p.arm); }, skin, .65);
+    // The far arm stays behind the torso and is attached at the same shoulder.
+    line(c, q => { q.moveTo(15, -5); q.bezierCurveTo(11, -1, 5, -.6, 2, -1.8 + p.arm * .8);
+      q.lineTo(-3, -4 + p.arm * .8); }, '#a9797c', 3.5);
+    line(c, q => { q.moveTo(15, -5); q.bezierCurveTo(11, -1, 5, -.6, 2, -1.8 + p.arm * .8);
+      q.lineTo(-3, -4 + p.arm * .8); }, d.skin, 2.6);
+    for (let i = 0; i < 3; i++) line(c, q => { q.moveTo(-2.8, -3.8 + p.arm * .8);
+      q.lineTo(-6.8 - i * .45, -4.2 + i * .8 + p.arm * .8); }, d.skin, .65);
     drawTail(c, d, p, tail, fin, special);
-    // Connected neck, shoulders and tapered torso.
-    shape(c, q => { q.moveTo(24, -9); q.lineTo(29, -7); q.quadraticCurveTo(24, -2, 19, -1);
-      q.quadraticCurveTo(13, 5, 5, 14); q.quadraticCurveTo(0, 15, -3, 9);
-      q.quadraticCurveTo(7, 3, 8, -3); q.quadraticCurveTo(10, -10, 19, -10); q.closePath(); },
-    linear(c, 9, -8, 20, 11, '#ffe3c8', skin), shade, .65);
-    line(c, q => { q.moveTo(23, -7); q.quadraticCurveTo(18, -3, 15, -4); }, '#bc8a8655', .55);
-    // Scalloped shell top, waist chain and pearl clasp.
-    shape(c, q => { q.moveTo(9, -5); q.quadraticCurveTo(11, -10, 16, -5); q.quadraticCurveTo(21, -9, 23, -3);
-      q.quadraticCurveTo(19, 1, 15, 4); q.quadraticCurveTo(10, 3, 8, 0); q.closePath(); },
-    linear(c, 12, -7, 17, 4, '#fff0dc', d.bodice), '#76596e', .6);
-    for (let i = 0; i < 4; i++) line(c, q => { q.moveTo(14 + i * .5, 2 - i * .2); q.quadraticCurveTo(11 + i * 2, -1, 11 + i * 2.7, -5); }, '#fff5dfbb', .45);
-    line(c, q => { q.moveTo(-2, 9); q.quadraticCurveTo(2, 13, 6, 12); }, special || d.style === 'royal' ? '#e8c06b' : '#e6e2c4', 1);
-    oval(c, 3, 12, 1.2, 1, '#fff0c9', '#a98b77', .35);
-    // Forward arm with a relaxed wrist and readable fingers.
-    line(c, q => { q.moveTo(22, -3); q.bezierCurveTo(29, 4 + p.arm, 32, 7 + p.arm, 38, 2 + p.arm); q.lineTo(45, -1 + p.arm); }, shade, 4.8);
-    line(c, q => { q.moveTo(22, -3); q.bezierCurveTo(29, 4 + p.arm, 32, 7 + p.arm, 38, 2 + p.arm); q.lineTo(45, -1 + p.arm); }, skin, 3.5);
-    for (let i = 0; i < 3; i++) line(c, q => { q.moveTo(44, -1 + p.arm); q.quadraticCurveTo(47, -1 + i * .65 + p.arm, 49 - i * .7, -2 + i * .9 + p.arm); }, skin, .75);
-    // A larger, expressive three-quarter face reads on small catch cards.
-    shape(c, q => { q.moveTo(hx - 8, hy - 5); q.quadraticCurveTo(hx - 3, hy - 12, hx + 5, hy - 8);
-      q.quadraticCurveTo(hx + 9, hy - 4, hx + 8, hy); q.lineTo(hx + 10, hy + 3);
-      q.quadraticCurveTo(hx + 9, hy + 4, hx + 7.5, hy + 4); q.quadraticCurveTo(hx + 7, hy + 10, hx, hy + 10);
-      q.quadraticCurveTo(hx - 7, hy + 8, hx - 8, hy - 5); }, linear(c, hx - 5, hy - 8, hx + 4, hy + 9, '#ffe9d3', skin), shade, .65);
-    oval(c, hx + 5.3, hy + 5.4, 2.4, 1.1, '#e89b9d66');
-    oval(c, hx + 7.2, hy, 1, 2.15, '#fffbef'); oval(c, hx + 7.6, hy + .2, .7, 1.8, '#376d83');
-    oval(c, hx + 1.7, hy + .7, 2.4, 3.1, '#fff9ed', '#624e68', .45);
-    oval(c, hx + 2.3, hy + 1.1, 1.65, 2.5, special ? '#a35b82' : '#4c9ba8');
-    oval(c, hx + 2.7, hy + 1.1, .8, 1.9, '#243952');
-    oval(c, hx + 2.5, hy - .1, .75, .9, '#ffffff'); oval(c, hx + 1.5, hy + 2.2, .35, .35, '#ffffff');
-    line(c, q => { q.moveTo(hx - .8, hy - .7); q.quadraticCurveTo(hx + 1.5, hy - 3.2, hx + 4, hy - .9); q.lineTo(hx + 4.6, hy - 2); }, '#443e57', .85);
-    line(c, q => { q.moveTo(hx - .5, hy - 4.3); q.quadraticCurveTo(hx + 1.2, hy - 5.3, hx + 3.8, hy - 4); }, '#81546a', .6);
-    line(c, q => { q.moveTo(hx + 3.3, hy + 7); q.quadraticCurveTo(hx + 5.3, hy + 8.1, hx + 6.8, hy + 6.6); }, '#b6657c', .65);
-    // Side fringe frames the face and keeps the eyes unobscured.
-    shape(c, q => { q.moveTo(hx - 8, hy + 3); q.bezierCurveTo(hx - 15, hy - 7, hx - 8, hy - 17, hx + 1, hy - 13);
-      q.quadraticCurveTo(hx + 10, hy - 13, hx + 8, hy - 5); q.quadraticCurveTo(hx + 2, hy - 11, hx - 3, hy - 6);
-      q.quadraticCurveTo(hx - 4, hy - 1, hx - 8, hy + 3); }, hair, '#3b3d5755', .6);
-    line(c, q => { q.moveTo(hx - 8, hy - 2); q.quadraticCurveTo(hx - 9, hy - 12, hx + 1, hy - 11); }, '#fff1dc66', .85);
-    for (const [x, len] of [[hx - 7, special ? 17 : 11], [hx - 11, special ? 13 : 8]]) {
-      line(c, q => { q.moveTo(x, hy - 3); q.bezierCurveTo(x - 5, hy + 2, x + 1, hy + len - 3, x - 5, hy + len); }, '#42374f', 2.8);
-      line(c, q => { q.moveTo(x, hy - 3); q.bezierCurveTo(x - 5, hy + 2, x + 1, hy + len - 3, x - 5, hy + len); }, hair, 1.9);
-    }
-    oval(c, hx - 6.5, hy + 4, 1.5, 2.1, skin, shade, .35); oval(c, hx - 6.5, hy + 6.5, .8, 1.2, '#fff1c9', '#af8b75', .4);
-    drawAccessory(c, d, hx, hy);
+    drawBody(c, d, tail, special);
+    drawForwardArm(c, d, p);
+    drawFace(c, d, hair, p);
     if (special) {
       diamond(c, 20, -1, 1.3, 2, '#72d4df', '#fff5d6');
       diamond(c, -32, -5, 1.5, 2.6, '#fff2bf'); diamond(c, -63, 31 + p.fluke, 1.3, 2.2, '#c2edf3');
