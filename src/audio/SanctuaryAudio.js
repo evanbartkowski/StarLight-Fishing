@@ -1,5 +1,5 @@
 ﻿import{SANCTUARY_MUSIC}from'../../functions/shared/SanctuaryCatalog.js';
-function pauseWorldMusic(sound){for(const track of [sound.surfaceMusic,sound.underwaterMusic,sound.radioTrack,...(sound.realmTracks?.values()||[])])track?.pause?.();if(sound._fadeInterval){clearInterval(sound._fadeInterval);sound._fadeInterval=null;}}
+function pauseWorldMusic(sound){sound.caveMusic?.pause?.();for(const track of [sound.surfaceMusic,sound.underwaterMusic,sound.radioTrack,...(sound.realmTracks?.values()||[])])track?.pause?.();if(sound._fadeInterval){clearInterval(sound._fadeInterval);sound._fadeInterval=null;}}
 export function updateSanctuaryVolume(sound){const v=sound.isMuted?0:sound.musicVolume;if(sound.sanctuaryMusic)sound.sanctuaryMusic.volume=v*(SANCTUARY_MUSIC[sound.sanctuaryMusicId]?.gain||.32);if(sound.sanctuaryFadingTrack&&sound.isMuted)sound.sanctuaryFadingTrack.volume=0;}
 export function startSanctuaryMusic(sound,id='quiet_current'){
  const track=SANCTUARY_MUSIC[id]||SANCTUARY_MUSIC.quiet_current;sound.isSanctuaryActive=true;pauseWorldMusic(sound);sound.applyVolumes();

@@ -1,11 +1,145 @@
-// CavernAudio.js — Echoing subterranean ambiance & delay-bus cave sound effects
-export function setCaveAmbience(sound, active, seaId = 1) {
-  sound.caveActive = Boolean(active);
-  sound.caveSeaId = seaId || 1;
-  if (!sound._caveGain && !active) return;
-  if (!sound.audioCtx && !active) return;
+// CavernAudio.js — Echoing subterranean music, ambiance & delay-bus cave sound effects
+export const CAVE_MUSIC_PLAYLISTS = {
+  1: ['/music/diff_style-fluid-cave-197584.mp3', '/music/nojisuma-cave-9207.mp3'],
+  2: ['/music/luminouspresence-the-cave-220274.mp3', '/music/nojisuma-cave-9207.mp3'],
+  3: ['/music/meditativetiger-crystal-sound-bath-in-a-himalayan-water-cave-415137.mp3', '/music/light_music-cave-of-life-192436.mp3'],
+  4: ['/music/openmindaudio-ancient-ruins-background-music-hidden-stone-chamber-565092.mp3'],
+  5: ['/music/iuvenis-subterranean-serenade-serenata-subterranea-288134.mp3', '/music/light_music-cave-of-life-192436.mp3'],
+  6: ['/music/szegvaria-cave-temple-atmo-orchestral-drone-thriller-9357.mp3'],
+  7: ['/music/light_music-cave-of-life-192436.mp3', '/music/iuvenis-subterranean-serenade-serenata-subterranea-288134.mp3'],
+};
 
-  if (active && !sound._caveGain) {
+const CAVE_TRACK_GAINS = {
+  'fluid-cave': 0.36,
+  'nojisuma-cave': 0.34,
+  'the-cave': 0.34,
+  'crystal-sound-bath': 0.35,
+  'cave-of-life': 0.32,
+  'ancient-ruins': 0.34,
+  'subterranean-serenade': 0.35,
+  'cave-temple-atmo': 0.34,
+};
+
+export function getCavePlaylistForSea(seaId = 1) {
+  return CAVE_MUSIC_PLAYLISTS[Number(seaId) || 1] || CAVE_MUSIC_PLAYLISTS[1];
+}
+
+function getCaveTrackGain(src = '') {
+  const match = Object.entries(CAVE_TRACK_GAINS).find(([key]) => String(src).includes(key));
+  return match ? match[1] : 0.34;
+}
+
+function createCaveAudio(src) {
+  if (typeof Audio !== 'undefined') {
+    try {
+      const audio = new Audio(src);
+      audio.preload = 'auto';
+      return audio;
+    } catch (_) {}
+  }
+  return {
+    src,
+    volume: 0,
+    loop: false,
+    paused: true,
+    currentTime: 0,
+    addEventListener() {},
+    play() {
+      this.paused = false;
+      return Promise.resolve();
+    },
+    pause() {
+      this.paused = true;
+    },
+    load() {},
+  };
+}
+
+function targetCaveMusicVolume(sound, src = '') {
+  if (!sound.caveActive || sound.isMuted || sound.isSanctuaryActive || sound.isEndgameActive || sound.activeStation) return 0;
+  return Math.max(0, Math.min(1, (sound.musicVolume ?? 0.5) * getCaveTrackGain(src)));
+}
+
+function getCaveAudioForSea(sound, seaId = 1) {
+  const id = Number(seaId) || 1;
+  if (!sound._caveMusicMap) sound._caveMusicMap = new Map();
+  if (!sound._caveMusicMap.has(id)) {
+    const playlist = getCavePlaylistForSea(id);
+    let idx = 0;
+    const audio = createCaveAudio(playlist[0]);
+    audio.loop = playlist.length <= 1;
+    audio.volume = 0;
+    audio.addEventListener?.('ended', () => {
+      if (playlist.length <= 1 || !sound.caveActive || (Number(sound.caveSeaId) || 1) !== id) return;
+      idx = (idx + 1) % playlist.length;
+      audio.src = playlist[idx];
+      audio.currentTime = 0;
+      audio.volume = targetCaveMusicVolume(sound, audio.src);
+      if (audio.volume > 0) audio.play?.()?.catch?.(() => {});
+    });
+    sound._caveMusicMap.set(id, audio);
+  }
+  return sound._caveMusicMap.get(id);
+}
+
+function fadeCaveMusicTo(sound, audio, targetVol, durationMs, pauseOnZero = false) {
+  if (!audio) return;
+  if (sound._caveMusicFade && typeof cancelAnimationFrame === 'function') {
+    cancelAnimationFrame(sound._caveMusicFade);
+    sound._caveMusicFade = null;
+  }
+  if (typeof window === 'undefined' || typeof requestAnimationFrame !== 'function' || durationMs <= 0) {
+    audio.volume = targetVol;
+    if (pauseOnZero && targetVol <= 0.001) audio.pause?.();
+    else if (targetVol > 0.001 && audio.paused) audio.play?.()?.catch?.(() => {});
+    return;
+  }
+  if (targetVol > 0.001 && audio.paused) audio.play?.()?.catch?.(() => {});
+  const start = performance.now();
+  const startVol = Number.isFinite(audio.volume) ? audio.volume : 0;
+  const tick = () => {
+    const p = Math.min(1, (performance.now() - start) / durationMs);
+    const ease = 0.5 - 0.5 * Math.cos(p * Math.PI);
+    const liveTarget = (sound.isMuted || sound.isSanctuaryActive || sound.isEndgameActive || sound.activeStation) ? 0 : targetVol;
+    audio.volume = Math.max(0, Math.min(1, startVol + (liveTarget - startVol) * ease));
+    if (p < 1) {
+      sound._caveMusicFade = requestAnimationFrame(tick);
+    } else {
+      sound._caveMusicFade = null;
+      if (pauseOnZero && liveTarget <= 0.001) audio.pause?.();
+    }
+  };
+  sound._caveMusicFade = requestAnimationFrame(tick);
+}
+
+export function setCaveAmbience(sound, active, seaId = 1) {
+  const nextActive = Boolean(active);
+  const nextSeaId = Number(seaId) || 1;
+  const changed = sound._lastCaveActive !== nextActive || sound._lastCaveSeaId !== nextSeaId;
+  sound._lastCaveActive = nextActive;
+  sound._lastCaveSeaId = nextSeaId;
+  sound.caveActive = nextActive;
+  sound.caveSeaId = nextSeaId;
+
+  if (changed) {
+    const prevMusic = sound.caveMusic;
+    if (nextActive && !sound.isSanctuaryActive && !sound.isEndgameActive && !sound.activeStation) {
+      const track = getCaveAudioForSea(sound, nextSeaId);
+      if (prevMusic && prevMusic !== track) {
+        fadeCaveMusicTo(sound, prevMusic, 0, 500, true);
+      }
+      sound.caveMusic = track;
+      fadeCaveMusicTo(sound, track, targetCaveMusicVolume(sound, track.src), 850, false);
+    } else if (prevMusic) {
+      fadeCaveMusicTo(sound, prevMusic, 0, 650, true);
+    }
+    sound.applyVolumes?.();
+  }
+
+  if (!sound._caveGain && !nextActive) return;
+  if (!sound.audioCtx && !nextActive) return;
+
+  if (nextActive && !sound._caveGain) {
     sound.ensureAudio?.();
     const ctx = sound.audioCtx;
     if (!ctx) return;
@@ -44,11 +178,11 @@ export function setCaveAmbience(sound, active, seaId = 1) {
 
     const bp = ctx.createBiquadFilter();
     bp.type = 'bandpass';
-    bp.frequency.setValueAtTime(145 + (seaId % 4) * 28, ctx.currentTime);
+    bp.frequency.setValueAtTime(145 + (nextSeaId % 4) * 28, ctx.currentTime);
     bp.Q.setValueAtTime(2.6, ctx.currentTime);
 
     const droneGain = ctx.createGain();
-    droneGain.gain.setValueAtTime(0.35, ctx.currentTime);
+    droneGain.gain.setValueAtTime(0.26, ctx.currentTime);
 
     noise.connect(bp);
     bp.connect(droneGain);
@@ -59,10 +193,10 @@ export function setCaveAmbience(sound, active, seaId = 1) {
     // Subtle crystalline echo intervals while inside cave walls
     const chimeTimer = setInterval(() => {
       if (!sound.caveActive || sound.isMuted || !sound.audioCtx || sound.audioCtx.state !== 'running') return;
-      if (Math.random() < 0.65) {
+      if (Math.random() < 0.58) {
         playCaveEchoDrop(sound, true);
       }
-    }, 2900);
+    }, 3400);
 
     sound._caveGain = master;
     sound._caveEchoDelay = delay;
@@ -74,18 +208,40 @@ export function setCaveAmbience(sound, active, seaId = 1) {
 }
 
 export function updateCaveVolume(sound) {
+  if (sound.caveMusic) {
+    const vol = targetCaveMusicVolume(sound, sound.caveMusic.src);
+    if (!sound._caveMusicFade) {
+      sound.caveMusic.volume = vol;
+      if (vol <= 0.001) sound.caveMusic.pause?.();
+      else if (sound.caveMusic.paused) sound.caveMusic.play?.()?.catch?.(() => {});
+    }
+  }
   const ctx = sound.audioCtx;
   if (!ctx || !sound._caveGain) return;
   const now = ctx.currentTime;
-  const target = sound.caveActive && !sound.isMuted ? Math.max(0.0001, (sound.musicVolume ?? 0.5) * 0.22) : 0.0001;
+  const active = sound.caveActive && !sound.isMuted && !sound.isSanctuaryActive && !sound.isEndgameActive;
+  const target = active ? Math.max(0.0001, (sound.musicVolume ?? 0.5) * 0.14) : 0.0001;
   try {
     sound._caveGain.gain.cancelScheduledValues(now);
-    sound._caveGain.gain.setTargetAtTime(target, now, sound.caveActive ? 0.45 : 0.35);
+    sound._caveGain.gain.setTargetAtTime(target, now, active ? 0.45 : 0.35);
   } catch (_) {}
 }
 
 export function stopCaveAmbience(sound) {
   sound.caveActive = false;
+  sound._lastCaveActive = false;
+  if (sound._caveMusicFade && typeof cancelAnimationFrame === 'function') {
+    cancelAnimationFrame(sound._caveMusicFade);
+    sound._caveMusicFade = null;
+  }
+  if (sound.caveMusic) {
+    sound.caveMusic.volume = 0;
+    sound.caveMusic.pause?.();
+  }
+  for (const track of sound._caveMusicMap?.values() || []) {
+    track.volume = 0;
+    track.pause?.();
+  }
   if (sound._caveTimer) {
     clearInterval(sound._caveTimer);
     sound._caveTimer = null;

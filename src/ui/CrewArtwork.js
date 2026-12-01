@@ -27,7 +27,13 @@ export function crewPortrait(petId, skinId = 'default') {
     detail = `<path d="M35 65q13 5 27 0" fill="none" stroke="${accent}" stroke-width="3"/>`;
     detail += look.motif === 'stars' ? '<path d="m45 36 2 4 4 1-4 2-2 4-1-4-4-2 4-1Z" fill="#e1eaff"/>'
       : `<path d="m47 69-7-3v7Zm0 0 7-3v7Z" fill="${accent}" stroke="#4c8e8b" stroke-width=".6"/><path d="m55 36 2-4 2 4 4-1-1 4 2 2-4 1-1 4-2-3-4 1 1-4-2-2Z" fill="#f6b8cf"/>`;
-  } else if (petId === 'pelican') detail = `<path d="M43 47q7 4 14-1l-4 6-6-1-9 13 1-8-5 1Z" fill="${accent}" stroke="#27455a" stroke-width=".7"/>`;
+  } else if (petId === 'pelican') {
+    if (look.motif === 'scarf') {
+      detail = `<path d="M40 28 57 27v4l-17 1Z" fill="#334155"/><circle cx="52" cy="29" r="3.6" fill="#a5f3fc" stroke="${accent}" stroke-width="1.3"/><circle cx="50.8" cy="27.8" r="1.1" fill="#fff"/><path d="M42 46q8 5 15-1l-4 7-6-1-10 14 2-9-6 2Z" fill="${accent}" stroke="#27455a" stroke-width=".8"/><path d="m24 53 10 3-8 6" fill="none" stroke="#e2e8f0" stroke-width="1.5" stroke-linecap="round"/>`;
+    } else {
+      detail = `<path d="M42 46q8 5 15-1l-3 6q-6 8-14 14l2-7-6 1Z" fill="${accent}" stroke="#164e63" stroke-width=".8"/><circle cx="50" cy="49" r="2.1" fill="#fff1dc" stroke="#d97706" stroke-width=".6"/><path d="M25 51q6 1 11 6m-13-1q7 2 11 7" fill="none" stroke="#ffd6be" stroke-width="1.5" stroke-linecap="round"/><path d="m32 54 1.6-3.2 1.6 3.2 3.2.8-2.6 2.2.8 3.2-2.9-1.7-2.8 1.7.7-3.2-2.6-2.2Z" fill="#fff1dc"/>`;
+    }
+  }
   else if (look.motif === 'tiger') detail = `<path d="m33 44 6 1 1 14-6-9Zm10-4 6 1-1 15-5-10Zm11 1 6 2-4 14-2-9Z" fill="${p.patch}"/>`;
   else if (look.motif === 'abyss') detail = `<path d="M28 54q13-18 27-9l-4-16" fill="none" stroke="${accent}" stroke-width="1.5"/><path d="m35 49 1-3 1 3 3 1-3 1-1 3-1-3-3-1Z" fill="#d9ffff"/>`;
   else detail = `<path d="M28 55q12-16 31-7l9-1q-9 9-19 5t-21 3Z" fill="${p.patch}"/><path d="m39 48 1-3 1 3 3 1-3 1-1 3-1-3-3-1Z" fill="${accent}"/>`;

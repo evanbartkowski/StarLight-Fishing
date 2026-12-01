@@ -459,78 +459,130 @@ export class PerchingPelican {
       ctx.translate(pos.x + (fl?.xOffset || 0), pos.y + (fl?.yOffset || 0));
       ctx.scale(scale * (fl?.facing === -1 ? -1 : 1), scale);
 
-      // Body (white/grey pelican with subtle feather shading)
-      const bodyGrad = ctx.createLinearGradient(-10, -5, 10, 8);
+      // Fanned tail feathers behind body
+      ctx.fillStyle = palette.shadow;
+      ctx.beginPath();
+      ctx.moveTo(-8, 1);
+      ctx.lineTo(-16, -2);
+      ctx.lineTo(-14, 2);
+      ctx.lineTo(-17, 4.5);
+      ctx.lineTo(-9, 5);
+      ctx.closePath();
+      ctx.fill();
+
+      // Body with sculpted chest plumage & warm underbelly gradient
+      const bodyGrad = ctx.createLinearGradient(-11, -6, 11, 8);
       bodyGrad.addColorStop(0, palette.top);
-      bodyGrad.addColorStop(0.7, palette.body);
+      bodyGrad.addColorStop(0.55, palette.body);
       bodyGrad.addColorStop(1, palette.shadow);
       ctx.fillStyle = bodyGrad;
       ctx.beginPath();
-      ctx.ellipse(0, 0, 11, 7.5, 0.2, 0, Math.PI * 2);
+      ctx.ellipse(0, 0, 11.5, 7.6, 0.16, 0, Math.PI * 2);
       ctx.fill();
 
-      // Grey wing with detailed primary feather tips
-      ctx.scale(1.2, 1.2);
-      const wingFlap = this.isFlapping ? Math.sin(this.flapTimer * 15) * 8 : 0;
-      ctx.fillStyle = palette.fin;
-      ctx.beginPath();
-      ctx.ellipse(-2, -1 - wingFlap * 0.5, 7.5, 4.5 + Math.abs(wingFlap), -0.2, 0, Math.PI * 2);
-      ctx.fill();
-      // Wing highlight
-      ctx.fillStyle = palette.patch;
-      ctx.beginPath();
-      ctx.ellipse(-2, -2 - wingFlap * 0.5, 5, 2.5, -0.2, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Head
+      // Soft breast feather collar
       ctx.fillStyle = palette.belly;
       ctx.beginPath();
-      ctx.arc(8, -6, 5.5, 0, Math.PI * 2);
+      ctx.ellipse(5.5, -1.5, 5.2, 4.4, -0.35, 0, Math.PI * 2);
       ctx.fill();
 
-      // Expressive eye
-      ctx.fillStyle = '#0f172a';
+      // Multi-layered folded/flapping wing with primary feather tips
+      ctx.scale(1.2, 1.2);
+      const wingFlap = this.isFlapping ? Math.sin(this.flapTimer * 15) * 8 : 0;
+      const wingY = -1 - wingFlap * 0.5;
+      const wingH = 4.6 + Math.abs(wingFlap);
+      ctx.fillStyle = palette.fin;
       ctx.beginPath();
-      ctx.arc(9, -7, 1.3, 0, Math.PI * 2);
+      ctx.ellipse(-2.2, wingY, 8.0, wingH, -0.22, 0, Math.PI * 2);
+      ctx.fill();
+      // Scalloped primary feather tips along trailing edge
+      ctx.fillStyle = palette.shadow;
+      for (let f = 0; f < 3; f++) {
+        ctx.beginPath();
+        ctx.ellipse(-7.8 + f * 1.8, wingY + 1.4 - f * 0.5, 3.0, 1.3, -0.32, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Upper wing covert feather sheen
+      ctx.fillStyle = palette.patch;
+      ctx.beginPath();
+      ctx.ellipse(-1.4, wingY - 1.3, 5.3, 2.6, -0.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Swept crown tuft & rounded head
+      ctx.fillStyle = palette.top;
+      ctx.beginPath();
+      ctx.moveTo(4.2, -9.8);
+      ctx.quadraticCurveTo(0.8, -12.8, 3.0, -7.8);
+      ctx.quadraticCurveTo(0.5, -10.5, 2.8, -5.6);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = palette.belly;
+      ctx.beginPath();
+      ctx.arc(7.8, -6, 5.6, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Subtle facial patch + glossy expressive eye
+      ctx.fillStyle = palette.patch;
+      ctx.beginPath();
+      ctx.ellipse(8.8, -6.4, 2.7, 2.1, 0.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = palette.eye || '#0f172a';
+      ctx.beginPath();
+      ctx.arc(9.1, -6.9, 1.35, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = '#ffffff';
       ctx.beginPath();
-      ctx.arc(8.6, -7.4, 0.6, 0, Math.PI * 2);
+      ctx.arc(8.6, -7.4, 0.62, 0, Math.PI * 2);
       ctx.fill();
 
-      // Large beak with realistic down-curved tip hook
-      ctx.fillStyle = '#f59e0b';
+      // Large two-tone hooked beak & glossy culmen ridge
+      const beakGrad = ctx.createLinearGradient(10, -8, 24, -1);
+      beakGrad.addColorStop(0, '#fbbf24');
+      beakGrad.addColorStop(0.65, '#f59e0b');
+      beakGrad.addColorStop(1, '#ea580c');
+      ctx.fillStyle = beakGrad;
       ctx.beginPath();
       ctx.moveTo(11, -8);
-      ctx.lineTo(23, -4);
-      ctx.quadraticCurveTo(24, -2, 22, -1);
+      ctx.lineTo(23.2, -4.1);
+      ctx.quadraticCurveTo(24.4, -1.8, 22.0, -0.8);
       ctx.quadraticCurveTo(16, 2, 10, -3);
       ctx.closePath();
       ctx.fill();
 
-      // Yellow distensible pouch with shadow
-      const pouchGrad = ctx.createLinearGradient(12, -2, 16, 3);
-      pouchGrad.addColorStop(0, '#fbbf24');
+      // Warm cream bill bridge highlight & nostril dot
+      ctx.strokeStyle = '#fde68a';
+      ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      ctx.moveTo(11.6, -7.4);
+      ctx.lineTo(21.4, -4.5);
+      ctx.stroke();
+
+      // Yellow distensible pouch with warm shading
+      const pouchGrad = ctx.createLinearGradient(12, -2, 16, 3.5);
+      pouchGrad.addColorStop(0, '#fcd34d');
       pouchGrad.addColorStop(1, '#d97706');
       ctx.fillStyle = pouchGrad;
       ctx.beginPath();
-      ctx.arc(15, -2, 4, 0, Math.PI);
+      ctx.arc(15.1, -2.1, 4.1, 0, Math.PI);
       ctx.fill();
 
-      // Bill ridge line
+      // Bill tomia split line
       ctx.strokeStyle = '#b45309';
-      ctx.lineWidth = 1;
+      ctx.lineWidth = 0.95;
       ctx.beginPath();
-      ctx.moveTo(12, -6);
-      ctx.lineTo(22, -3);
+      ctx.moveTo(11.8, -5.8);
+      ctx.lineTo(22.2, -2.9);
       ctx.stroke();
 
-      // Strong webbed feet clutching wood
+      // Strong webbed feet clutching rail
       ctx.strokeStyle = '#d97706';
-      ctx.lineWidth = 2;
+      ctx.lineWidth = 1.9;
       ctx.beginPath();
-      ctx.moveTo(-1, 5); ctx.lineTo(-1, 9);
-      ctx.moveTo(3, 5); ctx.lineTo(3, 9);
+      ctx.moveTo(-1, 5.2); ctx.lineTo(-1, 9);
+      ctx.moveTo(-2.5, 9); ctx.lineTo(0.8, 9);
+      ctx.moveTo(3, 5.2); ctx.lineTo(3, 9);
+      ctx.moveTo(1.5, 9); ctx.lineTo(4.8, 9);
       ctx.stroke();
 
       drawPetSkinMarkings(ctx, 'pelican', look.id);

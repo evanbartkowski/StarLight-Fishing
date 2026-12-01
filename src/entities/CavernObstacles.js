@@ -36,15 +36,25 @@ export class CavernLivingObstacle {
     }[this.kind] || 'Cave Hazard';
     this.damage = this.kind === 'crab' ? 1 : this.kind === 'carnivore' ? 1 : 1;
     this.knockback = this.kind === 'clam' ? 42 : 28;
-    // Giant Clam open/close state
-    this.openAmount = 1;
+    // Giant Clam open/close plateau timing (~4.4s closed, ~4.6s wide open)
     this.harvested = false;
     this.snapLockTimer = 0;
+    this.openAmount = this.kind === 'clam' ? this._sampleClamOpenAmount() : 1;
     // Crab patrol & lunge
     this.alert = 0;
     this.cooldown = 0;
     // Carnivore snap animation
     this.biteProgress = 0;
+  }
+
+  _sampleClamOpenAmount() {
+    const u = (((this.timer + this.phase * 1.75) % 11.0) + 11.0) % 11.0 / 11.0;
+    const smooth = v => v * v * (3 - 2 * v);
+    if (u < 0.40) return 0.04;
+    if (u < 0.47) return 0.04 + 0.96 * smooth((u - 0.40) / 0.07);
+    if (u < 0.89) return 1.0;
+    if (u < 0.95) return 0.46; // Quivering warning before shutting
+    return 0.46 - 0.42 * smooth((u - 0.95) / 0.05);
   }
 
   getClamState() {
@@ -67,20 +77,21 @@ export class CavernLivingObstacle {
       const dist = hook ? Math.hypot(hook.x - this.x, hook.y - this.y) : 999;
       if (hook && ['DESCENDING', 'REELING'].includes(hook.state) && dist < 82 && this.cooldown <= 0) {
         this.alert = Math.min(1, this.alert + sec * 3.5);
-        const targetOffset = clamp((hook.x - this.homeX) * 0.35, -24, 24);
+        const dir = this.side === 'right' ? -1 : 1;
+        const targetOffset = dir * clamp((hook.x - this.homeX) * dir * 0.35, 0, 18);
         this.x += (this.homeX + targetOffset - this.x) * Math.min(1, sec * 4.2);
       } else {
         this.alert = Math.max(0, this.alert - sec * 2);
-        this.x = this.homeX + Math.sin(this.timer * 1.35) * 10;
+        this.x = this.homeX + (this.side === 'right' ? -1 : 1) * (4 + Math.sin(this.timer * 1.35) * 4);
       }
     } else if (this.kind === 'carnivore') {
       const dist = hook ? Math.hypot(hook.x - this.x, hook.y - this.y) : 999;
       this.alert = dist < 95 ? Math.min(1, this.alert + sec * 4) : Math.max(0, this.alert - sec * 2);
     } else if (this.kind === 'clam') {
       if (this.snapLockTimer > 0) {
-        this.openAmount = 0.08;
+        this.openAmount = 0.04;
       } else {
-        this.openAmount = 0.5 + 0.5 * Math.sin(this.timer * 1.05 + this.phase);
+        this.openAmount = this._sampleClamOpenAmount();
       }
     }
   }
@@ -186,9 +197,11 @@ export class CavernLivingObstacle {
     } else if (this.kind === 'crab') {
       const facing = this.side === 'right' ? -1 : 1;
       c.scale(facing, 1);
-      // Rock ledge underneath crab
+      // Carved rock-wall shelf bracket anchoring crab flush into cliff wall
+      c.fillStyle = '#1e293b';
+      c.beginPath(); c.ellipse(-10, 12, 22, 8, 0, 0, TAU); c.fill();
       c.fillStyle = '#334155';
-      c.beginPath(); c.ellipse(0, 12, 26, 7, 0, 0, TAU); c.fill();
+      c.beginPath(); c.ellipse(2, 12, 20, 6.5, 0, 0, TAU); c.fill();
       // Scuttling armored legs
       c.strokeStyle = '#fb7185';
       c.lineWidth = 2.6;
@@ -217,9 +230,12 @@ export class CavernLivingObstacle {
       const jawGap = this.biteProgress > 0.2 ? 0.1 : (0.55 + 0.2 * Math.sin(t * 2.2));
       const facing = this.side === 'right' ? -1 : 1;
       c.scale(facing, 1);
-      // Leafy thorny stem
+      // Stone fissure bulb anchoring carnivore root deep in the cave wall
+      c.fillStyle = '#1e293b';
+      c.beginPath(); c.ellipse(-16, 11, 12, 8, 0, 0, TAU); c.fill();
+      // Leafy thorny stem growing out of wall crack
       c.strokeStyle = '#15803d'; c.lineWidth = 4.2;
-      c.beginPath(); c.moveTo(-18, 12); c.quadraticCurveTo(-8, 2, 0, -2); c.stroke();
+      c.beginPath(); c.moveTo(-22, 12); c.quadraticCurveTo(-8, 2, 0, -2); c.stroke();
       // Bait lure dewdrop glowing at tip
       c.fillStyle = `${this.accent}55`;
       c.beginPath(); c.arc(14, -18 + Math.sin(t * 3) * 2, 11, 0, TAU); c.fill();
@@ -243,17 +259,25 @@ export class CavernLivingObstacle {
       }
     } else if (this.kind === 'clam') {
       const open = this.openAmount;
-      const quiver = (open >= 0.34 && open < 0.58) ? Math.sin(t * 32) * 1.4 : 0;
-      c.translate(quiver, 0);
+      const quiver = (open >= 0.34 && open < 0.58) ? Math.sin(t * 32) * 1.6 : 0;
+      // Attached sideways to cave wall so shell hinges open horizontally into cave water
+      c.scale(this.side === 'right' ? -1 : 1, 1);
+      c.rotate(Math.PI / 2);
+      c.translate(quiver, -2);
+      // Stone barnacle holdfast socket cementing clam hinge straight onto rock wall
+      c.fillStyle = '#1e293b';
+      c.beginPath(); c.ellipse(0, 13, 27, 8, 0, 0, TAU); c.fill();
+      c.fillStyle = '#334155';
+      c.beginPath(); c.arc(-15, 11, 4, 0, TAU); c.arc(14, 11, 3.5, 0, TAU); c.fill();
       // Open glow aura when pearl is exposed
       if (open >= 0.58 && !this.harvested) {
-        const pAura = c.createRadialGradient(0, -4, 3, 0, -4, 38);
-        pAura.addColorStop(0, 'rgba(254, 240, 138, 0.55)');
+        const pAura = c.createRadialGradient(0, -4, 3, 0, -4, 42);
+        pAura.addColorStop(0, 'rgba(254, 240, 138, 0.58)');
         pAura.addColorStop(1, 'rgba(254, 240, 138, 0)');
         c.fillStyle = pAura;
-        c.beginPath(); c.arc(0, -4, 38, 0, TAU); c.fill();
+        c.beginPath(); c.arc(0, -4, 42, 0, TAU); c.fill();
       }
-      // Bottom scalloped shell
+      // Wall-mounted scalloped base shell
       c.fillStyle = '#7c3aed';
       c.strokeStyle = this.color;
       c.lineWidth = 1.8;
@@ -274,10 +298,10 @@ export class CavernLivingObstacle {
         c.beginPath(); c.moveTo(11, 2); c.lineTo(15, -5); c.lineTo(19, 2); c.lineTo(15, 6); c.closePath(); c.fill();
         c.restore();
       }
-      // Hinged upper scalloped shell opening & closing
+      // Hinged front scalloped shell swinging outward from the wall
       c.save();
       c.translate(-18, 4);
-      c.rotate(-open * 0.95);
+      c.rotate(-open * 1.05);
       c.fillStyle = '#9333ea'; c.strokeStyle = this.color; c.lineWidth = 1.8;
       c.beginPath();
       c.ellipse(18, -3, 25, 11, 0, Math.PI, TAU);

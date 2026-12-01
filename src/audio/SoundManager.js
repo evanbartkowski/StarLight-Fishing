@@ -250,36 +250,35 @@ export class SoundManager {
     if (this._casinoGain && this.audioCtx) this._casinoGain.gain.setValueAtTime(this.isMuted ? 0 : this.sfxVolume * .085, this.audioCtx.currentTime);
     if (this.isMuted) this.stopCasinoSounds();
     const vol = this.isMuted || this.isSanctuaryActive ? 0 : this.musicVolume;
+    const caveDuck = this.caveActive ? 0.16 : 1;
     for (const [key, track] of this.realmTracks?.entries() || []) {
       const mode = String(key).endsWith('_underwater') ? 'underwater' : 'surface';
-      track.volume = vol * this.getTrackScale(track.src, mode);
+      track.volume = vol * caveDuck * this.getTrackScale(track.src, mode);
     }
     if (this.radioTrack) {
       this.radioTrack.volume = vol * this.getTrackScale(this.radioTrack.src, 'surface');
     }
-    this.surfaceMusic.volume = vol * this.getTrackScale(this.surfaceMusic.src, 'surface');
-    this.underwaterMusic.volume = vol * this.getTrackScale(this.underwaterMusic.src, 'underwater');
+    this.surfaceMusic.volume = vol * caveDuck * this.getTrackScale(this.surfaceMusic.src, 'surface');
+    this.underwaterMusic.volume = vol * caveDuck * this.getTrackScale(this.underwaterMusic.src, 'underwater');
     this.bubbleSfx.volume = this.isMuted ? 0 : this.sfxVolume * .28 * 0.5;
     this.bubbleSfx2.volume = this.isMuted ? 0 : this.sfxVolume * .28 * 0.5;
 
     if (this.ambientSurfGain && this.audioCtx) {
-      this.ambientSurfGain.gain.setValueAtTime(this.isMuted || this.isSanctuaryActive ? 0 : this.musicVolume * 0.08, this.audioCtx.currentTime);
+      this.ambientSurfGain.gain.setValueAtTime(this.isMuted || this.isSanctuaryActive ? 0 : this.musicVolume * 0.08 * caveDuck, this.audioCtx.currentTime);
     }
     if (this.radioGain && this.audioCtx) {
       this.radioGain.gain.setValueAtTime(this.isMuted || this.isSanctuaryActive ? 0 : this.musicVolume * 0.34, this.audioCtx.currentTime);
     }
     if (this.seaGain && this.audioCtx) {
-      this.seaGain.gain.setValueAtTime(this.isMuted || this.isSanctuaryActive || this.activeStation || this.currentMusicMode === 'none' ? 0 : this.musicVolume * 0.28, this.audioCtx.currentTime);
+      this.seaGain.gain.setValueAtTime(this.isMuted || this.isSanctuaryActive || this.activeStation || this.currentMusicMode === 'none' ? 0 : this.musicVolume * 0.28 * caveDuck, this.audioCtx.currentTime);
     }
     if (this.endgameTrack) {
       this.endgameTrack.volume = vol * this.getTrackScale(this.endgameTrack.src, 'surface');
     }
     if (this.endgameGain && this.audioCtx) {
-    if (this.endgameGain && this.audioCtx) {
       this.endgameGain.gain.setValueAtTime(this.isMuted ? 0 : this.musicVolume * 0.35, this.audioCtx.currentTime);
     }
     updateCaveVolume(this);
-    }
   }
 
   getTrackForMode(seaId, mode) {
@@ -396,7 +395,7 @@ export class SoundManager {
       if (track !== fromTrack && track !== toTrack) track.pause?.();
     }
 
-    const vol = this.isMuted ? 0 : this.musicVolume;
+    const vol = this.isMuted ? 0 : this.musicVolume * (this.caveActive ? 0.16 : 1);
     const targetVol = vol * this.getTrackScale(toTrack.src, toMode);
 
     // Node.js test runner / headless environment: immediate synchronous pause/play
@@ -456,7 +455,7 @@ export class SoundManager {
     if (mode === 'underwater' || mode === 'surface') {
       const track = this.getTrackForMode(this.currentSeaId, mode);
       if (!track) return;
-      const vol = this.musicVolume * this.getTrackScale(track?.src, mode);
+      const vol = this.musicVolume * (this.caveActive ? 0.16 : 1) * this.getTrackScale(track?.src, mode);
       if (track.paused) {
         const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
         if (!this._lastKeepAliveAttempt || (now - this._lastKeepAliveAttempt > 1500)) {
@@ -1580,7 +1579,8 @@ export class SoundManager {
     this.isEndgameActive = true;
     this.currentMusicMode = 'none';
 
-    // Pause all regular surface, underwater, realm, and radio audio
+    // Pause all regular surface, underwater, realm, cave, and radio audio
+    this.stopCaveAmbience();
     try { this.surfaceMusic.pause?.(); } catch (_) {}
     try { this.underwaterMusic.pause?.(); } catch (_) {}
     for (const track of this.realmTracks?.values() || []) {

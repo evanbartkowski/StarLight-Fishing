@@ -115,6 +115,9 @@ export class CavernArtwork {
     for (const f of cave.features) {
       if (f.y - cameraY < -200 || f.y - cameraY > height + 150) continue;
       c.save(); c.translate(f.x, f.y - cameraY); c.scale(f.side === 'right' ? -1 : 1, 1);
+      // Stone outcrop socket grounding cave wall features directly into the rock wall
+      oval(c, -10, 4, 15, 11, cave.style.rock);
+      oval(c, -6, 2, 10, 7, cave.style.edge + '88');
       const color = cave.style.crystal || cave.style.light;
       if (f.kind === 'crystal_fan') {
         for (let i = 0; i < 5; i++) { c.save(); c.rotate((i - 2) * 0.28 + 0.6); crystal(c, i * 5, 0, f.size * (0.45 + (i % 3) * 0.14), color, i === 2); c.restore(); }
@@ -202,20 +205,26 @@ export class CavernArtwork {
       c.restore();
     }
 
-    // Dedicated Glowing Illumination Crystals along cavern walls (light up nearby fish!)
+    // Dedicated Glowing Illumination Crystals anchored into cavern rock walls
     for (const cr of cave.crystals || []) {
       const drawY = cr.y - cameraY;
       if (drawY < -140 || drawY > height + 140) continue;
       c.save();
       c.translate(cr.x, drawY);
+      if (cr.side === 'right') c.scale(-1, 1);
       const pulse = 0.85 + 0.15 * Math.sin(t * 2.1 + cr.phase);
-      const glow = c.createRadialGradient(0, 0, 4, 0, 0, cr.radius * 0.65 * pulse);
+      const glow = c.createRadialGradient(2, 0, 4, 2, 0, cr.radius * 0.65 * pulse);
       glow.addColorStop(0, `${cr.color}55`);
       glow.addColorStop(1, `${cr.color}00`);
       c.fillStyle = glow;
-      c.beginPath(); c.arc(0, 0, cr.radius * 0.65 * pulse, 0, TAU); c.fill();
-      crystal(c, -5, 4, cr.size * 0.72, cr.color, true);
-      crystal(c, 5, 6, cr.size * 0.56, cave.style.light, false);
+      c.beginPath(); c.arc(2, 0, cr.radius * 0.65 * pulse, 0, TAU); c.fill();
+      // Rock crystal-bed socket jutting from wall
+      oval(c, -10, 6, 14, 9, cave.style.rock);
+      c.save();
+      c.rotate(0.45);
+      crystal(c, -4, 2, cr.size * 0.72, cr.color, true);
+      crystal(c, 4, 5, cr.size * 0.54, cave.style.light, false);
+      c.restore();
       c.restore();
     }
 

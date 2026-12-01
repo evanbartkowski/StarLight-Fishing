@@ -58,7 +58,7 @@ test('caverns spawn 100% across all 7 realms with deep-favored randomized entran
   const { OceanWorld } = await import('../src/world/OceanWorld.js');
   const { SaveSystem } = await import('../src/systems/SaveSystem.js');
 
-  assert.equal(CAVERN_MYTHICAL_FISH.length, 7);
+  assert.ok(CAVERN_MYTHICAL_FISH.length >= 10);
   assert.equal(CAVERN_MIMIC_FISH.length, 7);
   for (let seaId = 1; seaId <= 7; seaId++) {
     assert.ok((CAVERN_STYLES_BY_REALM[seaId] || []).length >= 2, `Realm ${seaId} has multiple cave biomes`);
@@ -241,4 +241,72 @@ test('/cave works in any realm, Astral Shimmerfall caves render wall stars, and 
   witch.update(16, 1000, { state: 'DESCENDING', x: 580, y: 2200 }, null);
   assert.ok(witch._warpRings.length >= 2, 'Deep-Sea Witch leaves warp rings on teleport');
   assert.ok(Math.abs(witch.x - startX) <= 150, 'Mythical blink distance remains reachable on screen');
+});
+
+test('new grotto creatures & mythicals render, clams attach sideways with long open/closed plateaus, and cave MP3 playlists wire cleanly', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const { ALL_CAVERN_CREATURES, CAVERN_MYTHICAL_FISH } = await import('../functions/shared/CavernCatalog.js');
+  const { drawCavernFish } = await import('../src/rendering/CavernCreatureArtwork.js');
+  const { CavernLivingObstacle } = await import('../src/entities/CavernObstacles.js');
+  const { CAVE_MUSIC_PLAYLISTS, setCaveAmbience, stopCaveAmbience } = await import('../src/audio/CavernAudio.js');
+  const { soundManager } = await import('../src/audio/SoundManager.js');
+  const { PerchingPelican } = await import('../src/entities/BoatCompanions.js');
+  const { crewPortrait } = await import('../src/ui/CrewArtwork.js');
+
+  const ops = [];
+  const ctx = new Proxy({ save() { ops.push('save'); }, restore() { ops.push('restore'); }, rotate(a) { ops.push(['rotate', a]); } }, {
+    get(target, k) {
+      if (k in target) return target[k];
+      if (k.includes('Gradient')) return () => ({ addColorStop() {} });
+      return () => {};
+    },
+    set: () => true,
+  });
+
+  // New unique & mythological cave creatures render cleanly without errors
+  for (const id of ['grotto_crystal_axolotl', 'grotto_amethyst_nautilus', 'grotto_stained_angel', 'grotto_lantern_jelly', 'grotto_mythic_kitsune', 'grotto_mythic_sphinx', 'grotto_mythic_phoenix']) {
+    const sp = ALL_CAVERN_CREATURES.find(c => c.id === id);
+    assert.ok(sp, `Missing cavern creature ${id}`);
+    drawCavernFish(ctx, sp, 1.4, { isShiny: false, disguised: false });
+  }
+  assert.ok(CAVERN_MYTHICAL_FISH.some(m => m.id === 'grotto_mythic_kitsune' && m.evasion?.type === 'teleport'));
+  assert.ok(CAVERN_MYTHICAL_FISH.some(m => m.id === 'grotto_mythic_phoenix' && m.evasion?.type === 'smoke'));
+
+  // Sideways Giant Clam stays closed >= 4s and open >= 4s per cycle and rotates onto wall
+  const clam = new CavernLivingObstacle({ kind: 'clam', x: 80, y: 900, side: 'right', seaId: 2, phase: 0 });
+  clam.timer = 0;
+  let openSecs = 0;
+  let closedSecs = 0;
+  for (let i = 0; i < 110; i++) {
+    clam.update(100, null);
+    const st = clam.getClamState();
+    if (st === 'open') openSecs += 0.1;
+    if (st === 'closed') closedSecs += 0.1;
+  }
+  assert.ok(openSecs >= 4.0, `Expected clam open >= 4.0s per cycle, got ${openSecs.toFixed(2)}s`);
+  assert.ok(closedSecs >= 4.0, `Expected clam closed >= 4.0s per cycle, got ${closedSecs.toFixed(2)}s`);
+  ops.length = 0;
+  clam.render(ctx, 0);
+  assert.ok(ops.some(o => Array.isArray(o) && o[0] === 'rotate' && Math.abs(o[1] - Math.PI / 2) < 0.01));
+
+  // Cave music MP3s exist in public/music and activate cleanly
+  const referenced = new Set(Object.values(CAVE_MUSIC_PLAYLISTS).flat());
+  assert.equal(referenced.size, 8, 'All 8 cave MP3 tracks are wired across cavern realms');
+  for (const rel of referenced) {
+    const abs = path.join(process.cwd(), 'public', rel.replace(/^\/+/, ''));
+    assert.ok(fs.existsSync(abs), `Missing cave audio file ${abs}`);
+  }
+  setCaveAmbience(soundManager, true, 3);
+  assert.equal(soundManager.caveActive, true);
+  assert.ok(String(soundManager.caveMusic?.src || '').includes('crystal-sound-bath'));
+  stopCaveAmbience(soundManager);
+  assert.equal(soundManager.caveActive, false);
+
+  // PerchingPelican skins render cleanly across all skin IDs
+  for (const skin of ['default', 'storm', 'sunset']) {
+    const bird = new PerchingPelican('pelican');
+    bird.render(ctx, { x: 200, y: 180, width: 140, tier: 1 }, { skin });
+    assert.ok(crewPortrait('pelican', skin).includes('<svg'));
+  }
 });

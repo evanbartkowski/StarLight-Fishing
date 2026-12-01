@@ -168,84 +168,94 @@ export function generateCavern(seed, { width = 1280, surfaceY = 220, lineDepth =
     return { x: left + pad + (right - left - pad * 2) * fraction, y };
   };
 
-  // Realm + Base Cave Fish + Exclusive Cave Mythicals (bounded <= 14 for ocean-caverns.test.js)
+  // Realm + Unique Grotto + Exclusive Cave Mythicals (strictly zone-matched, bounded <= 14)
   const realmNatives = REALM_CAVERN_FISH.filter(f => f.zone === safeSeaId && !f.caveMythic);
-  const realmMythic = CAVERN_MYTHICAL_FISH.find(f => f.zone === safeSeaId);
+  const realmMythics = CAVERN_MYTHICAL_FISH.filter(f => f.zone === safeSeaId);
   const fishPool = safeSeaId === 1
-    ? [...CAVERN_FISH, ...realmNatives, ...(realmMythic ? [realmMythic] : [])]
-    : [...realmNatives, ...(realmMythic ? [realmMythic] : [])];
+    ? [...CAVERN_FISH, ...realmNatives, ...realmMythics]
+    : [...realmNatives, ...realmMythics];
   const fishCount = safeSeaId === 5 ? clamp(Math.round(height / 480), 3, 5) : clamp(Math.round(height / 240), 6, 12);
-  const weights = { common: 14, uncommon: 8, rare: 2.5, epic: 0.7, legendary: 0.35 };
+  const weights = { common: 14, uncommon: 8, rare: 2.8, epic: 0.9, legendary: 0.55 };
   let spawnedMythic = false;
   for (let i = 0; i < fishCount; i++) {
     let species;
-    // Deep caves have an elevated chance to host the Realm's Exclusive Cave Mythical
-    if (!spawnedMythic && realmMythic && i === fishCount - 1 && (top > 45 || rng() < 0.45)) {
-      species = realmMythic;
+    // Deep caves (or lucky shallows) host either the Realm's Cave Mythical or a multi-realm Legendary Mythic
+    if (!spawnedMythic && realmMythics.length && i === fishCount - 1 && (top > 45 || rng() < 0.52)) {
+      species = realmMythics[Math.floor(rng() * realmMythics.length)];
       spawnedMythic = true;
     } else {
-      const totalW = fishPool.reduce((sum, f) => sum + (weights[f.rarity] || 1) * (f.zone === safeSeaId ? 1.5 : 1), 0);
+      const totalW = fishPool.reduce((sum, f) => sum + (weights[f.rarity] || 1) * (f.zone === safeSeaId ? 1.65 : 1), 0);
       let roll = rng() * totalW;
-      species = fishPool.find(f => (roll -= (weights[f.rarity] || 1) * (f.zone === safeSeaId ? 1.5 : 1)) <= 0) || fishPool[0];
+      species = fishPool.find(f => (roll -= (weights[f.rarity] || 1) * (f.zone === safeSeaId ? 1.65 : 1)) <= 0) || fishPool[0];
     }
     cave.fish.push({
-      ...point(0.12 + ((i + 0.2 + rng() * 0.6) / fishCount) * 0.76, 0.18 + rng() * 0.64),
+      ...point(0.12 + ((i + 0.2 + rng() * 0.6) / fishCount) * 0.76, 0.16 + rng() * 0.68),
       speciesId: species.id,
       phase: rng() * 6.28,
     });
   }
 
-  // Flora
+  // Wall-mounted Flora (x kept >= 18px inside water for bounds & flora-touch clearance while roots anchor into the stone ledge)
   const floraCount = clamp(Math.ceil(height / 180), 6, 18);
   for (let i = 0; i < floraCount; i++) {
     const side = i % 2 ? 'right' : 'left';
     cave.flora.push({
-      ...point(0.1 + ((i + 0.5) / floraCount) * 0.8, side === 'left' ? 0 : 1, 23),
+      ...point(0.1 + ((i + 0.5) / floraCount) * 0.8, side === 'left' ? 0 : 1, 18),
       side,
       floraId: CAVERN_FLORA[Math.floor(rng() * CAVERN_FLORA.length)].id,
       phase: rng() * 6.28,
     });
   }
 
-  // Wall & Cavern Features + Glowing Illumination Crystals
+  // Wall-fitted Features + Embedded Glowing Illumination Crystals
   const featureCount = clamp(Math.ceil(height / 260), 5, 16);
   const pool = style.features;
   for (let i = 0; i < featureCount; i++) {
     const side = i % 2 ? 'right' : 'left';
-    const pt = point(0.08 + ((i + 0.5) / featureCount) * 0.84, side === 'right' ? 1 : 0, 8);
+    const pt = point(0.08 + ((i + 0.5) / featureCount) * 0.84, side === 'right' ? 1 : 0, 3);
     const kind = pool[(i + Math.floor(rng() * pool.length)) % pool.length];
     cave.features.push({ ...pt, kind, side, size: 25 + rng() * 25, phase: rng() * 6.28 });
     if (kind === 'crystal_fan' || i % 3 === 1) {
       cave.crystals.push({
-        x: pt.x + (side === 'left' ? 22 : -22),
+        x: pt.x + (side === 'left' ? 8 : -8),
         y: pt.y,
+        side,
         size: 16 + rng() * 14,
-        radius: 135 + rng() * 45,
+        radius: 145 + rng() * 45,
         color: style.crystal || style.light,
         phase: rng() * 6.28,
       });
     }
   }
   if (cave.crystals.length === 0) {
-    const pt = point(0.5, 0.2, 26);
-    cave.crystals.push({ x: pt.x, y: pt.y, size: 22, radius: 150, color: style.crystal || style.light, phase: 0 });
+    const pt = point(0.5, 0, 9);
+    cave.crystals.push({ x: pt.x, y: pt.y, side: 'left', size: 22, radius: 155, color: style.crystal || style.light, phase: 0 });
   }
 
-  // Living Cavern Obstacles: Stationary Jellyfish, Territorial Crabs, Carnivorous Plants, Giant Clams
+  // Living Cavern Obstacles: Drifting Jellyfish + Wall-Mounted Territorial Crabs, Carnivorous Plants & Sideways Giant Clams
   const obsCount = clamp(Math.floor(height / 360), 2, 7);
   const kinds = ['jellyfish', 'crab', 'carnivore', 'clam'];
   for (let i = 0; i < obsCount; i++) {
     const kind = i === obsCount - 1 ? 'clam' : kinds[(i + Math.floor(rng() * 4)) % 4];
     const side = i % 2 ? 'right' : 'left';
-    const frac = side === 'left' ? (0.03 + rng() * 0.05) : (0.92 + rng() * 0.05);
-    const obsPt = point(0.18 + ((i + 0.4) / obsCount) * 0.68, frac, 22);
+    let y = cave.topY + height * (0.18 + ((i + 0.4) / obsCount) * 0.68);
+    // Avoid overlapping wall-mounted flora vertically so flora & wall creatures stay distinct and cleanly reachable
+    for (let shift = 0; shift < 4; shift++) {
+      if (!cave.flora.some(f => f.side === side && Math.abs(f.y - y) < 46)) break;
+      y = clamp(y + (shift % 2 === 0 ? 48 : -96), cave.topY + height * 0.14, cave.bottomY - height * 0.14);
+    }
+    const b = cavernBounds(cave, y);
+    const isWallAttached = kind !== 'jellyfish';
+    let x = isWallAttached
+      ? (side === 'left' ? b.left + 6 : b.right - 6)
+      : (side === 'left' ? b.left + (b.right - b.left) * (0.16 + rng() * 0.14) : b.right - (b.right - b.left) * (0.16 + rng() * 0.14));
     // Keep living obstacles off the straight center drop line even on 320px mobile screens
-    if (Math.abs(obsPt.x - safeWidth * 0.5) < 92) {
-      const b = cavernBounds(cave, obsPt.y);
-      obsPt.x = side === 'left' ? Math.max(14, Math.min(b.left + 16, safeWidth * 0.5 - 94)) : Math.min(safeWidth - 14, Math.max(b.right - 16, safeWidth * 0.5 + 94));
+    if (Math.abs(x - safeWidth * 0.5) < 92) {
+      x = side === 'left' ? Math.max(10, Math.min(b.left + 6, safeWidth * 0.5 - 94)) : Math.min(safeWidth - 10, Math.max(b.right - 6, safeWidth * 0.5 + 94));
     }
     cave.obstacles.push({
-      ...obsPt,
+      x,
+      y,
       kind,
       side,
       seaId: safeSeaId,

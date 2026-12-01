@@ -714,7 +714,11 @@ export class Fish {
       let newX = this.x + Math.cos(awayAngle) * blinkDist;
       let newY = this.y + Math.sin(awayAngle) * (blinkDist * 0.65);
 
-      newX = Math.max(70, Math.min(worldWidth - 70, newX));
+      if (this.cavernResident && Number.isFinite(this.cavernLeft) && Number.isFinite(this.cavernRight)) {
+        newX = Math.max(this.cavernLeft, Math.min(this.cavernRight, newX));
+      } else {
+        newX = Math.max(70, Math.min(worldWidth - 70, newX));
+      }
       const minDepthY = this.minY;
       const maxDepthY = this.maxY;
       newY = Math.max(minDepthY, Math.min(maxDepthY, newY));

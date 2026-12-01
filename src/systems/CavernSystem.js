@@ -8,6 +8,7 @@ import {
 import {
   generateCavern,
   cavernBounds,
+  cavernRandom,
   constrainCavernHook,
   inCavernWater,
   normalizeCavernState,
@@ -76,10 +77,32 @@ export class CavernSystem {
     });
     this.art = new CavernArtwork(this.region);
     this.flora = [];
-    this.flora = [];
     this.obstacles = [];
     this.nodes = [];
     this.entered = false;
+
+    const surfaceLimitY = w.surfaceY + 55 * (w.pixelsPerMeter || 15);
+
+    // Reduce ordinary open-water creature spawns inside the cave span (leaving ~38% plus special/rare encounters)
+    if (Array.isArray(w.entities.fish)) {
+      const filterRng = cavernRandom((this.seed ^ 0x4b1d29) >>> 0);
+      w.entities.fish = w.entities.fish.filter(f => {
+        if (!f || f.cavernResident) return true;
+        if (f.y < this.region.topY + 28 || f.y > this.region.bottomY - 28) return true;
+        const sp = f.species || {};
+        if (f.y < surfaceLimitY || sp.isGodTier || sp.isSpecialDeep || sp.isMythic || sp.secretEncounter || sp.conditions?.event || sp.conditions?.time) return true;
+        return filterRng() < 0.38;
+      });
+    }
+
+    // Remove any giant open-water wreck/boulder hazard inside the cavern span that is wider than half the channel
+    if (Array.isArray(w.entities.hazards)) {
+      w.entities.hazards = w.entities.hazards.filter(h => {
+        if (!h || h.y < this.region.topY - 50 || h.y > this.region.bottomY + 50) return true;
+        const { left, right } = cavernBounds(this.region, clamp(h.y, this.region.topY, this.region.bottomY));
+        return ((h.radius || 20) * 2) <= (right - left) * 0.45;
+      });
+    }
 
     // Nudge open-water entities inside the cavern depth span away from solid walls, and keep hazards off the center descent lane
     const centerX = (this.region.width || w.worldWidth) * 0.5;
@@ -89,14 +112,21 @@ export class CavernSystem {
           const { left, right } = cavernBounds(this.region, clamp(e.y, this.region.topY, this.region.bottomY));
           const pad = Math.min(48, (e.radius || 18) + 14);
           e.x = clamp(e.x, left + pad, right - pad);
-          if (key === 'hazards' && Math.abs(e.x - centerX) < (e.radius || 28) + 64) {
-            e.x = e.x < centerX ? 14 : Math.max(20, (this.region.width || w.worldWidth) - 14);
+          if (key === 'hazards' && (Math.abs(e.x - centerX) < (e.radius || 28) + 96 || e.marineKind)) {
+            const onLeft = e.x < centerX;
+            e.x = onLeft ? 8 : Math.max(20, (this.region.width || w.worldWidth) - 8);
+            if ('homeX' in e) e.homeX = e.x;
+            if ('driftX' in e) e.driftX = 0;
+            if ('facing' in e) e.facing = onLeft ? -1 : 1;
+            if ('restTime' in e) e.restTime = Math.max(e.restTime || 0, 2.5);
+            if ('timer' in e && (Math.sin(e.timer * 0.26) > 0) === onLeft) {
+              e.timer += Math.PI / 0.26;
+            }
           }
         }
       }
     }
 
-    const surfaceLimitY = w.surfaceY + 50 * (w.pixelsPerMeter || 15);
     const sizeMultiplier = seaId === 5 ? 2.3 : 1;
     let shallowAdded = 0;
     const currentSurfaceCount = () => w.entities.fish.filter(f => f.y < surfaceLimitY).length;
@@ -109,9 +139,13 @@ export class CavernSystem {
       const fish = new Fish(species, point.x, point.y, { surfaceY: w.surfaceY, disableSpecialRolls: true, shinyChance: 0.008, sizeMultiplier });
       fish.cavernResident = true;
       fish.cavernHomeY = point.y;
-      fish.minY = Math.max(this.region.topY + 35, point.y - 70);
-      fish.maxY = Math.min(this.region.bottomY - 35, point.y + 70);
+      fish.minY = Math.max(this.region.topY + 32, point.y - 110);
+      fish.maxY = Math.min(this.region.bottomY - 32, point.y + 110);
       fish.y = clamp(point.y, fish.minY, fish.maxY);
+      const b0 = cavernBounds(this.region, fish.y);
+      const pad0 = Math.min(44, (fish.radius || 14) + 10);
+      fish.cavernLeft = b0.left + pad0;
+      fish.cavernRight = b0.right - pad0;
       if (fish.y < surfaceLimitY) shallowAdded++;
       w.entities.fish.push(fish);
     }
@@ -123,8 +157,8 @@ export class CavernSystem {
       const mimicFish = new Fish(mimicSp, m.x, m.y, { surfaceY: w.surfaceY, disableSpecialRolls: true, disguised: true, sizeMultiplier });
       mimicFish.cavernResident = true;
       mimicFish.cavernHomeY = m.y;
-      mimicFish.minY = Math.max(this.region.topY + 35, m.y - 60);
-      mimicFish.maxY = Math.min(this.region.bottomY - 35, m.y + 60);
+      mimicFish.minY = Math.max(this.region.topY + 32, m.y - 80);
+      mimicFish.maxY = Math.min(this.region.bottomY - 32, m.y + 80);
       mimicFish.y = clamp(m.y, mimicFish.minY, mimicFish.maxY);
       w.entities.fish.push(mimicFish);
     }
@@ -205,12 +239,24 @@ export class CavernSystem {
         const step = Math.min(1, (dt / 1000) * 0.2);
         fish.x += (flower.x - fish.x) * step;
         fish.y += (flower.y - fish.y) * step;
+      } else if (region.crystals?.length) {
+        const crystal = region.crystals.find(cr => Math.hypot(cr.x - fish.x, cr.y - fish.y) < (cr.radius || 145));
+        if (crystal && Math.hypot(crystal.x - fish.x, crystal.y - fish.y) > 42) {
+          const step = Math.min(1, (dt / 1000) * 0.08);
+          fish.x += (crystal.x - fish.x) * step;
+          fish.y += (crystal.y - fish.y) * step;
+        }
       }
       fish.y = clamp(fish.y, fish.minY, fish.maxY);
       const { left, right } = cavernBounds(region, fish.y);
-      const padding = Math.min(45, (fish.radius || 14) + 8);
-      const x = clamp(fish.x, left + padding, right - padding);
-      if (x !== fish.x) fish.direction = x > fish.x ? 1 : -1;
+      const padding = Math.min(44, (fish.radius || 14) + 10);
+      const innerLeft = left + padding;
+      const innerRight = right - padding;
+      fish.cavernLeft = innerLeft;
+      fish.cavernRight = innerRight;
+      if (fish.x <= innerLeft + 14 && fish.direction < 0) fish.direction = 1;
+      else if (fish.x >= innerRight - 14 && fish.direction > 0) fish.direction = -1;
+      const x = clamp(fish.x, innerLeft, innerRight);
       fish.x = x;
     }
 
