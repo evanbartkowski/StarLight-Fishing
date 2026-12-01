@@ -1,0 +1,357 @@
+// Living Cave Obstacles & Interactive Cavern Discoveries
+// Stationary Jellyfish, Territorial Crabs, Carnivorous Plants, Giant Clams, Explorer Journal Pages & Mysterious Eggs
+const TAU = Math.PI * 2;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+const CLAM_REWARD_POOLS = {
+  1: [{ id: 'clam_pearl', name: 'Iridescent Cavern Pearl', value: 140, gemChance: 0.14 }, { id: 'clam_opal', name: 'Tidepool Opal Shard', value: 190, gemChance: 0.18 }],
+  2: [{ id: 'clam_pearl', name: 'Luminous Blacklight Pearl', value: 290, gemChance: 0.18 }, { id: 'clam_gem', name: 'Phosphor Sapphire', value: 360, gemChance: 0.22 }],
+  3: [{ id: 'clam_pearl', name: 'Starlight Nacre Pearl', value: 520, gemChance: 0.22 }, { id: 'clam_gem', name: 'Celestial Moonstone', value: 640, gemChance: 0.25 }],
+  4: [{ id: 'clam_pearl', name: 'Empress Palace Pearl', value: 880, gemChance: 0.25 }, { id: 'clam_gem', name: 'Orichalcum Emerald', value: 1100, gemChance: 0.28 }],
+  5: [{ id: 'clam_pearl', name: 'Sky-Mist Tear Pearl', value: 1450, gemChance: 0.28 }, { id: 'clam_gem', name: 'Aetherite Diamond', value: 1750, gemChance: 0.30 }],
+  6: [{ id: 'clam_pearl', name: 'Caldera Fire Pearl', value: 2300, gemChance: 0.30 }, { id: 'clam_gem', name: 'Molten Ruby Heart', value: 2800, gemChance: 0.33 }],
+  7: [{ id: 'clam_pearl', name: 'Chronolith Eternity Pearl', value: 3800, gemChance: 0.35 }, { id: 'clam_gem', name: 'Astral Paradox Diamond', value: 4600, gemChance: 0.40 }],
+};
+
+export class CavernLivingObstacle {
+  constructor(cfg) {
+    this.id = cfg.id || `cav_obs_${cfg.kind}_${Math.round(cfg.x)}_${Math.round(cfg.y)}`;
+    this.kind = cfg.kind || 'jellyfish'; // 'jellyfish' | 'crab' | 'carnivore' | 'clam'
+    this.homeX = cfg.x;
+    this.homeY = cfg.y;
+    this.x = cfg.x;
+    this.y = cfg.y;
+    this.side = cfg.side || 'left';
+    this.seaId = cfg.seaId || 1;
+    this.color = cfg.color || '#67e8f9';
+    this.accent = cfg.accent || '#fde047';
+    this.phase = cfg.phase || 0;
+    this.timer = cfg.phase || 0;
+    this.radius = this.kind === 'clam' ? 28 : this.kind === 'carnivore' ? 25 : this.kind === 'crab' ? 23 : 22;
+    this.name = {
+      jellyfish: 'Cavern Drift-Jelly',
+      crab: 'Territorial Stone Crab',
+      carnivore: 'Carnivorous Maw-Bloom',
+      clam: 'Giant Pearl Clam',
+    }[this.kind] || 'Cave Hazard';
+    this.damage = this.kind === 'crab' ? 1 : this.kind === 'carnivore' ? 1 : 1;
+    this.knockback = this.kind === 'clam' ? 42 : 28;
+    // Giant Clam open/close state
+    this.openAmount = 1;
+    this.harvested = false;
+    this.snapLockTimer = 0;
+    // Crab patrol & lunge
+    this.alert = 0;
+    this.cooldown = 0;
+    // Carnivore snap animation
+    this.biteProgress = 0;
+  }
+
+  getClamState() {
+    if (this.kind !== 'clam') return 'none';
+    if (this.openAmount >= 0.58) return 'open';
+    if (this.openAmount >= 0.34) return 'closing';
+    return 'closed';
+  }
+
+  update(dt, hook = null) {
+    const sec = dt / 1000;
+    this.timer += sec;
+    this.cooldown = Math.max(0, this.cooldown - sec);
+    this.snapLockTimer = Math.max(0, this.snapLockTimer - sec);
+    this.biteProgress = Math.max(0, this.biteProgress - sec * 2.2);
+
+    if (this.kind === 'jellyfish') {
+      this.y = this.homeY + Math.sin(this.timer * 1.4) * 7;
+    } else if (this.kind === 'crab') {
+      const dist = hook ? Math.hypot(hook.x - this.x, hook.y - this.y) : 999;
+      if (hook && ['DESCENDING', 'REELING'].includes(hook.state) && dist < 82 && this.cooldown <= 0) {
+        this.alert = Math.min(1, this.alert + sec * 3.5);
+        const targetOffset = clamp((hook.x - this.homeX) * 0.35, -24, 24);
+        this.x += (this.homeX + targetOffset - this.x) * Math.min(1, sec * 4.2);
+      } else {
+        this.alert = Math.max(0, this.alert - sec * 2);
+        this.x = this.homeX + Math.sin(this.timer * 1.35) * 10;
+      }
+    } else if (this.kind === 'carnivore') {
+      const dist = hook ? Math.hypot(hook.x - this.x, hook.y - this.y) : 999;
+      this.alert = dist < 95 ? Math.min(1, this.alert + sec * 4) : Math.max(0, this.alert - sec * 2);
+    } else if (this.kind === 'clam') {
+      if (this.snapLockTimer > 0) {
+        this.openAmount = 0.08;
+      } else {
+        this.openAmount = 0.5 + 0.5 * Math.sin(this.timer * 1.05 + this.phase);
+      }
+    }
+  }
+
+  checkHookInteraction(hook, particles, soundManager, save, cavernState) {
+    if (!hook || !['DESCENDING', 'REELING'].includes(hook.state)) return null;
+    const dist = Math.hypot(hook.x - this.x, hook.y - this.y);
+    if (dist > this.radius + 11) return null;
+
+    if (this.kind === 'clam') {
+      const clamState = this.getClamState();
+      if (clamState === 'open' && !this.harvested) {
+        this.harvested = true;
+        this.snapLockTimer = 2.6; // Snaps gracefully closed after gifting its pearl!
+        const pool = CLAM_REWARD_POOLS[this.seaId] || CLAM_REWARD_POOLS[1];
+        const pick = pool[Math.floor(Math.random() * pool.length)];
+        const bonusGem = Math.random() < pick.gemChance ? 1 : 0;
+        if (save) {
+          save.addCoins?.(pick.value);
+          if (bonusGem > 0) save.addGems?.(bonusGem);
+          if (cavernState) cavernState.clamsHarvested = (cavernState.clamsHarvested || 0) + 1;
+        }
+        soundManager?.playCrystalChime?.();
+        particles?.emitSparkles?.(this.x, this.y, 18, '#fef08a');
+        particles?.addFloatingText?.(
+          bonusGem > 0 ? `🐚 +$${pick.value} · +1 💎 GEM!` : `🐚 +$${pick.value} ${pick.name}!`,
+          this.x,
+          this.y - 26,
+          '#fef08a',
+          16
+        );
+        return { type: 'clam_reward', reward: pick, bonusGem };
+      }
+      if (clamState !== 'open' && !(hook.hazardCooldown > 0) && this.cooldown <= 0) {
+        this.cooldown = 1.6;
+        this.snapLockTimer = 1.4;
+        hook.takeHazardHit?.(this, particles);
+        soundManager?.playClamSnap?.();
+        particles?.addFloatingText?.('💥 CLAM SNAP!', this.x, this.y - 28, '#fb7185', 16);
+        return { type: 'clam_snap' };
+      }
+      return null;
+    }
+
+    if (this.cooldown > 0 || (hook.hazardCooldown > 0)) return null;
+    this.cooldown = 1.8;
+    if (this.kind === 'carnivore') {
+      this.biteProgress = 1;
+      hook.kelpSlowTimer = Math.max(hook.kelpSlowTimer || 0, 1.4);
+      hook.kelpSlowMultiplier = 0.62;
+    }
+    hook.takeHazardHit?.(this, particles);
+    soundManager?.playCaveEchoDrop?.();
+    particles?.addFloatingText?.(
+      this.kind === 'crab' ? '🦀 CRAB PINCH!' : this.kind === 'carnivore' ? '🌺 MAW SNAP!' : '🪼 JELLY STING!',
+      this.x,
+      this.y - 26,
+      '#fda4af',
+      15
+    );
+    return { type: `${this.kind}_hit` };
+  }
+
+  render(c, cameraY = 0) {
+    const drawY = this.y - cameraY;
+    const t = globalThis.__starlightSettings?.reducedMotion ? 0 : this.timer;
+    c.save();
+    c.translate(this.x, drawY);
+    c.lineCap = 'round';
+    c.lineJoin = 'round';
+
+    if (this.kind === 'jellyfish') {
+      const pulse = 1 + Math.sin(t * 2.8) * 0.08;
+      // Soft bioluminescent aura
+      const aura = c.createRadialGradient(0, -4, 3, 0, -4, 36);
+      aura.addColorStop(0, `${this.color}66`);
+      aura.addColorStop(1, `${this.color}00`);
+      c.fillStyle = aura;
+      c.beginPath(); c.arc(0, -4, 36, 0, TAU); c.fill();
+
+      // Trailing sting tentacles
+      for (let i = -3; i <= 3; i++) {
+        c.strokeStyle = i % 2 ? this.accent : this.color;
+        c.lineWidth = i === 0 ? 2 : 1.4;
+        c.beginPath();
+        c.moveTo(i * 4, 2);
+        c.bezierCurveTo(i * 5 + Math.sin(t * 3 + i) * 5, 13, i * 3 - Math.cos(t * 2.5 + i) * 6, 22, i * 4 + Math.sin(t * 2 + i) * 4, 30);
+        c.stroke();
+      }
+      // Dome bell
+      c.fillStyle = this.color;
+      c.strokeStyle = '#ffffffaa';
+      c.lineWidth = 1.4;
+      c.beginPath();
+      c.ellipse(0, -4, 18 * pulse, 13 / pulse, 0, Math.PI, TAU);
+      c.quadraticCurveTo(0, 4, -18 * pulse, -4);
+      c.fill(); c.stroke();
+      // Bell photophore spots
+      c.fillStyle = this.accent;
+      for (const sx of [-7, 0, 7]) {
+        c.beginPath(); c.arc(sx, -8, 2.2, 0, TAU); c.fill();
+      }
+    } else if (this.kind === 'crab') {
+      const facing = this.side === 'right' ? -1 : 1;
+      c.scale(facing, 1);
+      // Rock ledge underneath crab
+      c.fillStyle = '#334155';
+      c.beginPath(); c.ellipse(0, 12, 26, 7, 0, 0, TAU); c.fill();
+      // Scuttling armored legs
+      c.strokeStyle = '#fb7185';
+      c.lineWidth = 2.6;
+      for (const lx of [-14, -7, 7, 14]) {
+        const lift = Math.sin(t * 7 + lx) * 2.5;
+        c.beginPath(); c.moveTo(lx * 0.6, 4); c.lineTo(lx, 10 + lift); c.stroke();
+      }
+      // Snapping pincers raised when alert
+      const clawRaise = this.alert * 7 + Math.sin(t * 5) * 2;
+      c.fillStyle = '#f43f5e'; c.strokeStyle = '#fecdd3'; c.lineWidth = 1.3;
+      for (const sx of [-17, 17]) {
+        c.beginPath();
+        c.arc(sx, -4 - clawRaise, 6.5, 0.4, TAU - 0.4);
+        c.lineTo(sx, -4 - clawRaise);
+        c.closePath(); c.fill(); c.stroke();
+      }
+      // Carapace shell & crystal barnacles
+      c.fillStyle = '#e11d48';
+      c.beginPath(); c.ellipse(0, 1, 16, 10, 0, 0, TAU); c.fill(); c.stroke();
+      c.fillStyle = this.accent;
+      c.beginPath(); c.arc(-4, -2, 3, 0, TAU); c.arc(4, 0, 2.2, 0, TAU); c.fill();
+      // Angry stalked eyes
+      c.fillStyle = '#fde047';
+      c.beginPath(); c.arc(-6, -9, 2.5, 0, TAU); c.arc(6, -9, 2.5, 0, TAU); c.fill();
+    } else if (this.kind === 'carnivore') {
+      const jawGap = this.biteProgress > 0.2 ? 0.1 : (0.55 + 0.2 * Math.sin(t * 2.2));
+      const facing = this.side === 'right' ? -1 : 1;
+      c.scale(facing, 1);
+      // Leafy thorny stem
+      c.strokeStyle = '#15803d'; c.lineWidth = 4.2;
+      c.beginPath(); c.moveTo(-18, 12); c.quadraticCurveTo(-8, 2, 0, -2); c.stroke();
+      // Bait lure dewdrop glowing at tip
+      c.fillStyle = `${this.accent}55`;
+      c.beginPath(); c.arc(14, -18 + Math.sin(t * 3) * 2, 11, 0, TAU); c.fill();
+      c.fillStyle = '#fef08a';
+      c.beginPath(); c.arc(14, -18 + Math.sin(t * 3) * 2, 3.2, 0, TAU); c.fill();
+      // Two serrated toothed trap-leaves
+      c.fillStyle = '#9f1239'; c.strokeStyle = '#fda4af'; c.lineWidth = 1.4;
+      for (const s of [-1, 1]) {
+        c.save();
+        c.rotate(s * jawGap);
+        c.beginPath();
+        c.ellipse(9, 0, 14, 7.5, 0, 0, TAU);
+        c.fill(); c.stroke();
+        c.fillStyle = '#fef9c3';
+        for (let tx = 0; tx <= 18; tx += 5) {
+          c.beginPath();
+          c.moveTo(tx - 2, -s * 4); c.lineTo(tx, -s * 9); c.lineTo(tx + 2, -s * 4);
+          c.fill();
+        }
+        c.restore();
+      }
+    } else if (this.kind === 'clam') {
+      const open = this.openAmount;
+      const quiver = (open >= 0.34 && open < 0.58) ? Math.sin(t * 32) * 1.4 : 0;
+      c.translate(quiver, 0);
+      // Open glow aura when pearl is exposed
+      if (open >= 0.58 && !this.harvested) {
+        const pAura = c.createRadialGradient(0, -4, 3, 0, -4, 38);
+        pAura.addColorStop(0, 'rgba(254, 240, 138, 0.55)');
+        pAura.addColorStop(1, 'rgba(254, 240, 138, 0)');
+        c.fillStyle = pAura;
+        c.beginPath(); c.arc(0, -4, 38, 0, TAU); c.fill();
+      }
+      // Bottom scalloped shell
+      c.fillStyle = '#7c3aed';
+      c.strokeStyle = this.color;
+      c.lineWidth = 1.8;
+      c.beginPath();
+      c.ellipse(0, 7, 25, 11, 0, 0, Math.PI);
+      c.quadraticCurveTo(0, 2, -25, 7);
+      c.fill(); c.stroke();
+      // Exposed giant pearl + gemstone cluster while open
+      if (open > 0.36 && !this.harvested) {
+        c.save();
+        c.globalAlpha = Math.min(1, (open - 0.36) * 2.5);
+        c.fillStyle = '#fef9c3'; c.strokeStyle = '#fde047'; c.lineWidth = 1.4;
+        c.beginPath(); c.arc(0, -2, 7.5, 0, TAU); c.fill(); c.stroke();
+        c.fillStyle = '#ffffff';
+        c.beginPath(); c.arc(-2.5, -4.5, 2.4, 0, TAU); c.fill();
+        // Side gemstone shard
+        c.fillStyle = this.accent;
+        c.beginPath(); c.moveTo(11, 2); c.lineTo(15, -5); c.lineTo(19, 2); c.lineTo(15, 6); c.closePath(); c.fill();
+        c.restore();
+      }
+      // Hinged upper scalloped shell opening & closing
+      c.save();
+      c.translate(-18, 4);
+      c.rotate(-open * 0.95);
+      c.fillStyle = '#9333ea'; c.strokeStyle = this.color; c.lineWidth = 1.8;
+      c.beginPath();
+      c.ellipse(18, -3, 25, 11, 0, Math.PI, TAU);
+      c.quadraticCurveTo(18, 3, -7, -3);
+      c.fill(); c.stroke();
+      // Scallop shell ribs
+      c.strokeStyle = 'rgba(248, 250, 252, 0.35)'; c.lineWidth = 1;
+      for (const rx of [6, 12, 18, 24, 30]) {
+        c.beginPath(); c.moveTo(rx, -11); c.lineTo(18, 1); c.stroke();
+      }
+      c.restore();
+    }
+
+    c.restore();
+  }
+}
+
+export class CavernDiscoveryNode {
+  constructor(cfg) {
+    this.kind = cfg.kind; // 'journal' | 'egg'
+    this.x = cfg.x;
+    this.y = cfg.y;
+    this.tier = cfg.tier || 'cave';
+    this.phase = cfg.phase || 0;
+    this.radius = 20;
+    this.collected = false;
+    this.timer = 0;
+  }
+
+  update(dt) {
+    this.timer += dt / 1000;
+  }
+
+  render(c, cameraY = 0) {
+    if (this.collected) return;
+    const drawY = this.y - cameraY + Math.sin(this.timer * 2.2 + this.phase) * 3.5;
+    c.save();
+    c.translate(this.x, drawY);
+    if (this.kind === 'journal') {
+      const aura = c.createRadialGradient(0, 0, 2, 0, 0, 26);
+      aura.addColorStop(0, 'rgba(253, 230, 138, 0.55)');
+      aura.addColorStop(1, 'rgba(253, 230, 138, 0)');
+      c.fillStyle = aura;
+      c.beginPath(); c.arc(0, 0, 26, 0, TAU); c.fill();
+      c.rotate(Math.sin(this.timer * 1.4) * 0.14);
+      c.fillStyle = '#fef3c7'; c.strokeStyle = '#92400e'; c.lineWidth = 1.6;
+      c.beginPath(); c.rect(-10, -13, 20, 26); c.fill(); c.stroke();
+      c.strokeStyle = '#b45309'; c.lineWidth = 1.1;
+      for (const ly of [-7, -2, 3, 8]) {
+        c.beginPath(); c.moveTo(-6, ly); c.lineTo(6, ly); c.stroke();
+      }
+      c.fillStyle = '#ef4444';
+      c.beginPath(); c.arc(6, -9, 3, 0, TAU); c.fill();
+    } else {
+      // Mysterious glowing cave egg (standard cave, legendary gold, or god-tier astral prism!)
+      const col = this.tier === 'godTier' ? '#f0abfc' : this.tier === 'legendary' ? '#fde047' : '#67e8f9';
+      const aura = c.createRadialGradient(0, 0, 3, 0, 0, 34);
+      aura.addColorStop(0, `${col}88`);
+      aura.addColorStop(1, `${col}00`);
+      c.fillStyle = aura;
+      c.beginPath(); c.arc(0, 0, 34, 0, TAU); c.fill();
+
+      c.fillStyle = this.tier === 'godTier' ? '#1e1b4b' : '#f8fafc';
+      c.strokeStyle = col;
+      c.lineWidth = 2.2;
+      c.beginPath();
+      c.ellipse(0, 0, 11, 15, 0, 0, TAU);
+      c.fill(); c.stroke();
+
+      c.fillStyle = col;
+      for (const [sx, sy, sr] of [[-4, -4, 2.3], [3, 2, 2.8], [-2, 6, 1.8]]) {
+        c.beginPath(); c.arc(sx, sy, sr, 0, TAU); c.fill();
+      }
+    }
+    c.restore();
+  }
+}

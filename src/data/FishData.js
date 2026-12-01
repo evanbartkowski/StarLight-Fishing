@@ -2,7 +2,7 @@ import { buildRealmFish, isSalvageSpecies } from './RealmContent.js';
 import { FANTASY_SEAS } from '../entities/SeasData.js';
 import { LANTERN_PIP } from './SecretFishData.js';
 import {HOLLOW_FISH} from '../../functions/shared/HollowCatalog.js';
-import {CAVERN_FISH} from '../../functions/shared/CavernCatalog.js';
+import {ALL_CAVERN_CREATURES} from '../../functions/shared/CavernCatalog.js';
 
 export const RARITY_CONFIG = {
   common: { name: 'Common', color: '#94a3b8', glow: '#cbd5e1', weight: 55 },
@@ -1690,7 +1690,7 @@ for (const fish of FISH_SPECIES) {
  * Returns an authentic, tailored icon or emoji for every fish, creature, treasure, fossil, or relic.
  */
 FISH_SPECIES.push(...HOLLOW_FISH.map(fish=>({...fish})));
-FISH_SPECIES.push(...CAVERN_FISH.map(fish=>({...fish})));
+FISH_SPECIES.push(...ALL_CAVERN_CREATURES.map(fish=>({...fish})));
 
 export function getSpeciesIcon(item) {
   if (!item) return '🐟';

@@ -7,6 +7,66 @@ export function drawCavernFish(c,s,time=0,item={}){
   const primary=item.isShiny?'#badbd3':s.primaryColor,light=s.secondaryColor,edge=s.finColor,shape=s.cavernShape;
   const body=c.createLinearGradient(0,-17,0,17);body.addColorStop(0,light);body.addColorStop(.36,primary);body.addColorStop(1,edge);
   c.save();
+  // Exclusive Cave Mythicals & Disguised Treasure Mimics
+  if(shape && shape.startsWith('mythic_')){
+    const halo = c.createRadialGradient(0, 0, 4, 0, 0, 38);
+    halo.addColorStop(0, `${light}55`); halo.addColorStop(1, `${light}00`);
+    c.fillStyle = halo; c.beginPath(); c.arc(0, 0, 38, 0, TAU); c.fill();
+    if(shape==='mythic_wyrm'){
+      const pts=Array.from({length:20},(_,i)=>({x:-42+i*4.4,y:Math.sin(i*.48-t*2.4)*6}));
+      line(c,edge,14,()=>pts.forEach((p,i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y)));
+      line(c,body,9,()=>pts.forEach((p,i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y)));
+      for(let i=-2;i<=2;i++)oval(c,i*11,-7+Math.sin(t*2+i)*2,2.2,4,light);
+      oval(c,29,-1,10,6.5,body);oval(c,34,-2.5,2.2,2.2,'#0f172a');
+      c.restore();return;
+    }
+    if(shape==='mythic_geode'||shape==='mythic_oracle'){
+      for(let i=0;i<6;i++)line(c,i%2?light:edge,2,()=>{c.moveTo(6,6);c.quadraticCurveTo(22,8+i*3+Math.sin(t+i)*5,34,-2+i*3);});
+      oval(c,-6,-2,24,22,body);
+      for(let i=0;i<5;i++){c.save();c.translate(-8,-2);c.rotate((i-2)*.4);c.fillStyle=light;c.beginPath();c.moveTo(0,-16);c.lineTo(5,-6);c.lineTo(-5,-6);c.closePath();c.fill();c.restore();}
+      oval(c,17,7,8,6,edge);oval(c,20,5,2.4,2.4,'#fef08a');
+      c.restore();return;
+    }
+    if(shape==='mythic_seraph'){
+      for(const side of [-1,1]){
+        c.fillStyle=body;c.beginPath();c.moveTo(22,0);c.bezierCurveTo(6,side*16,-10,side*(36+Math.sin(t*2)*3),-26,side*26);c.quadraticCurveTo(-15,side*8,-18,0);c.closePath();c.fill();
+        line(c,light,1.4,()=>{c.moveTo(10,side*5);c.quadraticCurveTo(-6,side*14,-20,side*25);});
+      }
+      c.strokeStyle='#fde047';c.lineWidth=1.5;c.beginPath();c.ellipse(6,-18,11,3.5,0,0,TAU);c.stroke();
+      oval(c,7,0,21,9,body);oval(c,18,-4,2.2,2.2,'#0f172a');
+      c.restore();return;
+    }
+    // mythic_koi, mythic_salamander, mythic_axolotl
+    fin(c,-26,0,1.25,1.25,edge,t);
+    for(const side of [-1,1])fin(c,-4,side*10,.95,-side*1.1,light,t+side);
+    oval(c,0,0,28,14,body);
+    if(shape==='mythic_axolotl'||shape==='mythic_salamander'){
+      for(const side of [-1,1])for(let g=0;g<3;g++)line(c,light,2.1,()=>{c.moveTo(17,side*5);c.lineTo(14+g*2,side*(15+g*2)+Math.sin(t*3+g)*2);});
+    }
+    c.fillStyle='#fde047';c.beginPath();c.moveTo(4,-14);c.lineTo(7,-21);c.lineTo(11,-14);c.closePath();c.fill();
+    oval(c,20,-3,2.8,2.8,'#ffffff');oval(c,21,-3,1.5,1.5,'#0f172a');
+    c.restore();return;
+  }
+  if(shape && shape.startsWith('mimic_')){
+    if(item.disguised){
+      const sh = 0.7 + 0.3 * Math.sin(t * 4);
+      oval(c,0,0,17,17,`rgba(253, 224, 71, ${0.28 * sh})`);
+      c.fillStyle=primary;c.strokeStyle='#fef08a';c.lineWidth=1.8;
+      if(s.disguiseKind==='crown'){
+        c.beginPath();c.moveTo(-15,8);c.lineTo(-13,-8);c.lineTo(-5,0);c.lineTo(0,-14);c.lineTo(5,0);c.lineTo(13,-8);c.lineTo(15,8);c.closePath();c.fill();c.stroke();
+      }else{
+        c.beginPath();c.moveTo(0,-15);c.lineTo(13,0);c.lineTo(0,15);c.lineTo(-13,0);c.closePath();c.fill();c.stroke();
+      }
+      oval(c,-4,-4,3,3,'#ffffff');
+      c.restore();return;
+    }
+    // Revealed fierce mimic creature silhouette!
+    for(const side of [-1,1])line(c,edge,2.5,()=>{c.moveTo(0,side*8);c.lineTo(10,side*19+Math.sin(t*6)*3);c.lineTo(19,side*13);});
+    oval(c,0,0,22,14,body);
+    c.fillStyle='#fef08a';c.beginPath();c.arc(11,-5,3.2,0,TAU);c.arc(11,5,3.2,0,TAU);c.fill();
+    c.fillStyle='#0f172a';c.beginPath();c.arc(12,-5,1.6,0,TAU);c.arc(12,5,1.6,0,TAU);c.fill();
+    c.restore();return;
+  }
   if(shape==='eel'){
     const points=Array.from({length:19},(_,i)=>({x:-49+i*4.5,y:Math.sin(i*.5-t*2)*5*(1-i/22)}));
     line(c,edge,16,()=>points.forEach((p,i)=>i?c.lineTo(p.x,p.y-3):c.moveTo(p.x,p.y-3)));

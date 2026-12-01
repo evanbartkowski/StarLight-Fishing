@@ -57,6 +57,22 @@ export class SanctuaryScene {
   const placements=this.draft||this.state.placements||[];
   const drawLayer=layer=>{for(const p of placements.filter(p=>p.layer===layer)){const item=SANCTUARY_DECOR[p.catalogId];if(!item)continue;c.save();c.translate(p.x*w,p.y*h);const s=p.scale*Math.min(1.4,Math.max(.9,w/1000));c.scale(p.flip?-s:s,s);const awake=(this.awakenings.get(p.id)||0)>t;drawSanctuaryDecor(c,item,this.reduced?0:t*(awake?3:1),awake?1:night);if(p.id===this.selected){c.strokeStyle='#e6d29a';c.lineWidth=1/s;c.setLineDash([4/s,4/s]);c.strokeRect(-item.width*.5,-item.height,item.width,item.height+8);c.setLineDash([]);}c.restore();}};
   drawLayer(0);drawLayer(1);
+  const isDarkAq=night>0.12||light==='moonlight'||bg.id==='cavern_star_sanctum'||bg.id==='hollow_grotto'||bg.realm>=5;
+  if(isDarkAq){
+   c.save();c.globalCompositeOperation='lighter';
+   for(const a of this.actors.values()){
+    if(!a.fish)continue;
+    const sp=a.fish.species||a.species||{};
+    const isBio=Boolean(a.fish.isBioluminescent||sp.isBioluminescent||sp.cavernShape||sp.hollowShape||sp.zone===2||a.fish.isMythic||a.fish.isGodTier||a.item?.geneticMutation==='bioluminescent');
+    if(!isBio)continue;
+    const rad=(46+38*Math.max(0.5,a.fish.scale||1))*(a.fish.isGodTier?1.45:1);
+    const glowHex=sp.crystalColor||a.fish.rarityColor||'#38bdf8';
+    const gr=c.createRadialGradient(a.x,a.y,3,a.x,a.y,rad);
+    gr.addColorStop(0,`${glowHex}66`);gr.addColorStop(.45,`${glowHex}24`);gr.addColorStop(1,'rgba(0,0,0,0)');
+    c.fillStyle=gr;c.beginPath();c.arc(a.x,a.y,rad,0,TAU);c.fill();
+   }
+   c.restore();
+  }
   for(const a of this.actors.values()){
    if(a.fish){if(a.fish.isLegendary||a.fish.isMythic){const color=a.fish.isMythic?'#cdb3eb':'#ead6a0';for(let i=0;i<7;i++)oval(c,a.x-a.fish.direction*(18+i*9)*a.fish.scale,a.y+Math.sin(t+i)*5,(7-i)*.45,(7-i)*.45,`${color}${Math.round((7-i)*13).toString(16).padStart(2,'0')}`);oval(c,a.x,a.y,42*a.fish.scale,24*a.fish.scale,null,`${color}22`,1);}a.fish.render(c);}else{c.save();const index=[...this.actors.keys()].indexOf(a.id);c.translate(a.x,a.y);c.scale(.65,.65);if(a.item.isRelic){const relic=a.item.relicType||RELIC_TYPES.find(r=>r.id===a.item.id);if(relic)drawRelicArtifact(c,relic,t,!a.item.restored);}else drawTreasureArtwork(c,a.item,.8);c.restore();}
   }
@@ -64,7 +80,13 @@ export class SanctuaryScene {
   if(this.selectedResident){const a=this.actors.get(this.selectedResident);if(a)oval(c,a.x,a.y,Math.max(25,a.radius+8),Math.max(18,a.radius*.6),null,'#dfdfbca0',1);}
   if(this.placementPreview){const p=this.placementPreview,x=p.x*w,y=p.y*h;c.save();c.globalAlpha=.65;if(p.kind==='decor'&&SANCTUARY_DECOR[p.id]){c.translate(x,y);c.scale(Math.min(1.4,Math.max(.9,w/1000)),Math.min(1.4,Math.max(.9,w/1000)));drawSanctuaryDecor(c,SANCTUARY_DECOR[p.id],t,night);}else{oval(c,x,y,30,18,'#b7dfcd20','#c8e5c9',1);}c.restore();}
 
-  for(const [i,nest]of(this.state.nests||[]).entries()){const x=w*(.28+i*.09),y=h*.91;oval(c,x,y,18,6,'#9cb5a4');oval(c,x,y-8,7,10,'#ebe3bf','#c2c69d');oval(c,x-2,y-11,2,3,'#fff8e8');}
+  for(const [i,nest]of(this.state.nests||[]).entries()){
+   const x=w*(.28+i*.09),y=h*.91;
+   const shell=nest.tier==='godTier'?'#1e1b4b':nest.tier==='legendary'?'#fef08a':nest.caveEgg?'#0f766e':'#ebe3bf';
+   const rim=nest.tier==='godTier'?'#e879f9':nest.tier==='legendary'?'#f59e0b':nest.caveEgg?'#5eead4':'#c2c69d';
+   if(nest.tier==='godTier'||nest.tier==='legendary'||nest.caveEgg)oval(c,x,y-8,15,16,nest.tier==='godTier'?'rgba(232,121,249,0.22)':nest.tier==='legendary'?'rgba(250,204,21,0.2)':'rgba(94,234,212,0.18)');
+   oval(c,x,y,18,6,'#9cb5a4');oval(c,x,y-8,8,11,shell,rim);oval(c,x-2,y-11,2.5,3.5,nest.tier==='godTier'?'#f5d0fe':'#fff8e8');
+  }
   for(const reward of this.state.rewards||[]){const x=reward.x*w,y=reward.y*h+(this.reduced?0:Math.sin(t*1.5+reward.x)*3);c.save();c.translate(x,y);const size=Math.max(1,Math.min(1.45,w/Math.max(1,this.displayWidth)));c.scale(size,size);drawSanctuaryReward(c,reward,this.reduced?0:t);c.restore();}
   for(const f of this.food)drawFoodMorsel(c,f.kind,f.x,f.y,1.2,f.angle);
   this.water.drawBubbles(c,w,h,t,this.state.comfort?.bubbles||'normal',this.reduced);

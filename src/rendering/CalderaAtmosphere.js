@@ -11,12 +11,12 @@ export function drawCalderaThermalVents(ctx,width,surfaceY,cameraY,height,time){
    const v=thermalVentPose(i,width,surfaceY),y=v.y-cameraY;
    if(y< -30||y>height+230)continue;
    const glow=ctx.createRadialGradient(v.x,y-65,8,v.x,y-65,145);
-   glow.addColorStop(0,'rgba(235,103,60,.12)');glow.addColorStop(1,'rgba(235,103,60,0)');
+   glow.addColorStop(0,'rgba(255,61,38,.16)');glow.addColorStop(1,'rgba(255,61,38,0)');
    ctx.fillStyle=glow;ctx.beginPath();ctx.arc(v.x,y-65,145,0,TAU);ctx.fill();
-   ctx.fillStyle='#70534a';ctx.beginPath();ctx.moveTo(v.x-31,y+12);ctx.lineTo(v.x-12,y-7);ctx.lineTo(v.x-7,y-27);ctx.lineTo(v.x+7,y-24);ctx.lineTo(v.x+12,y-5);ctx.lineTo(v.x+32,y+12);ctx.closePath();ctx.fill();
-   ctx.strokeStyle='#dc985f';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(v.x-8,y-25);ctx.lineTo(v.x+7,y-24);ctx.stroke();
+   ctx.fillStyle='#593532';ctx.beginPath();ctx.moveTo(v.x-31,y+12);ctx.lineTo(v.x-12,y-7);ctx.lineTo(v.x-7,y-27);ctx.lineTo(v.x+7,y-24);ctx.lineTo(v.x+12,y-5);ctx.lineTo(v.x+32,y+12);ctx.closePath();ctx.fill();
+   ctx.strokeStyle='#f55738';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(v.x-8,y-25);ctx.lineTo(v.x+7,y-24);ctx.stroke();
    for(let e=0;e<10;e++){const p=((time*13+e*23+i*37)%210)/210,ex=v.x+Math.sin(e*2.4+time*.23+i)*(8+p*24),ey=y-22-p*210;
-    ctx.fillStyle=`rgba(246,157,99,${Math.sin(p*Math.PI)*.5})`;ctx.beginPath();ctx.arc(ex,ey,1.3+e%2*.5,0,TAU);ctx.fill();}
+    ctx.fillStyle=`rgba(255,92,54,${Math.sin(p*Math.PI)*.5})`;ctx.beginPath();ctx.arc(ex,ey,1.3+e%2*.5,0,TAU);ctx.fill();}
   }
  }finally{ctx.restore();}
 }

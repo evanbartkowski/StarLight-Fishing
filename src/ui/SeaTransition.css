@@ -25,7 +25,7 @@
 }
 .realm-cloud-veil {
   position:absolute;inset:0;opacity:0;
-  background:radial-gradient(ellipse at 50% 40%,#fffefb,color-mix(in srgb,var(--bubble-light) 22%,#edf3fa));
+  background:radial-gradient(ellipse at 50% 40%,var(--cloud-light,#fffefb),var(--cloud-deep,color-mix(in srgb,var(--bubble-light) 22%,#edf3fa)));
   transition:opacity .36s ease;
 }
 .realm-cloud-bank {
@@ -40,7 +40,7 @@
 }
 .realm-cloud-shape {
   position:absolute;display:block;height:auto;aspect-ratio:2/1;overflow:visible;max-width:none;
-  transform:rotate(var(--cloud-tilt));filter:drop-shadow(0 4px 9px #8da5be1c);
+  transform:rotate(var(--cloud-tilt));filter:drop-shadow(0 4px 9px var(--cloud-shadow,#8da5be1c));
 }
 .realm-cloud-wipe.phase-in .realm-cloud-veil { opacity:1; }
 .realm-cloud-wipe.phase-in .realm-cloud-bank { opacity:1;transform:translate3d(0,0,0); }

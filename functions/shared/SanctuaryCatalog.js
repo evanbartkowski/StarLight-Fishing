@@ -125,10 +125,17 @@ const interactiveDecor = [
   ['void_comet_garden','The comet garden',7,'comet','gems',18,'orbit','A crystal comet travels around a ring of stardust above a midnight garden.'],
 ].map(([id,name,realm,art,currency,price,animation,description],variant)=>({id,name,realm,art,currency,price,animation,description,variant,source:'shop',width:150,height:190}));
 const hollowDecor=[['hollow_crystal_garden','Crystals of the first sea','crystals','Gather all three Hollow crystals'],['hollow_mushroom_lamp','Lampkeeper Mushroom','mushroom','Trade with the cave’s Lampkeeper'],['hollow_keeper_statue','The Sleeping Keeper','statue','Trade with the cave’s Lampkeeper'],['hollow_memory_shrine','The Unfinished Voyage','shrine','Recover all five Hollow keepsakes']].map(([id,name,art,hint],variant)=>({id,name,art,hint,realm:1,variant,currency:'earned',price:0,source:'earned',width:145,height:170,animation:'glow',description:hint+'. A keepsake from the Hollow of Forgotten Stars.'}));
-export const SANCTUARY_DECOR = Object.freeze(Object.fromEntries([...baseDecor, ...gifts, ...interactiveDecor,...hollowDecor].map(item => [item.id, Object.freeze(item)])));
+const rareCaveDecor=[
+  ['cave_pearl_altar','Mother-of-Pearl Tide Altar','pearl_altar',1,'Rare Giant Clam harvest inside uncharted realm caves'],
+  ['cave_crimson_carnivore','Abyssal Maw-Blossom Statue','maw_blossom',3,'Rare treasure reclaimed from territorial cave predators'],
+  ['cave_prism_geode','Heart-Crystal Monolith','prism_monolith',5,'Rare crystal resonance drop inside deep crystal caverns'],
+  ['cave_crown_clam','Sovereign Giant Clam Shrine','sovereign_clam',7,'Ultra-rare pearl relic hidden in abyssal cavern chambers'],
+].map(([id,name,art,realm,hint],variant)=>({id,name,art,hint,realm,variant,currency:'earned',price:0,source:'earned',caveExclusive:true,width:155,height:178,animation:'glow',description:hint+'. Cannot be purchased with gold or gems.'}));
+export const SANCTUARY_DECOR = Object.freeze(Object.fromEntries([...baseDecor, ...gifts, ...interactiveDecor,...hollowDecor,...rareCaveDecor].map(item => [item.id, Object.freeze(item)])));
 
 const backgrounds = [
   ['hollow_grotto','The Hollow of Forgotten Stars',1,'forgotten_stars','earned',0,['#174b70','#08172f','#8d9fbb']],
+  ['cavern_star_sanctum','Living Cavern Sanctum',1,'cavern_sanctum','earned',0,['#124554','#061326','#72c5b8']],
   ['shoals_dawn', 'Pearl-sand shallows', 1, 'lagoon', 'gold', 0, ['#2d7e9a', '#12506c', '#dfc992']],
   ['shoals_garden', 'The coral amphitheatre', 1, 'coral', 'gold', 500, ['#32889a', '#175466', '#cfbba6']],
   ['shoals_cove', 'Moon-shell cove', 1, 'cove', 'gems', 6, ['#567ba4', '#193e60', '#b9c5d8']],

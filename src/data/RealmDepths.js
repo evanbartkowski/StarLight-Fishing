@@ -4,7 +4,7 @@ const regions = {
   3: [[0, 320, 1050, 2050], ['Starglass Shoals', 'Meteor Orchard', 'Fallen Observatory', 'Comet Graveyard'], ['#305c81', '#504075', '#24395b', '#15112d']],
   4: [[0, 220, 950, 1900], ['Palace Gardens', 'Sunken Forum', 'Imperial Necropolis', 'Forgotten Throne'], ['#26766e', '#275970', '#38334e', '#0b2830']],
   5: [[0, 380, 1150, 2200], ['Cloudroot Reefs', 'Storm Archipelago', 'Floating Citadels', 'Silent Firmament'], ['#605e97', '#30577b', '#493861', '#131e40']],
-  6: [[0, 280, 1000, 2000], ['Obsidian Gardens', 'Furnace Vents', 'Basalt Cathedral', 'Molten Core'], ['#483953', '#843d38', '#40304c', '#420f24']],
+  6: [[0, 280, 1000, 2000], ['Obsidian Gardens', 'Furnace Vents', 'Basalt Cathedral', 'Molten Core'], ['#942b28', '#ba3526', '#681d24', '#3d1019']],
   7: [[0, 450, 1250, 2350], ['Fractured Reefs', 'Clockwork Ruins', 'Memory Mausoleum', 'Event Horizon'], ['#414b7e', '#514060', '#2d3658', '#160d2b']],
 };
 
@@ -15,7 +15,7 @@ const WATER_STOPS = {
   3: ['#8bd8e6', '#4b9bb8', '#46517f', '#2a2a60', '#100f32'],
   4: ['#81d6be', '#2ba98e', '#17677c', '#19445b', '#0b202e'],
   5: ['#c2c5ed', '#8d99d0', '#486b9e', '#30345f', '#14172e'],
-  6: ['#d49262', '#a85342', '#623848', '#352846', '#140f24'],
+  6: ['#db3928', '#b9251e', '#7d1c22', '#46121c', '#1c0a12'],
   7: ['#7a8ae2', '#455ba7', '#243769', '#211e50', '#0b0d22'],
 };
 

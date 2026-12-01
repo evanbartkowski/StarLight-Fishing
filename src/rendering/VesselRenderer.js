@@ -22,7 +22,7 @@ const EXOTIC_TIER_HEIGHT = [0.76, 0.79, 0.82, 0.85, 0.88, 0.91, 0.94, 0.97, 1.0]
 
 const seats = [[0, -10], [-2, -11], [-4, -12], [0, -11], [8, -12], [12, -14], [18, -14], [18, -14], [10, -15]];
 
-const exoticSeats = { pirate: [6, -16], chinese_junk: [20, -12], viking: [-22, -10], ghost_ship: [18, -14], steampunk: [8, -14] };
+const exoticSeats = { pirate: [6, -16], chinese_junk: [20, -12], viking: [-22, -10], ghost_ship: [18, -14], steampunk: [8, -14], cavern_geode: [4, -14] };
 
 const standardPerches = [[-24, -10, 26, -10], [-26, -11, 29, -11], [-29, -12, 33, -12],
   [-34, -12, 38, -12], [-35, -14, 42, -14], [-51, -14, 76, -18],
@@ -44,6 +44,7 @@ const getExoticPerch = (hullStyle, tier) => {
   if (hullStyle === 'viking') return [-62, -15, 79, -23];
   if (hullStyle === 'ghost_ship') return [-59, -16, 94, -16];
   if (hullStyle === 'steampunk') return [-79, -14, 85, -16];
+  if (hullStyle === 'cavern_geode') return [-78, -16, 86, -16];
   return standardPerches[tier] || standardPerches[0];
 };
 
@@ -208,6 +209,18 @@ function getDeckLayout(vessel = 0, bW = 140, bH = 40, hullStyle = 'standard') {
       anglerPos: { x: -8 * exW, y: -14 * exH },
       anglerScale: 0.78 + (v / 8) * 0.18,
       previewScale: 0.69 + (1 - exW) * 0.42, previewOffsetY: Math.round(16 * exH),
+    };
+  }
+  if (style === 'cavern_geode') {
+    return {
+      tier: v, hullStyle: style, scale, halfWidth: hw * 1.38 * exW,
+      catPos: { x: -50 * scale * exW, y: -36 * exH },
+      pelicanPos: { x: 95 * scale * exW, y: -22 * exH },
+      trinketLeft: { x: -66 * scale * exW, y: -16 * exH },
+      trinketRight: { x: 56 * scale * exW, y: -16 * exH },
+      anglerPos: { x: -8 * exW, y: -14 * exH },
+      anglerScale: 0.78 + (v / 8) * 0.18,
+      previewScale: 0.68 + (1 - exW) * 0.42, previewOffsetY: Math.round(17 * exH),
     };
   }
 
@@ -1109,6 +1122,53 @@ export function drawVesselHull(ctx, vessel = 0, bW = 140, bH = 40, time = 0, ski
         ctx.strokeStyle = '#fb923c'; ctx.lineWidth = 4;
         ctx.beginPath(); ctx.moveTo(aw * 0.52, -16); ctx.lineTo(aw * 0.52, tTop); ctx.stroke();
         drawGlowDot(ctx, aw * 0.52, tTop - 4, 5.5, '#38bdf8');
+      }
+      ctx.restore();
+
+    } else if (pal.hullStyle === 'cavern_geode') {
+      // EXOTIC HULL: SPELAEAN GEODE DREADNOUGHT (Cave Mastery exclusive)
+      ctx.save();
+      ctx.scale(exW, exH);
+      const cw = hw * 1.38;
+      ctx.fillStyle = pal.hull === '#1c1917' ? '#0f172a' : pal.hull;
+      ctx.strokeStyle = '#2dd4bf';
+      ctx.lineWidth = 2.8;
+      ctx.beginPath();
+      ctx.moveTo(-cw * 0.96, -15);
+      ctx.lineTo(-cw * 0.88, h * 0.74);
+      ctx.quadraticCurveTo(0, h * 0.98, cw * 0.94, h * 0.62);
+      ctx.lineTo(cw * 1.18, -2);
+      ctx.lineTo(cw * 0.98, -15);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Faceted glowing amethyst + teal geode spires on prow & aft
+      const spireCoords = [[-cw * 0.7, -38, '#a855f7'], [-cw * 0.52, -46, '#2dd4bf'], [cw * 0.64, -34, '#38bdf8'], [cw * 0.82, -28, '#c084fc']];
+      for (const [sx, topY, col] of spireCoords) {
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.moveTo(sx - 8, -14);
+        ctx.lineTo(sx, topY);
+        ctx.lineTo(sx + 8, -14);
+        ctx.closePath();
+        ctx.fill();
+      }
+      // Illuminated rune waterline
+      ctx.strokeStyle = '#5eead4';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-cw * 0.86, 4);
+      ctx.quadraticCurveTo(0, 14, cw * 0.88, 3);
+      ctx.stroke();
+      drawGlowDot(ctx, cw * 0.96, -8, 5, '#5eead4');
+      if (v >= 4) {
+        ctx.strokeStyle = '#0f766e';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(-cw * 0.14, -14);
+        ctx.lineTo(-cw * 0.14, -76);
+        ctx.stroke();
+        drawGlowDot(ctx, -cw * 0.14, -80, 6, '#e879f9');
       }
       ctx.restore();
 

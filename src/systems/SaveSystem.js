@@ -1,11 +1,13 @@
 import {merchantPrice} from '../data/MerchantPrices.js';
-import {createHollowState,normalizeHollow} from '../../functions/shared/HollowModel.js';
-import {normalizeCavernState} from '../../functions/shared/CavernModel.js';
+import { createHollowState, normalizeHollow } from '../../functions/shared/HollowModel.js';
+import { normalizeCavernState } from '../../functions/shared/CavernModel.js';
+import { SANCTUARY_DECOR } from '../../functions/shared/SanctuaryCatalog.js';
+import { ALL_CAVERN_CREATURES, CAVERN_MYTHICAL_FISH, CAVE_JOURNAL_PAGES, CAVE_MASTERY_REWARDS } from '../../functions/shared/CavernCatalog.js';
 import { PET_SKINS, normalizePetLooks } from '../data/PetSkins.js';
 import { recoverCasinoRound } from './CasinoTable.js';
 import { DAILY_GEMS, DAILY_REWARDS, DAILY_MYSTERY_POOL, APPEARANCE_PRICES, achievementGems, utcDay } from '../data/GemEconomy.js';
 import { CRATE_RANKS } from '../data/CrateData.js';
-import { ANGLER_OPTIONS, AQUARIUM_OPTIONS, AQUARIUM_PRICES, normalizeCustomization, normalizeBoatColors, BOAT_TRINKETS, BOAT_SKIN_OPTIONS, EXOTIC_BOAT_HULLS, MERCHANT_EXCLUSIVE_HATS, MERCHANT_HAT_COSTS, ROD_SKINS } from '../data/CustomizationData.js';
+import { ANGLER_OPTIONS, AQUARIUM_OPTIONS, AQUARIUM_PRICES, normalizeCustomization, normalizeBoatColors, BOAT_TRINKETS, BOAT_SKIN_OPTIONS, EXOTIC_BOAT_HULLS, MERCHANT_EXCLUSIVE_HATS, MERCHANT_HAT_COSTS, ROD_SKINS, PLAYER_TITLES } from '../data/CustomizationData.js';
 import { FANTASY_SEAS, canUnlockSea } from '../entities/SeasData.js';
 import { TREASURE_ITEMS } from '../data/TreasureData.js';
 import { UPGRADE_DEFINITIONS } from '../data/UpgradesData.js';
@@ -53,7 +55,10 @@ export class SaveSystem {
       boatTrinket: 'none',
       ownedBoatTrinkets: ['none'],
       rodSkin: 'classic',
+      rodSkin: 'classic',
       ownedRodSkins: ['classic'],
+      playerTitle: 'none',
+      unlockedTitles: ['none'],
       ...normalizePetLooks(),
       xp: 0,
       coins: 0,
@@ -334,6 +339,9 @@ export class SaveSystem {
         boatTrinket: parsed.boatTrinket || 'none',
         ownedBoatTrinkets: Array.isArray(parsed.ownedBoatTrinkets) ? parsed.ownedBoatTrinkets : ['none'],
         rodSkin: ROD_SKINS[parsed.rodSkin] ? parsed.rodSkin : 'classic',
+        ownedRodSkins: Array.isArray(parsed.ownedRodSkins) ? [...new Set(['classic', ...parsed.ownedRodSkins])] : ['classic'],
+        playerTitle: PLAYER_TITLES[parsed.playerTitle] ? parsed.playerTitle : 'none',
+        unlockedTitles: Array.isArray(parsed.unlockedTitles) ? [...new Set(['none', ...parsed.unlockedTitles])] : ['none'],
         ownedRodSkins: Array.isArray(parsed.ownedRodSkins) ? [...new Set(['classic', ...parsed.ownedRodSkins])] : ['classic'],
         xp: Math.max(0, parsed.xp || 0),
         coins: Math.max(0, parsed.coins || 0),
@@ -1477,7 +1485,7 @@ export class SaveSystem {
     const meta = BOAT_SKIN_OPTIONS[skinId];
     const cost = this.getBoatSkinCost(skinId);
     if (!meta || cost === null) return false;
-    if (meta.merchantOnly && !this.hasBoatSkin(skinId)) return false;
+    if ((meta.merchantOnly || meta.caveUnlocked) && !this.hasBoatSkin(skinId)) return false;
     if (this.data.gems < cost) return false;
     this.data.ownedBoatSkins ||= ['default'];
     if (!this.data.ownedBoatSkins.includes(skinId)) {
@@ -1558,7 +1566,7 @@ export class SaveSystem {
       return { success: true };
     }
     if (!fromMerchant) {
-      return { success: false, reason: 'Special boat hulls can only be bought from the rare Traveling Merchant!' };
+      return { success: false, reason: hull.caveUnlocked ? 'Unlocked exclusively via Cave Mastery!' : 'Special boat hulls can only be bought from the rare Traveling Merchant!' };
     }
     if (!this.spendCoins(hull.cost)) {
       return { success: false, reason: `Need $${hull.cost.toLocaleString()} coins to commission ${hull.label}.` };
@@ -1723,6 +1731,150 @@ export class SaveSystem {
     if (!this.data) return;
     this.data.hasSeenEndgame = true;
     this.save();
+  }
+
+  hasPlayerTitle(titleId) {
+    if (!titleId || titleId === 'none') return true;
+    const meta = PLAYER_TITLES[titleId];
+    if (!meta) return false;
+    if (!meta.caveUnlocked) return true;
+    return (this.data.unlockedTitles || ['none']).includes(titleId);
+  }
+
+  getPlayerTitle() {
+    const id = this.data?.playerTitle || 'none';
+    return PLAYER_TITLES[id] ? id : 'none';
+  }
+
+  unlockPlayerTitle(titleId) {
+    if (!titleId || !PLAYER_TITLES[titleId]) return false;
+    this.data.unlockedTitles ||= ['none'];
+    if (!this.data.unlockedTitles.includes(titleId)) {
+      this.data.unlockedTitles.push(titleId);
+      this.save();
+      return true;
+    }
+    return false;
+  }
+
+  setPlayerTitle(titleId) {
+    if (!PLAYER_TITLES[titleId] || !this.hasPlayerTitle(titleId)) return false;
+    this.data.playerTitle = titleId;
+    this.save();
+    return true;
+  }
+
+  _ensureCavernsData() {
+    this.data.caverns = normalizeCavernState(this.data.caverns, this.data.hollow?.seed || 17);
+    if (!Array.isArray(this.data.caverns.unlocks)) this.data.caverns.unlocks = [];
+    if (!Array.isArray(this.data.caverns.eggs)) this.data.caverns.eggs = [];
+    if (!Array.isArray(this.data.caverns.journalPages)) this.data.caverns.journalPages = [];
+    if (!Array.isArray(this.data.caverns.masteredRealms)) this.data.caverns.masteredRealms = [];
+    return this.data.caverns;
+  }
+
+  unlockRareCaveDecor(decorId) {
+    if (!decorId || !SANCTUARY_DECOR[decorId]) return null;
+    const cav = this._ensureCavernsData();
+    if (cav.unlocks.includes(decorId)) return null;
+    cav.unlocks.push(decorId);
+    const aq = this.data.aquarium?.sanctuary;
+    if (aq) {
+      aq.ownedDecor ||= {};
+      aq.ownedDecor[decorId] = Math.max(1, aq.ownedDecor[decorId] || 0);
+    }
+    this.save();
+    return SANCTUARY_DECOR[decorId];
+  }
+
+  unlockNextCaveJournalPage() {
+    const cav = this._ensureCavernsData();
+    const next = CAVE_JOURNAL_PAGES.find(pg => !cav.journalPages.includes(pg.id));
+    if (!next) return null;
+    cav.journalPages.push(next.id);
+    if (cav.journalPages.length >= 2) this.unlockPlayerTitle('crystal_seeker');
+    this.save();
+    return next;
+  }
+
+  awardCaveEgg(seaId = 1, tier = 'cave') {
+    const cav = this._ensureCavernsData();
+    const resolvedTier = tier === 'godTier' || tier === 'legendary' ? tier : 'cave';
+    let pool = [];
+    if (resolvedTier === 'godTier') {
+      pool = FISH_SPECIES.filter(f => f.isGodTier);
+    } else if (resolvedTier === 'legendary') {
+      pool = [...LEGENDARY_SPECIES, ...CAVERN_MYTHICAL_FISH];
+    } else {
+      pool = ALL_CAVERN_CREATURES.filter(f => f.zone === seaId);
+      if (!pool.length) pool = ALL_CAVERN_CREATURES;
+    }
+    const chosen = pool[Math.floor(Math.random() * pool.length)] || ALL_CAVERN_CREATURES[0];
+    if (!chosen) return null;
+    const eggId = 'cave_egg_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
+    const egg = {
+      id: eggId,
+      speciesId: chosen.id,
+      speciesName: chosen.name,
+      tier: resolvedTier,
+      isGodTier: Boolean(chosen.isGodTier),
+      caveEgg: true,
+      seaId,
+      foundAt: Date.now(),
+      hatched: false,
+    };
+    cav.eggs.push(egg);
+    this.save();
+    return egg;
+  }
+
+  unlockCaveMasteryRewards() {
+    const cav = this._ensureCavernsData();
+    const firstUnlock = !cav.completed;
+    cav.completed = true;
+    this.data.ownedBoatHulls ||= ['standard'];
+    if (!this.data.ownedBoatHulls.includes(CAVE_MASTERY_REWARDS.boatHullId)) {
+      this.data.ownedBoatHulls.push(CAVE_MASTERY_REWARDS.boatHullId);
+    }
+    this.data.ownedBoatSkins ||= ['default'];
+    if (!this.data.ownedBoatSkins.includes(CAVE_MASTERY_REWARDS.boatSkinId)) {
+      this.data.ownedBoatSkins.push(CAVE_MASTERY_REWARDS.boatSkinId);
+    }
+    this.data.ownedRodSkins ||= ['classic'];
+    if (!this.data.ownedRodSkins.includes(CAVE_MASTERY_REWARDS.rodSkinId)) {
+      this.data.ownedRodSkins.push(CAVE_MASTERY_REWARDS.rodSkinId);
+    }
+    if (!cav.unlocks.includes(CAVE_MASTERY_REWARDS.aquariumBgId)) {
+      cav.unlocks.push(CAVE_MASTERY_REWARDS.aquariumBgId);
+    }
+    const aq = this.data.aquarium?.sanctuary;
+    if (aq) {
+      aq.ownedBackgrounds ||= [];
+      if (!aq.ownedBackgrounds.includes(CAVE_MASTERY_REWARDS.aquariumBgId)) {
+        aq.ownedBackgrounds.push(CAVE_MASTERY_REWARDS.aquariumBgId);
+      }
+    }
+    this.unlockPlayerTitle(CAVE_MASTERY_REWARDS.titleId);
+    this.save();
+    return { unlockedNow: firstUnlock, rewards: CAVE_MASTERY_REWARDS };
+  }
+
+  recordCaveRealmMastery(seaId = 1) {
+    const cav = this._ensureCavernsData();
+    const id = Math.max(1, Math.min(7, Number(seaId) || 1));
+    const isNew = !cav.masteredRealms.includes(id);
+    if (isNew) {
+      cav.masteredRealms.push(id);
+      cav.masteredRealms.sort((a, b) => a - b);
+    }
+    this.unlockPlayerTitle('cave_spelunker');
+    let bundle = null;
+    if (cav.masteredRealms.length >= 7 && !cav.completed) {
+      bundle = this.unlockCaveMasteryRewards();
+    } else {
+      this.save();
+    }
+    return { isNew, masteredCount: cav.masteredRealms.length, masteryUnlocked: Boolean(bundle?.unlockedNow), bundle };
   }
 }
 

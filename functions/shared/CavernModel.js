@@ -1,60 +1,294 @@
-import {CAVERN_FISH,CAVERN_FLORA,CAVERN_STYLES} from './CavernCatalog.js';
-const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-export function normalizeCavernState(raw,seed=1){
-  const bounded=v=>Number.isFinite(v)?clamp(Math.floor(v),0,1e9):0;
-  return {seed:Number(raw?.seed)>>>0||Number(seed)>>>0||1,serial:bounded(raw?.serial),visits:bounded(raw?.visits)};
-}
-export function cavernRandom(seed){let n=seed>>>0;return()=>{n=(n+0x6d2b79f5)>>>0;let x=Math.imul(n^(n>>>15),1|n);x^=x+Math.imul(x^(x>>>7),61|x);return((x^(x>>>14))>>>0)/4294967296;};}
-export function cavernBounds(cave,y){
-  const t=clamp((y-cave.topY)/(cave.bottomY-cave.topY),0,1),p=t*(cave.knots.length-1);
-  const i=Math.min(cave.knots.length-2,Math.floor(p)),a=cave.knots[i],b=cave.knots[i+1];
-  const u=p-i,s=u*u*(3-2*u);
-  return {left:(a.left+(b.left-a.left)*s)*cave.width,right:(a.right+(b.right-a.right)*s)*cave.width};
-}
-export function inCavernWater(cave,x,y,padding=0){
-  if(y<cave.topY||y>cave.bottomY)return false;
-  const {left,right}=cavernBounds(cave,y);return x>=left+padding&&x<=right-padding;
-}
-export function constrainCavernHook(cave,hook){
-  if(!cave||!['DESCENDING','REELING'].includes(hook.state)||hook.y<cave.topY||hook.y>cave.bottomY)return;
-  const {left,right}=cavernBounds(cave,hook.y),x=clamp(hook.x,left+10,right-10);
-  if(x!==hook.x){hook.x=x;hook.vx=0;}
-  hook.targetX=clamp(hook.targetX,left+10,right-10);
-}
-export function generateCavern(seed,{width=1280,surfaceY=220,lineDepth=60}={}){
-  const rng=cavernRandom(seed),depth=clamp(lineDepth,30,3000),end=Math.min(420,depth-3);
-  const top=Math.min(60,Math.max(9,end*(.16+rng()*.08)));
-  const cave={version:1,seed:seed>>>0,width:Math.max(240,width),lineDepth:depth,
-    topY:surfaceY+top*15,bottomY:surfaceY+end*15,style:CAVERN_STYLES[Math.floor(rng()*CAVERN_STYLES.length)],
-    knots:[],features:[],fish:[],flora:[],treasures:[]};
-  const height=cave.bottomY-cave.topY,count=clamp(Math.ceil(height/190),5,22);
-  for(let i=0;i<count;i++){
-    const envelope=Math.sin(i/(count-1)*Math.PI);
-    cave.knots.push({left:(.065+rng()*.09)*envelope,right:1-(.065+rng()*.09)*envelope});
-  }
-  const point=(t,fraction,pad=32)=>{
-    const y=cave.topY+height*t,{left,right}=cavernBounds(cave,y);
-    return{x:left+pad+(right-left-pad*2)*fraction,y};
+import {
+  CAVERN_FISH,
+  REALM_CAVERN_FISH,
+  CAVERN_MYTHICAL_FISH,
+  CAVERN_MIMIC_FISH,
+  CAVERN_FLORA,
+  CAVERN_STYLES,
+  CAVERN_STYLES_BY_REALM,
+  CAVE_JOURNAL_PAGES,
+} from './CavernCatalog.js';
+
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+export function normalizeCavernState(raw, seed = 1) {
+  const bounded = v => Number.isFinite(v) ? clamp(Math.floor(v), 0, 1e9) : 0;
+  const list = (val, limit = 64) => [...new Set(Array.isArray(val) ? val.filter(v => typeof v === 'string') : [])].slice(0, limit);
+  const hasRichFields = raw && typeof raw === 'object' && ('masteredRealms' in raw || 'journalPages' in raw || 'completed' in raw || 'eggs' in raw || 'unlocks' in raw);
+  const base = {
+    seed: Number(raw?.seed) >>> 0 || Number(seed) >>> 0 || 1,
+    serial: bounded(raw?.serial),
+    visits: bounded(raw?.visits),
   };
-  const fishCount=clamp(Math.round(height/220),7,14),weights={common:15,uncommon:8,rare:2,epic:.45,legendary:.05};
-  for(let i=0;i<fishCount;i++){
-    let roll=rng()*CAVERN_FISH.reduce((sum,f)=>sum+weights[f.rarity],0);
-    const species=CAVERN_FISH.find(f=>(roll-=weights[f.rarity])<=0)||CAVERN_FISH[0];
-    cave.fish.push({...point(.12+(i+.2+rng()*.6)/fishCount*.76,.18+rng()*.64),speciesId:species.id,phase:rng()*6.28});
+  if (!hasRichFields) return base;
+  return {
+    ...base,
+    masteredRealms: Array.isArray(raw.masteredRealms)
+      ? [...new Set(raw.masteredRealms.map(Number).filter(n => n >= 1 && n <= 7))].sort((a, b) => a - b)
+      : [],
+    journalPages: list(raw.journalPages, CAVE_JOURNAL_PAGES.length),
+    unlocks: list(raw.unlocks, 64),
+    completed: Boolean(raw.completed),
+    eggsFound: bounded(raw.eggsFound),
+    clamsHarvested: bounded(raw.clamsHarvested),
+    mimicsUncovered: bounded(raw.mimicsUncovered),
+    eggs: Array.isArray(raw.eggs)
+      ? raw.eggs
+        .filter(e => e && typeof e.id === 'string' && typeof e.speciesId === 'string')
+        .slice(0, 40)
+        .map(e => ({
+          id: e.id.slice(0, 100),
+          speciesId: e.speciesId.slice(0, 100),
+          tier: typeof e.tier === 'string' ? e.tier : 'cave',
+          isGodTier: Boolean(e.isGodTier),
+          caveEgg: Boolean(e.caveEgg),
+          hatched: Boolean(e.hatched),
+        }))
+      : [],
+  };
+}
+
+export function cavernRandom(seed) {
+  let n = seed >>> 0;
+  return () => {
+    n = (n + 0x6d2b79f5) >>> 0;
+    let x = Math.imul(n ^ (n >>> 15), 1 | n);
+    x ^= x + Math.imul(x ^ (x >>> 7), 61 | x);
+    return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+export function cavernBounds(cave, y) {
+  const t = clamp((y - cave.topY) / Math.max(1, cave.bottomY - cave.topY), 0, 1);
+  const p = t * (cave.knots.length - 1);
+  const i = Math.min(cave.knots.length - 2, Math.floor(p));
+  const a = cave.knots[i], b = cave.knots[i + 1];
+  const u = p - i, s = u * u * (3 - 2 * u);
+  return {
+    left: (a.left + (b.left - a.left) * s) * cave.width,
+    right: (a.right + (b.right - a.right) * s) * cave.width,
+  };
+}
+
+export function inCavernWater(cave, x, y, padding = 0) {
+  if (!cave || y < cave.topY || y > cave.bottomY) return false;
+  const { left, right } = cavernBounds(cave, y);
+  return x >= left + padding && x <= right - padding;
+}
+
+export function constrainCavernHook(cave, hook) {
+  if (!cave || !['DESCENDING', 'REELING'].includes(hook.state) || hook.y < cave.topY || hook.y > cave.bottomY) return;
+  const { left, right } = cavernBounds(cave, hook.y);
+  const x = clamp(hook.x, left + 10, right - 10);
+  if (x !== hook.x) { hook.x = x; hook.vx = 0; }
+  hook.targetX = clamp(hook.targetX, left + 10, right - 10);
+}
+
+export function generateCavern(seed, { width = 1280, surfaceY = 220, lineDepth = 60, seaId = 1 } = {}) {
+  const rng = cavernRandom(seed);
+  const depth = clamp(lineDepth, 30, 3000);
+  const safeSeaId = clamp(Math.floor(seaId || 1), 1, 7);
+  const stylePool = CAVERN_STYLES_BY_REALM[safeSeaId] || CAVERN_STYLES;
+  const style = stylePool[Math.floor(rng() * stylePool.length)] || CAVERN_STYLES[0];
+
+  // Heavily favor deeper waters (pow(rng, 0.42)), with occasional (~18%) shallower discoveries
+  const maxAllowedEnd = Math.min(depth - 2, Math.max(28, depth - 3));
+  let spanMeters = clamp(Math.round(depth * (0.36 + rng() * 0.24)), 22, 520);
+  if (maxAllowedEnd <= 45) {
+    // Starter line compatibility: keep inside (surfaceY, surfaceY + depth * 15]
+    const topM = clamp(depth * (0.28 + rng() * 0.24), 8, Math.max(9, depth - 16));
+    var top = topM;
+    var end = clamp(topM + spanMeters, topM + 14, maxAllowedEnd);
+  } else {
+    const shallowRoll = rng() < 0.18;
+    const minPossibleTop = Math.max(depth >= 65 ? 52 : 9, depth * 0.12);
+    const maxPossibleTop = Math.max(minPossibleTop + 4, maxAllowedEnd - 24);
+    const bias = shallowRoll ? rng() * 0.28 : Math.pow(rng(), 0.42);
+    const chosenTop = minPossibleTop + bias * (maxPossibleTop - minPossibleTop);
+    const availSpan = maxAllowedEnd - chosenTop;
+    const actualSpan = clamp(spanMeters, Math.min(20, availSpan), Math.max(20, Math.min(540, availSpan)));
+    var top = chosenTop;
+    var end = clamp(chosenTop + actualSpan, chosenTop + 12, maxAllowedEnd);
   }
-  const floraCount=clamp(Math.ceil(height/180),6,18);
-  for(let i=0;i<floraCount;i++){
-    const side=i%2?'right':'left';
-    cave.flora.push({...point(.1+(i+.5)/floraCount*.8,side==='left'?0:1,23),side,
-      floraId:CAVERN_FLORA[Math.floor(rng()*CAVERN_FLORA.length)].id,phase:rng()*6.28});
+
+  // Randomize horizontal corridor center offset & entrance x position while preserving >= 64% navigable channel width
+  const horizBias = (rng() * 2 - 1) * 0.12; // Shifts channel toward left or right up to 12% while keeping width >= 0.64
+  const entranceRatio = clamp(0.5 + horizBias * 1.4 + (rng() - 0.5) * 0.16, 0.22, 0.78);
+  const safeWidth = Math.max(240, width);
+  const entranceX = Math.round(safeWidth * entranceRatio);
+
+  const cave = {
+    version: 2,
+    seed: seed >>> 0,
+    seaId: safeSeaId,
+    width: safeWidth,
+    lineDepth: depth,
+    topMeters: Math.round(top * 10) / 10,
+    bottomMeters: Math.round(end * 10) / 10,
+    topY: surfaceY + top * 15,
+    bottomY: surfaceY + end * 15,
+    entranceX,
+    horizBias,
+    style,
+    knots: [],
+    features: [],
+    crystals: [],
+    fish: [],
+    flora: [],
+    treasures: [],
+    obstacles: [],
+    mimics: [],
+    journalSpot: null,
+    eggSpot: null,
+  };
+
+  const height = cave.bottomY - cave.topY;
+  const count = clamp(Math.ceil(height / 190), 5, 22);
+  for (let i = 0; i < count; i++) {
+    const u = i / (count - 1);
+    const envelope = Math.sin(u * Math.PI);
+    const sway = (horizBias + Math.sin(u * Math.PI * 2 + rng() * 1.2) * 0.05) * envelope;
+    const minOpen = 0.67 + rng() * 0.07; // Strictly >= 0.64 width at every depth
+    const maxWallSum = 1 - minOpen;
+    let left = clamp((0.065 + rng() * 0.065) * envelope + sway, 0.02 * envelope, maxWallSum * 0.85 * envelope);
+    let rightOffset = clamp(maxWallSum * envelope - left, 0.02 * envelope, maxWallSum * 0.85 * envelope);
+    let right = 1 - rightOffset;
+    if (right - left < 0.65) {
+      const center = clamp((left + right) / 2, 0.34, 0.66);
+      left = center - 0.335;
+      right = center + 0.335;
+    }
+    cave.knots.push({ left: clamp(left, 0, 0.34), right: clamp(right, 0.66, 1) });
   }
-  const featureCount=clamp(Math.ceil(height/260),5,16),pool=cave.style.features;
-  for(let i=0;i<featureCount;i++)cave.features.push({...point(.08+(i+.5)/featureCount*.84,i%2?1:0,8),
-    kind:pool[(i+Math.floor(rng()*pool.length))%pool.length],side:i%2?'right':'left',size:25+rng()*25,phase:rng()*6.28});
-  const loot=[['cavern_pearl','Cavern moon pearl',28,'uncommon'],['cavern_opal','Tide-washed opal',48,'rare'],['cavern_fossil_tooth','Fossilized cave tooth',38,'uncommon']];
-  for(let i=0;i<clamp(Math.floor(height/700),1,4);i++){
-    const [id,name,value,rarity]=loot[Math.floor(rng()*loot.length)];
-    cave.treasures.push({...point(.2+(i+.5)/clamp(Math.floor(height/700),1,4)*.65,.2+rng()*.6),id,name,value,rarity});
+
+  const point = (t, fraction, pad = 32) => {
+    const y = cave.topY + height * t;
+    const { left, right } = cavernBounds(cave, y);
+    return { x: left + pad + (right - left - pad * 2) * fraction, y };
+  };
+
+  // Realm + Base Cave Fish + Exclusive Cave Mythicals (bounded <= 14 for ocean-caverns.test.js)
+  const realmNatives = REALM_CAVERN_FISH.filter(f => f.zone === safeSeaId && !f.caveMythic);
+  const realmMythic = CAVERN_MYTHICAL_FISH.find(f => f.zone === safeSeaId);
+  const fishPool = safeSeaId === 1
+    ? [...CAVERN_FISH, ...realmNatives, ...(realmMythic ? [realmMythic] : [])]
+    : [...realmNatives, ...(realmMythic ? [realmMythic] : [])];
+  const fishCount = safeSeaId === 5 ? clamp(Math.round(height / 480), 3, 5) : clamp(Math.round(height / 240), 6, 12);
+  const weights = { common: 14, uncommon: 8, rare: 2.5, epic: 0.7, legendary: 0.35 };
+  let spawnedMythic = false;
+  for (let i = 0; i < fishCount; i++) {
+    let species;
+    // Deep caves have an elevated chance to host the Realm's Exclusive Cave Mythical
+    if (!spawnedMythic && realmMythic && i === fishCount - 1 && (top > 45 || rng() < 0.45)) {
+      species = realmMythic;
+      spawnedMythic = true;
+    } else {
+      const totalW = fishPool.reduce((sum, f) => sum + (weights[f.rarity] || 1) * (f.zone === safeSeaId ? 1.5 : 1), 0);
+      let roll = rng() * totalW;
+      species = fishPool.find(f => (roll -= (weights[f.rarity] || 1) * (f.zone === safeSeaId ? 1.5 : 1)) <= 0) || fishPool[0];
+    }
+    cave.fish.push({
+      ...point(0.12 + ((i + 0.2 + rng() * 0.6) / fishCount) * 0.76, 0.18 + rng() * 0.64),
+      speciesId: species.id,
+      phase: rng() * 6.28,
+    });
   }
+
+  // Flora
+  const floraCount = clamp(Math.ceil(height / 180), 6, 18);
+  for (let i = 0; i < floraCount; i++) {
+    const side = i % 2 ? 'right' : 'left';
+    cave.flora.push({
+      ...point(0.1 + ((i + 0.5) / floraCount) * 0.8, side === 'left' ? 0 : 1, 23),
+      side,
+      floraId: CAVERN_FLORA[Math.floor(rng() * CAVERN_FLORA.length)].id,
+      phase: rng() * 6.28,
+    });
+  }
+
+  // Wall & Cavern Features + Glowing Illumination Crystals
+  const featureCount = clamp(Math.ceil(height / 260), 5, 16);
+  const pool = style.features;
+  for (let i = 0; i < featureCount; i++) {
+    const side = i % 2 ? 'right' : 'left';
+    const pt = point(0.08 + ((i + 0.5) / featureCount) * 0.84, side === 'right' ? 1 : 0, 8);
+    const kind = pool[(i + Math.floor(rng() * pool.length)) % pool.length];
+    cave.features.push({ ...pt, kind, side, size: 25 + rng() * 25, phase: rng() * 6.28 });
+    if (kind === 'crystal_fan' || i % 3 === 1) {
+      cave.crystals.push({
+        x: pt.x + (side === 'left' ? 22 : -22),
+        y: pt.y,
+        size: 16 + rng() * 14,
+        radius: 135 + rng() * 45,
+        color: style.crystal || style.light,
+        phase: rng() * 6.28,
+      });
+    }
+  }
+  if (cave.crystals.length === 0) {
+    const pt = point(0.5, 0.2, 26);
+    cave.crystals.push({ x: pt.x, y: pt.y, size: 22, radius: 150, color: style.crystal || style.light, phase: 0 });
+  }
+
+  // Living Cavern Obstacles: Stationary Jellyfish, Territorial Crabs, Carnivorous Plants, Giant Clams
+  const obsCount = clamp(Math.floor(height / 360), 2, 7);
+  const kinds = ['jellyfish', 'crab', 'carnivore', 'clam'];
+  for (let i = 0; i < obsCount; i++) {
+    const kind = i === obsCount - 1 ? 'clam' : kinds[(i + Math.floor(rng() * 4)) % 4];
+    const side = i % 2 ? 'right' : 'left';
+    const frac = side === 'left' ? (0.04 + rng() * 0.06) : (0.90 + rng() * 0.06);
+    const obsPt = point(0.18 + ((i + 0.4) / obsCount) * 0.68, frac, 30);
+    // Keep living obstacles off the straight center drop line on narrow mobile viewports
+    if (Math.abs(obsPt.x - safeWidth * 0.5) < 70) {
+      const b = cavernBounds(cave, obsPt.y);
+      obsPt.x = side === 'left' ? b.left + 26 : b.right - 26;
+    }
+    cave.obstacles.push({
+      ...obsPt,
+      kind,
+      side,
+      seaId: safeSeaId,
+      color: style.light,
+      accent: style.crystal || style.edge,
+      phase: rng() * 6.28,
+    });
+  }
+
+  // Treasures inside cave ledges
+  const loot = [
+    ['cavern_pearl', 'Cavern Moon Pearl', 45 * safeSeaId, 'uncommon'],
+    ['cavern_opal', 'Tide-Washed Opal', 80 * safeSeaId, 'rare'],
+    ['cavern_fossil_tooth', 'Fossilized Cave Tooth', 60 * safeSeaId, 'uncommon'],
+  ];
+  const trCount = clamp(Math.floor(height / 700), 1, 4);
+  for (let i = 0; i < trCount; i++) {
+    const [id, name, value, rarity] = loot[Math.floor(rng() * loot.length)];
+    cave.treasures.push({ ...point(0.2 + ((i + 0.5) / trCount) * 0.65, 0.2 + rng() * 0.6), id, name, value, rarity });
+  }
+
+  // Disguised Treasure Mimic Creatures (0–1 per deeper cavern, ~42% chance)
+  const mimicPool = CAVERN_MIMIC_FISH.filter(m => m.zone === safeSeaId);
+  if (mimicPool.length && rng() < 0.45) {
+    const mimicSp = mimicPool[Math.floor(rng() * mimicPool.length)];
+    cave.mimics.push({
+      ...point(0.35 + rng() * 0.45, 0.25 + rng() * 0.5),
+      speciesId: mimicSp.id,
+      disguiseKind: mimicSp.disguiseKind,
+      phase: rng() * 6.28,
+    });
+  }
+
+  // Explorer Journal Page discovery node (~55% chance per cave)
+  if (rng() < 0.55) {
+    cave.journalSpot = { ...point(0.25 + rng() * 0.55, 0.25 + rng() * 0.5), phase: rng() * 6.28 };
+  }
+
+  // Extremely rare Mysterious Cave Egg discovery (~6% roll for cave creature/legendary, tiny slice for God-tier!)
+  if (rng() < 0.065) {
+    const tierRoll = rng();
+    const tier = tierRoll < 0.05 ? 'godTier' : tierRoll < 0.30 ? 'legendary' : 'cave';
+    cave.eggSpot = { ...point(0.45 + rng() * 0.42, 0.25 + rng() * 0.5), tier, phase: rng() * 6.28 };
+  }
+
   return cave;
 }

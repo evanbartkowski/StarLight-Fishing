@@ -4,10 +4,12 @@ let active = null;
 const TRANSITION_PALETTES = {
   1: { theme: 'aqua', colors: ['#12b7ce', '#087f9c', '#b7f3fa'], rim: '#40eaff' },
   2: { theme: 'cyan', colors: ['#06bcae', '#075f78', '#b3fff3'], rim: '#15ffe0' },
-  3: { theme: 'lavender', colors: ['#9860e8', '#5430a4', '#e9d5ff'], rim: '#bd86ff' },
+  3: { theme: 'lavender', colors: ['#9860e8', '#5430a4', '#e9d5ff'], rim: '#bd86ff',
+    clouds: ['#41447d', '#302e60', '#232246'], cloudShadow: '#10112738' },
   4: { theme: 'green', colors: ['#08c477', '#046c47', '#bbf7d0'], rim: '#22ff96' },
   5: { theme: 'purple', colors: ['#a733eb', '#5d179e', '#efd9ff'], rim: '#d05cff' },
-  6: { theme: 'ember', colors: ['#ec7430', '#a6331b', '#ffe1b3'], rim: '#ff8c3d' },
+  6: { theme: 'ember', colors: ['#df3d2b', '#851d20', '#ffad7c'], rim: '#ff5845',
+    clouds: ['#d84432', '#b72c27', '#8d211f'], cloudShadow: '#520d0d30' },
   7: { theme: 'rainbow', colors: ['#9258e8', '#372078', '#ddd6fe'], pearls: ['#ff4f91', '#ff9c3d', '#ffe344', '#41f99d', '#29e5ff', '#8d8aff', '#d75cff'] },
 };
 const scatter = seed => {
@@ -35,7 +37,9 @@ function appendCloudBanks(el, palette, colors, width, height) {
   const stepX = cloudWidth * .62, stepY = cloudWidth * .24;
   const columns = Math.ceil(width / stepX) + 2, rows = Math.ceil(height / stepY) + 2;
   const sequence = ++cloudSequence;
-  const fillStops = tint => `<stop stop-color="color-mix(in srgb,${tint} 8%,#fffefa)"/><stop offset=".48" stop-color="color-mix(in srgb,${tint} 13%,#f8fbff)"/><stop offset="1" stop-color="color-mix(in srgb,${tint} 21%,#e2eaf3)"/>`;
+  const fillStops = tint => palette?.clouds
+    ? palette.clouds.map((color, i) => `<stop offset="${[0, .48, 1][i]}" stop-color="${color}"/>`).join('')
+    : `<stop stop-color="color-mix(in srgb,${tint} 8%,#fffefa)"/><stop offset=".48" stop-color="color-mix(in srgb,${tint} 13%,#f8fbff)"/><stop offset="1" stop-color="color-mix(in srgb,${tint} 21%,#e2eaf3)"/>`;
   const mass = 'M-80-80H420C500-80 598-20 570 70C674 65 715 148 642 218C750 260 738 370 637 407C724 464 710 563 628 600C730 654 704 756 613 785C704 835 693 953 586 975C646 1051 526 1100 430 1080H-80Z';
   const banks = {};
   for (const side of ['left', 'right']) {
@@ -94,6 +98,11 @@ function playTransition(kind, realm, onMidpoint, onComplete) {
   el.style.setProperty('--bubble', colors[0]);
   el.style.setProperty('--bubble-deep', colors[1]);
   el.style.setProperty('--bubble-light', colors[2]);
+  if (kind === 'cloud' && palette?.clouds) {
+    el.style.setProperty('--cloud-light', palette.clouds[0]);
+    el.style.setProperty('--cloud-deep', palette.clouds[2]);
+    el.style.setProperty('--cloud-shadow', palette.cloudShadow);
+  }
   el.innerHTML = `<div class="${kind === 'cloud' ? 'realm-cloud-veil' : 'sea-bubble-veil'}"></div>`;
   if (kind === 'aquarium') el.insertAdjacentHTML('beforeend', '<div class="sea-bubble-ribbon ribbon-a"></div><div class="sea-bubble-ribbon ribbon-b"></div>');
 

@@ -1,6 +1,7 @@
 import { playCasinoCue, playCasinoSpin, stopCasinoSounds } from './CasinoAudio.js';
 import { REALM_MUSIC } from './RealmMusic.js';
 import { startSanctuaryAmbient, stopSanctuaryAmbient, startSanctuaryMusic, stopSanctuaryMusic, updateSanctuaryVolume } from './SanctuaryAudio.js';
+import { setCaveAmbience, updateCaveVolume, stopCaveAmbience, playCaveEchoDrop, playCrystalChime, playClamSnap, playEggDiscover } from './CavernAudio.js';
 
 const createAudioElement = (src) => {
   if (typeof Audio !== 'undefined') {
@@ -274,7 +275,10 @@ export class SoundManager {
       this.endgameTrack.volume = vol * this.getTrackScale(this.endgameTrack.src, 'surface');
     }
     if (this.endgameGain && this.audioCtx) {
+    if (this.endgameGain && this.audioCtx) {
       this.endgameGain.gain.setValueAtTime(this.isMuted ? 0 : this.musicVolume * 0.35, this.audioCtx.currentTime);
+    }
+    updateCaveVolume(this);
     }
   }
 
@@ -815,6 +819,12 @@ export class SoundManager {
   stopSanctuaryMusic() { stopSanctuaryMusic(this); }
   startSanctuaryAmbient() { startSanctuaryAmbient(this); }
   stopSanctuaryAmbient() { stopSanctuaryAmbient(this); }
+  setCaveAmbience(active, seaId) { setCaveAmbience(this, active, seaId); }
+  stopCaveAmbience() { stopCaveAmbience(this); }
+  playCaveEchoDrop(ambientOnly = false) { playCaveEchoDrop(this, ambientOnly); }
+  playCrystalChime() { playCrystalChime(this); }
+  playClamSnap() { playClamSnap(this); }
+  playEggDiscover() { playEggDiscover(this); }
   playCasinoSpin(duration) { playCasinoSpin(this, duration); }
   stopCasinoSounds() { stopCasinoSounds(this); }
 

@@ -25,7 +25,9 @@ import { DAILY_REWARDS, achievementGems } from '../data/GemEconomy.js';
 import { Fish } from '../entities/Fish.js';
 import { FANTASY_SEAS } from '../entities/SeasData.js';
 import { Treasure } from '../entities/Treasure.js';
-import { ANGLER_OPTIONS, AQUARIUM_OPTIONS, normalizeCustomization, normalizeBoatColors, BOAT_PART_PALETTES, drawAngler, drawAquariumDecor, BOAT_TRINKETS, BOAT_SKIN_OPTIONS, EXOTIC_BOAT_HULLS, drawBoatTrinket, MERCHANT_EXCLUSIVE_HATS, ROD_SKINS, drawFishingRod } from '../data/CustomizationData.js';
+import { ANGLER_OPTIONS, AQUARIUM_OPTIONS, normalizeCustomization, normalizeBoatColors, BOAT_PART_PALETTES, drawAngler, drawAquariumDecor, BOAT_TRINKETS, BOAT_SKIN_OPTIONS, EXOTIC_BOAT_HULLS, drawBoatTrinket, MERCHANT_EXCLUSIVE_HATS, ROD_SKINS, drawFishingRod, PLAYER_TITLES } from '../data/CustomizationData.js';
+import { CAVERN_FISH, ALL_CAVERN_CREATURES, CAVERN_STYLES_BY_REALM, CAVE_JOURNAL_PAGES, CAVE_MASTERY_REWARDS } from '../../functions/shared/CavernCatalog.js';
+import { normalizeCavernState } from '../../functions/shared/CavernModel.js';
 import { getMerchantShipTheme, purchaseMerchantOffer } from '../systems/TravelingMerchant.js';
 import { ShipsCat, PerchingPelican, BackgroundDolphin, BoatShark } from '../entities/BoatCompanions.js';
 import { getCurrentDerby, getLocalDerbyStandings } from '../systems/WeeklyDerby.js';
@@ -1091,7 +1093,9 @@ export class UIManager {
     const lvl = this.saveSystem.data.level;
     const currentXp = this.saveSystem.data.xp;
     const xpReq = this.saveSystem.getXpRequired(lvl);
-    this._setText('level-badge-num', `Lv. ${lvl}`);
+    const titleId = this.saveSystem.getPlayerTitle?.() || 'none';
+    const titleMeta = titleId !== 'none' ? PLAYER_TITLES[titleId] : null;
+    this._setText('level-badge-num', titleMeta ? `Lv. ${lvl} · ${titleMeta.badge} ${titleMeta.label}` : `Lv. ${lvl}`);
     this._setText('hud-xp-text', `${currentXp} / ${xpReq} XP`);
     const xpPct = Math.min(100, (currentXp / xpReq) * 100);
     this._setWidth('hud-xp-fill', `${xpPct}%`);
@@ -3028,7 +3032,7 @@ export class UIManager {
     if (defaultSubTab === 'aquarium') { this.openAquariumModal(); return; }
     this.activeModal = primaryMenu === 'logbook' ? 'achievements' : 'journal';
     const save = this.saveSystem;
-    const allSpecies = [...FISH_SPECIES, ...LEGENDARY_SPECIES, ...MYTHICAL_RARE_CREATURES, ...TIME_EVENT_SPECIES];
+    const allSpecies = [...FISH_SPECIES, ...LEGENDARY_SPECIES, ...MYTHICAL_RARE_CREATURES, ...TIME_EVENT_SPECIES, ...ALL_CAVERN_CREATURES];
     const caughtSpeciesCount = Object.keys(save.data.journal).length;
     const fossilCount = Object.keys(save.data.fossils).length;
 
@@ -3037,8 +3041,9 @@ export class UIManager {
     const renderAlmanacHtml = (zoneKey = currentAlmanacZone) => {
       currentAlmanacZone = zoneKey;
       const isAberrations = zoneKey === 'aberrations';
+      const isCaverns = zoneKey === 'caverns';
 
-      const zonePills = [...FANTASY_SEAS.map(sea => ({ id: `sea_${sea.id}`, name: sea.name, icon: REALM_ART[sea.id] || sea.icon })), { id: 'aberrations', name: 'Aberrations', icon: '☣️' }];
+      const zonePills = [...FANTASY_SEAS.map(sea => ({ id: `sea_${sea.id}`, name: sea.name, icon: REALM_ART[sea.id] || sea.icon })), { id: 'caverns', name: 'Sea Caverns', icon: '🪨' }, { id: 'aberrations', name: 'Aberrations', icon: '☣️' }];
 
       let navHtml = '<div class="almanac-zone-pills">';
       zonePills.forEach((z) => {
@@ -3048,6 +3053,65 @@ export class UIManager {
         navHtml += `<button class="almanac-pill-btn ${activeClass}" data-zone="${z.id}">${iconHtml}${z.name}</button>`;
       });
       navHtml += '</div>';
+
+      if (isCaverns) {
+        const cav = normalizeCavernState(save.data.caverns, save.data.hollow?.seed || 17);
+        const mastered = Array.isArray(cav.masteredRealms) ? cav.masteredRealms : [];
+        const journalPages = Array.isArray(cav.journalPages) ? cav.journalPages : [];
+        const realmChips = FANTASY_SEAS.map(sea => {
+          const done = mastered.includes(sea.id);
+          const styles = (CAVERN_STYLES_BY_REALM[sea.id] || []).map(st => st.name).join(' / ');
+          return `<div style="padding:8px 10px;border-radius:8px;border:1px solid ${done ? '#2dd4bf' : '#334155'};background:${done ? 'rgba(13,148,136,0.22)' : 'rgba(15,23,42,0.55)'};font-size:0.8rem;">
+            <div style="font-weight:700;color:${done ? '#99f6e4' : '#cbd5e1'};">${done ? '✅' : '🪨'} Sea ${sea.id}: ${sea.name}</div>
+            <div style="color:#94a3b8;font-size:0.75rem;">${styles || 'Deep Cavern'}</div>
+          </div>`;
+        }).join('');
+        const rewardsHtml = `
+          <div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:6px;font-size:0.78rem;">
+            <span style="padding:4px 8px;border-radius:6px;background:rgba(15,23,42,0.7);border:1px solid ${cav.completed ? '#2dd4bf' : '#334155'};color:${cav.completed ? '#99f6e4' : '#94a3b8'};">${cav.completed ? '✅' : '🔒'} Boat Hull: ${CAVE_MASTERY_REWARDS.boatHullLabel}</span>
+            <span style="padding:4px 8px;border-radius:6px;background:rgba(15,23,42,0.7);border:1px solid ${cav.completed ? '#2dd4bf' : '#334155'};color:${cav.completed ? '#99f6e4' : '#94a3b8'};">${cav.completed ? '✅' : '🔒'} Boat Finish: ${CAVE_MASTERY_REWARDS.boatSkinLabel}</span>
+            <span style="padding:4px 8px;border-radius:6px;background:rgba(15,23,42,0.7);border:1px solid ${cav.completed ? '#2dd4bf' : '#334155'};color:${cav.completed ? '#99f6e4' : '#94a3b8'};">${cav.completed ? '✅' : '🔒'} Fishing Rod: ${CAVE_MASTERY_REWARDS.rodSkinLabel}</span>
+            <span style="padding:4px 8px;border-radius:6px;background:rgba(15,23,42,0.7);border:1px solid ${cav.completed ? '#2dd4bf' : '#334155'};color:${cav.completed ? '#99f6e4' : '#94a3b8'};">${cav.completed ? '✅' : '🔒'} Aquarium: ${CAVE_MASTERY_REWARDS.aquariumBgLabel}</span>
+            <span style="padding:4px 8px;border-radius:6px;background:rgba(15,23,42,0.7);border:1px solid ${cav.completed ? '#2dd4bf' : '#334155'};color:${cav.completed ? '#99f6e4' : '#94a3b8'};">${cav.completed ? '✅' : '🔒'} Title: ${CAVE_MASTERY_REWARDS.titleLabel}</span>
+          </div>`;
+        const chaptersHtml = CAVE_JOURNAL_PAGES.map(pg => {
+          const found = journalPages.includes(pg.id);
+          return `<div style="padding:10px 12px;border-radius:8px;border:1px solid ${found ? '#fbbf24' : '#334155'};background:${found ? 'rgba(120,53,15,0.25)' : 'rgba(15,23,42,0.5)'};">
+            <div style="font-weight:700;color:${found ? '#fde68a' : '#64748b'};font-size:0.86rem;">${found ? `📜 ${pg.title}` : `🔒 Locked Chapter ${pg.chapter}`}</div>
+            <p style="margin:4px 0 0 0;font-size:0.8rem;color:${found ? '#e2e8f0' : '#64748b'};line-height:1.45;">${found ? pg.body : 'Explore glowing cave chambers to recover the next torn page of the Forgotten Explorer.'}</p>
+          </div>`;
+        }).join('');
+        let html = `
+          <div class="almanac-container">
+            ${navHtml}
+            <div class="almanac-header-card" style="border-left: 4px solid #2dd4bf; background: linear-gradient(135deg, rgba(13, 78, 86, 0.45), rgba(15, 23, 42, 0.9)); padding: 16px 20px; border-radius: 8px; margin-bottom: 16px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+                <div>
+                  <h3 style="color:#99f6e4;margin:0 0 4px 0;">🪨 Sea Caverns, Cave Mastery & Forgotten Explorer Journals</h3>
+                  <p style="color:#cbd5e1;font-size:0.85rem;margin:0;">Submerged caverns spawn beneath every realm. Harvest pearls from Giant Clams, reveal Treasure Mimics, and recover cave eggs & rare Sanctuary relics!</p>
+                </div>
+                <div style="font-size:0.88rem;color:#5eead4;font-weight:700;">Mastered Caves: ${mastered.length} / 7 · Pages: ${journalPages.length} / ${CAVE_JOURNAL_PAGES.length}</div>
+              </div>
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:8px;margin-top:12px;">${realmChips}</div>
+              ${rewardsHtml}
+            </div>
+            <h4 style="color:#fde68a;margin:8px 0;">📜 The Forgotten Explorer's Journal (${journalPages.length} / ${CAVE_JOURNAL_PAGES.length})</h4>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin-bottom:18px;">${chaptersHtml}</div>
+            <h4 style="color:#5eead4;margin:8px 0;">🦎 Cavern Species, Cave Mythicals & Disguised Treasure Mimics</h4>
+            <div class="journal-grid">
+        `;
+        ALL_CAVERN_CREATURES.forEach(species => {
+          const entry = save.getSpeciesJournalEntry(species.id);
+          const discovered = Boolean(entry);
+          const cleanName = displaySpeciesName(species.name || species.id);
+          const zoneName = FANTASY_SEAS.find(sea => sea.id === species.zone)?.name || `Realm ${species.zone}`;
+          html += discovered
+            ? `<div class="journal-card journal-discovered rarity-border-${species.rarity}"><div class="journal-card-top"><span class="rarity-tag rarity-${species.rarity}">${species.isMythic ? '🌟 CAVE MYTHIC' : species.isTreasureMimic ? '👑 MIMIC' : species.rarity.toUpperCase()}</span><span class="zone-tag">Sea ${species.zone}: ${zoneName}</span></div><div class="journal-visual"><canvas class="journal-fish-preview" data-species="${species.id}" width="240" height="100"></canvas></div><div class="journal-card-info"><h4>${cleanName}</h4><p class="journal-lore">${species.lore}</p></div></div>`
+            : `<div class="journal-card journal-undiscovered"><div class="journal-card-top"><span class="rarity-tag">${species.isMythic ? '🌟 CAVE MYTHIC' : species.isTreasureMimic ? '👑 MIMIC' : '???'}</span><span class="zone-tag">Sea ${species.zone}: ${zoneName}</span></div><div class="journal-visual"><canvas class="journal-fish-preview silhouette" data-species="${species.id}" width="240" height="100"></canvas></div><div class="journal-card-info"><h4>??? Subterranean Resident</h4><p class="journal-lore">${species.isTreasureMimic ? 'Disguises itself as sunken treasure inside caves until your hook approaches!' : 'Dwells inside the illuminated cave waters of Sea ' + species.zone + '.'}</p></div></div>`;
+        });
+        html += '</div></div>';
+        return html;
+      }
 
       if (isAberrations) {
         const catalogList = Object.values(ABERRATIONS_CATALOG);
@@ -3184,7 +3248,9 @@ export class UIManager {
         return rarityOrder[sp.rarity] ?? 0;
       };
       const rareWonderIds = MYTHICAL_RARE_CREATURES.filter(c => c.zone === zoneNum).map(c => c.id);
-      const cavernIds = zoneNum === 1 ? allSpecies.filter(s => s.cavernShape).map(s => s.id) : [];
+      const cavernIds = zoneNum === 1
+        ? CAVERN_FISH.map(s => s.id)
+        : allSpecies.filter(s => s.cavernShape && Number(s.zone || 1) === zoneNum).map(s => s.id);
       const sortedSpeciesIds = [...zoneData.speciesIds, ...rareWonderIds].sort((aId, bId) => {
         const spA = allSpecies.find((s) => s.id === aId);
         const spB = allSpecies.find((s) => s.id === bId);
@@ -3198,7 +3264,9 @@ export class UIManager {
       [...sortedSpeciesIds,...cavernIds].forEach((spId) => {
         const species = allSpecies.find((s) => s.id === spId);
         if (!species) return;
-        if (spId === cavernIds[0]) html += '</div><h3>Life in the caverns</h3><p>These residents live in the mineral passages beneath Sunlit Shoals. Watch the stone for pale fins and living flowers.</p><div class="journal-grid">';
+        if (spId === cavernIds[0]) html += zoneNum === 1
+          ? '</div><h3>Life in the caverns</h3><p>These residents live in the mineral passages beneath Sunlit Shoals. Watch the stone for pale fins and living flowers.</p><div class="journal-grid">'
+          : `</div><h3>Life in the Sea ${zoneNum} Caverns</h3><p>These bioluminescent residents, disguised mimics, and cave mythicals inhabit the subterranean chambers beneath Sea ${zoneNum}.</p><div class="journal-grid">`;
 
         const entry = save.getSpeciesJournalEntry(species.id);
         const isDiscovered = !!entry;
@@ -4944,13 +5012,23 @@ export class UIManager {
       const unlocked = !this.saveSystem.hasRodSkin || this.saveSystem.hasRodSkin(rod.id);
       const lockedCls = unlocked ? '' : 'merchant-locked';
       const disabledAttr = unlocked ? '' : 'disabled';
-      const titleText = unlocked ? `${rod.label} — ${rod.desc}` : `${rod.label} (Sold exclusively by the Traveling Merchant)`;
-      const text = unlocked ? `🎣 ${rod.label}` : `🔒 ${rod.label} (Merchant)`;
+      const sourceLabel = rod.caveUnlocked ? 'Cave Mastery' : 'Traveling Merchant';
+      const titleText = unlocked ? `${rod.label} — ${rod.desc}` : `${rod.label} (${sourceLabel})`;
+      const text = unlocked ? `🎣 ${rod.label}` : `🔒 ${rod.label} (${rod.caveUnlocked ? 'Cave' : 'Merchant'})`;
       return `<button type="button" class="appearance-choice appearance-hat ${lockedCls}" data-rod-skin="${rod.id}" title="${titleText}" aria-label="${titleText}" aria-pressed="${draftRodSkin === rod.id}" ${disabledAttr}>${text}</button>`;
+    }).join('')}</div></fieldset>`;
+    const draftTitle = this.saveSystem.getPlayerTitle ? this.saveSystem.getPlayerTitle() : 'none';
+    const titleControls = `<fieldset class="appearance-group"><legend>Angler Title <span data-title-label="">${(PLAYER_TITLES[draftTitle] || PLAYER_TITLES.none).label}</span></legend><div class="appearance-choices">${Object.values(PLAYER_TITLES).map(t => {
+      const unlocked = !this.saveSystem.hasPlayerTitle || this.saveSystem.hasPlayerTitle(t.id);
+      const lockedCls = unlocked ? '' : 'merchant-locked';
+      const disabledAttr = unlocked ? '' : 'disabled';
+      const badgeStr = t.badge ? `${t.badge} ` : '';
+      const text = unlocked ? `${badgeStr}${t.label}` : `🔒 ${t.label} (Cave)`;
+      return `<button type="button" class="appearance-choice appearance-hat ${lockedCls}" data-player-title="${t.id}" title="${t.desc}" aria-label="${t.label}" aria-pressed="${draftTitle === t.id}" ${disabledAttr}>${text}</button>`;
     }).join('')}</div></fieldset>`;
     this.openModal('Your Angler', `<div class="appearance-studio">
       <div class="appearance-preview-panel"><canvas id="angler-preview" width="340" height="300" aria-label="Live preview of your angler"></canvas><h3>Ready for the next cast</h3><p id="appearance-status" role="status">Choose your look, unlocked hats, and fishing rod skins—exclusives are sold by the Traveling Merchant.</p><div class="appearance-presets"><button class="btn btn-secondary btn-sm" data-outfit="classic">Classic</button><button class="btn btn-secondary btn-sm" data-outfit="coastal">Coastal</button><button class="btn btn-secondary btn-sm" data-outfit="sunset">Sunset</button></div></div>
-      <div class="appearance-controls">${controls}${rodControls}<div class="appearance-actions"><button class="btn btn-secondary" id="appearance-random">Shuffle outfit</button><button class="btn btn-outline" id="appearance-reset">Reset look</button></div></div>
+      <div class="appearance-controls">${controls}${rodControls}${titleControls}<div class="appearance-actions"><button class="btn btn-secondary" id="appearance-random">Shuffle outfit</button><button class="btn btn-outline" id="appearance-reset">Reset look</button></div></div>
       <div class="appearance-footer"><span id="appearance-price"></span><button class="btn btn-secondary" id="appearance-goto-boat">⛵ Boat Studio</button><button class="btn btn-primary" id="appearance-buy">Wear this look</button><button class="btn btn-primary" id="appearance-back">Done</button></div></div>`);
     const preview = document.getElementById('angler-preview');
     const ctx = preview.getContext('2d');
@@ -5002,7 +5080,8 @@ export class UIManager {
     }));
     document.querySelectorAll('[data-rod-skin]').forEach(button => button.addEventListener('click', () => {
       if (button.disabled) {
-        this.showToast('⛵ Sold exclusively by the rare Traveling Merchant!');
+        const rod = ROD_SKINS[button.dataset.rodSkin];
+        this.showToast(rod?.caveUnlocked ? '🦇 Unlocked via Cave Mastery across all 7 realms!' : '⛵ Sold exclusively by the rare Traveling Merchant!');
         return;
       }
       const nextSkin = button.dataset.rodSkin;
@@ -5010,6 +5089,20 @@ export class UIManager {
         draftRodSkin = nextSkin;
         redraw();
         document.getElementById('appearance-status').textContent = `Equipped fishing rod skin: ${(ROD_SKINS[nextSkin] || ROD_SKINS.classic).label}!`;
+      }
+    }));
+    document.querySelectorAll('[data-player-title]').forEach(button => button.addEventListener('click', () => {
+      if (button.disabled) {
+        this.showToast('🪨 Explore caves and Forgotten Explorer Journals to unlock this title!');
+        return;
+      }
+      const titleId = button.dataset.playerTitle;
+      if (this.saveSystem.setPlayerTitle?.(titleId)) {
+        document.querySelectorAll('[data-player-title]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.playerTitle === titleId)));
+        const lbl = document.querySelector('[data-title-label]');
+        if (lbl) lbl.textContent = (PLAYER_TITLES[titleId] || PLAYER_TITLES.none).label;
+        this.updateHUD?.();
+        document.getElementById('appearance-status').textContent = `Equipped title: ${(PLAYER_TITLES[titleId] || PLAYER_TITLES.none).label}!`;
       }
     }));
     const outfits = { classic: { coat: '#eab308', hat: 'rainhat', hatColor: '#ca8a04' }, coastal: { coat: '#0d9488', hat: 'cap', hatColor: '#f8fafc' }, sunset: { coat: '#ef4444', hat: 'beanie', hatColor: '#0f172a' } };
@@ -5085,6 +5178,7 @@ export class UIManager {
       let badge = '';
       if (isEquipped) badge = '<span class="boat-badge boat-badge-equipped">Equipped</span>';
       else if (isOwned) badge = '<span class="boat-badge boat-badge-owned">Owned</span>';
+      else if (h.caveUnlocked) badge = '<span class="boat-badge boat-badge-locked">🦇 Cave Mastery</span>';
       else badge = '<span class="boat-badge boat-badge-locked">🔒 Traveling Merchant</span>';
 
       return `
@@ -5131,10 +5225,11 @@ export class UIManager {
       const isEquipped = (save.data.boatSkin || 'default') === s.id;
       const isOwned = save.hasBoatSkin(s.id);
       const isSelected = selectedSkin === s.id;
-      const isLocked = Boolean(s.merchantOnly && !isOwned);
+      const isLocked = Boolean((s.merchantOnly || s.caveUnlocked) && !isOwned);
       let badge = '';
       if (isEquipped) badge = '<span class="boat-badge boat-badge-equipped">Equipped</span>';
       else if (isOwned) badge = '<span class="boat-badge boat-badge-owned">Owned</span>';
+      else if (s.caveUnlocked) badge = '<span class="boat-badge boat-badge-locked">🦇 Cave Mastery</span>';
       else if (s.merchantOnly) badge = '<span class="boat-badge boat-badge-locked">🔒 Traveling Merchant</span>';
       else badge = `<span class="boat-badge boat-badge-price"><span class="inline-svg-xs">${BOAT_UI_ART.gemIcon}</span> ${s.cost}</span>`;
 
@@ -5320,6 +5415,9 @@ export class UIManager {
         } else if (isOwned) {
           if (applyBtn) { applyBtn.textContent = 'Apply Finish'; applyBtn.disabled = false; }
           if (costEl) costEl.textContent = 'Owned finish · Free to apply';
+        } else if (skinMeta?.caveUnlocked) {
+          if (applyBtn) { applyBtn.textContent = 'Unlocked via Cave Mastery'; applyBtn.disabled = true; }
+          if (costEl) costEl.textContent = 'Explore sea caverns across all 7 realms to unlock this exclusive finish';
         } else if (skinMeta?.merchantOnly) {
           if (applyBtn) { applyBtn.textContent = 'Sold by Traveling Merchant'; applyBtn.disabled = true; }
           if (costEl) costEl.textContent = 'Exclusive finish sold by the rare Traveling Merchant';

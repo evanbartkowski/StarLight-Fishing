@@ -1470,6 +1470,7 @@ export const HULL_ART = {
   viking: svgWrap(`<path d="M6 25c4 11 32 11 36 0" fill="#78350f" stroke="#fbbf24" stroke-width="2"/><path d="M40 24c4-6 3-11-1-12" stroke="#fbbf24" stroke-width="2.5" fill="none"/><path d="M16 10h16v14H16z" fill="#f8fafc" stroke="#dc2626" stroke-width="1.6"/><line x1="24" y1="10" x2="24" y2="24" stroke="#dc2626" stroke-width="4"/><circle cx="18" cy="28" r="2.5" fill="#ef4444" stroke="#e2e8f0"/><circle cx="24" cy="29" r="2.5" fill="#2563eb" stroke="#e2e8f0"/><circle cx="30" cy="28" r="2.5" fill="#ef4444" stroke="#e2e8f0"/>`),
   ghost_ship: svgWrap(`<path d="M7 29h34l-4 9H11l-4-9z" fill="#0f292e" stroke="#2dd4bf" stroke-width="1.8"/><path d="M23 9l15 12-4 7-5-3-6 4V9z" fill="#5eead4" fill-opacity="0.4" stroke="#2dd4bf" stroke-width="1.4"/><circle cx="13" cy="22" r="2.5" fill="#99f6e4"/>`),
   steampunk: svgWrap(`<path d="M6 28h35l4 5-6 5H10l-4-10z" fill="#431407" stroke="#fb923c" stroke-width="1.8"/><rect x="13" y="11" width="5" height="14" fill="#78350f" stroke="#fbbf24"/><rect x="21" y="14" width="5" height="11" fill="#78350f" stroke="#fbbf24"/><circle cx="26" cy="31" r="6" fill="none" stroke="#f59e0b" stroke-width="2"/><circle cx="12" cy="8" r="2.5" fill="#e2e8f0" fill-opacity="0.6"/>`),
+  cavern_geode: svgWrap(`<path d="M6 28h34l5 4-6 6H10l-4-10z" fill="#0f172a" stroke="#2dd4bf" stroke-width="1.8"/><path d="M12 28l4-13 4 13M21 28l3-17 4 17M31 28l4-11 3 11" fill="#2dd4bf" stroke="#a855f7" stroke-width="1.1"/><circle cx="24" cy="14" r="2.4" fill="#e879f9"/>`),
 };
 
 /**

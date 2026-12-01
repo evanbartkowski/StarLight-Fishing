@@ -588,6 +588,17 @@ export const EXOTIC_BOAT_HULLS = {
     merchantOnly: true,
     accent: '#fb923c',
   },
+  cavern_geode: {
+    id: 'cavern_geode',
+    label: 'Spelaean Geode Dreadnought',
+    subtitle: 'Exclusive Cave Mastery Flagship',
+    desc: 'Raw basalt fortress inlaid with glowing teal & amethyst crystal spires and drifting bioluminescent spores. Unlocked by Cave Mastery.',
+    cost: 0,
+    requiresMax: false,
+    merchantOnly: false,
+    caveUnlocked: true,
+    accent: '#2dd4bf',
+  },
 };
 
 export const BOAT_SKIN_OPTIONS = {
@@ -605,6 +616,7 @@ export const BOAT_SKIN_OPTIONS = {
   rose_gold: { id: 'rose_gold', label: 'Champagne Rose Sunset', desc: 'Brushed copper-rose metallic gradient banded with warm sunset shimmer beams.', cost: 30, coinCost: 15000, color: '#fda4af', secondaryColor: '#fed7aa', glow: '#fb7185', hullTint: '#500724', sailTint: '#fce7f3', effect: 'rose_sheen' },
   twilight_aurora: { id: 'twilight_aurora', label: 'Merchant Twilight Aurora', desc: 'Exclusive Traveling Merchant finish with rippling emerald-violet northern lights.', cost: 0, coinCost: 26000, merchantOnly: true, color: '#5eead4', secondaryColor: '#c084fc', glow: '#2dd4bf', hullTint: '#0f172a', sailTint: '#ccfbf1', effect: 'pearl_prism' },
   gilded_void: { id: 'gilded_void', label: 'Sovereign Chrono Gilding', desc: 'Exclusive Traveling Merchant finish weaving star-gold clockwork filigree across obsidian planks.', cost: 0, coinCost: 42000, merchantOnly: true, color: '#fde047', secondaryColor: '#a855f7', glow: '#facc15', hullTint: '#1e1b4b', sailTint: '#fef9c3', effect: 'celestial_stars' },
+  abyssal_geode: { id: 'abyssal_geode', label: 'Abyssal Crystal Enamel', desc: 'Exclusive Cave Mastery finish fused with bioluminescent tourmaline mineral veins.', cost: 0, coinCost: 0, caveUnlocked: true, color: '#2dd4bf', secondaryColor: '#c084fc', glow: '#5eead4', hullTint: '#0b2230', sailTint: '#ccfbf1', effect: 'pearl_prism' },
 };
 
 export const BOAT_TRINKETS = {
@@ -704,6 +716,27 @@ export const ROD_SKINS = {
     tipColor: '#67e8f9',
     effect: 'chrono',
   },
+  spelaean_crystal: {
+    id: 'spelaean_crystal',
+    label: 'Spelaean Crystal Rod',
+    desc: 'Exclusive Cave Mastery rod carved from living luminescent cavern quartz with an echoing harmonic tip.',
+    coinCost: 0,
+    merchantOnly: false,
+    caveUnlocked: true,
+    shaft: '#0f766e',
+    highlight: '#5eead4',
+    spool: '#c084fc',
+    tipColor: '#99f6e4',
+    effect: 'prism',
+  },
+};
+
+export const PLAYER_TITLES = {
+  none: { id: 'none', label: 'Voyager', desc: 'Open-sea title carried by every Starlight angler.', badge: '' },
+  tide_angler: { id: 'tide_angler', label: 'Tideborne Angler', desc: 'Awarded to seasoned explorers of the outer reefs.', badge: '🌊' },
+  cave_spelunker: { id: 'cave_spelunker', label: 'Cavern Spelunker', desc: 'Unlocked after discovering your first submerged sea cave.', badge: '🪨', caveUnlocked: true },
+  crystal_seeker: { id: 'crystal_seeker', label: 'Crystal Chronicler', desc: 'Unlocked by recovering Forgotten Explorer Journal chapters.', badge: '💎', caveUnlocked: true },
+  cave_sovereign: { id: 'cave_sovereign', label: 'Sovereign of the Deep Caves', desc: 'Exclusive Cave Mastery title bestowed upon masters of every subterranean cavern.', badge: '🦇', caveUnlocked: true },
 };
 
 export function drawFishingRod(ctx, rig, rodSkinId = 'classic', options = {}) {

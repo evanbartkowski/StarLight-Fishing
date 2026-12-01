@@ -52,3 +52,148 @@ test('retired cave equipment is not offered even to captains with old expedition
   assert.ok(entries.length>10);
   assert.ok(!entries.some(e=>['hollowLine','hollowLantern','crystalLure','echoLure','hollowPressure','hollowReel'].includes(e.id)));
 });
+
+test('caverns spawn 100% across all 7 realms with deep-favored randomized entrances, unique styles, mythicals, and mimics', async () => {
+  const { ALL_CAVERN_CREATURES, CAVERN_MYTHICAL_FISH, CAVERN_MIMIC_FISH, CAVERN_STYLES_BY_REALM } = await import('../functions/shared/CavernCatalog.js');
+  const { OceanWorld } = await import('../src/world/OceanWorld.js');
+  const { SaveSystem } = await import('../src/systems/SaveSystem.js');
+
+  assert.equal(CAVERN_MYTHICAL_FISH.length, 7);
+  assert.equal(CAVERN_MIMIC_FISH.length, 7);
+  for (let seaId = 1; seaId <= 7; seaId++) {
+    assert.ok((CAVERN_STYLES_BY_REALM[seaId] || []).length >= 2, `Realm ${seaId} has multiple cave biomes`);
+    assert.ok(CAVERN_MYTHICAL_FISH.some(m => m.zone === seaId && m.caveMythic && m.caveExclusive));
+    assert.ok(CAVERN_MIMIC_FISH.some(m => m.zone === seaId && m.isTreasureMimic && m.caveExclusive));
+    assert.ok(ALL_CAVERN_CREATURES.some(f => f.zone === seaId));
+
+    const save = new SaveSystem();
+    save.data.currentSea = seaId;
+    save.data.upgrades.lineLength = 10;
+    const world = new OceanWorld({ width: 1000, height: 700 });
+    const entrances = new Set();
+    const topDepths = [];
+    for (let i = 0; i < 12; i++) {
+      world.populateWorld(save);
+      assert.ok(world.caverns.region, `Realm ${seaId} dive ${i} always spawns a cavern (100%)`);
+      assert.equal(world.caverns.region.seaId, seaId);
+      assert.ok(world.caverns.region.crystals.length >= 1, 'Caverns include glowing illumination crystals');
+      assert.ok(world.caverns.obstacles.length >= 2, 'Caverns include living obstacles');
+      entrances.add(Math.round(world.caverns.region.entranceX / 20));
+      topDepths.push(world.caverns.region.topMeters);
+    }
+    assert.ok(entrances.size >= 3, `Realm ${seaId} randomizes cave entrance horizontal placement`);
+    assert.ok(Math.max(...topDepths) > 400, `Realm ${seaId} spawns caves in deep waters`);
+  }
+});
+
+test('living obstacles cycle clams open and closed, harvest rewards, and reveal disguised mimics near hook', async () => {
+  const { CavernLivingObstacle } = await import('../src/entities/CavernObstacles.js');
+  const { CavernSystem } = await import('../src/systems/CavernSystem.js');
+  const { OceanWorld } = await import('../src/world/OceanWorld.js');
+  const { SaveSystem } = await import('../src/systems/SaveSystem.js');
+
+  const clam = new CavernLivingObstacle({ kind: 'clam', x: 300, y: 800, seaId: 3, phase: 0 });
+  clam.openAmount = 0.9;
+  const openHook = { state: 'DESCENDING', x: 300, y: 800, durability: 5, maxDurability: 5, fishCaught: [], takeHazardHit() { this.durability--; } };
+  const save = new SaveSystem();
+  const harvest = clam.checkHookInteraction(openHook, null, null, save, save.data.caverns);
+  assert.equal(harvest?.type, 'clam_reward');
+  assert.ok((save.data.coins || 0) > 0 || (save.data.gems || 0) > 0);
+
+  const closedClam = new CavernLivingObstacle({ kind: 'clam', x: 300, y: 800, seaId: 3, phase: 0 });
+  closedClam.openAmount = 0.05;
+  const hitHook = { state: 'DESCENDING', x: 300, y: 800, durability: 5, maxDurability: 5, fishCaught: [], takeHazardHit() { this.durability--; } };
+  const snap = closedClam.checkHookInteraction(hitHook, null, null, save, save.data.caverns);
+  assert.equal(snap?.type, 'clam_snap');
+  assert.equal(hitHook.durability, 4);
+
+  // Disguised mimic reveals on hook proximity
+  const world = new OceanWorld({ width: 900, height: 650 });
+  const sys = new CavernSystem(world);
+  save.data.upgrades.lineLength = 8;
+  sys.prepare(save, 1200);
+  const { CAVERN_MIMIC_FISH } = await import('../functions/shared/CavernCatalog.js');
+  const { Fish } = await import('../src/entities/Fish.js');
+  const mimicFish = new Fish(CAVERN_MIMIC_FISH[0], 450, sys.region.topY + 120, { surfaceY: world.surfaceY, disguised: true });
+  mimicFish.cavernResident = true;
+  mimicFish.minY = sys.region.topY + 20;
+  mimicFish.maxY = sys.region.bottomY - 20;
+  world.entities.fish.push(mimicFish);
+  assert.equal(mimicFish.disguised, true);
+  sys.update(16, { state: 'DESCENDING', x: 455, y: mimicFish.y, vx: 0, vy: 200 }, null);
+  assert.equal(mimicFish.disguised, false);
+});
+
+test('cave mastery rewards, forgotten journal pages, non-purchasable rare decor, god-tier eggs, and cave audio behave safely', async () => {
+  const { SANCTUARY_DECOR } = await import('../functions/shared/SanctuaryCatalog.js');
+  const { CAVE_JOURNAL_PAGES, CAVE_MASTERY_REWARDS } = await import('../functions/shared/CavernCatalog.js');
+  const { createSanctuary, advanceSanctuary } = await import('../functions/shared/SanctuaryModel.js');
+  const { SaveSystem } = await import('../src/systems/SaveSystem.js');
+  const { soundManager } = await import('../src/audio/SoundManager.js');
+
+  for (const id of ['cave_pearl_altar', 'cave_crimson_carnivore', 'cave_prism_geode', 'cave_crown_clam']) {
+    assert.equal(SANCTUARY_DECOR[id].source, 'earned');
+    assert.equal(SANCTUARY_DECOR[id].currency, 'earned');
+    assert.equal(SANCTUARY_DECOR[id].price, 0);
+  }
+
+  const save = new SaveSystem();
+  // Mastery rewards are locked initially
+  assert.equal(save.hasBoatHull(CAVE_MASTERY_REWARDS.boatHullId), false);
+  assert.equal(save.hasBoatSkin(CAVE_MASTERY_REWARDS.boatSkinId), false);
+  assert.equal(save.hasRodSkin(CAVE_MASTERY_REWARDS.rodSkinId), false);
+  assert.equal(save.hasPlayerTitle(CAVE_MASTERY_REWARDS.titleId), false);
+  assert.equal(save.purchaseBoatHull(CAVE_MASTERY_REWARDS.boatHullId).success, false);
+  assert.equal(save.purchaseBoatSkin(CAVE_MASTERY_REWARDS.boatSkinId), false);
+
+  //Sequential explorer journal chapters
+  for (let i = 0; i < CAVE_JOURNAL_PAGES.length; i++) {
+    const page = save.unlockNextCaveJournalPage();
+    assert.equal(page.chapter, i + 1);
+  }
+  assert.equal(save.unlockNextCaveJournalPage(), null);
+  assert.equal(save.hasPlayerTitle('crystal_seeker'), true);
+
+  // Completing realms 1..7 unlocks the full Cave Mastery bundle
+  for (let r = 1; r <= 6; r++) {
+    const prog = save.recordCaveRealmMastery(r);
+    assert.equal(prog.masteryUnlocked, false);
+  }
+  const finalProg = save.recordCaveRealmMastery(7);
+  assert.equal(finalProg.masteryUnlocked, true);
+  assert.equal(save.hasBoatHull(CAVE_MASTERY_REWARDS.boatHullId), true);
+  assert.equal(save.hasBoatSkin(CAVE_MASTERY_REWARDS.boatSkinId), true);
+  assert.equal(save.hasRodSkin(CAVE_MASTERY_REWARDS.rodSkinId), true);
+  assert.equal(save.hasPlayerTitle(CAVE_MASTERY_REWARDS.titleId), true);
+  assert.equal(save.setPlayerTitle(CAVE_MASTERY_REWARDS.titleId), true);
+  assert.equal(save.getPlayerTitle(), CAVE_MASTERY_REWARDS.titleId);
+
+  // Non-purchasable decor + God-tier cave egg synchronize & hatch inside SanctuaryModel
+  save.unlockRareCaveDecor('cave_crown_clam');
+  const godEgg = save.awardCaveEgg(7, 'godTier');
+  assert.equal(godEgg.tier, 'godTier');
+  assert.equal(godEgg.isGodTier, true);
+
+  const snapshot = { level: 30, inventory: [], hollow: save.data.hollow, caverns: save.data.caverns };
+  const sq = createSanctuary(snapshot);
+  sq.tier = 1;
+  advanceSanctuary(snapshot, sq, Date.now());
+  assert.ok(sq.ownedDecor.cave_crown_clam >= 1);
+  assert.ok(sq.ownedBackgrounds.includes(CAVE_MASTERY_REWARDS.aquariumBgId));
+  assert.equal(sq.nests.length, 1);
+  assert.equal(sq.nests[0].isGodTier, true);
+
+  // Advance clock past hatch time -> hatches into a real God-Tier fish inside sanctuary
+  advanceSanctuary(snapshot, sq, Date.now() + 15 * 60000);
+  assert.equal(sq.nests.length, 0);
+  assert.equal(sq.offspring.length, 1);
+  assert.equal(sq.offspring[0].isGodTier, true);
+
+  // Audio helpers operate cleanly headless
+  soundManager.setCaveAmbience(true, 4);
+  soundManager.playCaveEchoDrop();
+  soundManager.playCrystalChime();
+  soundManager.playClamSnap();
+  soundManager.playEggDiscover();
+  soundManager.setCaveAmbience(false);
+});

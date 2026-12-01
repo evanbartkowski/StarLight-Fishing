@@ -107,6 +107,9 @@ export class Fish {
     this.gemValue = Number.isFinite(species.gemValue) ? species.gemValue : 0;
     this.isMythic = !!species.isMythic;
     this.isSpecialDeep = !!species.isSpecialDeep;
+    this.isBioluminescent = !!species.isBioluminescent || species.zone === 2 || Boolean(species.cavernShape);
+    this.isTreasureMimic = !!species.isTreasureMimic;
+    this.disguised = !!options.disguised;
     this.isLegendary = species.rarity === 'legendary' || !!species.isLegendary || this.isMythic || this.isGodTier || !!species.isLeviathan;
 
     this.x = x;

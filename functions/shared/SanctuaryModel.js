@@ -98,11 +98,14 @@ export function createSanctuary(snapshot = {}, now = Date.now()) {
 }
 
 function synchronizeHollow(snapshot,state,now){
- for(const id of snapshot.hollow?.unlocks||[]){if(SANCTUARY_DECOR[id])state.ownedDecor[id]=Math.max(1,state.ownedDecor[id]||0);if(SANCTUARY_BACKGROUNDS[id]&&!state.ownedBackgrounds.includes(id))state.ownedBackgrounds.push(id);}
- for(const egg of snapshot.hollow?.eggs||[]){if(egg.hatched||!AQUARIUM_SPECIES[egg.speciesId]||state.tier<1)continue;
+ const allUnlocks=[...(snapshot.hollow?.unlocks||[]),...(snapshot.caverns?.unlocks||[])];
+ for(const id of allUnlocks){if(SANCTUARY_DECOR[id])state.ownedDecor[id]=Math.max(1,state.ownedDecor[id]||0);if(SANCTUARY_BACKGROUNDS[id]&&!state.ownedBackgrounds.includes(id))state.ownedBackgrounds.push(id);}
+ const allEggs=[...(snapshot.hollow?.eggs||[]),...(snapshot.caverns?.eggs||[])];
+ for(const egg of allEggs){if(egg.hatched||!AQUARIUM_SPECIES[egg.speciesId]||state.tier<1)continue;
   if(state.nests.some(n=>n.id===egg.id)||state.offspring.some(n=>n.instanceId===egg.id)){egg.hatched=true;continue;}
   if(sanctuaryResidents(snapshot,state).length+state.nests.length>=sanctuaryTier(state).capacity)break;
-  state.nests.push({id:egg.id,speciesId:egg.speciesId,createdAt:now,hatchesAt:now+5*60000,generation:1,parents:[],mutation:null,hollowEgg:true});egg.hatched=true;
+  const hatchesInMs=egg.tier==='godTier'?7*60000:egg.tier==='legendary'?6*60000:5*60000;
+  state.nests.push({id:egg.id,speciesId:egg.speciesId,createdAt:now,hatchesAt:now+hatchesInMs,generation:1,parents:[],mutation:egg.isGodTier?'bioluminescent':null,hollowEgg:Boolean(egg.hollowEgg),caveEgg:Boolean(egg.caveEgg||egg.tier),tier:egg.tier||'cave',isGodTier:Boolean(egg.isGodTier)});egg.hatched=true;
  }
 }
 
@@ -176,7 +179,7 @@ function hatchNursery(snapshot, state, now) {
     const item = { instanceId: nest.id, id: nest.speciesId, speciesId: nest.speciesId, name: meta.name,
       type: 'fish', rarity: meta.rarity, zone: meta.zone, size: Math.round(adultSize * .28 * 10) / 10, adultSize,
       weight: Math.max(.01, Math.round(meta.baseWeight * .03 * 100) / 100), value: Math.max(2, Math.min(250, Math.floor(meta.baseValue * .005))),
-      isMythic: !!meta.isMythic, isGodTier: false, isShiny: false, isLocked: true, aquariumBorn: true,
+      isMythic: !!meta.isMythic, isGodTier: Boolean(nest.isGodTier && meta.isGodTier), gemValue: (nest.isGodTier && meta.isGodTier) ? (meta.gemValue || 12) : 0, isShiny: false, isLocked: true, aquariumBorn: true,
       aquariumBornAt: nest.hatchesAt, generation: nest.generation, parents: nest.parents, geneticMutation: nest.mutation,
       primaryColor: meta.primaryColor, secondaryColor: meta.secondaryColor, finColor: meta.finColor, scaleFactor: meta.scaleFactor,
     };

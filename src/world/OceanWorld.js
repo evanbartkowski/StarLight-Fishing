@@ -972,7 +972,7 @@ export class OceanWorld {
     this.entities.hazards.forEach((hazard) => hazard.update(dt, this.worldWidth, hook));
     this.entities.treasures.forEach((treasure) => treasure.update(dt, this.worldWidth, hook));
     this.entities.flora?.forEach((flora) => flora.update(dt));
-    this.caverns.update(dt,hook);
+    this.caverns.update(dt, hook, particles);
     this.entities.powerups?.forEach((powerup) => powerup.update(dt, this.worldWidth));
 
     // Update vessel companions (only if unlocked)
@@ -1118,7 +1118,7 @@ export class OceanWorld {
         ctx.fill();
 
         // Glowing molten crater rim
-        ctx.fillStyle = '#f97316';
+        ctx.fillStyle = '#f3412c';
         ctx.shadowColor = '#ef4444';
         ctx.shadowBlur = 8;
         ctx.beginPath();
@@ -1136,8 +1136,8 @@ export class OceanWorld {
 
         // Erupting lava burst fountains
         if (eruptPower > 0.05) {
-          ctx.fillStyle = '#f97316';
-          ctx.shadowColor = '#facc15';
+          ctx.fillStyle = '#ff4d31';
+          ctx.shadowColor = '#ffb45c';
           ctx.shadowBlur = 12;
           for (let p = 0; p < 7; p++) {
             const spread = (p - 3) * (v.cr * 0.45);
@@ -1150,7 +1150,7 @@ export class OceanWorld {
           }
 
           // Molten lava cascades down the mountain flanks during eruption
-          ctx.strokeStyle = '#ea580c';
+          ctx.strokeStyle = '#f33b27';
           ctx.lineWidth = 1.8;
           ctx.beginPath();
           ctx.moveTo(v.x - v.cr * 0.4, vY - v.h);
@@ -1184,8 +1184,8 @@ export class OceanWorld {
         const emberX = (seed * 19 + this.waveTimer * (15 + (i % 5) * 8)) % this.worldWidth;
         const emberY = (this.surfaceY - 20) - ((this.waveTimer * 30 + seed * 23) % (skyHeight + 40)) - cameraY;
         const alpha = .18 + .12 * Math.sin(this.waveTimer * .35 + seed);
-        ctx.fillStyle = i % 2 === 0 ? `rgba(234, 88, 12, ${alpha})` : `rgba(254, 240, 138, ${alpha})`;
-        ctx.shadowColor = '#f97316';
+        ctx.fillStyle = i % 2 === 0 ? `rgba(255, 89, 56, ${alpha})` : `rgba(255, 196, 120, ${alpha})`;
+        ctx.shadowColor = '#f3412c';
         ctx.shadowBlur = 4;
         ctx.beginPath();
         ctx.arc(emberX, emberY, 2 + (i % 3), 0, Math.PI * 2);
@@ -3756,12 +3756,33 @@ export class OceanWorld {
   }
 
   renderAbyssalDarkness(ctx, cameraY, screenHeight, hook) {
+    const crystals = this.caverns?.region?.crystals || [];
+    const insideCave = Boolean(this.caverns?.region && hook.y >= this.caverns.region.topY && hook.y <= this.caverns.region.bottomY);
     const depthMeters = hook.depthMeters;
-    if (depthMeters < 130) return;
+    if (depthMeters < 130 && !insideCave) return;
 
     // Softened darkness so deep waters remain visible and atmospheric
-    const darknessAlpha = Math.min(0.52, (depthMeters - 130) / 280);
+    const baseDarkness = depthMeters >= 130 ? Math.min(0.52, (depthMeters - 130) / 280) : 0;
+    const darknessAlpha = insideCave ? Math.max(baseDarkness, 0.48) : baseDarkness;
     const hookDrawY = hook.y - cameraY;
+
+    // Highlight fish illuminated near glowing cave crystals before the darkness overlay
+    if (crystals.length > 0 && Array.isArray(this.entities?.fish)) {
+      for (const fish of this.entities.fish) {
+        const fy = fish.y - cameraY;
+        if (fy < -80 || fy > screenHeight + 80) continue;
+        const litBy = crystals.find(cr => Math.hypot(fish.x - cr.x, fish.y - cr.y) <= cr.radius);
+        if (litBy) {
+          ctx.save();
+          const bloom = ctx.createRadialGradient(fish.x, fy, 4, fish.x, fy, 36 * (fish.scale || 1));
+          bloom.addColorStop(0, `${litBy.color || '#67e8f9'}44`);
+          bloom.addColorStop(1, `${litBy.color || '#67e8f9'}00`);
+          ctx.fillStyle = bloom;
+          ctx.beginPath(); ctx.arc(fish.x, fy, 36 * (fish.scale || 1), 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+      }
+    }
 
     ctx.save();
     try {
@@ -3781,6 +3802,21 @@ export class OceanWorld {
 
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, this.worldWidth, screenHeight);
+
+      // Punch warm/cool crystalline light pools around glowing cavern crystals
+      for (const cr of crystals) {
+        const cy = cr.y - cameraY;
+        if (cy < -cr.radius || cy > screenHeight + cr.radius) continue;
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const cGlow = ctx.createRadialGradient(cr.x, cy, 4, cr.x, cy, cr.radius);
+        cGlow.addColorStop(0, `${cr.color || '#67e8f9'}55`);
+        cGlow.addColorStop(0.55, `${cr.color || '#67e8f9'}22`);
+        cGlow.addColorStop(1, `${cr.color || '#67e8f9'}00`);
+        ctx.fillStyle = cGlow;
+        ctx.beginPath(); ctx.arc(cr.x, cy, cr.radius, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
     } catch (e) {}
     ctx.restore();
   }
