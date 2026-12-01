@@ -4,6 +4,9 @@ import { TREASURE_ITEMS } from '../data/TreasureData.js';
 // specimen view. Resolve by catalog ID so existing saves need no art migration.
 const catalog = new Map(TREASURE_ITEMS.filter(item => !item.isCrate).map(item => [item.id, item]));
 catalog.set('sunken_safe',{id:'sunken_safe',name:'Sunken Iron Safe',color:'#657c83',glow:'#c7d9d5'});
+['Ancient tide coins','Amethyst cluster','Moonstone pendant','Petrified star coral','Explorer’s silver compass','Celestial fragment','A drowned astronomer’s tablet','Pearl-inlaid bracelet'].forEach((name,i)=>catalog.set(`hollow_treasure_${i}`,{id:`hollow_treasure_${i}`,name,color:['#c9b57c','#b49be0','#b4d7e8'][i%3],glow:'#d6eaf3'}));
+catalog.set('hollow_lantern_trinket',{id:'hollow_lantern_trinket',name:'A Lantern for the Lost',color:'#8bd9d1',glow:'#c8f3eb'});
+catalog.set('hollow_wishing_pearl',{id:'hollow_wishing_pearl',name:'The Quiet Wish',color:'#d4d8ec',glow:'#fff0d0'});
 const artworkId = item => catalog.has(item?.id) ? item.id : catalog.has(item?.speciesId) ? item.speciesId :
   (item?.isSunkenSafe || String(item?.id || '').startsWith('sunken_safe_')) ? 'sunken_safe' : null;
 const drawings = new Map(), svgCache = new Map(), paths = new WeakMap(), sprites = new Map();
@@ -16,7 +19,9 @@ const lines = (d, stroke = gold, width = 1.5) => p(d, 'none', stroke, width);
 function design(item) {
   const n = item.name.toLowerCase(), c = item.color || '#6dc5d0', g = item.glow || light;
   let a;
-  if (/\bsafe\b/.test(n)) {
+  if(item.id==='hollow_lantern_trinket'){
+    a=[ellipse(0,0,23,28,'#7acac620','none'),p('M-11-17H11L14 18H-14Z','#648b9a77',gold,1.8),ellipse(0,6,6,10,'#d6f4bf','none'),p('M-17-20H17V-15H-17ZM-17 18H17V23H-17Z','#96b6c2',gold),lines('M-7-21V-28Q0-37 7-28V-21M-11-15V18M11-15V18',gold,2)];
+  } else if (/\bsafe\b/.test(n)) {
     a=[p('M-25-23H19L26-17V25H-25Z','#526871','#293e4d',2),p('M-21-18H20V19H-21Z','#233d4a','#a8bfc1',1.3),
       p('M-17-15H17V16H-17Z','#758b8b','#394e5c',1.6),p('M-25-23H19L26-17H-18Z','#9bb1ad','#40545c'),
       ellipse(1,0,9,9,'#3d5664',gold),ellipse(1,0,3,3,gold,'#e7d5a0'),lines('M1-7V7M-6 0H8M-4-5L6 5M-4 5L6-5','#d5c191',2),

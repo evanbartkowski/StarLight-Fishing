@@ -62,6 +62,7 @@ export function createSanctuary(snapshot = {}, now = Date.now()) {
     restored.comfort ||= legacyComfort(snapshot.aquarium);restored.legacyStyles ||= legacyOwnership(snapshot.aquarium,restored.comfort);
     restored.tier = Math.max(restored.tier || 0, clamp(snapshot.upgrades?.personalAquarium || 0, 0, 6));
     synchronizeResidents(snapshot, restored, Math.max(now, restored.lastAt || now));
+    synchronizeHollow(snapshot,restored,now);
     return restored;
   }
   const aq = snapshot.aquarium || {}, legacyThemes = { reef: 'shoals_dawn', abyss: 'trench_lantern', atlantis: 'palace_hall', nebula: 'void_stars' };
@@ -87,7 +88,17 @@ export function createSanctuary(snapshot = {}, now = Date.now()) {
   synchronizeResidents(snapshot, state, now);
   state.ownedMusic=['quiet_current'];state.musicId='quiet_current';state.anchors={};
   state.comfort=legacyComfort(aq);state.legacyStyles=legacyOwnership(aq,state.comfort);
+  synchronizeHollow(snapshot,state,now);
   return state;
+}
+
+function synchronizeHollow(snapshot,state,now){
+ for(const id of snapshot.hollow?.unlocks||[]){if(SANCTUARY_DECOR[id])state.ownedDecor[id]=Math.max(1,state.ownedDecor[id]||0);if(SANCTUARY_BACKGROUNDS[id]&&!state.ownedBackgrounds.includes(id))state.ownedBackgrounds.push(id);}
+ for(const egg of snapshot.hollow?.eggs||[]){if(egg.hatched||!AQUARIUM_SPECIES[egg.speciesId]||state.tier<1)continue;
+  if(state.nests.some(n=>n.id===egg.id)||state.offspring.some(n=>n.instanceId===egg.id)){egg.hatched=true;continue;}
+  if(sanctuaryResidents(snapshot,state).length+state.nests.length>=sanctuaryTier(state).capacity)break;
+  state.nests.push({id:egg.id,speciesId:egg.speciesId,createdAt:now,hatchesAt:now+5*60000,generation:1,parents:[],mutation:null,hollowEgg:true});egg.hatched=true;
+ }
 }
 
 export function growthFraction(item, care, now) {
@@ -115,6 +126,7 @@ export function advanceSanctuary(snapshot, state, now, options = {}) {
   const safeNow = Math.max(state.lastAt || now, now);
   const elapsed = Math.min(AQUARIUM_LIMITS.offlineMs, Math.max(0, safeNow - (state.lastAt || safeNow)));
   synchronizeResidents(snapshot, state, safeNow);
+  synchronizeHollow(snapshot,state,safeNow);
   hatchNursery(snapshot, state, safeNow);
   for (const item of sanctuaryResidents(snapshot, state).filter(isResidentFish)) {
     const care = state.fish[String(item.instanceId)];
@@ -316,7 +328,7 @@ export function applySanctuaryAction(snapshot, state, input, now, options = {}) 
     const catalog = op === 'buy' ? SANCTUARY_DECOR : SANCTUARY_BACKGROUNDS;
     const item = own(catalog, input.catalogId) ? catalog[input.catalogId] : null;
     if (!item) throw new Error('Choose an item from the aquarium shop.');
-    if (item.currency === 'earned') throw new Error('This decoration must be earned through its collection milestone.');
+    if (item.currency === 'earned' && !(op==='background'&&state.ownedBackgrounds.includes(item.id))) throw new Error('This keepsake must be earned through exploration.');
     const owned = op === 'buy' ? state.ownedDecor[item.id] || 0 : state.ownedBackgrounds.includes(item.id);
     if (!owned && !(snapshot.unlockedSeas || [1]).includes(item.realm)) throw new Error(`Chart realm ${item.realm} before buying this collection.`);
     if (op === 'buy' && owned >= AQUARIUM_LIMITS.maxOwnedCopies) throw new Error('Your storage already holds the maximum copies of this decoration.');

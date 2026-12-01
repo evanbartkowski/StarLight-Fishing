@@ -3487,6 +3487,7 @@ export class UIManager {
     `;
 
     this.openModal("Angler's Almanac & Field Journal", modalBody);
+    if(this.saveSystem.data.hollow?.stats.visits&&this.openHollowJournal){const button=document.createElement('button');button.className='btn btn-secondary hollow-journal-link';button.textContent='Notes from the Hollow';button.onclick=()=>this.openHollowJournal();document.querySelector('#view-journal')?.prepend(button);}
 
     const journalTabBtn = document.getElementById('primary-menu-journal');
     const logbookTabBtn = document.getElementById('primary-menu-logbook');

@@ -389,7 +389,7 @@ const formatConditionTime = (conditions = {}) => {
 for (const sea of FANTASY_SEAS) {
   const entry = ZONE_ALMANAC_DATA[`sea_${sea.id}`];
   entry.description = sea.description;
-  const zoneRoster = [...FISH_SPECIES, ...LEGENDARY_SPECIES].filter(fish => fish.zone === sea.id);
+  const zoneRoster = [...FISH_SPECIES, ...LEGENDARY_SPECIES].filter(fish => fish.zone === sea.id && !fish.caveExclusive);
   entry.speciesIds = zoneRoster.map(fish => fish.id);
   entry.relicIds = REALM_RELICS.filter(relic => relic.zone === sea.id).map(relic => relic.id);
   entry.depthRange = `0 - ${sea.maxDepth}m`;

@@ -194,7 +194,7 @@ export function generateMerchantStock(seaId = 1, save = null, rng = Math.random)
   const realmFish = FISH_SPECIES.filter(f =>
     f.zone === seaId &&
     !isSalvageSpecies(f) &&
-    !f.secretEncounter &&
+    !f.secretEncounter && !f.caveExclusive && !f.caveExclusive &&
     !f.isLeviathan &&
     ['uncommon', 'rare', 'epic', 'legendary'].includes(f.rarity)
   );

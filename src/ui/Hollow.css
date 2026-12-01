@@ -1,0 +1,246 @@
+.hollow-hud {
+  position: fixed;
+  inset: 0;
+  z-index: 31;
+  pointer-events: none;
+  color: #dbeaf1;
+  font-family: var(--font-body, Georgia, serif);
+}
+body.hollow-exploring #game-hud,
+body.hollow-exploring #voyage-objective {
+  display: none !important;
+}
+body.hollow-exploring #toast-notification {
+  bottom: 130px !important;
+}
+body.hollow-exploring #achievement-popup-toast {
+  bottom: 184px !important;
+}
+.hollow-heading {
+  position: absolute;
+  top: max(22px, env(safe-area-inset-top));
+  left: 28px;
+  max-width: calc(100% - 220px);
+}
+.hollow-heading small {
+  display: block;
+  color: #9bc8d5;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  font: 10px/1.5 system-ui;
+  margin-bottom: 5px;
+}
+.hollow-heading strong {
+  display: block;
+  font:
+    500 clamp(18px, 2.5vw, 30px) / 1.2 Georgia,
+    serif;
+  color: #e4f7fb;
+  text-shadow: 0 0 24px #5fc1da80;
+}
+.hollow-heading p {
+  font: 12px/1.6 system-ui;
+  color: #a5c9d8;
+  margin-top: 8px;
+}
+.hollow-tools {
+  position: absolute;
+  right: 24px;
+  top: 24px;
+  display: flex;
+  gap: 8px;
+  pointer-events: auto;
+}
+.hollow-hud button,
+.hollow-panel button {
+  min-height: 44px;
+  padding: 10px 17px;
+  color: #d6edf4;
+  border: 1px solid #91b8d94a;
+  border-radius: 24px;
+  background: #0b1a31df;
+  box-shadow:
+    inset 0 1px #c7e7ff12,
+    0 6px 24px #0003;
+  font: 12px system-ui;
+  cursor: pointer;
+}
+.hollow-hud button:hover,
+.hollow-hud button:focus-visible {
+  background: #17314a;
+  border-color: #b2dce5;
+}
+.hollow-hud button:focus-visible {
+  outline: 2px solid #dfd4b2;
+  outline-offset: 3px;
+}
+.hollow-bottom {
+  position: absolute;
+  bottom: max(28px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 10px;
+  width: min(90%, 530px);
+  text-align: center;
+}
+.hollow-interact {
+  pointer-events: auto;
+  background: linear-gradient(120deg, #1a4152e8, #29264ce8) !important;
+  box-shadow: 0 0 25px #67cbd51a !important;
+}
+.hollow-status {
+  font: 12px/1.6 system-ui;
+  color: #e2d8bd;
+  min-height: 20px;
+  text-shadow: 0 2px 5px #000;
+}
+.hollow-controls {
+  font: 11px/1.6 system-ui;
+  color: #91b7c5;
+  letter-spacing: 0.02em;
+}
+.hollow-roomnote {
+  animation: hollow-note-in 1s ease both;
+}
+body.hollow-exploring #game-hud,
+body.hollow-exploring #hud,
+body.hollow-exploring #touch-controls,
+body.hollow-exploring .voyage-objective,
+body.hollow-exploring .voyage-objective-card,
+body.hollow-exploring #voyage-objective,
+body.hollow-exploring #depth-meter,
+body.hollow-exploring #reel-button {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+.hollow-panel {
+  color: #bcd4df;
+  font: 14px/1.8 system-ui;
+  max-width: 780px;
+  margin: auto;
+}
+.hollow-panel h3 {
+  font:
+    23px/1.4 Georgia,
+    serif;
+  color: #d5edf5;
+}
+.hollow-panel blockquote {
+  padding: 20px 26px;
+  border-left: 1px solid #91c9d4;
+  color: #d5e5ed;
+  font:
+    italic 19px/1.7 Georgia,
+    serif;
+  white-space: pre-line;
+  background: #061b2d66;
+}
+.hollow-panel canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid #8ba9ca30;
+  border-radius: 16px;
+}
+.hollow-collection {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+  margin: 15px 0;
+}
+.hollow-entry {
+  padding: 15px;
+  border: 1px solid #94b4d02a;
+  border-radius: 12px;
+  background: #0a1c2b80;
+}
+.hollow-entry strong {
+  display: block;
+  color: #ddedf3;
+}
+.hollow-entry small {
+  color: #92bdc8;
+}
+.hollow-mysterious {
+  opacity: 0.48;
+}
+.hollow-journal-link {
+  display: block;
+  margin: 0 auto 14px !important;
+}
+.hollow-hover {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  padding: 7px 12px;
+  background: #07172bef;
+  border: 1px solid #a6ceeb50;
+  border-radius: 8px;
+  font: 12px system-ui;
+  white-space: nowrap;
+  color: #d8edf7;
+}
+.hollow-enter {
+  position: fixed;
+  bottom: 25px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 32;
+  min-height: 44px;
+  padding: 10px 22px;
+  border-radius: 22px;
+  background: #102d41eb;
+  color: #d6edf4;
+  border: 1px solid #8bc9d76b;
+}
+@keyframes hollow-note-in {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (max-width: 600px) {
+  .hollow-heading {
+    left: 16px;
+    top: 18px;
+    max-width: calc(100% - 130px);
+  }
+  .hollow-heading strong {
+    font-size: 20px;
+  }
+  .hollow-heading p {
+    font-size: 10px;
+    max-width: 230px;
+  }
+  .hollow-tools {
+    right: 12px;
+    top: 16px;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .hollow-tools button {
+    padding: 9px 13px;
+    font-size: 11px;
+  }
+  .hollow-bottom {
+    bottom: 22px;
+  }
+  .hollow-controls {
+    font-size: 10px;
+  }
+  .hollow-panel blockquote {
+    padding: 14px;
+    font-size: 17px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hollow-roomnote {
+    animation: none;
+  }
+}

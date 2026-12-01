@@ -198,16 +198,16 @@ test('endgame realms 5, 6, and 7 maintain balanced enemy populations with user r
 test('every realm has 42 real native fish, distinct content, and complete journal coverage', () => {
   const all = [...FISH_SPECIES, ...LEGENDARY_SPECIES];
   assert.equal(new Set(all.map(f => f.id)).size, all.length);
-  assert.equal(FISH_SPECIES.filter(f => !f.secretEncounter).length, 294);
+  assert.equal(FISH_SPECIES.filter(f => !f.secretEncounter && !f.caveExclusive).length, 294);
   for (const sea of FANTASY_SEAS) {
-    const natives = FISH_SPECIES.filter(f => f.zone === sea.id && !f.secretEncounter);
+    const natives = FISH_SPECIES.filter(f => f.zone === sea.id && !f.secretEncounter && !f.caveExclusive);
     assert.equal(natives.length, 42);
     assert.ok(new Set(natives.map(f => f.shape)).size >= 6);
     assert.ok(new Set(natives.map(f => f.movementType).filter(Boolean)).size >= 4);
     assert.equal(REALM_HAZARDS.filter(h => h.zone === sea.id).length, 4);
     assert.equal(REALM_TREASURES.filter(t => t.zone === sea.id).length, 7);
     assert.equal(REALM_RELICS.filter(r => r.zone === sea.id).length, 2);
-    const ids = all.filter(f => f.zone === sea.id).map(f => f.id);
+    const ids = all.filter(f => f.zone === sea.id && !f.caveExclusive).map(f => f.id);
     assert.ok(ids.length >= 30 && ids.length <= 45);
     assert.deepEqual(ZONE_ALMANAC_DATA[`sea_${sea.id}`].speciesIds, ids);
     const save = new SaveSystem();
@@ -223,7 +223,7 @@ test('charter prices and common rewards rise together; gates charge the authorit
   for (let i = 1; i < FANTASY_SEAS.length; i++) {
     const sea = FANTASY_SEAS[i], previous = FANTASY_SEAS[i-1];
     assert.equal(sea.gates.unlockFee, REALM_PROFILES[sea.id].fee);
-    const meanValue = zone => FISH_SPECIES.filter(f => f.zone === zone && !f.isGodTier && !f.secretEncounter).reduce((sum, f) => sum + f.baseValue, 0) / 38;
+    const meanValue = zone => FISH_SPECIES.filter(f => f.zone === zone && !f.isGodTier && !f.secretEncounter && !f.caveExclusive).reduce((sum, f) => sum + f.baseValue, 0) / 38;
     assert.ok(meanValue(sea.id) > meanValue(previous.id) * 1.5);
     assert.ok(REALM_RELICS.find(r => r.zone === sea.id).restoredValue > REALM_RELICS.find(r => r.zone === previous.id).restoredValue * 1.5);
     assert.ok(REALM_PROFILES[sea.id].commonValue > REALM_PROFILES[previous.id].commonValue * 1.5);

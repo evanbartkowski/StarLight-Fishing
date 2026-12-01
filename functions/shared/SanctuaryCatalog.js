@@ -124,9 +124,11 @@ const interactiveDecor = [
   ['palace_clockwork_diver','Clockwork diving bell',4,'diving_bell','gold',3600,'bubbles','An old brass diving bell lights up and vents silver bubbles.'],
   ['void_comet_garden','The comet garden',7,'comet','gems',18,'orbit','A crystal comet travels around a ring of stardust above a midnight garden.'],
 ].map(([id,name,realm,art,currency,price,animation,description],variant)=>({id,name,realm,art,currency,price,animation,description,variant,source:'shop',width:150,height:190}));
-export const SANCTUARY_DECOR = Object.freeze(Object.fromEntries([...baseDecor, ...gifts, ...interactiveDecor].map(item => [item.id, Object.freeze(item)])));
+const hollowDecor=[['hollow_crystal_garden','Crystals of the first sea','crystals','Gather all three Hollow crystals'],['hollow_mushroom_lamp','Lampkeeper Mushroom','mushroom','Trade with the cave’s Lampkeeper'],['hollow_keeper_statue','The Sleeping Keeper','statue','Trade with the cave’s Lampkeeper'],['hollow_memory_shrine','The Unfinished Voyage','shrine','Recover all five Hollow keepsakes']].map(([id,name,art,hint],variant)=>({id,name,art,hint,realm:1,variant,currency:'earned',price:0,source:'earned',width:145,height:170,animation:'glow',description:hint+'. A keepsake from the Hollow of Forgotten Stars.'}));
+export const SANCTUARY_DECOR = Object.freeze(Object.fromEntries([...baseDecor, ...gifts, ...interactiveDecor,...hollowDecor].map(item => [item.id, Object.freeze(item)])));
 
 const backgrounds = [
+  ['hollow_grotto','The Hollow of Forgotten Stars',1,'forgotten_stars','earned',0,['#174b70','#08172f','#8d9fbb']],
   ['shoals_dawn', 'Pearl-sand shallows', 1, 'lagoon', 'gold', 0, ['#2d7e9a', '#12506c', '#dfc992']],
   ['shoals_garden', 'The coral amphitheatre', 1, 'coral', 'gold', 500, ['#32889a', '#175466', '#cfbba6']],
   ['shoals_cove', 'Moon-shell cove', 1, 'cove', 'gems', 6, ['#567ba4', '#193e60', '#b9c5d8']],
@@ -165,7 +167,7 @@ const backgrounds = [
   ['void_aurora_cathedral','The aurora ice cathedral',7,'aurora','gems',26,['#72cbd4','#28508b','#d0eef0']],
 ];
 export const SANCTUARY_BACKGROUNDS = Object.freeze(Object.fromEntries(backgrounds.map(([id, name, realm, art, currency, price, colors]) => [id, Object.freeze({
-  id, name, realm, art, currency, price, colors, vista: id === 'void_aurora_cathedral' ? 7 : realm - 1, description: `A layered underwater vista from ${SANCTUARY_REALMS[realm].name}.`,
+  id, name, realm, art, currency, price, colors, source:currency==='earned'?'earned':'shop',hint:currency==='earned'?'Reach the Heart of the Hollow.':undefined,vista: id === 'void_aurora_cathedral' ? 7 : realm - 1, description: `A layered underwater vista from ${SANCTUARY_REALMS[realm].name}.`,
 })])));
 export const SANCTUARY_FOODS = Object.freeze({
   basic: { id: 'basic', name: 'Tidegrain pellets', cost: 60, count: 10, nutrition: .3, happiness: .12, benefit: 'Everyday nutrition for every fish.', color: '#e3c99b' },

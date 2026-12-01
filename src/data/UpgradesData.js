@@ -1,3 +1,4 @@
+import {HOLLOW_GEAR} from '../../functions/shared/HollowCatalog.js';
 export const UPGRADE_DEFINITIONS = {
   lineLength: {
     id: 'lineLength',
@@ -292,3 +293,5 @@ export const UPGRADE_DEFINITIONS = {
     ],
   },
 };
+
+for(const gear of HOLLOW_GEAR)UPGRADE_DEFINITIONS[gear.id]={id:gear.id,name:gear.name,icon:'◇',description:gear.description,tiers:gear.costs.map((cost,level)=>({level,cost,reqLevel:gear.levels[level],label:level?`${gear.name} ${level===2?'II':'I'}`:'Standard tackle'}))};

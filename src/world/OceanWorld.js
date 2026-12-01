@@ -550,7 +550,7 @@ export class OceanWorld {
     };
     // Absolute depth keeps existing waters consistent when the line is upgraded.
     const depthProgress = depth => depth / (depth + 350);
-    const fishPool = FISH_SPECIES.filter(species => !species.secretEncounter && belongsToRealm(species, this.currentSeaId)
+    const fishPool = FISH_SPECIES.filter(species => !species.secretEncounter && !species.caveExclusive && belongsToRealm(species, this.currentSeaId)
       && !species.isSpecialDeep && (!species.conditions || isConditionMet(species.conditions, environment)));
     const earlyRealmSpawnMult = this.currentSeaId <= 3 ? 0.8 : 1.0;
     // Overall ~15% reduction across all realms; Realm 5 further thinned in REALM_ECOLOGY

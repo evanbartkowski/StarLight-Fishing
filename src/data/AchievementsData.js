@@ -1,5 +1,15 @@
 export const ACHIEVEMENTS = [
   ...[
+    ['hollow_found','Beneath the Surface','Discover the Hollow of Forgotten Stars.',75,h=>(h.stats?.visits||0),1],
+    ['hollow_heart','Into the Hollow','Reach the Heart of the Hollow.',150,h=>Number(h.discoveredRooms?.includes('heart')),1],
+    ['hollow_crystals','Crystal Collector','Gather every kind of cave crystal.',120,h=>h.crystals?.length||0,3],
+    ['hollow_history','Forgotten History','Reunite the five Hollow keepsakes.',300,h=>h.relics?.length||0,5],
+    ['hollow_fish','Children of the Dark','Catalog every Hollow creature.',650,h=>h.fishCaught?.length||0,21],
+    ['hollow_current','Against the Current','Guide a hook across a difficult current.',100,h=>h.stats?.currents||0,1],
+    ['hollow_star','A Fallen Star','Catch the First Fallen Star.',500,h=>Number(h.fishCaught?.includes('hollow_first_fallen_star')),1],
+    ['hollow_secrets','Nothing Left Unseen','Discover all six kinds of hidden passage.',350,h=>h.secrets?.length||0,6],
+  ].map(([id,name,description,reward,value,target])=>({id,name,description,reward,icon:'✧',check:(_s,data)=>value(data.hollow||{})>=target,progress:(_s,data)=>({current:Math.min(target,value(data.hollow||{})),target})})),
+  ...[
     ['aquarium_breed', 'A New Beginning', 'aquariumBreeds', 1, 100],
     ['aquarium_gene', 'Living Starlight', 'aquariumMutations', 1, 300],
     ['aquarium_grown', 'A Patient Kind of Magic', 'aquariumRaised', 1, 150],
