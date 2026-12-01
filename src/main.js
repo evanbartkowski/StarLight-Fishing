@@ -183,7 +183,6 @@ oceanWorld.onMerchantSpawn = () => {
 };
 save.gemShop = new GemShop(save, uiManager);
 chatManager = new ChatManager(save);
-chatManager.onCaveCommand = () => oceanWorld.caverns.forceSpawn();
 uiManager.setChatManager(chatManager);
 const syncEventClock = () => serverOffset().then(offset => { worldCycle.serverOffset = offset; }).catch(() => {});
 syncEventClock();

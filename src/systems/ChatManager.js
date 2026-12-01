@@ -29,12 +29,6 @@ export class ChatManager {
   async sendMessage(text) {
     if (typeof text === 'string') {
       const clean = text.trim().toLowerCase();
-      if (clean === '/cave') {
-        const success = this.saveSystem.getCurrentSea() === 1 && !!this.onCaveCommand?.();
-        return { secret: true, command: 'cave', success, message: success
-          ? 'A cavern now runs through the Sunlit Shoals map. Cast normally and keep descending through it.'
-          : 'Use /cave while you are in Sunlit Shoals, the first realm.' };
-      }
       if (clean === '/lv30') {
         const save = this.saveSystem;
         save.mutateAtomically(() => {
@@ -56,6 +50,8 @@ export class ChatManager {
         this.saveSystem.addCoins(1000000);
         return { secret: true, command: 'gold1', amount: 1000000 };
       }
+      // Unknown commands stay local instead of becoming Fleet Radio messages.
+      if (clean.startsWith('/')) return { secret: true, success: false, message: 'Unknown command.' };
     }
     if (!this.saveSystem.isChatUnlocked() || typeof text !== 'string' || !text.trim() || this.sending) return false;
     const now = Date.now();

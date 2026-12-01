@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import {chromium} from '@playwright/test';
 import {openLayoutGame} from './browser-layout-fixture.mjs';
+import {cavernRandom} from '../functions/shared/CavernModel.js';
+let naturalSeed=17;
+while(cavernRandom(((naturalSeed+Math.imul(1,0x9e3779b1))>>>0)^0x83157)()>=.18)naturalSeed++;
 const browser=await chromium.launch({channel:'msedge',headless:true});
 try{
   for(const width of [1280,390,320]){
@@ -16,12 +19,23 @@ try{
       uiManager.updateHUD(hook,'SURFACE_IDLE');
     });
     await page.locator('#fleet-input').fill('/cave');await page.locator('#fleet-form button[type=submit]').click();
+    await page.getByText('Unknown command.',{exact:true}).waitFor();
+    assert.equal(await page.evaluate(()=>layoutGame.oceanWorld.caverns.region),null,'retired command cannot create a cave');
+    assert.equal(await page.evaluate(()=>typeof layoutGame.oceanWorld.caverns.forceSpawn),'undefined');
+    await page.evaluate(seed=>{
+      const {save,hook,oceanWorld}=layoutGame;
+      save.data.caverns={seed,serial:0,visits:0};save.data.stats.totalCasts=4;
+      oceanWorld.populateWorld(save);hook.applyUpgrades(save);hook.capacity=100;
+    },naturalSeed);
     await page.waitForFunction(()=>!!layoutGame.oceanWorld.caverns.region);
     assert.equal(await page.locator('.hollow-hud,.hollow-enter').count(),0);
-    const identity=await page.evaluate(()=>{
+    const identity=await page.evaluate(async()=>{
       const w=layoutGame.oceanWorld,c=w.caverns.region,before=w.entities.fish.filter(f=>f.cavernResident);
-      w.caverns.forceSpawn();return {same:c===w.caverns.region,fish:before.length,after:w.entities.fish.filter(f=>f.cavernResident).length};
+      const {ChatManager}=await import('/src/systems/ChatManager.js');
+      const result=await new ChatManager(layoutGame.save).sendMessage('/cave');
+      return {success:result.success,same:c===w.caverns.region,fish:before.length,after:w.entities.fish.filter(f=>f.cavernResident).length};
     });
+    assert.equal(identity.success,false);
     assert.equal(identity.same,true);assert.equal(identity.fish,identity.after,'repeat command cannot refill cave catches');
     await page.locator('#fleet-input').blur();
     await page.evaluate(()=>{
@@ -80,7 +94,7 @@ try{
     assert.equal(await page.evaluate(()=>layoutGame.hook.state),'SURFACE_IDLE');
     assert.ok(await page.evaluate(id=>layoutGame.save.getInventory().some(i=>i.speciesId===id),caughtId.id));
     assert.deepEqual(errors,[]);
-    console.log(`PASS ${width}px: in-map caves, continuous descent/exit, steering, reactive flora, normal catches, Space retrieve, inventory, journal and retired-save migration`);
+    console.log(`PASS ${width}px: removed cave command, natural in-map caves, continuous descent/exit, steering, reactive flora, normal catches, Space retrieve, inventory, journal and retired-save migration`);
     await page.close();
   }
 }finally{await browser.close();}

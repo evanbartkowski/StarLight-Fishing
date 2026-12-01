@@ -3,18 +3,17 @@ import assert from 'node:assert/strict';
 globalThis.localStorage = { getItem: () => null };
 const { ChatManager } = await import('../src/systems/ChatManager.js');
 
-test('local cave command only spawns in the first sea and never sends to Fleet Radio', async () => {
-  let sea = 1, spawns = 0;
-  const client = new ChatManager({ getCurrentSea: () => sea, isChatUnlocked: () => true });
+test('removed cave commands cannot spawn a cave or publish to Fleet Radio', async () => {
+  let spawns = 0;
+  const client = new ChatManager({ isChatUnlocked: () => true, getCurrentSea: () => 1 });
   client.onCaveCommand = () => { spawns++; return true; };
   client.loadBackend = () => { throw Error('Local commands must stay local'); };
-  const spawned = await client.sendMessage(' /CAVE ');
-  assert.equal(spawned.command, 'cave');
-  assert.equal(spawned.success, true);
-  assert.equal(spawns, 1);
-  sea = 3;
-  assert.equal((await client.sendMessage('/cave')).success, false);
-  assert.equal(spawns, 1);
+  for(const text of [' /CAVE ','/cave','/cave anything']) {
+    const result=await client.sendMessage(text);
+    assert.equal(result.success,false);
+    assert.equal(result.message,'Unknown command.');
+  }
+  assert.equal(spawns, 0);
 });
 
 test('/lv30 grants one million gold plus earned achievements, persists level 30 and never downgrades a captain', async () => {

@@ -5,9 +5,8 @@ camera, depth meter and catch basket continue through them. There is no entrance
 button, alternate map, cave HUD, manual vertical steering or recall mode. Click,
 Space and the usual Reel Up button retrieve through the same ocean.
 
-After the introductory casts, a new Shoals map has an 18% cavern chance. `/cave`
-guarantees one in the current Shoals map, using the existing line length. Repeating
-the command reuses its geometry and remaining catches. Other realms reject it.
+After the introductory casts, a new Shoals map has an 18% cavern chance. Caverns
+are discovered naturally; no chat command can force one to spawn.
 Map repopulation chooses a fresh seeded layout. Lines from 60m to 3,000m are
 supported; cavern depth stays inside the equipped line, with large formations
 capped at 420m. A short starting line gets a smaller cave.
@@ -46,3 +45,8 @@ across phone and desktop widths, command behavior, legacy migration and browser
 checks of continuous descent/exit, steering, flora contact, hook catches, Space
 retrieval, normal inventory recording and reload. `npm run sanctuary:catalog:check`
 checks client/server species parity.
+
+`npm run test:caverns:release` checks the minified release on preview port 5180
+(or `GAME_TEST_URL`). It rejects the retired command, migrates an old expedition
+save and verifies a normal cast through a naturally discovered cavern, on desktop
+and phone widths. The fixture uses isolated guest storage and blocks backend writes.
