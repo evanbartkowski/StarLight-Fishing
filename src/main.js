@@ -660,6 +660,7 @@ window.addEventListener('blur', () => { isMouseDown = false; clearPetHover(); Ob
 
 // Keyboard controls
 window.addEventListener('keydown', (e) => {
+  if(e.defaultPrevented)return;
   if (uiManager?.aquariumOpen) return;
   if (e.target?.matches?.('input, textarea, select, [contenteditable=true]')) return;
   if (uiManager?.activeModal) return;

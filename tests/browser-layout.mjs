@@ -65,6 +65,23 @@ try {
       else await reel.click();
       await page.waitForSelector('#btn-keep-all-catches', { timeout: 20000 });
       await page.click('#btn-keep-all-catches');
+      // Closing field notes consumes Escape; a separate recall remains explicit.
+      await page.evaluate(async()=>{
+        const {hollow,save,hook,uiManager,gameLoop,setState,oceanWorld}=window.layoutGame;
+        const {createHollowState,beginHollowExpedition}=await import('/functions/shared/HollowModel.js');
+        gameLoop.stop();uiManager.closeModal();hollow.reset();
+        // The preceding stress cards intentionally use live Fish objects with
+        // synthetic IDs; start this save/restore check with serialized specimens.
+        save.data.inventory=save.getInventory().map(item=>save.createInventoryItem(item));
+        hook.caughtItems=[];save.data.hollow=createHollowState(9);
+        beginHollowExpedition(save.data.hollow);hollow.loadTrip();setState('DESCENDING');
+        hook.x=hollow.trip.xFraction*innerWidth;hook.y=oceanWorld.surfaceY+hollow.trip.depth*15;
+        hollow.enter();hollow.journal();
+      });
+      await page.keyboard.press('Escape');
+      assert.deepEqual(await page.evaluate(()=>({modal:layoutGame.uiManager.activeModal,active:layoutGame.hollow.active,recalling:layoutGame.hollow.recalling})),{modal:null,active:true,recalling:false});
+      await page.keyboard.press('r');
+      assert.equal(await page.evaluate(()=>layoutGame.hollow.recalling),true);
       assert.deepEqual(errors, []);
     }
     console.log(JSON.stringify({ width, height, issues: reports.filter(row => row.width === width && row.height === height).flatMap(row => row.problems) }));

@@ -927,6 +927,7 @@ export class UIManager {
       if (e.key === 'Escape') {
         this.closeMobileMenu();
         if (this.activeModal) {
+          e.preventDefault();
           this.closeModal();
         }
       }
