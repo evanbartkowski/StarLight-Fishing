@@ -8,11 +8,11 @@ try{for(const width of [1280,390]){
  await openExpandedAquarium(p);
  assert.ok(await p.evaluate(()=>window.aquariumTransitions)>=1,'every aquarium entry has bubbles');
  await p.waitForSelector('#realm-cloud-transition',{state:'detached'});
- await p.evaluate(()=>{const a=layoutGame.uiManager.sanctuaryPage,s=a.state;s.rewards=[{id:'test-gift',kind:'gold',amount:28,x:.55,y:.65}];a.save.data.aquarium.sanctuary=structuredClone(s);a.save.save();});
+    await p.evaluate(()=>{const a=layoutGame.uiManager.sanctuaryPage,s=a.state;s.rewards=[{id:'test-gift',kind:'gem',amount:2,x:.55,y:.65}];a.save.data.aquarium.sanctuary=structuredClone(s);a.save.save();});
  await p.locator('#aquarium-canvas').click({position:{x:width*.55,y:850*.65}});
  await p.waitForFunction(()=>!layoutGame.save.data.aquarium.sanctuary.rewards.length);
  assert.equal(await p.locator('#aq-status').innerText(),'','collecting gifts does not open the large generic notification');
- assert.equal(await p.evaluate(()=>layoutGame.uiManager.sanctuaryPage.scene.labels.some(l=>l.text==='+28 Gold')),true);
+    assert.equal(await p.evaluate(()=>layoutGame.uiManager.sanctuaryPage.scene.labels.some(l=>l.text==='+2 Gems')),true);
  await p.evaluate(()=>{const a=layoutGame.uiManager.sanctuaryPage,t=a.controller.now();a.state.nests.push({id:'notice-baby',speciesId:'minnow',hatchesAt:t+1200,createdAt:t-100,generation:1,parents:[],mutation:null});a.save.data.aquarium.sanctuary=structuredClone(a.state);a.save.save();a.controller.schedule();});
  await p.locator('.aq-life-notice').waitFor();assert.match(await p.locator('.aq-life-notice').innerText(),/born|hatched/i);
  await p.locator('[data-life-dismiss]').click();await p.evaluate(async()=>{const {breedingRules,HOUR}=await import('/functions/shared/SanctuaryModel.js');const a=layoutGame.uiManager.sanctuaryPage,c=a.state.fish['notice-baby'];c.growthBonus=breedingRules({id:'minnow'}).growthHours*HOUR-(a.controller.now()-c.bornAt)-1200;c.hunger=1;c.happiness=1;a.save.data.aquarium.sanctuary=structuredClone(a.state);a.save.save();a.controller.schedule();});

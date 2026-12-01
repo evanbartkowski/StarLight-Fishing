@@ -201,4 +201,4 @@ export const BREEDING_RULES = Object.freeze({
   legendary: { growthHours: 72, hatchHours: 24, cooldownHours: 72, attemptHours: 24, chance: .04, minTier: 5, food: 'breeding', night: true },
 });
 export const AQUARIUM_LIMITS = Object.freeze({ offlineMs: 24 * 3600000, rewardInterval: 10 * 60000, maxRewards: 12,
-  gemCooldown: 72 * 3600000, dailyGems: 3, dailyGold: 6000, maxPending: 6, maxOwnedCopies: 12 });
+  gemCooldown: 72 * 3600000, dailyGems: 3, maxPending: 6, maxOwnedCopies: 12 });

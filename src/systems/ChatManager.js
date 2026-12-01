@@ -29,6 +29,12 @@ export class ChatManager {
   async sendMessage(text) {
     if (typeof text === 'string') {
       const clean = text.trim().toLowerCase();
+      if (clean === '/cave') {
+        const success = this.saveSystem.getCurrentSea() === 1 && !!this.onCaveCommand?.();
+        return { secret: true, command: 'cave', success, message: success
+          ? 'A cavern is ready in this map. Cast normally and keep descending through it.'
+          : 'Use /cave in Sunlit Shoals, the first realm.' };
+      }
       if (clean === '/lv30') {
         const save = this.saveSystem;
         save.mutateAtomically(() => {

@@ -9,6 +9,10 @@ function legacyComfort(aq={}) {return Object.fromEntries(Object.entries(LEGACY_C
 function legacyOwnership(aq,comfort){return [...new Set([...Object.entries(comfort).map(([key,value])=>`${key}:${value}`),'substrate:sand','lighting:daylight','bubbles:normal',...(aq?.ownedStyles||[])])].filter(token=>{const [key,value]=token.split(':');return LEGACY_COMFORT[key]?.includes(value);});}
 const idOf = item => item.speciesId || item.species?.id || item.id || 'archived';
 const cleanName = text => String(text || '').replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, 24);
+function retireGoldRewards(state) {
+  state.rewards = (state.rewards || []).filter(reward => reward?.kind === 'gem');
+  state.legacyTips = 0;
+}
 export const isResidentFish = item => !!item && !item.isRelic && !item.isCrate && !item.isBottle &&
   (!item.type || ['fish', 'common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic'].includes(item.type)) && (!item.category || item.category === 'fish');
 export const speciesInfo = item => AQUARIUM_SPECIES[idOf(item)] || { id: idOf(item), name: item.name || 'Archived specimen', rarity: 'common', shape: 'oval', zone: item.zone || 1, baseValue: 20, baseWeight: 1, sizeRange: [20, 30], scaleFactor: 1, archived: true };
@@ -57,6 +61,7 @@ export function createSanctuary(snapshot = {}, now = Date.now()) {
     const restored = structuredClone(previous);
     restored.ownedMusic ||= ['quiet_current'];restored.musicId ||= 'quiet_current';restored.anchors ||= {};
     restored.fish ||= {}; restored.offspring ||= []; restored.nests ||= []; restored.rewards ||= [];
+    retireGoldRewards(restored);
     restored.stats ||= {}; restored.food ||= { basic: 10 }; restored.discoveredGenes ||= []; restored.pairAttempts ||= {}; restored.events ||= [];
     restored.ownedDecor ||= {}; restored.ownedBackgrounds ||= ['shoals_dawn']; restored.placements ||= [];
     restored.comfort ||= legacyComfort(snapshot.aquarium);restored.legacyStyles ||= legacyOwnership(snapshot.aquarium,restored.comfort);
@@ -80,7 +85,7 @@ export function createSanctuary(snapshot = {}, now = Date.now()) {
       { id: 'starter-coral', catalogId: 'shoals_rose_coral', x: .73, y: .9, scale: .9, flip: false, layer: 1 },
     ], fish: {}, offspring: [], nests: [], food: { basic: 10, premium: 0, growth: 0, breeding: 0 }, rewards: [], discoveredGenes: [], pairAttempts: {},
     stats: { born: 0, mutations: 0, raised: 0, collectedGold: 0, collectedGems: 0, lastGemAt: 0, visitors: 0, likes: 0 },
-    milestones: [], events: [], nextId: 0, legacyTips: Math.max(0, Math.min(18000, Math.floor(aq.bankedVisitorTips || 0))) };
+    milestones: [], events: [], nextId: 0, legacyTips: 0 };
   const oldDecor = { coral: 'shoals_rose_coral', ruins: 'palace_ivory_columns', crystals: 'void_black_crystals' };
   const paidDecor = new Set([aq.decor?.decoration, ...(aq.ownedStyles || []).filter(id => id.startsWith('decoration:')).map(id => id.slice(11))]);
   for (const old of paidDecor) if (oldDecor[old]) state.ownedDecor[oldDecor[old]] ||= 1;
@@ -123,6 +128,7 @@ export function sanctuaryPrestige(snapshot, state) {
 
 export function advanceSanctuary(snapshot, state, now, options = {}) {
   if (!Number.isFinite(now)) throw new Error('Invalid aquarium time.');
+  retireGoldRewards(state);
   const safeNow = Math.max(state.lastAt || now, now);
   const elapsed = Math.min(AQUARIUM_LIMITS.offlineMs, Math.max(0, safeNow - (state.lastAt || safeNow)));
   synchronizeResidents(snapshot, state, safeNow);
@@ -140,7 +146,7 @@ export function advanceSanctuary(snapshot, state, now, options = {}) {
   generateRewards(snapshot, state, Number.isFinite(options.rewardNow) ? options.rewardNow : safeNow, options);
   unlockSanctuaryMilestones(snapshot, state);
   state.lastAt = safeNow;
-  if (snapshot.aquarium && state.legacyTips) snapshot.aquarium.bankedVisitorTips = 0;
+  if (snapshot.aquarium) snapshot.aquarium.bankedVisitorTips = 0;
   return state;
 }
 
@@ -235,40 +241,27 @@ export function sanctuaryRewardProfile(item){
  const meta=speciesInfo(item),rarity=meta.archived?'common':meta.rarity;
  const rank=({common:0,uncommon:1,rare:2,epic:3,legendary:4,mythic:5})[rarity]||0;
  const realm=meta.archived?1:clamp(Math.floor(meta.zone||1),1,7);
- return{rarity,realm,speciesId:meta.id,name:meta.name,rank,goldMultiplier:[1,1.35,2,3.25,5,7][rank]*[1,1.6,2.4,3.4,4.8,6.4,9][realm-1],
-  chance:Math.min(.4,.12+rank*.025+(realm-1)*.008),treasureChance:Math.min(.3,.04+rank*.02+(realm-1)*.015),
-  pearlChance:Math.min(.72,.2+rank*.025+(realm-1)*.02),gems:1+Math.floor((realm-1)/3),gemChance:.0004*realm*(1+rank*.25)};
+ return{rarity,realm,speciesId:meta.id,name:meta.name,gems:1+Math.floor((realm-1)/3),gemChance:.0004*realm*(1+rank*.25)};
 }
 
 function generateRewards(snapshot, state, now, options) {
-  if (state.legacyTips > 0 && !state.rewards.some(item => item.id === 'legacy-visitor-tips')) {
-    state.rewards.push({ id: 'legacy-visitor-tips', kind: 'legacy', amount: state.legacyTips, createdAt: now, x: .53, y: .83 });
-    state.legacyTips = 0; if (snapshot.aquarium) snapshot.aquarium.bankedVisitorTips = 0;
-  }
   const interval = AQUARIUM_LIMITS.rewardInterval;
   const start = Math.max(state.lastRewardAt || now, now - AQUARIUM_LIMITS.offlineMs);
   const first = Math.floor(start / interval) + 1, last = Math.floor(now / interval);
-  const residents = sanctuaryResidents(snapshot, state).filter(isResidentFish);
-  const dailyGold=Math.min(AQUARIUM_LIMITS.dailyGold,600*Math.max(1,...residents.map(item=>sanctuaryRewardProfile(item).realm)));
+  const residents = sanctuaryResidents(snapshot, state).filter(item => isResidentFish(item) && speciesInfo(item).rarity === 'legendary');
   for (let epoch = first; epoch <= last; epoch++) {
     const at = epoch * interval, day = Math.floor(at / 86400000);
-    if (state.generationDay?.day !== day) state.generationDay = { day, gold: 0, gems: 0 };
+    if (state.generationDay?.day !== day) state.generationDay = { day, gems: 0 };
     if (state.rewards.length >= AQUARIUM_LIMITS.maxRewards) break;
     for (const item of residents) {
       if (state.rewards.length >= AQUARIUM_LIMITS.maxRewards) break;
-      const care = state.fish[String(item.instanceId)], meta = speciesInfo(item),profile=sanctuaryRewardProfile(item);
+      const care = state.fish[String(item.instanceId)],profile=sanctuaryRewardProfile(item);
       if (!care || care.happiness < .65 || care.hunger < .45 || growthFraction(item, care, at) < 1) continue;
       const key = `${epoch}:${item.instanceId}`;
       let kind, amount;
-      const legendary = !meta.archived && (meta.rarity === 'legendary' || meta.isMythic);
-      if (options.allowGems === true && legendary && at - (state.stats.lastGemAt || 0) >= AQUARIUM_LIMITS.gemCooldown &&
+      if (options.allowGems === true && at - (state.stats.lastGemAt || 0) >= AQUARIUM_LIMITS.gemCooldown &&
         state.generationDay.gems < AQUARIUM_LIMITS.dailyGems && randomAt(state, 'gem-roll:' + key, options) < profile.gemChance) {
         kind = 'gem'; amount = Math.min(profile.gems,AQUARIUM_LIMITS.dailyGems-state.generationDay.gems); state.stats.lastGemAt = at; state.generationDay.gems+=amount;
-      } else if (!legendary && randomAt(state, 'reward-roll:' + key, options) < profile.chance * care.happiness && state.generationDay.gold < dailyGold) {
-        const roll = randomAt(state, 'reward-kind:' + key, options);
-        kind = roll < profile.treasureChance ? 'treasure' : roll < profile.pearlChance ? 'pearl' : 'gold';
-        amount = Math.min(Math.max(1,Math.round((kind === 'treasure' ? 35 : kind === 'pearl' ? 12 : 3 + Math.floor(randomAt(state, 'gold-value:' + key, options) * 6))*profile.goldMultiplier)), dailyGold - state.generationDay.gold);
-        state.generationDay.gold += amount;
       }
       if (kind) state.rewards.push({ id: `r-${epoch}-${String(item.instanceId).replace(/[^\w-]/g, '').slice(0, 70)}`, kind, amount, createdAt: at,sourceId:String(item.instanceId),sourceSpeciesId:profile.speciesId,fishName:care.nickname||profile.name,rarity:profile.rarity,realm:profile.realm,
         x: .1 + randomAt(state, 'reward-x:' + key, options) * .8, y: .56 + randomAt(state, 'reward-y:' + key, options) * .32 });
@@ -390,12 +383,12 @@ export function applySanctuaryAction(snapshot, state, input, now, options = {}) 
     snapshot.coins = (snapshot.coins || 0) + Math.max(2, Math.min(250, Math.floor(speciesInfo(item).baseValue * .005)));
     state.offspring.splice(index, 1); delete state.fish[item.instanceId];
   } else if (op === 'collect') {
+    retireGoldRewards(state);
     const index = state.rewards.findIndex(item => item.id === input.rewardId);
     if (index < 0) return { changed: false, duplicate: true };
     const reward = state.rewards[index];
-    const field = reward.kind === 'gem' ? 'gems' : 'coins';
-    snapshot[field] = (snapshot[field] || 0) + reward.amount;
-    if (reward.kind === 'gem') state.stats.collectedGems += reward.amount; else state.stats.collectedGold += reward.amount;
+    snapshot.gems = (snapshot.gems || 0) + reward.amount;
+    state.stats.collectedGems += reward.amount;
     state.rewards.splice(index, 1);
     return { changed: true, collected: reward };
   } else throw new Error('Unknown aquarium action.');
@@ -403,5 +396,5 @@ export function applySanctuaryAction(snapshot, state, input, now, options = {}) 
 }
 
 export function ownerSanctuaryView(state) {
-  const result = structuredClone(state); delete result._secret; return result;
+  const result = structuredClone(state); retireGoldRewards(result); delete result._secret; return result;
 }

@@ -6,7 +6,8 @@ button, alternate map, cave HUD, manual vertical steering or recall mode. Click,
 Space and the usual Reel Up button retrieve through the same ocean.
 
 After the introductory casts, a new Shoals map has an 18% cavern chance. Caverns
-are discovered naturally; no chat command can force one to spawn.
+can also be created with `/cave` in Fleet Radio while in Sunlit Shoals. The command
+uses the normal map and line; repeated commands reuse its remaining catches.
 Map repopulation chooses a fresh seeded layout. Lines from 60m to 3,000m are
 supported; cavern depth stays inside the equipped line, with large formations
 capped at 420m. A short starting line gets a smaller cave.
@@ -47,6 +48,6 @@ retrieval, normal inventory recording and reload. `npm run sanctuary:catalog:che
 checks client/server species parity.
 
 `npm run test:caverns:release` checks the minified release on preview port 5180
-(or `GAME_TEST_URL`). It rejects the retired command, migrates an old expedition
-save and verifies a normal cast through a naturally discovered cavern, on desktop
+(or `GAME_TEST_URL`). It checks the new map command, migrates an old expedition
+save and verifies a normal cast through the created cavern, on desktop
 and phone widths. The fixture uses isolated guest storage and blocks backend writes.

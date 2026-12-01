@@ -40,7 +40,8 @@ Native species occupy shallow nurseries as well as deep habitats, so arriving in
 Sunlit Shoals can contain wide, seeded caverns within the ocean map. The normal
 hook keeps descending through rock galleries, mineral formations and native cave
 fish and plants; the usual Reel Up control brings it back through the same water.
-Caverns appear naturally after the introductory casts.
+Caverns appear naturally after the introductory casts. Use `/cave` in Fleet Radio
+to create one in the current Sunlit Shoals map; repeated commands retain its remaining catches.
 See [Ocean caverns](docs/OCEAN_CAVERNS.md) for the new habitat and validation notes.
 
 Mermaids have seven distinct designs with individual hair colors and sideways swimming. The native family spans common, uncommon, rare and epic catches. **Roseveil, the Pearl Siren** is an exceptionally rare legendary of deep Sunken Atlantis: look below 900m at dawn, dusk or night in clear weather or fog. She has rose hair, an ivory tail and aqua-and-rose fan fins. Previously caught mermaids retain their saved colors. Seahorses share newly drawn curved anatomy and translucent fins, with native leaf, cloud, sundial and hourglass details.
@@ -101,7 +102,7 @@ Maxed-out upgrades move to the bottom of the shop, leaving available purchases f
 
 The aquarium opens as a dedicated fullscreen Ocean Sanctuary, with realm-colored bubble transitions, layered underwater scenery, a gradual day/night cycle and relaxing ambient sound. The existing single tank expands from 4 to 45 residents and from 8 to 72 decoration spaces. Existing catches, relics, themes, paid lighting/floors and banked tips migrate in place.
 
-Collect 67 original decorations and 21 backgrounds across seven realm collections. Use the touch-friendly editor to drag, resize, flip, layer and store pieces, with undo/redo and explicit saving. Four purchased foods support happiness, growth and breeding. Healthy same-species adults can raise babies with family records and six rare visual genes; aquarium-born resale stays capped. Happy residents leave physical gold, pearl and treasure gifts. Signed-in legendary/mythical residents can very rarely produce a server-validated Gem, collected manually with cooldowns, durable receipts and strict limits.
+Collect 67 original decorations and 21 backgrounds across seven realm collections. Use the touch-friendly editor to drag, resize, flip, layer and store pieces, with undo/redo and explicit saving. Four purchased foods support happiness, growth and breeding. Healthy same-species adults can raise babies with family records and six rare visual genes; aquarium-born resale stays capped. Only healthy adult legendary residents can very rarely leave server-validated Gem gifts for signed-in captains, collected manually with cooldowns, durable receipts and strict limits. Fish no longer drop Gold, pearls or treasure.
 
 Visitors see the real layout, upgrades, artifacts, growing fish and genes. Canonical-account recovery, refresh and existing tips are retained, with persistent likes, daily visitor counts and limited visitor feeding. Six achievements, activity-earned keepsakes, personal prestige, collections and PNG photo mode complete the sanctuary. Guest saves remain local; registered account economy changes use authoritative transactions. Both Hosting and the updated aquariumAction Function must be deployed for production use.
 

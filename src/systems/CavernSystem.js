@@ -15,6 +15,11 @@ export class CavernSystem{
     this.seed=(state.seed+Math.imul(++state.serial,0x9e3779b1))>>>0;
     if(this.world.currentSeaId===1&&(save.data.stats?.totalCasts||0)>=3&&cavernRandom(this.seed^0x83157)()<.18)this.install();
   }
+  spawnInMap(){
+    if(this.world.currentSeaId!==1||!this.save)return false;
+    if(!this.region)this.install();
+    this.save.save();return true;
+  }
   install(){
     const w=this.world;
     this.region=generateCavern(this.seed,{width:w.worldWidth,surfaceY:w.surfaceY,lineDepth:this.lineDepth});

@@ -6,7 +6,7 @@ Water has suspended motes, faint eddies, drifting caustics and small fish wakes.
 
 The bottom tool labels and right panel headings use brighter lettering, heavier type and restrained brass/sea-glass accents. Active tools have a visible selected state.
 
-Collecting a physical gift displays only its actual amount and currency over the water, such as `+28 Gold` or `+2 Gems`. It no longer produces the generic Gift collected banner. New gifts from canonical legendary/mythic species are Gems only, and only on successful rare rolls for signed-in accounts. The existing 72-hour Gem cooldown, daily cap, manual pickup and server receipts remain. Other fish retain realm/rarity-scaled Gold, pearl and treasure gifts. Previously generated gifts retain their earned value.
+Collecting a Gem displays its actual amount over the water, such as `+2 Gems`, without a generic Gift collected banner. Only canonical legendary adults can generate drops, on rare successful rolls for signed-in accounts. The 72-hour Gem cooldown, daily cap, manual pickup and server receipts remain. All Gold, pearl and treasure gifts, including pending old drops, are removed.
 
 Hatching and adulthood now append bounded, durable milestone events. Owner-only cards announce each birth and adult, acknowledge locally per captain and avoid repeating on refresh. Hatching runs before growth evaluation, so babies that reached adulthood while the player was away update in the same advance. Newborn care decays only for time actually lived, and the controller schedules both hatch and maturity deadlines. Capacity, nursery reservations, parental care, cooldowns, food preferences, rare genes and server-authoritative breeding remain in force.
 

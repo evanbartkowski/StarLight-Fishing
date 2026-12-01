@@ -38,6 +38,19 @@ test('physical reward collection survives concurrent requests, save tampering, r
  r=await sanctuaryAction(db,'owner',{op:'collect',rewardId:'fake-gem',revision:r.revision,requestId:'collect-forged'},fv,at-100000);
  assert.equal(JSON.parse(r.snapshot).gems,2);assert.ok(r.sanctuary.lastAt>=at);assert.equal(r.sanctuary.rewards.length,0);
 });
+test('account settlement removes retired Gold drops without letting stale collection requests pay out',async()=>{
+ const db=database();let r=await sanctuaryAction(db,'owner',{op:'get',revision:1,requestId:'open-retired-gifts'},fv,at);
+ const state=db.records.get('aquariumSanctuaries/owner');
+ state.rewards=[{id:'old-gold',kind:'gold',amount:500},{id:'old-pearl',kind:'pearl',amount:50},{id:'earned-gem',kind:'gem',amount:1}];
+ const input={op:'collect',rewardId:'old-gold',revision:r.revision,requestId:'collect-retired-gift'};
+ r=await sanctuaryAction(db,'owner',input,fv,at+1);
+ assert.equal(JSON.parse(r.snapshot).coins,5000);
+ assert.deepEqual(r.sanctuary.rewards.map(r=>r.kind),['gem']);
+ const replay=await sanctuaryAction(db,'owner',input,fv,at+2);
+ assert.equal(JSON.parse(replay.snapshot).coins,5000);
+ r=await sanctuaryAction(db,'owner',{op:'collect',rewardId:'earned-gem',revision:r.revision,requestId:'collect-kept-gem'},fv,at+3);
+ assert.equal(JSON.parse(r.snapshot).gems,2);
+});
 test('likes, visitor counts and visitor feeding are persistent, isolated and daily limited',async()=>{
  const db=database();await sanctuaryAction(db,'owner',{op:'get',revision:1,requestId:'initial-open'},fv,at);
  await sanctuarySocial(db,'guest','owner','visit',fv,at);await sanctuarySocial(db,'guest','owner','visit',fv,at);

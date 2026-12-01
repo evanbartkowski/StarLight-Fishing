@@ -1,13 +1,44 @@
-import test from 'node:test';import assert from 'node:assert/strict';
+import test from 'node:test';
+import assert from 'node:assert/strict';
 import {createSanctuary,advanceSanctuary,applySanctuaryAction} from '../functions/shared/SanctuaryModel.js';
 const now=Date.UTC(2026,10,29,12),interval=600000;
-function gift(speciesId,extras={}){const item={instanceId:'fish',speciesId,type:'fish',...extras},data={coins:0,gems:0,upgrades:{personalAquarium:6},aquarium:{slottedItemIds:['fish']},inventory:[item],stats:{}};const state=createSanctuary(data,now);advanceSanctuary(data,state,now+interval,{random:key=>key.includes('reward-kind')?.9:key.includes('gold-value')?.5:0,allowGems:false});return{data,state,reward:state.rewards[0]};}
-test('Chrono Void Gold gifts exceed coastal gifts, and nonlegendary rarity raises their value',()=>{
- const coastal=gift('minnow'),voidCommon=gift('phantom_fin'),voidEpic=gift('voidray');
- assert.ok(voidCommon.reward.amount>=coastal.reward.amount*8);assert.ok(voidEpic.reward.amount>voidCommon.reward.amount*3);
- assert.equal(voidEpic.reward.realm,7);assert.equal(voidEpic.reward.rarity,'epic');assert.equal(voidEpic.reward.sourceSpeciesId,'voidray');
- const before=voidEpic.data.coins;applySanctuaryAction(voidEpic.data,voidEpic.state,{op:'collect',rewardId:voidEpic.reward.id},now+interval);assert.equal(voidEpic.data.coins,before+voidEpic.reward.amount);applySanctuaryAction(voidEpic.data,voidEpic.state,{op:'collect',rewardId:voidEpic.reward.id},now+interval);assert.equal(voidEpic.data.coins,before+voidEpic.reward.amount);
+function tank(speciesId,extras={}){
+ const item={instanceId:'fish',speciesId,type:'fish',...extras};
+ const data={coins:73,gems:0,upgrades:{personalAquarium:6},aquarium:{slottedItemIds:['fish']},inventory:[item],stats:{}};
+ return {data,state:createSanctuary(data,now)};
+}
+test('nonlegendary residents never generate Gold, pearl, treasure or Gem drops in any realm',()=>{
+ for(const id of ['minnow','golden_seahorse','phantom_fin','voidray','unknown-fish']){
+  const {data,state}=tank(id);
+  advanceSanctuary(data,state,now+interval*12,{random:()=>0,allowGems:true});
+  assert.deepEqual(state.rewards,[],id);
+  assert.equal(data.coins,73);
+ }
 });
-test('forged rarity and realm cannot inflate an ordinary known fish’s gifts',()=>{
- assert.equal(gift('minnow',{rarity:'legendary',zone:7,isMythic:true}).reward.amount,gift('minnow').reward.amount);
+test('forged rarity, realm and mythic flags cannot give an ordinary fish a Gem drop',()=>{
+ const {data,state}=tank('minnow',{rarity:'legendary',zone:7,isMythic:true});
+ advanceSanctuary(data,state,now+interval,{random:()=>0,allowGems:true});
+ assert.deepEqual(state.rewards,[]);
+});
+test('old Gold drops are removed on restore and settlement while pending Gems remain collectible once',()=>{
+ const {data,state}=tank('star_weaver');
+ state.rewards=['gold','pearl','treasure','legacy','gem'].map((kind,i)=>({id:kind,kind,amount:i+1,x:.5,y:.8}));
+ data.aquarium.sanctuary=state;
+ const restored=createSanctuary(data,now);
+ assert.deepEqual(restored.rewards.map(r=>r.kind),['gem']);
+ advanceSanctuary(data,state,now,{allowGems:false});
+ assert.deepEqual(state.rewards.map(r=>r.kind),['gem']);
+ applySanctuaryAction(data,state,{op:'collect',rewardId:'gold'},now);
+ assert.equal(data.coins,73);
+ applySanctuaryAction(data,state,{op:'collect',rewardId:'gem'},now);
+ applySanctuaryAction(data,state,{op:'collect',rewardId:'gem'},now);
+ assert.equal(data.gems,5);
+});
+test('a stale direct collection cannot credit a retired Gold gift or regenerate legacy tips',()=>{
+ const {data,state}=tank('minnow');
+ state.rewards=[{id:'stale',kind:'gold',amount:500}];state.legacyTips=100;data.aquarium.bankedVisitorTips=100;
+ applySanctuaryAction(data,state,{op:'collect',rewardId:'stale'},now);
+ advanceSanctuary(data,state,now+interval,{random:()=>0,allowGems:true});
+ assert.equal(data.coins,73);
+ assert.deepEqual(state.rewards,[]);
 });
