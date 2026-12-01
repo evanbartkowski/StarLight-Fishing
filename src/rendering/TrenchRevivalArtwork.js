@@ -15,26 +15,96 @@ export function drawTrenchFishArtwork(c,s,time){
 }
 
 export function drawAbyssalFrog(c,time=0){
- const breath=Math.sin(time*1.4)*.5;
+ const reduced=globalThis.__starlightSettings?.reducedMotion,t=reduced?0:time;
+ const breath=Math.sin(t*1.6)*.8,kick=Math.sin(t*2.1)*1.8;
  c.save();try{
-  // Folded muscular hind legs and long, webbed toes instead of salamander sticks.
-  for(const side of [-1,1]){
-   path(c,p=>{p.moveTo(-12,side*5);p.bezierCurveTo(-32,side*3,-33,side*18,-17,side*17);p.lineTo(-27,side*23);p.quadraticCurveTo(-13,side*27,-8,side*18);p.lineTo(-3,side*7);},'#1a465a','#6aabb2',.7);
-   path(c,p=>{p.moveTo(-24,side*21);p.lineTo(-30,side*22);p.lineTo(-28,side*25);p.lineTo(-19,side*24);},'#78bdb5','#265968',.6);
+  // Far-side shadowed forelimb & hind foot for genuine amphibian depth
+  path(c,p=>{
+   p.moveTo(8,6);p.quadraticCurveTo(15,12,13,18);p.lineTo(18,17);p.lineTo(19,21);p.lineTo(13,20);p.closePath();
+  },'#163547','#4d8992',.65);
+  path(c,p=>{
+   p.moveTo(-12,7);p.quadraticCurveTo(-22,12,-28,15);p.lineTo(-33,14);p.lineTo(-31,18);p.lineTo(-22,15);p.closePath();
+  },'#153244','#457f88',.6);
+
+  // Far eye bulge peeking behind brow ridge
+  oval(c,18,-10.5,4.2,4.4,'#274b5e','#7eb9bc',.7);
+  eye(c,18.5,-10.8,2.5,'#c8de9c');
+
+  // Arched amphibian frog torso: humped back, tapered rump, sloped snout, soft throated vocal sac
+  path(c,p=>{
+   p.moveTo(-25,4);
+   p.bezierCurveTo(-22,-11,-4,-14,12,-8);
+   p.quadraticCurveTo(24,-5,28,1);
+   p.quadraticCurveTo(27,9,17,12+breath*.5);
+   p.bezierCurveTo(6,15+breath,-12,13,-24,8);
+   p.closePath();
+  },gradient(c,0,-14,0,16,'#315f73','#133146'),'#86c4c6',.9);
+
+  // Soft pale bioluminescent underside & throat sac (pulses gently as it breathes)
+  path(c,p=>{
+   p.moveTo(-19,8);p.quadraticCurveTo(-2,13+breath*.8,16,11.5+breath*.6);
+   p.quadraticCurveTo(24,9,25,4);p.quadraticCurveTo(10,7,-14,5);p.closePath();
+  },'#6bb3b0',null);
+
+  // Near muscular Z-folded Hind Leg (rounded thigh -> bent knee -> shin -> webbed frog toes)
+  path(c,p=>{
+   // Thigh sweeping backward from hip to rounded knee
+   p.moveTo(-11,3);
+   p.bezierCurveTo(-24,-2,-28,5,-21,11);
+   p.quadraticCurveTo(-15,13,-8,9);
+   p.closePath();
+  },gradient(c,-26,0,-10,12,'#2d596e','#173c50'),'#84c2c1',.85);
+  // Lower shin angling forward to ankle & elongated webbed swimming foot
+  path(c,p=>{
+   p.moveTo(-22,6);
+   p.quadraticCurveTo(-25,13,-14,17+kick*.35);
+   p.lineTo(-27,18+kick);
+   p.lineTo(-35,15+kick);
+   p.quadraticCurveTo(-32,19+kick,-36,20+kick);
+   p.quadraticCurveTo(-30,22+kick,-31,24+kick);
+   p.quadraticCurveTo(-22,22+kick,-12,19+kick*.35);
+   p.quadraticCurveTo(-16,13,-17,8);
+   p.closePath();
+  },'#244e63','#82c1bf',.8);
+  // Translucent webbing across hind toes
+  path(c,p=>{
+   p.moveTo(-25,18+kick);p.lineTo(-34,15+kick);p.quadraticCurveTo(-31,18+kick,-35,20+kick);
+   p.quadraticCurveTo(-29,21+kick,-30,24+kick);p.lineTo(-24,20+kick);p.closePath();
+  },'#76c6bfaa',null);
+
+  // Broad frog head, tympanic ear patch, wide frog smile & near raised bulging eye
+  path(c,p=>{p.moveTo(10,3.5);p.quadraticCurveTo(19,6,27,1.5);},null,'#0d2636',1.35);
+  path(c,p=>{p.moveTo(25,-1.5);p.arc(25,-1.5,.9,0,TAU);},'#8ed6ce',null); // nostril
+  oval(c,5,-2,2.8,2.8,'#1b3e50','#6daea9',.65); // frog tympanum behind eye
+  oval(c,10,-11.5,5.4,5.8,'#2c5569','#8dc7c2',.8);
+  eye(c,10.5,-12,3.6,'#d2e69c');
+  // Horizontal frog pupil highlight
+  oval(c,11,-12,1.9,1.05,'#0b2230',null);
+  oval(c,11.6,-12.8,.75,.75,'#ffffff',null);
+
+  // Near sculpted Forelimb (shoulder -> bent elbow -> forearm -> splayed frog toes)
+  path(c,p=>{
+   p.moveTo(4,5);
+   p.quadraticCurveTo(0,13,6,17);
+   p.lineTo(13,18);
+   p.lineTo(18,16.5);
+   p.lineTo(15,19.5);
+   p.lineTo(19,21.5);
+   p.lineTo(14,21);
+   p.lineTo(13,23.5);
+   p.lineTo(10,20);
+   p.quadraticCurveTo(4,19,1,13);
+   p.quadraticCurveTo(2,8,4,5);
+   p.closePath();
+  },'#2d596e','#88c6c2',.8);
+
+  // Bioluminescent dorsal pores & delicate glowing spore lantern arching above brow
+  for(const [x,y,r]of[[-16,-6,1.6],[-9,-8,1.3],[-2,-7,1.1],[-19,-1,1.3],[2,-7,1.0]]){
+   oval(c,x,y,r,r,'#8be3d8');
   }
-  oval(c,-4,1,23,13+breath,gradient(c,0,-12,0,16,'#284656','#122c41'),'#7caab3',.8);
-  oval(c,1,7,14,7,'#5b9c9b',null);
-  // A wide abyssal frog skull, raised eyes and a cavernous gentle mouth.
-  path(c,p=>{p.moveTo(-6,-10);p.quadraticCurveTo(14,-18,25,-4);p.quadraticCurveTo(30,10,8,13);p.quadraticCurveTo(-10,13,-12,3);p.closePath();},'#294c5c','#86bfc0',.8);
-  oval(c,14,5,11,4.5,'#102939','#73b5b0',.7);
-  path(c,p=>{p.moveTo(8,2);p.lineTo(9,5);p.lineTo(11,2);p.moveTo(17,2);p.lineTo(18,5);p.lineTo(20,2);},'#c6eadc',null);
-  oval(c,9,-10,5,6,'#284a5b','#8dbdb8',.7);eye(c,10,-11,3.8,'#c9dba5');
-  oval(c,21,-6,3.2,3.4,'#315767','#9cc8bd',.6);eye(c,22,-6.5,2.1,'#bed8a4');
-  for(const side of [-1,1])path(c,p=>{p.moveTo(0,side*8);p.quadraticCurveTo(8,side*19,14,side*20);p.lineTo(22,side*18);p.moveTo(14,side*20);p.lineTo(20,side*23);p.moveTo(13,side*19);p.lineTo(15,side*25);},null,'#64a5ad',2.2);
-  // Fine bioluminescent pores and a blue photophore lure, rather than mushrooms.
-  for(const [x,y,r]of[[-17,-7,1.5],[-10,-10,1.1],[-20,0,1.2],[-12,-2,1.2],[-4,-5,.9],[2,10,.8]])oval(c,x,y,r,r,'#8bd9cf');
-  path(c,p=>{p.moveTo(-5,-10);p.bezierCurveTo(-8,-27,5,-31,9,-24);},null,'#86bcc0',.8);
-  oval(c,9,-24,3.5,4,'#8fdad9','#dcffef',.7);oval(c,10,-25,1,1,'#effff6');
+  path(c,p=>{p.moveTo(-2,-11);p.bezierCurveTo(-5,-25,7,-29,12,-23);},null,'#86bcc0',.9);
+  oval(c,12,-23,3.6,3.8,'#8ef0e5','#e2fff6',.75);
+  oval(c,12.8,-24,1.1,1.1,'#ffffff');
  }finally{c.restore();}
 }
 

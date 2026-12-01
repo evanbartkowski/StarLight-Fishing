@@ -310,3 +310,46 @@ test('new grotto creatures & mythicals render, clams attach sideways with long o
     assert.ok(crewPortrait('pelican', skin).includes('<svg'));
   }
 });
+
+test('non-cavern fish and open-water hazards stay strictly outside cave stone walls across install and updates, and frog artwork draws cleanly', async () => {
+  const { OceanWorld } = await import('../src/world/OceanWorld.js');
+  const { SaveSystem } = await import('../src/systems/SaveSystem.js');
+  const { Hazard } = await import('../src/entities/Hazard.js');
+  const { cavernBounds } = await import('../functions/shared/CavernModel.js');
+  const { drawAbyssalFrog } = await import('../src/rendering/TrenchRevivalArtwork.js');
+
+  const save = new SaveSystem();
+  save.data.currentSea = 2;
+  save.data.upgrades.lineLength = 8;
+  const world = new OceanWorld({ width: 1200, height: 700 });
+  world.populateWorld(save);
+  const region = world.caverns.region;
+  assert.ok(region);
+
+  // Force a wall-intruding regular fish and marine hazard inside the cavern band
+  const intrudeY = (region.topY + region.bottomY) * 0.5;
+  const b = cavernBounds(region, intrudeY);
+  const rogueFish = world.entities.fish.find(f => !f.cavernResident);
+  if (rogueFish) { rogueFish.x = Math.max(0, b.left - 20); rogueFish.y = intrudeY; rogueFish.minY = intrudeY - 20; rogueFish.maxY = intrudeY + 20; rogueFish.direction = -1; }
+  const rogueHazard = new Hazard({ id: 'test_stalker', name: 'Test Stalker', marineKind: 'shark', zone: 2, radius: 18, damage: 1, knockback: 20, detectionRadius: 120, leash: 150, speed: 60 }, Math.max(0, b.left - 18), intrudeY);
+  world.entities.hazards.push(rogueHazard);
+
+  world.caverns.update(32, { state: 'DESCENDING', x: 600, y: intrudeY }, null);
+  if (rogueFish) {
+    const bf = cavernBounds(region, rogueFish.y);
+    assert.ok(rogueFish.x >= bf.left + 12 && rogueFish.x <= bf.right - 12, 'Fish inside cavern depth band stays in open water');
+  }
+  const bh = cavernBounds(region, rogueHazard.y);
+  assert.ok(rogueHazard.x >= bh.left + 12 && rogueHazard.x <= bh.right - 12, 'Hazard inside cavern depth band stays in open water');
+
+  const drawOps = [];
+  const fctx = new Proxy({}, {
+    get(_, k) {
+      if (k.includes('Gradient')) return () => ({ addColorStop() {} });
+      return (...args) => { drawOps.push(k); assert.ok(args.every(a => typeof a !== 'number' || Number.isFinite(a))); };
+    },
+    set: () => true,
+  });
+  drawAbyssalFrog(fctx, 1.2);
+  assert.ok(drawOps.length > 20, 'Abyssal frog draws detailed layered anatomy');
+});

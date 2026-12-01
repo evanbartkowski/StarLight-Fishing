@@ -1244,10 +1244,12 @@ const update = (rawDt) => {
     if (canCatch && (gameState === 'REELING' || gameState === 'DESCENDING' || hook.state === 'REELING' || hook.state === 'DESCENDING')) {
       const prevX = typeof hook.prevX === 'number' ? hook.prevX : hook.x;
       const prevY = typeof hook.prevY === 'number' ? hook.prevY : hook.y;
+      const minSegY = Math.min(prevY, hook.y) - 140;
+      const maxSegY = Math.max(prevY, hook.y) + 140;
 
       for (let i = oceanWorld.entities.fish.length - 1; i >= 0; i--) {
         const fish = oceanWorld.entities.fish[i];
-        if (fish.state !== 'SWIMMING') continue;
+        if (fish.state !== 'SWIMMING' || fish.y < minSegY || fish.y > maxSegY) continue;
 
         if (fish.intersectsHookSweep(prevX, prevY, hook.x, hook.y, hookRadius)) {
           const hooked = hook.addCatch(fish, particles);
@@ -1275,7 +1277,7 @@ const update = (rawDt) => {
       // Collision detection: Hook vs Treasures and Fossils
       for (let i = oceanWorld.entities.treasures.length - 1; i >= 0; i--) {
         const tr = oceanWorld.entities.treasures[i];
-        if (tr.state !== 'IDLE') continue;
+        if (tr.state !== 'IDLE' || tr.y < minSegY || tr.y > maxSegY) continue;
 
         const dist = distToSegment(tr.x, tr.y, prevX, prevY, hook.x, hook.y);
 
@@ -1300,7 +1302,7 @@ const update = (rawDt) => {
       if (oceanWorld.entities.relics) {
         for (let i = oceanWorld.entities.relics.length - 1; i >= 0; i--) {
           const relic = oceanWorld.entities.relics[i];
-          if (relic.state !== 'IDLE') continue;
+          if (relic.state !== 'IDLE' || relic.y < minSegY || relic.y > maxSegY) continue;
 
           const dist = distToSegment(relic.x, relic.y, prevX, prevY, hook.x, hook.y);
 
@@ -1324,8 +1326,10 @@ const update = (rawDt) => {
     // Collision detection: Hook vs Hazards
     if (gameState === 'DESCENDING' || gameState === 'REELING') {
       oceanWorld.realmEncounters.checkHook(hook, particles);
+      const hy = hook.y;
       for (const haz of oceanWorld.entities.hazards) {
-        if (haz.intersectsHook(hook.x, hook.y, hookRadius) && !(hook.hazardCooldown > 0)) {
+        if (Math.abs(haz.y - hy) > (haz.radius || 40) + 120) continue;
+        if (haz.intersectsHook(hook.x, hy, hookRadius) && !(hook.hazardCooldown > 0)) {
           hook.takeHazardHit(haz, particles);
           // Deflect hazard away to prevent rapid repeated hits
           if (!haz.behavior.expedition) haz.y += 45;
@@ -1335,6 +1339,7 @@ const update = (rawDt) => {
 
       // Reactive flora: kelp slows reeling, spores can make a hooked fish slip free
       for (const flora of oceanWorld.entities.flora || []) {
+        if (Math.abs(flora.y - hy) > 75) continue;
         flora.checkHookInteraction(hook, particles, soundManager);
       }
 
@@ -1342,7 +1347,9 @@ const update = (rawDt) => {
       const powerups = oceanWorld.entities.powerups || [];
       for (let i = powerups.length - 1; i >= 0; i--) {
         const p = powerups[i];
-        if (Math.hypot(p.x - hook.x, p.y - hook.y) < hookRadius + p.radius) {
+        if (Math.abs(p.y - hy) > hookRadius + (p.radius || 20) + 12) continue;
+        const dx = p.x - hook.x, dy = p.y - hy, hitR = hookRadius + p.radius;
+        if (dx * dx + dy * dy < hitR * hitR) {
           p.collect(hook, particles, soundManager);
           powerups.splice(i, 1);
         }
@@ -1352,11 +1359,11 @@ const update = (rawDt) => {
       if (hook.magnetTimer > 0) {
         if (hook.state === 'DESCENDING') hook.magnetTimer = Math.max(0, hook.magnetTimer - deltaSec);
         for (const fish of oceanWorld.entities.fish) {
-          if (fish.state !== 'SWIMMING') continue;
-          const d = Math.hypot(fish.x - hook.x, fish.y - hook.y);
+          if (fish.state !== 'SWIMMING' || Math.abs(fish.y - hy) > 200) continue;
+          const d = Math.hypot(fish.x - hook.x, fish.y - hy);
           if (d < 200) {
             fish.x += (hook.x - fish.x) * 4 * deltaSec;
-            fish.y += (hook.y - fish.y) * 4 * deltaSec;
+            fish.y += (hy - fish.y) * 4 * deltaSec;
           }
         }
       }
@@ -1517,7 +1524,15 @@ const render = () => {
 
   if (oceanHover && save.data.settings.showHoverNames !== false && !uiManager.activeModal && !uiManager.aquariumOpen) {
     const { flora = [], powerups = [], hazards = [], treasures = [], relics = [], fish = [] } = oceanWorld.entities;
-    const entity = hoveredEntity([...flora, ...powerups, ...hazards, ...treasures, ...relics, ...fish, ...hook.caughtItems], oceanHover.x, oceanHover.y + cameraY);
+    const hoverWorldY = oceanHover.y + cameraY;
+    const nearby = [];
+    for (const group of [flora, powerups, hazards, treasures, relics, fish, hook.caughtItems]) {
+      for (let i = 0; i < group.length; i++) {
+        const item = group[i];
+        if (item && Math.abs(item.y - hoverWorldY) < 160) nearby.push(item);
+      }
+    }
+    const entity = hoveredEntity(nearby, oceanHover.x, hoverWorldY);
     oceanNameplate.show(entity, { cameraY, width: screenWidth, height: screenHeight });
   } else oceanNameplate.hide();
 

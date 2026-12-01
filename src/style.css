@@ -273,13 +273,10 @@ html, body {
   padding: 13px 20px;
   font-weight: 800;
   font-size: 1rem;
-  background: linear-gradient(135deg, #0284c7, #38bdf8);
-  border: 1px solid rgba(186, 230, 253, 0.55);
-  box-shadow: 0 6px 20px rgba(2, 132, 199, 0.35);
 }
 
-.btn-welcome-start,
-.btn-welcome-instant {
+.btn.btn-welcome-start,
+.btn.btn-welcome-instant {
   position: relative;
   overflow: hidden;
   display: flex;
@@ -289,9 +286,17 @@ html, body {
   line-height: 1.3;
   min-height: 54px;
   padding-block: 7px;
-  background: linear-gradient(135deg, #0369a1 0%, #0284c7 48%, #38bdf8 100%);
-  border: 1px solid rgba(186, 230, 253, 0.55);
-  box-shadow: 0 6px 20px rgba(2, 132, 199, 0.35);
+  background: linear-gradient(135deg, #06183b 0%, #0b336b 50%, #124b94 100%);
+  border: 1px solid rgba(147, 197, 253, 0.45);
+  box-shadow: 0 8px 24px rgba(6, 24, 59, 0.56);
+  color: #f8fafc;
+}
+
+.btn.btn-welcome-start:hover,
+.btn.btn-welcome-instant:hover {
+  background: linear-gradient(135deg, #08204d 0%, #0f4082 50%, #1659ad 100%);
+  border-color: rgba(186, 230, 253, 0.72);
+  box-shadow: 0 10px 28px rgba(8, 36, 82, 0.65);
 }
 
 .welcome-btn-art {
@@ -301,6 +306,49 @@ html, body {
   height: 100%;
   pointer-events: none;
   z-index: 0;
+}
+
+.welcome-btn-wave-back {
+  will-change: transform;
+  animation: welcomeWaveGlide 9s linear infinite;
+}
+
+.welcome-btn-wave-front {
+  will-change: transform;
+  animation: welcomeWaveGlideReverse 6.5s linear infinite;
+}
+
+.welcome-btn-star {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: welcomeStarTwinkle 3.2s ease-in-out infinite;
+}
+
+.welcome-btn-star.s2 { animation-delay: 0.7s; animation-duration: 3.8s; }
+.welcome-btn-star.s3 { animation-delay: 1.4s; animation-duration: 2.9s; }
+.welcome-btn-star.s4 { animation-delay: 2.1s; animation-duration: 4.1s; }
+
+@keyframes welcomeWaveGlide {
+  from { transform: translateX(0); }
+  to { transform: translateX(-160px); }
+}
+
+@keyframes welcomeWaveGlideReverse {
+  from { transform: translateX(-160px); }
+  to { transform: translateX(0); }
+}
+
+@keyframes welcomeStarTwinkle {
+  0%, 100% { opacity: 0.48; transform: scale(0.92) translateY(0); }
+  50% { opacity: 1; transform: scale(1.16) translateY(-1.2px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .welcome-btn-wave-back,
+  .welcome-btn-wave-front,
+  .welcome-btn-star {
+    animation: none !important;
+  }
 }
 
 .btn-welcome-start > span,

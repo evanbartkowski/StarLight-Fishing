@@ -3771,15 +3771,20 @@ export class OceanWorld {
       for (const fish of this.entities.fish) {
         const fy = fish.y - cameraY;
         if (fy < -80 || fy > screenHeight + 80) continue;
-        const litBy = crystals.find(cr => Math.hypot(fish.x - cr.x, fish.y - cr.y) <= cr.radius);
+        let litBy = null;
+        for (let i = 0; i < crystals.length; i++) {
+          const cr = crystals[i];
+          const dx = fish.x - cr.x, dy = fish.y - cr.y;
+          const r = cr.radius;
+          if (dx * dx + dy * dy <= r * r) { litBy = cr; break; }
+        }
         if (litBy) {
-          ctx.save();
-          const bloom = ctx.createRadialGradient(fish.x, fy, 4, fish.x, fy, 36 * (fish.scale || 1));
+          const r = 36 * (fish.scale || 1);
+          const bloom = ctx.createRadialGradient(fish.x, fy, 4, fish.x, fy, r);
           bloom.addColorStop(0, `${litBy.color || '#67e8f9'}44`);
           bloom.addColorStop(1, `${litBy.color || '#67e8f9'}00`);
           ctx.fillStyle = bloom;
-          ctx.beginPath(); ctx.arc(fish.x, fy, 36 * (fish.scale || 1), 0, Math.PI * 2); ctx.fill();
-          ctx.restore();
+          ctx.beginPath(); ctx.arc(fish.x, fy, r, 0, Math.PI * 2); ctx.fill();
         }
       }
     }
@@ -3804,18 +3809,16 @@ export class OceanWorld {
       ctx.fillRect(0, 0, this.worldWidth, screenHeight);
 
       // Punch warm/cool crystalline light pools around glowing cavern crystals
+      ctx.globalCompositeOperation = 'lighter';
       for (const cr of crystals) {
         const cy = cr.y - cameraY;
         if (cy < -cr.radius || cy > screenHeight + cr.radius) continue;
-        ctx.save();
-        ctx.globalCompositeOperation = 'lighter';
         const cGlow = ctx.createRadialGradient(cr.x, cy, 4, cr.x, cy, cr.radius);
         cGlow.addColorStop(0, `${cr.color || '#67e8f9'}55`);
         cGlow.addColorStop(0.55, `${cr.color || '#67e8f9'}22`);
         cGlow.addColorStop(1, `${cr.color || '#67e8f9'}00`);
         ctx.fillStyle = cGlow;
         ctx.beginPath(); ctx.arc(cr.x, cy, cr.radius, 0, Math.PI * 2); ctx.fill();
-        ctx.restore();
       }
     } catch (e) {}
     ctx.restore();

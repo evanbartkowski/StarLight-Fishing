@@ -104,24 +104,50 @@ export class CavernSystem {
       });
     }
 
-    // Nudge open-water entities inside the cavern depth span away from solid walls, and keep hazards off the center descent lane
+    // Nudge open-water entities inside the cavern depth span cleanly inside cavern water (never inside solid walls)
     const centerX = (this.region.width || w.worldWidth) * 0.5;
-    for (const key of ['fish', 'hazards', 'treasures', 'relics']) {
+    if (Array.isArray(w.entities.hazards)) {
+      const keptHazards = [];
+      for (const h of w.entities.hazards) {
+        if (!h || h.y < this.region.topY - 40 || h.y > this.region.bottomY + 40) {
+          keptHazards.push(h);
+          continue;
+        }
+        const { left, right } = cavernBounds(this.region, clamp(h.y, this.region.topY, this.region.bottomY));
+        const pad = Math.min(48, (h.radius || 20) + 14);
+        const innerLeft = left + pad;
+        const innerRight = right - pad;
+        if (innerRight <= innerLeft) continue;
+        h.x = clamp(h.x, innerLeft, innerRight);
+        if (Math.abs(h.x - centerX) < (h.radius || 28) + 96 || h.marineKind) {
+          const onLeft = h.x < centerX;
+          const wallSideX = onLeft ? innerLeft : innerRight;
+          if (Math.abs(wallSideX - centerX) < (h.radius || 24) + 68) {
+            continue;
+          }
+          h.x = wallSideX;
+          if ('homeX' in h) h.homeX = h.x;
+          if ('driftX' in h) h.driftX = 0;
+          if ('facing' in h) h.facing = onLeft ? -1 : 1;
+          if ('restTime' in h) h.restTime = Math.max(h.restTime || 0, 2.5);
+          if ('timer' in h && (Math.sin(h.timer * 0.26) > 0) === onLeft) {
+            h.timer += Math.PI / 0.26;
+          }
+        }
+        keptHazards.push(h);
+      }
+      w.entities.hazards = keptHazards;
+    }
+
+    for (const key of ['fish', 'treasures', 'relics']) {
       for (const e of w.entities[key] || []) {
         if (e.y >= this.region.topY - 40 && e.y <= this.region.bottomY + 40) {
           const { left, right } = cavernBounds(this.region, clamp(e.y, this.region.topY, this.region.bottomY));
           const pad = Math.min(48, (e.radius || 18) + 14);
           e.x = clamp(e.x, left + pad, right - pad);
-          if (key === 'hazards' && (Math.abs(e.x - centerX) < (e.radius || 28) + 96 || e.marineKind)) {
-            const onLeft = e.x < centerX;
-            e.x = onLeft ? 8 : Math.max(20, (this.region.width || w.worldWidth) - 8);
-            if ('homeX' in e) e.homeX = e.x;
-            if ('driftX' in e) e.driftX = 0;
-            if ('facing' in e) e.facing = onLeft ? -1 : 1;
-            if ('restTime' in e) e.restTime = Math.max(e.restTime || 0, 2.5);
-            if ('timer' in e && (Math.sin(e.timer * 0.26) > 0) === onLeft) {
-              e.timer += Math.PI / 0.26;
-            }
+          if (key === 'fish') {
+            e.cavernLeft = left + pad;
+            e.cavernRight = right - pad;
           }
         }
       }
@@ -219,11 +245,19 @@ export class CavernSystem {
       f.update?.(dt, hook);
     }
     const flowers = (this.flora || []).filter(f => f.isCavern && f.spores > 0);
+    const topPad = region.topY - 12;
+    const bottomPad = region.bottomY + 12;
+    const crystals = region.crystals || [];
+    const stepMul = Math.min(1, (dt / 1000) * 0.2);
+    const crystalMul = Math.min(1, (dt / 1000) * 0.08);
     for (const fish of this.world.entities.fish || []) {
-      if (!fish.cavernResident || fish.state !== 'SWIMMING') continue;
+      if (fish.state !== 'SWIMMING') continue;
+      if (!fish.cavernResident && (fish.y < topPad || fish.y > bottomPad)) continue;
+
       // Reveal disguised mimic treasure creature when hook draws close!
-      if (fish.disguised && hook && ['DESCENDING', 'REELING'].includes(hook.state)) {
-        if (Math.hypot(hook.x - fish.x, hook.y - fish.y) < 86) {
+      if (fish.cavernResident && fish.disguised && hook && ['DESCENDING', 'REELING'].includes(hook.state)) {
+        const hdx = hook.x - fish.x, hdy = hook.y - fish.y;
+        if (hdx * hdx + hdy * hdy < 7396) {
           fish.disguised = false;
           soundManager.playRareChime?.();
           soundManager.playCaveEchoDrop?.();
@@ -234,30 +268,59 @@ export class CavernSystem {
           }
         }
       }
-      const flower = flowers.find(p => Math.hypot(p.x - fish.x, p.y - fish.y) < 150);
-      if (flower) {
-        const step = Math.min(1, (dt / 1000) * 0.2);
-        fish.x += (flower.x - fish.x) * step;
-        fish.y += (flower.y - fish.y) * step;
-      } else if (region.crystals?.length) {
-        const crystal = region.crystals.find(cr => Math.hypot(cr.x - fish.x, cr.y - fish.y) < (cr.radius || 145));
-        if (crystal && Math.hypot(crystal.x - fish.x, crystal.y - fish.y) > 42) {
-          const step = Math.min(1, (dt / 1000) * 0.08);
-          fish.x += (crystal.x - fish.x) * step;
-          fish.y += (crystal.y - fish.y) * step;
+      if (fish.cavernResident) {
+        let flower = null;
+        for (let i = 0; i < flowers.length; i++) {
+          const p = flowers[i];
+          const dx = p.x - fish.x, dy = p.y - fish.y;
+          if (dx * dx + dy * dy < 22500) { flower = p; break; }
         }
+        if (flower) {
+          fish.x += (flower.x - fish.x) * stepMul;
+          fish.y += (flower.y - fish.y) * stepMul;
+        } else if (crystals.length) {
+          for (let i = 0; i < crystals.length; i++) {
+            const cr = crystals[i];
+            const dx = cr.x - fish.x, dy = cr.y - fish.y;
+            const d2 = dx * dx + dy * dy;
+            const r = cr.radius || 145;
+            if (d2 < r * r && d2 > 1764) {
+              fish.x += dx * crystalMul;
+              fish.y += dy * crystalMul;
+              break;
+            }
+          }
+        }
+        fish.y = clamp(fish.y, fish.minY, fish.maxY);
       }
-      fish.y = clamp(fish.y, fish.minY, fish.maxY);
-      const { left, right } = cavernBounds(region, fish.y);
-      const padding = Math.min(44, (fish.radius || 14) + 10);
+      const { left, right } = cavernBounds(region, clamp(fish.y, region.topY, region.bottomY));
+      const padding = Math.min(48, (fish.radius || 14) + 12);
       const innerLeft = left + padding;
       const innerRight = right - padding;
       fish.cavernLeft = innerLeft;
       fish.cavernRight = innerRight;
       if (fish.x <= innerLeft + 14 && fish.direction < 0) fish.direction = 1;
       else if (fish.x >= innerRight - 14 && fish.direction > 0) fish.direction = -1;
-      const x = clamp(fish.x, innerLeft, innerRight);
-      fish.x = x;
+      fish.x = clamp(fish.x, innerLeft, innerRight);
+    }
+
+    // Keep open-water hazards & marine enemies strictly out of cave stone walls while inside the cavern band
+    for (const haz of this.world.entities.hazards || []) {
+      if (!haz || haz.behavior?.expedition || haz.y < region.topY - 16 || haz.y > region.bottomY + 16) continue;
+      const { left, right } = cavernBounds(region, clamp(haz.y, region.topY, region.bottomY));
+      const pad = Math.min(48, (haz.radius || 20) + 12);
+      const innerLeft = left + pad;
+      const innerRight = right - pad;
+      if (innerRight <= innerLeft) continue;
+      if (haz.x < innerLeft) {
+        haz.x = innerLeft;
+        if ('facing' in haz) haz.facing = 1;
+        if ('homeX' in haz) haz.homeX = Math.max(haz.homeX || innerLeft, innerLeft + 24);
+      } else if (haz.x > innerRight) {
+        haz.x = innerRight;
+        if ('facing' in haz) haz.facing = -1;
+        if ('homeX' in haz) haz.homeX = Math.min(haz.homeX || innerRight, innerRight - 24);
+      }
     }
 
     for (const obs of this.obstacles) {

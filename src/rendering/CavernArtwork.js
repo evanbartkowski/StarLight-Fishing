@@ -23,15 +23,21 @@ export class CavernArtwork {
   constructor(cave) {
     this.cave = cave;
     const rng = cavernRandom(cave.seed ^ 0x57da21);
-    this.stones = Array.from({ length: Math.min(160, Math.ceil((cave.bottomY - cave.topY) / 35)) }, () => ({
-      t: rng(), side: rng() < 0.5 ? 'left' : 'right', rx: 12 + rng() * 34, ry: 8 + rng() * 24, offset: rng() * 45, angle: rng() * 0.7,
-    }));
+    this.stones = Array.from({ length: Math.min(160, Math.ceil((cave.bottomY - cave.topY) / 35)) }, () => {
+      const t = rng(), side = rng() < 0.5 ? 'left' : 'right', rx = 12 + rng() * 34, ry = 8 + rng() * 24, offset = rng() * 45, angle = rng() * 0.7;
+      const y = cave.topY + t * (cave.bottomY - cave.topY);
+      return { t, side, rx, ry, offset, angle, y, uFrac: cavernBounds(cave, y)[side] / Math.max(1, cave.width) };
+    });
   }
 
   render(c, cameraY, height, time = 0) {
     const cave = this.cave, top = cave.topY - cameraY, bottom = cave.bottomY - cameraY;
     if (bottom < -80 || top > height + 80) return;
     const reduced = globalThis.__starlightSettings?.reducedMotion, t = reduced ? 0 : time;
+    const visTopWorld = Math.max(cave.topY, cameraY - 24);
+    const visBottomWorld = Math.min(cave.bottomY, cameraY + height + 24);
+    const visTop = visTopWorld - cameraY;
+    const visBottom = visBottomWorld - cameraY;
     c.save();
     c.beginPath(); c.rect(0, top, cave.width, bottom - top); c.clip();
     const water = c.createLinearGradient(0, top, 0, bottom);
@@ -42,14 +48,14 @@ export class CavernArtwork {
     rock.addColorStop(0, cave.style.rock); rock.addColorStop(0.5, cave.style.edge); rock.addColorStop(1, cave.style.rock);
     for (const side of ['left', 'right']) {
       const points = [];
-      for (let y = cave.topY; y <= cave.bottomY + 1; y += 18) {
-        const q = Math.min(cave.bottomY, y);
+      for (let y = visTopWorld; y <= visBottomWorld + 1; y += 18) {
+        const q = Math.min(visBottomWorld, y);
         points.push({ x: cavernBounds(cave, q)[side], y: q - cameraY });
       }
-      points.push({ x: cave.width * (side === 'left' ? 0 : 1), y: bottom });
-      c.fillStyle = rock; c.beginPath(); c.moveTo(side === 'left' ? -1 : cave.width + 1, top);
+      points.push({ x: cave.width * (side === 'left' ? 0 : 1), y: visBottom });
+      c.fillStyle = rock; c.beginPath(); c.moveTo(side === 'left' ? -1 : cave.width + 1, visTop);
       for (const p of points) c.lineTo(p.x, p.y);
-      c.lineTo(side === 'left' ? -1 : cave.width + 1, bottom);
+      c.lineTo(side === 'left' ? -1 : cave.width + 1, visBottom);
       c.closePath(); c.fill();
       c.globalAlpha = 0.26;
       stroke(c, cave.style.light, 1.6, () => {
@@ -60,16 +66,17 @@ export class CavernArtwork {
       // Embedded twinkling stars & stardust veins directly inside Astral Shimmerfall (Realm 3) & Chrono Void (Realm 7) walls
       if (cave.seaId === 3 || cave.seaId === 7) {
         const sign = side === 'left' ? -1 : 1;
-        for (let idx = 1; idx < points.length - 1; idx += 3) {
+        for (let idx = 1; idx < points.length - 1; idx++) {
           const p = points[idx];
-          if (p.y < -30 || p.y > height + 30) continue;
-          const sx = p.x + sign * (12 + ((idx * 17) % 34));
+          const gIdx = Math.round((p.y + cameraY - cave.topY) / 18);
+          if (gIdx % 3 !== 1 || p.y < -30 || p.y > height + 30) continue;
+          const sx = p.x + sign * (12 + ((gIdx * 17) % 34));
           if (sx < 4 || sx > cave.width - 4) continue;
-          const twinkle = 0.45 + 0.55 * Math.sin(t * 2.4 + idx * 1.7);
+          const twinkle = 0.45 + 0.55 * Math.sin(t * 2.4 + gIdx * 1.7);
           c.save();
           c.globalAlpha = twinkle * 0.92;
-          c.fillStyle = idx % 2 ? '#fef08a' : (cave.style.crystal || '#e0e7ff');
-          const r = idx % 6 === 1 ? 5.2 : 3.2;
+          c.fillStyle = gIdx % 2 ? '#fef08a' : (cave.style.crystal || '#e0e7ff');
+          const r = gIdx % 6 === 1 ? 5.2 : 3.2;
           c.beginPath();
           c.moveTo(sx, p.y - r); c.lineTo(sx + r * 0.35, p.y - r * 0.35);
           c.lineTo(sx + r, p.y); c.lineTo(sx + r * 0.35, p.y + r * 0.35);
@@ -100,14 +107,12 @@ export class CavernArtwork {
     }
 
     for (const s of this.stones) {
-      const y = cave.topY + s.t * (cave.bottomY - cave.topY), drawY = y - cameraY;
+      const drawY = s.y - cameraY;
       if (drawY < -70 || drawY > height + 70) continue;
-      const b = cavernBounds(cave, y), sign = s.side === 'left' ? -1 : 1;
-      const x = b[s.side] + sign * (s.rx * 0.8 + s.offset);
+      const sign = s.side === 'left' ? -1 : 1;
+      const x = s.uFrac * cave.width + sign * (s.rx * 0.8 + s.offset);
       c.save(); c.translate(x, drawY); c.rotate(s.angle * sign);
-      const g = c.createLinearGradient(-s.rx, -s.ry, s.rx, s.ry);
-      g.addColorStop(0, cave.style.edge); g.addColorStop(0.45, cave.style.rock); g.addColorStop(1, '#162d3a');
-      oval(c, 0, 0, s.rx, s.ry, g);
+      oval(c, 0, 0, s.rx, s.ry, cave.style.rock);
       stroke(c, cave.style.edge + '70', 0.8, () => { c.moveTo(-s.rx * 0.5, -s.ry * 0.4); c.quadraticCurveTo(0, -s.ry * 0.6, s.rx * 0.6, -s.ry * 0.1); });
       c.restore();
     }
