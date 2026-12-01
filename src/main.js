@@ -40,7 +40,6 @@ import { recordDerbyDive } from './systems/WeeklyDerby.js';
 import { GemShop } from './ui/GemShop.js';
 import { handleConstellationClick, createGhostCaptainEncounter } from './systems/EasterEggs.js';
 import { AfkManager } from './systems/AfkManager.js';
-import {HollowController} from './systems/HollowController.js';
 
 // Setup canvas and rendering context
 const canvas = document.querySelector('#game-canvas');
@@ -60,7 +59,6 @@ let screenHeight = window.innerHeight;
 let oceanWorld = null;
 let uiManager = null;
 let zoneManager = null;
-let hollow = null;
 let canvasRect = null;
 
 function handleResize() {
@@ -164,7 +162,7 @@ let targetCameraY = 0;
 const mousePos = { x: screenWidth * 0.5, y: screenHeight * 0.5 };
 let isMouseDown = false;
 const keysDown = {};
-const touchControls = createTouchControls(() => { if(hollow?.active)hollow.recall();else if (gameState === 'DESCENDING') hook.startReel(); });
+const touchControls = createTouchControls(() => { if (gameState === 'DESCENDING') hook.startReel(); });
 let lastSteerMode = 'mouse'; // 'keyboard' | 'mouse'
 const lastPointerPos = { x: 0, y: 0 };
 
@@ -178,8 +176,6 @@ oceanWorld.setSaveSystem(save);
 handleResize();
 
 uiManager = new UIManager(save, triggerCast, startDive, trapSystem, questSystem);
-hollow=new HollowController({save,ui:uiManager,hook,world:oceanWorld,sound:soundManager,onExit:()=>{gameState='REELING';},onRecorded:item=>{questSystem.dispatch(item.species?{type:'catch_fish',fish:item}:{type:'catch_treasure',item});if(item.species)uiManager.voyageObjective.action('catch');}});
-uiManager.openHollowJournal=()=>hollow.journal();
 oceanWorld.skyEncounters.onArrival = () => uiManager.showToast('A star trader is hovering nearby. Click the saucer to trade.');
 oceanWorld.onMerchantSpawn = () => {
   soundManager.playRareChime?.();
@@ -187,7 +183,7 @@ oceanWorld.onMerchantSpawn = () => {
 };
 save.gemShop = new GemShop(save, uiManager);
 chatManager = new ChatManager(save);
-chatManager.onCaveCommand = () => hollow.spawnEntrance();
+chatManager.onCaveCommand = () => oceanWorld.caverns.forceSpawn();
 uiManager.setChatManager(chatManager);
 const syncEventClock = () => serverOffset().then(offset => { worldCycle.serverOffset = offset; }).catch(() => {});
 syncEventClock();
@@ -260,8 +256,6 @@ uiManager.onAccountSwitched = () => {
   hook.reset(oceanWorld.rodTip.x, oceanWorld.rodTip.y);
   oceanWorld.updateRodTip();
   uiManager.updateHUD(hook, gameState);
-  hollow.resume();
-  if(hollow.active)gameState='DESCENDING';
 };
 
 uiManager.onUpgradePurchased = () => {
@@ -315,7 +309,6 @@ minimapUI.onSailToSea = (sea) => {
 };
 
 uiManager.onManualReel = () => {
-  if(hollow.active){hollow.recall();return;}
   if (gameState === 'DESCENDING' || hook.state === 'DESCENDING') {
     hook.startReel();
     particles.addFloatingText('REELING UP!', hook.x, hook.y - 25, '#38bdf8', 16);
@@ -389,7 +382,6 @@ function handlePointerDown(e) {
   soundManager.unlockActiveMusicOnGesture?.();
 
   const coords = getCanvasCoords(e);
-  if(hollow.active){hollow.pointerAt(coords.x,coords.y,true);isMouseDown=true;return;}
   mousePos.x = coords.x;
   mousePos.y = coords.y;
   pointerDownCoords = { x: coords.x, y: coords.y };
@@ -526,7 +518,6 @@ function handlePointerDown(e) {
 }
 
 function handlePointerMove(e) {
-  if(hollow.active){const p=getCanvasCoords(e);hollow.pointerAt(p.x,p.y,isMouseDown);return;}
   if (uiManager.introPlaying || uiManager.aquariumOpen) return;
   if (gameState === 'ENDGAME_SCENE') return;
   const coords = getCanvasCoords(e);
@@ -593,7 +584,6 @@ function handlePointerMove(e) {
 }
 
 function handlePointerUp(e) {
-  if(hollow.active){isMouseDown=false;pointerDownState=null;return;}
   if (uiManager.introPlaying || uiManager.aquariumOpen) { pointerDownState = null; isMouseDown = false; return; }
   if (gameState === 'ENDGAME_SCENE') return;
   if (e) {
@@ -666,8 +656,6 @@ window.addEventListener('keydown', (e) => {
   if (e.target?.matches?.('input, textarea, select, [contenteditable=true]')) return;
   if (uiManager?.activeModal) return;
   const k = e.key.toLowerCase();
-  if(hollow.active){if(['arrowleft','arrowright','arrowup','arrowdown',' '].includes(k))e.preventDefault();keysDown[k]=true;if(!e.repeat)hollow.key(k);return;}
-  if(k==='e'&&hollow.enterButton){e.preventDefault();hollow.key(k);return;}
   if (['arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
   keysDown[k] = true;
   if (['arrowleft', 'arrowright', 'a', 'd'].includes(k)) {
@@ -716,7 +704,6 @@ function triggerCast() {
   hook.applyUpgrades(save);
   hook.cast(oceanWorld.rodTip.x, oceanWorld.rodTip.y, vx, vy);
   gameState = 'CASTING';
-  hollow.begin();
   uiManager.voyageObjective.action('cast');
 }
 
@@ -790,8 +777,6 @@ const update = (rawDt) => {
     });
   }
   if (afkStatus.paused) return;
-  if(hollow.active){oceanNameplate.hide();hollow.update(dt,keysDown);return;}
-  hollow.outside(dt,gameState,screenWidth,cameraY);
 
   // Batch aquarium tip playtime every 0.25s instead of allocating/checking every frame
   aquariumPlaytimeBatch += deltaSec;
@@ -948,6 +933,7 @@ const update = (rawDt) => {
   if (gameState !== 'SURFACE_IDLE' && gameState !== 'AIMING' && gameState !== 'CATCH_SUMMARY' && gameState !== 'ENDGAME_SCENE') {
     hook.rodTip = oceanWorld.rodTip;
     hook.update(dt, oceanWorld.surfaceY, screenWidth, particles, isReelingInput, zoneManager);
+    oceanWorld.caverns.constrainHook(hook, particles);
     soundManager.keepAliveUnderwaterMusic?.();
 
     // Transition: entering water
@@ -1113,7 +1099,6 @@ const update = (rawDt) => {
 
     // Surfaced
     if (gameState === 'REELING' && hook.state === 'SURFACED') {
-      hollow.end();
       uiManager.voyageObjective.action(hook.caughtItems.length ? 'land' : 'empty');
       gameState = 'CATCH_SUMMARY';
       cameraY = 0;
@@ -1461,7 +1446,6 @@ const render = () => {
 
   // Clear canvas
   ctx.clearRect(0, 0, screenWidth, screenHeight);
-  if(hollow.active){hollow.render(ctx,screenWidth,screenHeight);ctx.restore();return;}
 
   // 1. Sky & Sun
   try {
@@ -1473,7 +1457,7 @@ const render = () => {
   // 2. 7 Seas Underwater Background
   try {
     oceanWorld.renderUnderwaterBackground(ctx, cameraY, screenHeight);
-    hollow.renderEntrance(ctx,cameraY,screenWidth);
+    oceanWorld.caverns.render(ctx,cameraY,screenHeight);
   } catch (e) {
     console.warn('Error in renderUnderwaterBackground:', e);
   }
@@ -1594,7 +1578,6 @@ const render = () => {
     ctx.globalCompositeOperation = 'source-over';
     const isSurface = gameState === 'SURFACE_IDLE' || gameState === 'AIMING' || gameState === 'CATCH_SUMMARY' || (hook && hook.state === 'SURFACE_IDLE');
     oceanWorld.renderBoatAndFisherman(ctx, cameraY, isSurface);
-    hollow.renderBoatLantern(ctx,cameraY);
   } catch (boatErr) {
     console.error('Fatal boat and fisherman render error:', boatErr);
   }

@@ -32,7 +32,7 @@ export class ChatManager {
       if (clean === '/cave') {
         const success = this.saveSystem.getCurrentSea() === 1 && !!this.onCaveCommand?.();
         return { secret: true, command: 'cave', success, message: success
-          ? 'A Hollow entrance is waiting in Sunlit Shoals. Cast and follow the light beside the cave wall.'
+          ? 'A cavern now runs through the Sunlit Shoals map. Cast normally and keep descending through it.'
           : 'Use /cave while you are in Sunlit Shoals, the first realm.' };
       }
       if (clean === '/lv30') {

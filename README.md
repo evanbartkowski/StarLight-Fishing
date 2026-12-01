@@ -37,6 +37,12 @@ Native species occupy shallow nurseries as well as deep habitats, so arriving in
 
 ## Playing
 
+Sunlit Shoals can contain wide, seeded caverns within the ocean map. The normal
+hook keeps descending through rock galleries, mineral formations and native cave
+fish and plants; the usual Reel Up control brings it back through the same water.
+Use `/cave` in Fleet Radio to guarantee a cavern in the current Shoals map.
+See [Ocean caverns](docs/OCEAN_CAVERNS.md) for the new habitat and validation notes.
+
 Mermaids have seven distinct designs with individual hair colors and sideways swimming. The native family spans common, uncommon, rare and epic catches. **Roseveil, the Pearl Siren** is an exceptionally rare legendary of deep Sunken Atlantis: look below 900m at dawn, dusk or night in clear weather or fog. She has rose hair, an ivory tail and aqua-and-rose fan fins. Previously caught mermaids retain their saved colors. Seahorses share newly drawn curved anatomy and translucent fins, with native leaf, cloud, sundial and hourglass details.
 
 1. Continue as a guest or select a local Captain account.

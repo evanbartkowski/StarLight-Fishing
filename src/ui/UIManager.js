@@ -3184,6 +3184,7 @@ export class UIManager {
         return rarityOrder[sp.rarity] ?? 0;
       };
       const rareWonderIds = MYTHICAL_RARE_CREATURES.filter(c => c.zone === zoneNum).map(c => c.id);
+      const cavernIds = zoneNum === 1 ? allSpecies.filter(s => s.cavernShape).map(s => s.id) : [];
       const sortedSpeciesIds = [...zoneData.speciesIds, ...rareWonderIds].sort((aId, bId) => {
         const spA = allSpecies.find((s) => s.id === aId);
         const spB = allSpecies.find((s) => s.id === bId);
@@ -3194,9 +3195,10 @@ export class UIManager {
         return String(spA?.name || aId).localeCompare(String(spB?.name || bId));
       });
 
-      sortedSpeciesIds.forEach((spId) => {
+      [...sortedSpeciesIds,...cavernIds].forEach((spId) => {
         const species = allSpecies.find((s) => s.id === spId);
         if (!species) return;
+        if (spId === cavernIds[0]) html += '</div><h3>Life in the caverns</h3><p>These residents live in the mineral passages beneath Sunlit Shoals. Watch the stone for pale fins and living flowers.</p><div class="journal-grid">';
 
         const entry = save.getSpeciesJournalEntry(species.id);
         const isDiscovered = !!entry;
@@ -3493,7 +3495,6 @@ export class UIManager {
     `;
 
     this.openModal("Angler's Almanac & Field Journal", modalBody);
-    if(this.saveSystem.data.hollow?.stats.visits&&this.openHollowJournal){const button=document.createElement('button');button.className='btn btn-secondary hollow-journal-link';button.textContent='Notes from the Hollow';button.onclick=()=>this.openHollowJournal();document.querySelector('#view-journal')?.prepend(button);}
 
     const journalTabBtn = document.getElementById('primary-menu-journal');
     const logbookTabBtn = document.getElementById('primary-menu-logbook');
@@ -4779,7 +4780,7 @@ export class UIManager {
     ];
 
     const milestones = ACHIEVEMENTS.filter((a) => milestoneIds.includes(a.id));
-    const regularAchievements = ACHIEVEMENTS.filter((a) => !milestoneIds.includes(a.id));
+    const regularAchievements = ACHIEVEMENTS.filter((a) => !milestoneIds.includes(a.id) && (!a.id.startsWith('hollow_') || save.data.achievements?.[a.id]?.unlocked));
     const stats = save.data.stats;
 
     let html = `

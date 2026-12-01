@@ -1,4 +1,3 @@
-import {hollowGearArt} from './HollowGearArtwork.js';
 import { UPGRADE_DEFINITIONS } from '../data/UpgradesData.js';
 import { SHOP_ART } from './CustomVectorArt.js';
 import { rewardArtwork } from './RewardArtwork.js';
@@ -7,10 +6,10 @@ export const EQUIPMENT_GROUPS = [
   { id:'handling', name:'Steering & protection', ids:['reelPower','hookAgility','highTensionLine','lineArmor'] },
   { id:'hauls', name:'Bigger & better hauls', ids:['hookCapacity','tackleBox','lureLuck'] },
   { id:'harbor', name:'Boat & harbor', ids:['fishingRod','boatVessel','seabedTraps','personalAquarium','maritimeRadio'] },
-  { id:'cave', name:'Exploring the Hollow', ids:['hollowLine','hollowLantern','crystalLure','echoLure','hollowPressure','hollowReel'] },
 ];
+const retiredCaveGear = new Set(['hollowLine','hollowLantern','crystalLure','echoLure','hollowPressure','hollowReel']);
 export function shopInventory(data) {
-  const entries=Object.values(UPGRADE_DEFINITIONS).filter(upgrade=>!EQUIPMENT_GROUPS.find(g=>g.id==='cave').ids.includes(upgrade.id)||data.hollow?.stats?.visits>0).map(upgrade=>{
+  const entries=Object.values(UPGRADE_DEFINITIONS).filter(upgrade=>!retiredCaveGear.has(upgrade.id)).map(upgrade=>{
     const currentLevel=data.upgrades?.[upgrade.id]||0;
     const nextTier=upgrade.tiers[currentLevel+1]||null;
     const unlocked=!!nextTier && data.level>=nextTier.reqLevel;
@@ -35,7 +34,7 @@ export function renderProgressionShop(save) {
     const goldReady=e.unlocked&&save.data.coins>=next.cost;
     const gemCost=next?Math.max(1,Math.ceil(next.cost/600)):0;
     return `<article tabindex="-1" data-upgrade-card="${e.id}" data-equipment-group="${e.group}" class="shop-card ${!next?'shop-card-max':!e.unlocked?'shop-card-locked':''}">
-      <div class="shop-card-header"><span class="shop-icon">${hollowGearArt(e.id)||SHOP_ART[e.id]||e.icon}</span><div class="shop-info"><h3>${e.name}</h3><span class="shop-tier-label">Tier ${e.currentLevel} / ${e.tiers.length-1}</span></div></div><p class="shop-desc">${e.description}</p>
+      <div class="shop-card-header"><span class="shop-icon">${SHOP_ART[e.id]||e.icon}</span><div class="shop-info"><h3>${e.name}</h3><span class="shop-tier-label">Tier ${e.currentLevel} / ${e.tiers.length-1}</span></div></div><p class="shop-desc">${e.description}</p>
       <div class="shop-tier-track" aria-hidden="true"><i style="width:${e.currentLevel/(e.tiers.length-1)*100}%"></i></div>
       <div class="shop-stat"><div class="stat-perk"><small>Equipped</small><span class="perk-highlight">${current.label}</span></div>${next?`<div class="stat-next"><small>Next upgrade</small><span>${next.label}</span></div>`:'<div class="stat-max">Fully upgraded</div>'}</div>
       <div class="shop-card-action">${!next?'<span class="shop-status">Fully upgraded</span>':!e.unlocked?`<span class="shop-status">Available at Angler Lv. ${next.reqLevel}</span>`:`<button class="btn ${goldReady?'btn-buy':'btn-disabled'} btn-upgrade" data-upgrade="${e.id}" ${goldReady?'':'disabled'}>Upgrade · ${next.cost.toLocaleString()} Gold</button>${!goldReady?`<span class="shop-shortfall">${Math.max(0,next.cost-save.data.coins).toLocaleString()} more Gold needed</span>`:''}<button class="btn btn-secondary btn-sm btn-upgrade-gem" data-upgrade="${e.id}">Or ${gemCost} ${gemCost===1?'Gem':'Gems'}</button>`}

@@ -1,5 +1,6 @@
 import {merchantPrice} from '../data/MerchantPrices.js';
 import {createHollowState,normalizeHollow} from '../../functions/shared/HollowModel.js';
+import {normalizeCavernState} from '../../functions/shared/CavernModel.js';
 import { PET_SKINS, normalizePetLooks } from '../data/PetSkins.js';
 import { recoverCasinoRound } from './CasinoTable.js';
 import { DAILY_GEMS, DAILY_REWARDS, DAILY_MYSTERY_POOL, APPEARANCE_PRICES, achievementGems, utcDay } from '../data/GemEconomy.js';
@@ -76,6 +77,7 @@ export class SaveSystem {
       },
       currentSea: 1,
       hollow: createHollowState(globalThis.crypto?.getRandomValues ? crypto.getRandomValues(new Uint32Array(1))[0] : Math.floor(Math.random()*4294967296)),
+      caverns: {seed:0,serial:0,visits:0},
       unlockedSeas: [1],
       currentZone: 'sunken_shallows',
       unlockedZones: ['sunken_shallows'],
@@ -368,6 +370,7 @@ export class SaveSystem {
         },
         journal: parsed.journal || {},
         hollow: normalizeHollow(parsed.hollow, def.hollow.seed),
+        caverns: normalizeCavernState(parsed.caverns,parsed.hollow?.seed||def.hollow.seed),
         fossils: parsed.fossils || {},
         relics: parsed.relics || {},
         achievements: parsed.achievements || {},

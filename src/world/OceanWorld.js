@@ -39,6 +39,7 @@ import { isConditionMet } from '../data/weather.config.js';
 import { InteractiveFlora, FLORA_TYPES } from '../entities/InteractiveFlora.js';
 import { Powerup, POWERUP_TYPES } from '../entities/Powerup.js';
 import { LANTERN_PIP } from '../data/SecretFishData.js';
+import { CavernSystem } from '../systems/CavernSystem.js';
 
 export class OceanWorld {
   constructor(canvas, trapSystem = null) {
@@ -59,6 +60,7 @@ export class OceanWorld {
       flora: [],
       powerups: [],
     };
+    this.caverns = new CavernSystem(this);
 
     // Parallax background clouds
     this.clouds = [
@@ -416,6 +418,7 @@ export class OceanWorld {
   }
 
   resize(width, height) {
+    this.caverns?.resize(width);
     this.worldWidth = Number.isFinite(width) && width > 200 ? width : (this.canvas?.width || 800);
     if (Number.isFinite(height) && height > 100) {
       this.worldHeight = height;
@@ -900,6 +903,7 @@ export class OceanWorld {
       this.entities.powerups.push(new Powerup(pConfig, px, py));
     }
     this.realmEncounters.populate(this, activeMaxDepth);
+    this.caverns.prepare(saveSystem,maxLineTier.depth);
   }
 
   update(dt, hook, particles = null, surfaceEncountersVisible = true, encountersActive = true, cameraY = null) {
@@ -968,6 +972,7 @@ export class OceanWorld {
     this.entities.hazards.forEach((hazard) => hazard.update(dt, this.worldWidth, hook));
     this.entities.treasures.forEach((treasure) => treasure.update(dt, this.worldWidth, hook));
     this.entities.flora?.forEach((flora) => flora.update(dt));
+    this.caverns.update(dt,hook);
     this.entities.powerups?.forEach((powerup) => powerup.update(dt, this.worldWidth));
 
     // Update vessel companions (only if unlocked)

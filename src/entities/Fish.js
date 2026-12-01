@@ -1,5 +1,6 @@
 import { drawMermaid } from '../rendering/MermaidArtwork.js';
 import {drawHollowFish} from '../rendering/HollowCreatureArtwork.js';
+import {drawCavernFish} from '../rendering/CavernCreatureArtwork.js';
 import { SANCTUARY_GENES } from '../../functions/shared/SanctuaryCatalog.js';
 import { drawMoonlitKoi } from '../rendering/MoonlitKoiArtwork.js';
 import { intersectsFishSweep } from './FishHitGeometry.js';
@@ -800,7 +801,11 @@ export class Fish {
     const drawY = posY - (Number.isFinite(cameraY) ? cameraY : 0);
     const s = this.species;
     if (!s) return;
-    if(s.caveExclusive||String(s.id).startsWith('hollow_')){
+    if(s.cavernShape){
+      ctx.save();ctx.translate(posX,drawY);ctx.scale(this.scale*(this.facingScale||this.direction||1),this.scale);
+      drawCavernFish(ctx,s,this.wiggleTimer||0,this);ctx.restore();return;
+    }
+    if(String(s.id).startsWith('hollow_')){
       ctx.save();ctx.translate(posX,drawY);ctx.scale(this.scale*(this.facingScale||this.direction||1),this.scale);
       drawHollowFish(ctx,s,this.wiggleTimer||0,this);ctx.restore();return;
     }
