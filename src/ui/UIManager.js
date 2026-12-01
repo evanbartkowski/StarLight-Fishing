@@ -3265,8 +3265,8 @@ export class UIManager {
         const species = allSpecies.find((s) => s.id === spId);
         if (!species) return;
         if (spId === cavernIds[0]) html += zoneNum === 1
-          ? '</div><h3>Life in the caverns</h3><p>These residents live in the mineral passages beneath Sunlit Shoals. Watch the stone for pale fins and living flowers.</p><div class="journal-grid">'
-          : `</div><h3>Life in the Sea ${zoneNum} Caverns</h3><p>These bioluminescent residents, disguised mimics, and cave mythicals inhabit the subterranean chambers beneath Sea ${zoneNum}.</p><div class="journal-grid">`;
+          ? '<div style="grid-column: 1 / -1; margin-top: 8px; padding-top: 10px; border-top: 1px solid rgba(94, 234, 212, 0.28);"><h3 style="margin:0 0 4px 0;">Life in the caverns</h3><p style="margin:0; font-size:0.84rem; color:#94a3b8;">These residents live in the mineral passages beneath Sunlit Shoals. Watch the stone for pale fins and living flowers.</p></div>'
+          : `<div style="grid-column: 1 / -1; margin-top: 8px; padding-top: 10px; border-top: 1px solid rgba(94, 234, 212, 0.28);"><h3 style="margin:0 0 4px 0;">Life in the Sea ${zoneNum} Caverns</h3><p style="margin:0; font-size:0.84rem; color:#94a3b8;">These bioluminescent residents, disguised mimics, and cave mythicals inhabit the subterranean chambers beneath Sea ${zoneNum}.</p></div>`;
 
         const entry = save.getSpeciesJournalEntry(species.id);
         const isDiscovered = !!entry;

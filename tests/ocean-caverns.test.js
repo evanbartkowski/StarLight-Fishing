@@ -197,3 +197,48 @@ test('cave mastery rewards, forgotten journal pages, non-purchasable rare decor,
   soundManager.playEggDiscover();
   soundManager.setCaveAmbience(false);
 });
+
+test('/cave works in any realm, Astral Shimmerfall caves render wall stars, and mythical wonders execute smoke/teleport abilities safely', async () => {
+  const { OceanWorld } = await import('../src/world/OceanWorld.js');
+  const { SaveSystem } = await import('../src/systems/SaveSystem.js');
+  const { MYTHICAL_RARE_CREATURES } = await import('../src/data/RareCreaturesData.js');
+  const { Fish } = await import('../src/entities/Fish.js');
+  const { CAVERN_STYLES_BY_REALM } = await import('../functions/shared/CavernCatalog.js');
+  const { CavernArtwork } = await import('../src/rendering/CavernArtwork.js');
+
+  // /cave works in any realm (1..7)
+  const save = new SaveSystem();
+  const world = new OceanWorld({ width: 1000, height: 700 });
+  for (const seaId of [1, 3, 6, 7]) {
+    save.data.currentSea = seaId;
+    world.populateWorld(save);
+    assert.equal(world.caverns.spawnInMap(), true, `/cave succeeds in Realm ${seaId}`);
+  }
+
+  // Realm 3 (Astral Shimmerfall) caves feature stars & crystals in walls and render cleanly
+  assert.ok(CAVERN_STYLES_BY_REALM[3].every(s => s.features.includes('wall_stars') && s.features.includes('star_crystal')));
+  const { generateCavern } = await import('../functions/shared/CavernModel.js');
+  const astralCave = generateCavern(42, { width: 1000, surfaceY: 220, lineDepth: 1200, seaId: 3 });
+  const art = new CavernArtwork(astralCave);
+  const mockCtx = new Proxy({}, {
+    get: (_, k) => k.includes('Gradient') ? () => ({ addColorStop: () => {} }) : () => {},
+    set: () => true,
+  });
+  art.render(mockCtx, astralCave.topY, 700, 1.2);
+
+  // Mythical wonders execute smoke clouds and bounded teleports on approach while staying catchable
+  const djinnSp = MYTHICAL_RARE_CREATURES.find(c => c.id === 'ocean_djinn');
+  const djinn = new Fish(djinnSp, 500, 1600, { surfaceY: 220 });
+  djinn.evasionCooldown = 0;
+  djinn.update(16, 1000, { state: 'DESCENDING', x: 580, y: 1600 }, null);
+  assert.ok(djinn._smokeClouds.length >= 6, 'Ocean Djinn releases a smoke cloud screen');
+  assert.equal(djinn._evadeUses, 1);
+
+  const witchSp = MYTHICAL_RARE_CREATURES.find(c => c.id === 'deep_sea_witch');
+  const witch = new Fish(witchSp, 500, 2200, { surfaceY: 220 });
+  witch.evasionCooldown = 0;
+  const startX = witch.x;
+  witch.update(16, 1000, { state: 'DESCENDING', x: 580, y: 2200 }, null);
+  assert.ok(witch._warpRings.length >= 2, 'Deep-Sea Witch leaves warp rings on teleport');
+  assert.ok(Math.abs(witch.x - startX) <= 150, 'Mythical blink distance remains reachable on screen');
+});

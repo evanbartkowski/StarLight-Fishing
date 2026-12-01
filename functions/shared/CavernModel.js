@@ -100,10 +100,11 @@ export function generateCavern(seed, { width = 1280, surfaceY = 220, lineDepth =
     var top = topM;
     var end = clamp(topM + spanMeters, topM + 14, maxAllowedEnd);
   } else {
-    const shallowRoll = rng() < 0.18;
-    const minPossibleTop = Math.max(depth >= 65 ? 52 : 9, depth * 0.12);
+    // Spawn caves across any depth (shallow reefs, mid-water shelves, or deep abyssal trenches)
+    const shallowRoll = rng() < 0.35;
+    const minPossibleTop = Math.max(9, depth * 0.05);
     const maxPossibleTop = Math.max(minPossibleTop + 4, maxAllowedEnd - 24);
-    const bias = shallowRoll ? rng() * 0.28 : Math.pow(rng(), 0.42);
+    const bias = shallowRoll ? rng() * 0.35 : Math.pow(rng(), 0.72);
     const chosenTop = minPossibleTop + bias * (maxPossibleTop - minPossibleTop);
     const availSpan = maxAllowedEnd - chosenTop;
     const actualSpan = clamp(spanMeters, Math.min(20, availSpan), Math.max(20, Math.min(540, availSpan)));
@@ -236,12 +237,12 @@ export function generateCavern(seed, { width = 1280, surfaceY = 220, lineDepth =
   for (let i = 0; i < obsCount; i++) {
     const kind = i === obsCount - 1 ? 'clam' : kinds[(i + Math.floor(rng() * 4)) % 4];
     const side = i % 2 ? 'right' : 'left';
-    const frac = side === 'left' ? (0.04 + rng() * 0.06) : (0.90 + rng() * 0.06);
-    const obsPt = point(0.18 + ((i + 0.4) / obsCount) * 0.68, frac, 30);
-    // Keep living obstacles off the straight center drop line on narrow mobile viewports
-    if (Math.abs(obsPt.x - safeWidth * 0.5) < 70) {
+    const frac = side === 'left' ? (0.03 + rng() * 0.05) : (0.92 + rng() * 0.05);
+    const obsPt = point(0.18 + ((i + 0.4) / obsCount) * 0.68, frac, 22);
+    // Keep living obstacles off the straight center drop line even on 320px mobile screens
+    if (Math.abs(obsPt.x - safeWidth * 0.5) < 92) {
       const b = cavernBounds(cave, obsPt.y);
-      obsPt.x = side === 'left' ? b.left + 26 : b.right - 26;
+      obsPt.x = side === 'left' ? Math.max(14, Math.min(b.left + 16, safeWidth * 0.5 - 94)) : Math.min(safeWidth - 14, Math.max(b.right - 16, safeWidth * 0.5 + 94));
     }
     cave.obstacles.push({
       ...obsPt,

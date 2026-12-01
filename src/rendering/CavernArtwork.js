@@ -57,6 +57,29 @@ export class CavernArtwork {
         for (const p of points.slice(0, -1)) { first ? c.moveTo(p.x, p.y) : c.lineTo(p.x, p.y); first = false; }
       });
       c.globalAlpha = 1;
+      // Embedded twinkling stars & stardust veins directly inside Astral Shimmerfall (Realm 3) & Chrono Void (Realm 7) walls
+      if (cave.seaId === 3 || cave.seaId === 7) {
+        const sign = side === 'left' ? -1 : 1;
+        for (let idx = 1; idx < points.length - 1; idx += 3) {
+          const p = points[idx];
+          if (p.y < -30 || p.y > height + 30) continue;
+          const sx = p.x + sign * (12 + ((idx * 17) % 34));
+          if (sx < 4 || sx > cave.width - 4) continue;
+          const twinkle = 0.45 + 0.55 * Math.sin(t * 2.4 + idx * 1.7);
+          c.save();
+          c.globalAlpha = twinkle * 0.92;
+          c.fillStyle = idx % 2 ? '#fef08a' : (cave.style.crystal || '#e0e7ff');
+          const r = idx % 6 === 1 ? 5.2 : 3.2;
+          c.beginPath();
+          c.moveTo(sx, p.y - r); c.lineTo(sx + r * 0.35, p.y - r * 0.35);
+          c.lineTo(sx + r, p.y); c.lineTo(sx + r * 0.35, p.y + r * 0.35);
+          c.lineTo(sx, p.y + r); c.lineTo(sx - r * 0.35, p.y + r * 0.35);
+          c.lineTo(sx - r, p.y); c.lineTo(sx - r * 0.35, p.y - r * 0.35);
+          c.closePath();
+          c.fill();
+          c.restore();
+        }
+      }
     }
 
     // Randomized Cave Entrance Threshold Archway near top of cavern
@@ -111,6 +134,68 @@ export class CavernArtwork {
       } else if (f.kind === 'stone_arch') {
         c.globalAlpha = 0.3; stroke(c, cave.style.edge, 10, () => { c.moveTo(-15, 60); c.bezierCurveTo(35, -80, 110, -65, 155, -10); });
         stroke(c, color, 0.8, () => { c.moveTo(-11, 55); c.bezierCurveTo(33, -70, 100, -58, 150, -10); });
+      } else if (f.kind === 'wall_stars') {
+        // Astral Constellation Stars & Shooting Star Streaking in Rock Wall
+        const coords = [[-14, -22], [10, -8], [26, -24], [38, -4], [18, 18]];
+        stroke(c, `${color}55`, 1.1, () => {
+          coords.forEach(([sx, sy], i) => (i === 0 ? c.moveTo(sx, sy) : c.lineTo(sx, sy)));
+        });
+        coords.forEach(([sx, sy], i) => {
+          const tw = 0.55 + 0.45 * Math.sin(t * 2.8 + f.phase + i * 1.4);
+          const sz = (i % 2 === 0 ? 5.5 : 4.0) * tw;
+          c.save();
+          c.translate(sx, sy);
+          c.fillStyle = i % 2 === 0 ? '#fef08a' : '#e0e7ff';
+          c.beginPath();
+          c.moveTo(0, -sz * 1.3); c.lineTo(sz * 0.35, -sz * 0.35);
+          c.lineTo(sz * 1.3, 0); c.lineTo(sz * 0.35, sz * 0.35);
+          c.lineTo(0, sz * 1.3); c.lineTo(-sz * 0.35, sz * 0.35);
+          c.lineTo(-sz * 1.3, 0); c.lineTo(-sz * 0.35, -sz * 0.35);
+          c.closePath();
+          c.fill();
+          c.restore();
+        });
+      } else if (f.kind === 'star_crystal') {
+        for (let i = 0; i < 4; i++) {
+          c.save(); c.rotate((i - 1.5) * 0.34 + 0.55);
+          crystal(c, i * 6, 0, f.size * (0.55 + (i % 2) * 0.18), i % 2 ? '#e0e7ff' : '#a855f7', true);
+          c.restore();
+        }
+        oval(c, 18 + Math.cos(t * 1.8 + f.phase) * 7, -14 + Math.sin(t * 1.8 + f.phase) * 7, 2.5, 2.5, '#fef08a');
+      } else if (f.kind === 'glow_fungi') {
+        for (let i = 0; i < 3; i++) {
+          const fx = 6 + i * 11, fy = 10 - i * 14, r = 9 - i * 1.5;
+          stroke(c, '#94a3b8', 2.4, () => { c.moveTo(-4, fy + 10); c.quadraticCurveTo(fx * 0.4, fy + 8, fx, fy); });
+          const glow = c.createRadialGradient(fx, fy - 2, 1, fx, fy - 2, r * 2.2);
+          glow.addColorStop(0, `${color}66`); glow.addColorStop(1, `${color}00`);
+          c.fillStyle = glow; c.beginPath(); c.arc(fx, fy - 2, r * 2.2, 0, TAU); c.fill();
+          oval(c, fx, fy - 2, r, r * 0.55, i % 2 ? '#22d3ee' : '#c084fc');
+        }
+      } else if (f.kind === 'atlantis_pillar') {
+        c.fillStyle = '#475569'; c.fillRect(-10, -34, 24, 68);
+        c.fillStyle = '#fbbf24'; c.fillRect(-13, -36, 30, 5); c.fillRect(-13, 30, 30, 5);
+        stroke(c, '#2dd4bf', 1.5, () => {
+          c.moveTo(-2, -24); c.lineTo(8, -14); c.lineTo(-2, -4); c.lineTo(8, 8); c.lineTo(-2, 20);
+        });
+      } else if (f.kind === 'aether_wisps') {
+        for (let i = 0; i < 3; i++) {
+          const wx = 8 + i * 11, wy = -12 + Math.sin(t * 1.6 + i + f.phase) * 8;
+          oval(c, wx, wy, 12 - i * 2, 5.5, 'rgba(224, 242, 254, 0.35)');
+          oval(c, wx, wy, 4.5, 4.5, i % 2 ? '#f5d0fe' : '#bae6fd');
+        }
+      } else if (f.kind === 'magma_vein') {
+        stroke(c, '#ea580c', 3.5, () => { c.moveTo(-14, -36); c.lineTo(6, -12); c.lineTo(18, 6); c.lineTo(-4, 34); });
+        stroke(c, '#fde047', 1.4, () => { c.moveTo(-14, -36); c.lineTo(6, -12); c.lineTo(18, 6); c.lineTo(-4, 34); });
+        for (let i = 0; i < 4; i++) oval(c, 4 + i * 6, -((t * 18 + i * 14) % 44) + 12, 2.2, 2.2, '#facc15');
+      } else if (f.kind === 'chrono_gear') {
+        c.save(); c.translate(10, 0); c.rotate(t * 0.7);
+        c.strokeStyle = '#c084fc'; c.lineWidth = 2;
+        c.beginPath(); c.arc(0, 0, 14, 0, TAU); c.stroke();
+        for (let g = 0; g < 6; g++) {
+          const a = (g / 6) * TAU;
+          stroke(c, '#22d3ee', 2, () => { c.moveTo(Math.cos(a) * 12, Math.sin(a) * 12); c.lineTo(Math.cos(a) * 18, Math.sin(a) * 18); });
+        }
+        c.restore();
       } else {
         for (let i = 0; i < 5; i++) stroke(c, color + '55', 0.8, () => { c.moveTo(-20, -45 + i * 19); c.lineTo(4, -28 + i * 16); c.lineTo(12, -14 + i * 14); c.lineTo(31, -2 + i * 13); });
       }

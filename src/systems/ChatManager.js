@@ -30,10 +30,10 @@ export class ChatManager {
     if (typeof text === 'string') {
       const clean = text.trim().toLowerCase();
       if (clean === '/cave') {
-        const success = this.saveSystem.getCurrentSea() === 1 && !!this.onCaveCommand?.();
+        const success = !!this.onCaveCommand?.();
         return { secret: true, command: 'cave', success, message: success
           ? 'A cavern is ready in this map. Cast normally and keep descending through it.'
-          : 'Use /cave in Sunlit Shoals, the first realm.' };
+          : 'Could not open a cavern in this map right now.' };
       }
       if (clean === '/lv30') {
         const save = this.saveSystem;

@@ -59,7 +59,7 @@ export class CavernSystem {
   }
 
   spawnInMap() {
-    if (this.world.currentSeaId !== 1 || !this.save) return false;
+    if (!this.save) return false;
     if (!this.region) this.install();
     this.save.save();
     return true;
@@ -89,8 +89,8 @@ export class CavernSystem {
           const { left, right } = cavernBounds(this.region, clamp(e.y, this.region.topY, this.region.bottomY));
           const pad = Math.min(48, (e.radius || 18) + 14);
           e.x = clamp(e.x, left + pad, right - pad);
-          if (key === 'hazards' && Math.abs(e.x - centerX) < (e.radius || 26) + 52) {
-            e.x = e.x < centerX ? clamp(left + 20, 18, centerX - (e.radius || 26) - 54) : clamp(right - 20, centerX + (e.radius || 26) + 54, (this.region.width || w.worldWidth) - 18);
+          if (key === 'hazards' && Math.abs(e.x - centerX) < (e.radius || 28) + 64) {
+            e.x = e.x < centerX ? 14 : Math.max(20, (this.region.width || w.worldWidth) - 14);
           }
         }
       }

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 globalThis.localStorage = { getItem: () => null };
 const { ChatManager } = await import('../src/systems/ChatManager.js');
 
-test('/cave invokes the map cavern only in the first realm and never publishes to Fleet Radio', async () => {
+test('/cave invokes the map cavern in any realm and never publishes to Fleet Radio', async () => {
   let spawns = 0, sea = 1;
   const client = new ChatManager({ isChatUnlocked: () => true, getCurrentSea: () => sea });
   client.onCaveCommand = () => { spawns++; return true; };
@@ -15,8 +15,10 @@ test('/cave invokes the map cavern only in the first realm and never publishes t
   }
   assert.equal(spawns, 2);
   sea=2;
-  assert.equal((await client.sendMessage('/cave')).success,false);
-  assert.equal(spawns,2);
+  assert.equal((await client.sendMessage('/cave')).success,true);
+  sea=7;
+  assert.equal((await client.sendMessage('/cave')).success,true);
+  assert.equal(spawns,4);
   assert.equal((await client.sendMessage('/cave anything')).message,'Unknown command.');
 });
 

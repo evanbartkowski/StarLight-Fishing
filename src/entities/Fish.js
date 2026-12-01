@@ -253,6 +253,9 @@ export class Fish {
     this.deflectWave = 0;
     this.deflectColor = this.rarityGlow || '#38bdf8';
     this.teleportFlash = 0;
+    this._smokeClouds = [];
+    this._warpRings = [];
+    this._evadeUses = 0;
 
     // Determine 2D swimming movement pattern for unusual fish
     const id = species.id || '';
@@ -309,6 +312,21 @@ export class Fish {
     // Tick evasion cooldowns & active timers
     if (this.evasionCooldown > 0) this.evasionCooldown -= deltaSec;
     if (this.teleportFlash > 0) this.teleportFlash -= deltaSec;
+    for (let i = this._smokeClouds.length - 1; i >= 0; i--) {
+      const puff = this._smokeClouds[i];
+      puff.x += puff.vx * deltaSec;
+      puff.y += puff.vy * deltaSec;
+      puff.r += 16 * deltaSec;
+      puff.life -= deltaSec;
+      if (puff.life <= 0) this._smokeClouds.splice(i, 1);
+    }
+    for (let i = this._warpRings.length - 1; i >= 0; i--) {
+      const ring = this._warpRings[i];
+      ring.r += 95 * deltaSec;
+      ring.life -= deltaSec;
+      if (ring.life <= 0) this._warpRings.splice(i, 1);
+    }
+    if (this.teleportFlash > 0) this.teleportFlash -= deltaSec;
 
     if (this.isDashing) {
       this.dashTimer -= deltaSec;
@@ -350,10 +368,17 @@ export class Fish {
         this.wakeProgress += (targetWake - this.wakeProgress) * Math.min(1, deltaSec * 2.2);
       }
 
-      // Trailing ocean rainbow star sparkles for swimming legendary fish / animals
+      // Trailing sparkles for swimming legendary / mythical creatures + reactive mythical showcase abilities
       const hideRainbowParticles = Boolean(this.options?.disableRainbowLights ?? globalThis.__starlightSettings?.disableLegendaryRainbowLights);
-      if (this.isLegendary && !hideRainbowParticles && particles && Math.random() < 0.20) {
-        particles.emitSparkles(this.x - this.direction * 18, this.y + (Math.random() - 0.5) * 10, 1, 'rainbow');
+      if ((this.isLegendary || this.species.secretEncounter) && !hideRainbowParticles && particles && Math.random() < (this.species.secretEncounter ? 0.28 : 0.20)) {
+        particles.emitSparkles(this.x - this.direction * 18, this.y + (Math.random() - 0.5) * 10, 1, this.species.secretEncounter ? (this.rarityGlow || '#67e8f9') : 'rainbow');
+      }
+      if ((this.species.secretEncounter || (this.isMythic && this.evasion)) && this.evasion && hook && ['DESCENDING', 'REELING'].includes(hook.state) && this.evasionCooldown <= 0 && this._evadeUses < 2) {
+        const dHook = Math.hypot((hook.x || 0) - this.x, (hook.y || 0) - this.y);
+        if (dHook < 130 && dHook > this.radius + 42) {
+          this._evadeUses++;
+          this.executeEvasion(hook, particles, worldWidth);
+        }
       }
 
       // Jet-Propelled Bursts: Squids and octopuses moving with sudden horizontal/diagonal impulses followed by gentle decelerations
@@ -398,6 +423,13 @@ export class Fish {
         }
       } else {
         switch (this.movementType) {
+          case 'figure_eight': {
+            this.glideTimer += deltaSec * 1.15;
+            vx = (this.direction * this.speed * 36 + Math.cos(this.glideTimer) * 32) * deltaSec;
+            vy = Math.sin(this.glideTimer * 2) * 38 * deltaSec;
+            this.swimAngle = Math.sin(this.glideTimer * 2) * 0.22;
+            break;
+          }
           case 'spiral': {
             vx = (this.direction * 25 + Math.cos(this.wiggleTimer) * 45) * deltaSec;
             vy = Math.sin(this.wiggleTimer) * 45 * deltaSec;
@@ -676,7 +708,8 @@ export class Fish {
         particles.emitSparkles(this.x, this.y, 18, this.rarityGlow || '#38bdf8');
       }
 
-      const blinkDist = this.evasion.blinkDist || 190;
+      const blinkDist = Math.min(135, this.evasion.blinkDist || 130);
+      this._warpRings.push({ x: this.x, y: this.y, r: 8, life: 0.75, maxLife: 0.75, color: this.rarityGlow || '#c084fc' });
       const awayAngle = Math.atan2(this.y - hook.y, this.x - hook.x) + (Math.random() - 0.5) * 0.7;
       let newX = this.x + Math.cos(awayAngle) * blinkDist;
       let newY = this.y + Math.sin(awayAngle) * (blinkDist * 0.65);
@@ -690,7 +723,8 @@ export class Fish {
       this.y = newY;
       this.direction = this.x < hook.x ? -1 : 1;
       this.teleportFlash = 0.35;
-      this.evasionCooldown = this.evasion.cooldown || 2.4;
+      this._warpRings.push({ x: this.x, y: this.y, r: 10, life: 0.85, maxLife: 0.85, color: '#67e8f9' });
+      this.evasionCooldown = Math.max(4.0, this.evasion.cooldown || 4.4);
 
       if (particles) {
         particles.emitSparkles(this.x, this.y, 22, '#ffffff');
@@ -719,6 +753,33 @@ export class Fish {
         particles.emitBubbles(this.x, this.y, 8, 12);
         particles.emitSparkles(this.x, this.y, 14, '#94a3b8');
         particles.addFloatingText(this.evasion.label || '🌫️ SHADOW CLOAK!', this.x, this.y - 20, '#cbd5e1', 16, '#64748b');
+      }
+    } else if (type === 'smoke') {
+      soundManager.playCloakVanish?.();
+      const sCol = this.evasion.smokeColor || '#475569';
+      for (let i = 0; i < 11; i++) {
+        const ang = (i / 11) * Math.PI * 2 + Math.random() * 0.3;
+        const spd = 18 + Math.random() * 34;
+        this._smokeClouds.push({
+          x: this.x + Math.cos(ang) * 8,
+          y: this.y + Math.sin(ang) * 8,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 12,
+          r: 14 + Math.random() * 14,
+          life: 1.35 + Math.random() * 0.45,
+          maxLife: 1.8,
+          color: sCol,
+        });
+      }
+      this.direction = this.x < hook.x ? -1 : 1;
+      this.isDashing = true;
+      this.dashTimer = 0.55;
+      this.speed = this.baseSpeed * 2.4;
+      this.evasionCooldown = Math.max(4.0, this.evasion.cooldown || 4.4);
+      if (particles) {
+        particles.emitBubbles(this.x, this.y, 10, 14);
+        particles.emitSparkles(this.x, this.y, 14, this.rarityGlow || '#cbd5e1');
+        particles.addFloatingText(this.evasion.label || '💨 MYSTIC SMOKE SCREEN!', this.x, this.y - 24, '#e2e8f0', 16, sCol);
       }
     } else if (type === 'repel') {
       soundManager.playAuraDeflect();
@@ -824,6 +885,32 @@ export class Fish {
       ctx.beginPath();
       ctx.arc(posX, drawY, this.deflectWave, 0, Math.PI * 2);
       ctx.stroke();
+      ctx.restore();
+    }
+
+    // Render smoke clouds & warp rings emitted by Mythical Wonders
+    if (this._smokeClouds?.length) {
+      ctx.save();
+      for (const puff of this._smokeClouds) {
+        const a = Math.max(0, Math.min(0.68, (puff.life / puff.maxLife) * 0.68));
+        ctx.globalAlpha = a;
+        ctx.fillStyle = puff.color || '#475569';
+        ctx.beginPath();
+        ctx.arc(puff.x, puff.y - (Number.isFinite(cameraY) ? cameraY : 0), puff.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+    if (this._warpRings?.length) {
+      ctx.save();
+      for (const ring of this._warpRings) {
+        ctx.globalAlpha = Math.max(0, ring.life / ring.maxLife);
+        ctx.strokeStyle = ring.color || '#67e8f9';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.arc(ring.x, ring.y - (Number.isFinite(cameraY) ? cameraY : 0), ring.r, 0, Math.PI * 2);
+        ctx.stroke();
+      }
       ctx.restore();
     }
 
