@@ -255,6 +255,11 @@ export class UIManager {
       button.disabled = false;
       if (sent && (input.value === text || sent.secret)) input.value = '';
       if (sent && typeof sent === 'object' && sent.secret) {
+        if (sent.message) {
+          if (sent.success) soundManager.playDivineChime?.();
+          this.showToast(sent.message);
+          return;
+        }
         if (sent.command === 'gold1' || sent.type === 'gold') {
           (soundManager.playTreasure || soundManager.playCoin)?.call(soundManager);
           this.showToast('🪙 Secret code activated: +$1,000,000 Gold added to your account!');

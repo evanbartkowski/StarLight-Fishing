@@ -28,12 +28,15 @@ import {
 } from "../../functions/shared/SanctuaryCatalog.js";
 import { sanctuaryPreview } from "../rendering/SanctuaryArtwork.js";
 import { hollowBlockedCells } from "../../functions/shared/HollowModel.js";
+import { createHollowLife, updateHollowLife, prepareHollowFish, hollowFishIntent,
+  clamOpenness, hollowLifeReward, HOLLOW_LIFE_NAMES } from './HollowEcosystem.js';
 import "../ui/Hollow.css";
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y),
   add = (a, v) => {
     if (!a.includes(v)) a.push(v);
   };
 const names = {
+  ...HOLLOW_LIFE_NAMES,
   treasure: "Salt-sealed chest",
   crystal: "Living crystal deposit",
   relic: "An old keepsake",
@@ -94,13 +97,26 @@ export class HollowController {
     this.loadTrip();
     return trip;
   }
+  spawnEntrance() {
+    if (this.save.getCurrentSea() !== 1) return false;
+    // Reuse the current expedition so repeating the command cannot reset claims.
+    if (!this.trip) this.begin();
+    this.trip.present = true;
+    if (!this.active) this.loadTrip();
+    this.save.save();
+    return true;
+  }
   loadTrip() {
     if (!this.trip?.present) {
       this.cave = null;
+      this.renderer = null;
+      this.loadedTrip = null;
       return;
     }
+    if (this.loadedTrip === this.trip && this.cave && this.renderer) return;
     this.cave = generateHollow(this.trip.seed);
     this.renderer = new HollowRenderer(this.cave);
+    this.loadedTrip = this.trip;
     this.rebuildBlocked();
   }
   rebuildBlocked() {
@@ -115,8 +131,10 @@ export class HollowController {
     document.body.classList.remove("hollow-exploring");
     this.cave = null;
     this.renderer = null;
+    this.loadedTrip = null;
     this.entryFrame = null;
     this.fish = [];
+    this.life = [];
     this.hazards = [];
     this.root = null;
     this.target = null;
@@ -367,6 +385,9 @@ export class HollowController {
           artScale: species.scaleFactor,
         });
       }
+    this.life = createHollowLife(cave);
+    for (const f of this.fish) prepareHollowFish(f,cave,this.life);
+    this.hookSpeed = 0;
     this.hazards = cave.rooms
       .filter((r) => !r.optional && r.id !== "entrance")
       .flatMap((r, i) => [
@@ -380,7 +401,7 @@ export class HollowController {
         },
         {
           id: `${r.id}:danger`,
-          kind: ["falling", "thorns", "vent", "collapse"][i],
+          kind: ["falling", "thorns", "collapse", "falling"][i],
           x: r.x + 85,
           y: r.y + 65,
           phase: rng(),
@@ -582,7 +603,7 @@ export class HollowController {
   nearestObject() {
     let best = null,
       range = 83;
-    for (const n of this.cave.nodes) {
+    for (const n of [...this.cave.nodes, ...(this.life || []).filter(n=>['clam','crevice'].includes(n.kind))]) {
       const room = this.cave.rooms.find((r) => r.id === n.room);
       if (room?.optional && !this.trip.opened.includes(room.id)) continue;
       if (
@@ -675,11 +696,19 @@ export class HollowController {
         (this.snag > 0 ? 0.35 : 1);
     let vx = dx * speed,
       vy = dy * speed;
+    const environment = updateHollowLife(this.life, {player:this.player,time:this.trip.elapsed,dt:sec,
+      recalling:this.recalling,water:p=>this.water(p)});
+    if (!this.recalling) {
+      vx += environment.vx; vy += environment.vy;
+      this.snag = Math.max(this.snag,environment.snag / (1 + this.level('hollowPressure') * .3));
+      if (environment.message) this.say(environment.message);
+    }
     if (current && !this.recalling)
       vx +=
-        (50 - this.level("hollowReel") * 12) * (current.phase < 0.5 ? -1 : 1);
+        Math.max(24,90 - this.level("hollowReel") * 16) * (current.phase < 0.5 ? -1 : 1);
     if (this.currentRoom === "celestial" && !this.recalling)
       vy += Math.sin(this.trip.elapsed * 0.7) * 12;
+    if (environment.held && !this.recalling) vx = vy = 0;
     this.trackCurrents(dx, current);
     const previous = { ...this.player };
     for (let i = 0; i < 3; i++) {
@@ -717,68 +746,8 @@ export class HollowController {
       }
     }
     this.discoverRoom();
-    for (const f of this.fish) {
-      if (
-        this.trip.fishClaimed.includes(f.slot) ||
-        (f.wave && f.wave !== this.event?.id)
-      )
-        continue;
-      const room = this.cave.rooms.find((r) => r.id === f.room);
-      if (room.optional && !this.trip.opened.includes(room.id)) continue;
-      const b = f.species.behavior,
-        near = distance(f, this.player),
-        attract = ["light", "lure", "echo"].includes(b),
-        lure = this.level(
-          b === "echo"
-            ? "echoLure"
-            : b === "lure"
-              ? "crystalLure"
-              : "hollowLantern",
-        );
-      let to = {
-        x: f.home.x + Math.sin(this.trip.elapsed * 0.25 + f.phase) * 55,
-        y: f.home.y + Math.cos(this.trip.elapsed * 0.18 + f.phase) * 30,
-      };
-      if (attract && near < 100 + lure * 55 && (lure || near < 65))
-        to = this.player;
-      if (b === "ghost")
-        f.artScale = Math.max(
-          0.5,
-          f.species.scaleFactor *
-            (0.7 + Math.sin(this.trip.elapsed * 0.2 + f.phase) * 0.15),
-        );
-      if (b === "school") {
-        const mushroom = this.renderer.plants.find(
-          (p) =>
-            p.kind === "mushroom" &&
-            distance(p, this.player) < 110 &&
-            distance(p, f) < 140,
-        );
-        if (mushroom) to = { x: mushroom.x, y: mushroom.y - 24 };
-      }
-      if (b === "bottom") to.y = f.home.y + 12;
-      const d = distance(f, to),
-        v =
-          (b === "school" ? 36 : b === "glide" ? 24 : 17) *
-          (this.event?.id === "migration" ? 1.3 : 1);
-      if (d > 5) {
-        const next = {
-          x: f.x + ((to.x - f.x) / d) * v * sec,
-          y: f.y + ((to.y - f.y) / d) * v * sec,
-        };
-        if (this.water(next, 7)) {
-          f.vx = next.x - f.x;
-          f.x = next.x;
-          f.y = next.y;
-        }
-        f.angle = Math.atan2(to.y - f.y, to.x - f.x);
-      }
-      if (
-        near < (this.state.wishLuckUntil > Date.now() ? 34 : 24) &&
-        !this.recalling
-      )
-        this.catchFish(f);
-    }
+    this.hookSpeed = distance(previous,this.player) / Math.max(sec,.001);
+    this.updateFish(sec);
     this.updateSpirit(sec);
     for (const h of this.hazards)
       if (
@@ -817,7 +786,7 @@ export class HollowController {
       const button = this.root.querySelector(".hollow-interact");
       button.hidden = !this.nearest || this.recalling;
       button.textContent = this.nearest
-        ? `${names[this.nearest.kind === "gate" ? this.nearest.id : this.nearest.kind]} · E`
+        ? `${names[this.nearest.kind === "gate" ? this.nearest.id : this.nearest.kind]}${this.nearest.kind==='clam'?(clamOpenness(this.nearest,this.trip.elapsed)>.75?' · open':' · wait for opening'):''} · E`
         : "";
       this.root.querySelector(".hollow-controls").textContent = this.recalling
         ? "Following the line back to open water…"
@@ -829,10 +798,7 @@ export class HollowController {
       }
       this.hover();
     }
-    if (
-      Math.sin(this.trip.elapsed * 0.055 + this.cave.eventOffset) > 0.9 &&
-      !this.state.stats.guardian
-    ) {
+    if (this.life.some(n=>n.kind==='guardian'&&n.awareness>.4) && !this.state.stats.guardian) {
       this.state.stats.guardian = 1;
       add(this.state.lore, "guardian");
       this.audio.chime(49, 0.35);
@@ -840,6 +806,50 @@ export class HollowController {
     if (this.lastSave > 2) {
       this.lastSave = 0;
       this.persist();
+    }
+  }
+  updateFish(sec) {
+    const time=this.trip.elapsed;
+    const population=this.fish.filter(f=>!this.trip.fishClaimed.includes(f.slot)&&
+      (!f.wave||f.wave===this.event?.id)&&!this.lockedRoom(f));
+    let pathBudget=3;
+    for(const f of population) {
+      const intent=hollowFishIntent(f,{fish:population,life:this.life,player:this.player,
+        hookSpeed:this.hookSpeed,time,dt:sec,visible:(a,b)=>hollowSegmentClear(this.cave,a,b,5)});
+      f.activity=intent.state;f.opacity=intent.opacity;f.catchable=intent.catchable;
+      if(intent.teleport&&this.water(intent.teleport,7)) {
+        Object.assign(f,intent.teleport);f.home={...intent.teleport};f.swimPath=[];
+      }
+      if(!f.catchable&&f.opacity===0) continue;
+      let to=intent.target;
+      const b=f.species.behavior,lure=this.level(b==='echo'?'echoLure':b==='lure'?'crystalLure':'hollowLantern');
+      if(lure&&['light','lure','echo'].includes(b)&&distance(f,this.player)<100+lure*55&&
+        intent.state==='wandering'&&hollowSegmentClear(this.cave,f,this.player,5)) to=this.player;
+      if(!this.water(to,7)) to=f.home;
+      if(!hollowSegmentClear(this.cave,f,to,7)) {
+        if(pathBudget>0&&time>=(f.nextPathAt||0)) {
+          f.swimPath=findHollowPath(this.cave,f,to,this.blocked).slice(1);
+          f.nextPathAt=time+.8+(f.phase%1)*.3;pathBudget--;
+        }
+        if(f.swimPath?.length) {
+          if(distance(f,f.swimPath[0])<Math.max(12,intent.speed*sec)) f.swimPath.shift();
+          to=f.swimPath?.[0]||f.home;
+        } else to=f.home;
+      } else f.swimPath=[];
+      const d=distance(f,to),v=intent.speed*(this.event?.id==='migration'?1.3:1),step=Math.min(d,v*sec);
+      if(d>2) {
+        const before={x:f.x,y:f.y},next={x:f.x+(to.x-f.x)/d*step,y:f.y+(to.y-f.y)/d*step};
+        if(this.water(next,7)) Object.assign(f,next);
+        else {
+          if(this.water({x:next.x,y:f.y},7)) f.x=next.x;
+          if(this.water({x:f.x,y:next.y},7)) f.y=next.y;
+        }
+        f.vx=f.x-before.x||f.vx;f.angle=Math.atan2(to.y-f.y,to.x-f.x);
+        f.stuckFor=distance(f,before)<.02?(f.stuckFor||0)+sec:0;
+        if(f.stuckFor>2) {f.home={x:f.x,y:f.y};f.nextPathAt=0;f.stuckFor=0;}
+      }
+      if(f.catchable&&!f.disguised&&distance(f,this.player)<(this.state.wishLuckUntil>Date.now()?34:24)&&!this.recalling)
+        this.catchFish(f);
     }
   }
   simplify(path) {
@@ -961,6 +971,26 @@ export class HollowController {
     this.nearest = this.nearestObject();
     const n = this.nearest;
     if (!n) return;
+    if (n.kind === 'clam' || n.kind === 'crevice') {
+      if(n.kind==='clam'&&clamOpenness(n,this.trip.elapsed)<.75) {
+        this.say('The clam closes over its prize. Wait for the shell to open wide.');
+        return;
+      }
+      if(this.trip.claimed.includes(n.id)) return;
+      if(this.save.isInventoryFull()) {this.say('Your tackle box is full. The treasure can wait.');return;}
+      let claimed=false;
+      const reward=hollowLifeReward(n);
+      this.save.mutateAtomically(()=>{
+        if(this.trip.claimed.includes(n.id)) return;
+        const item=this.save.createInventoryItem(reward);
+        item.instanceId=`hollow_${this.trip.seed}_${n.id}`;
+        if(!this.save.addItemToInventory(item)) return;
+        add(this.trip.claimed,n.id);this.state.stats.treasures++;
+        this.save.recordCatchItem(item);this.onRecorded?.(item);claimed=true;
+      });
+      if(claimed) {this.say(reward.name+' kept in your tackle box.');this.audio.chime(587,.8);}
+      return;
+    }
     if (n.kind === "gate") {
       this.touchGate(n);
       return;
@@ -1203,6 +1233,10 @@ export class HollowController {
             );
             return;
           }
+          if (o.kind === 'trinket' && this.save.isInventoryFull()) {
+            this.ui.showToast('Your tackle box is full. Make room before trading for the lantern.');
+            return;
+          }
           this.save.mutateAtomically(() => {
             if (h.unlocks.includes(o.id)) return;
             this.save.data.coins -= o.coins;
@@ -1282,7 +1316,7 @@ export class HollowController {
       .querySelector(".hollow-panel")
       .insertAdjacentHTML(
         "beforeend",
-        '<h3>The lives beneath the stone</h3><div class="hollow-collection">' +
+        '<h3>Reading the living water</h3><p>Ride a vent when its bubbles surge upward. Wait for a clam to open wide before touching its prize. Flowers draw small fish into their spores; a slow approach keeps shy fish from hiding. Watch for raised claws and opening jaws. Recall frees the line from a trap.</p><h3>The lives beneath the stone</h3><div class="hollow-collection">' +
           HOLLOW_FISH.map(
             (f) =>
               '<div class="hollow-entry ' +
@@ -1321,9 +1355,10 @@ export class HollowController {
           !this.trip.fishClaimed.includes(f.slot) &&
           (!f.wave || f.wave === this.event?.id) &&
           !this.lockedRoom(f) &&
+          (f.opacity??1) > .2 &&
           distance(f, this.pointer) < 25,
       ),
-      node = this.cave.nodes.find(
+      node = [...this.cave.nodes,...(this.life||[])].find(
         (n) =>
           distance(n, this.pointer) < 25 &&
           !this.lockedRoom(n) &&
@@ -1332,7 +1367,7 @@ export class HollowController {
       hazard = this.hazards.find((n) => distance(n, this.pointer) < 25);
     tip.hidden = !(fish || node || hazard);
     tip.textContent =
-      fish?.species.name ||
+      (fish ? (fish.disguised?'A loose amethyst':`${fish.species.name}${fish.activity?' · '+fish.activity:''}`) : '') ||
       (node
         ? names[node.kind]
         : hazard?.kind === "current"

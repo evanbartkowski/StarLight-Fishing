@@ -18,6 +18,7 @@ try {
   const root=page.locator('#realm-cloud-transition');
   assert.equal(await root.getAttribute('data-transition-kind'),'cloud','realm travel must use clouds');
   assert.ok(await root.locator('.realm-cloud-shape').count()>0,'realm travel paints actual cloud shapes');
+  assert.equal(await root.locator('.realm-cloud-shape path[stroke], .realm-cloud-mass path[stroke]').count(),0,'cloud banks use soft shading without prominent contour or interior lines');
   assert.equal(await root.locator('.sea-pearl-bubble').count(),0,'realm travel must not create bubbles');
   await page.clock.runFor(550);
   const coverage=await root.evaluate(node=>{
@@ -37,6 +38,7 @@ try {
    return{uncovered,samples};
   });
   assert.equal(coverage.uncovered,0,'actual cloud shapes must cover the center, corners and edges before the realm changes');
+  await page.screenshot({path:`.qa/cloud-after-${width}.png`});
   await page.clock.runFor(1400);
   assert.equal(await root.count(),0);
   assert.equal(await page.evaluate(()=>layoutGame.oceanWorld.currentSeaId),5);

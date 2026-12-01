@@ -29,6 +29,25 @@ export class ChatManager {
   async sendMessage(text) {
     if (typeof text === 'string') {
       const clean = text.trim().toLowerCase();
+      if (clean === '/cave') {
+        const success = this.saveSystem.getCurrentSea() === 1 && !!this.onCaveCommand?.();
+        return { secret: true, command: 'cave', success, message: success
+          ? 'A Hollow entrance is waiting in Sunlit Shoals. Cast and follow the light beside the cave wall.'
+          : 'Use /cave while you are in Sunlit Shoals, the first realm.' };
+      }
+      if (clean === '/lv30') {
+        const save = this.saveSystem;
+        save.mutateAtomically(() => {
+          if (save.data.level < 30) {
+            save.data.level = 30;
+            save.data.xp = 0;
+            save.onLevelUp?.(30);
+          }
+          save.addCoins(1000000);
+        });
+        return { secret: true, command: 'lv30', success: true, amount: 1000000,
+          message: `Angler Level ${save.data.level} · +$1,000,000 Gold added!` };
+      }
       if (clean === '/gems1000') {
         this.saveSystem.addGems(1000);
         return { secret: true, command: 'gems1000', amount: 1000 };

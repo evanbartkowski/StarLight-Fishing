@@ -3,6 +3,43 @@ import assert from 'node:assert/strict';
 globalThis.localStorage = { getItem: () => null };
 const { ChatManager } = await import('../src/systems/ChatManager.js');
 
+test('local cave command only spawns in the first sea and never sends to Fleet Radio', async () => {
+  let sea = 1, spawns = 0;
+  const client = new ChatManager({ getCurrentSea: () => sea, isChatUnlocked: () => true });
+  client.onCaveCommand = () => { spawns++; return true; };
+  client.loadBackend = () => { throw Error('Local commands must stay local'); };
+  const spawned = await client.sendMessage(' /CAVE ');
+  assert.equal(spawned.command, 'cave');
+  assert.equal(spawned.success, true);
+  assert.equal(spawns, 1);
+  sea = 3;
+  assert.equal((await client.sendMessage('/cave')).success, false);
+  assert.equal(spawns, 1);
+});
+
+test('/lv30 grants one million gold plus earned achievements, persists level 30 and never downgrades a captain', async () => {
+  const storage = new Map();
+  globalThis.localStorage = { getItem: k => storage.get(k) ?? null, setItem: (k,v) => storage.set(k,v), removeItem: k => storage.delete(k) };
+  const { SaveSystem } = await import('../src/systems/SaveSystem.js');
+  const save = new SaveSystem();
+  save.data.level = 2; save.data.xp = 14; save.data.coins = 37;
+  const client = new ChatManager(save);
+  client.loadBackend = () => { throw Error('Local commands must stay local'); };
+  const result = await client.sendMessage('/lv30');
+  assert.equal(result.command, 'lv30');
+  assert.equal(save.data.level, 30);
+  assert.equal(save.data.xp, 0);
+  assert.equal(result.amount, 1000000);
+  assert.ok(save.data.coins >= 1000037, 'normal achievement rewards remain available');
+  const restored = new SaveSystem(); restored.load();
+  assert.equal(restored.data.level, 30);
+  assert.equal(restored.data.coins, save.data.coins);
+  save.data.level = 41; save.data.xp = 123;
+  await client.sendMessage('/lv30');
+  assert.equal(save.data.level, 41);
+  assert.equal(save.data.xp, 123);
+});
+
 test('fleet messages reach independent clients, deduplicate, and preserve failed sends', async () => {
   const listeners = [];
   const backend = {

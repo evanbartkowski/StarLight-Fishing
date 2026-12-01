@@ -4,6 +4,7 @@ import {
   isHollowWater,
 } from "../../functions/shared/HollowModel.js";
 import { drawHollowFish, drawHollowSpirit } from "./HollowCreatureArtwork.js";
+import { drawHollowLife } from './HollowLifeArtwork.js';
 const TAU = Math.PI * 2;
 function ellipse(c, x, y, rx, ry, color) {
   c.fillStyle = color;
@@ -550,13 +551,14 @@ export class HollowRenderer {
     grad.addColorStop(1, "#11172d");
     c.fillStyle = grad;
     c.fillRect(0, 0, cave.width, cave.height);
-    // A distant, peaceful watcher travels behind the rock rather than towards the hook.
-    const watch = Math.sin(t * 0.055 + cave.eventOffset);
-    if (watch > 0.6) {
+    // Only a very rare seeded expedition has a massive watcher. Its gaze follows
+    // the nearby hook, while its silhouette stays behind the stone.
+    const watcher=controller.life?.find(n=>n.kind==='guardian');
+    if (watcher && Math.hypot(watcher.x-player.x,watcher.y-player.y)<650) {
       c.save();
-      c.globalAlpha = (watch - 0.6) * 0.9;
-      c.translate(player.x - 300 + Math.sin(t * 0.05) * 270, player.y - 135);
-      c.scale(5, 5);
+      c.globalAlpha = .08+watcher.awareness*.32;
+      c.translate(watcher.x+Math.sin(t*.12)*18,watcher.y-35);
+      c.scale((watcher.facing||1)*6,6);
       drawHollowFish(c, { id: "hollow_sapphire_leviathan" }, t * 0.3, {});
       c.restore();
     }
@@ -641,6 +643,10 @@ export class HollowRenderer {
             2,
           );
     }
+    for (const organism of controller.life || []) {
+      if (Math.abs(organism.x-player.x)>w/zoom+180 || Math.abs(organism.y-player.y)>h/zoom+180) continue;
+      drawHollowLife(c,organism,trip.elapsed,{claimed:trip.claimed.includes(organism.id),reduced,cave});
+    }
     for (const gate of cave.gates)
       if (!trip.opened.includes(gate.id)) {
         const r = cave.rooms.find((r) => r.id === gate.id);
@@ -688,14 +694,25 @@ export class HollowRenderer {
       c.save();
       c.translate(hazard.x, hazard.y);
       if (hazard.kind === "current") {
+        const direction=hazard.phase<.5?-1:1;
+        c.globalAlpha=.12;
+        for(let band=0;band<3;band++) {
+          c.strokeStyle='#8bd6e2';c.lineWidth=5-band;
+          c.beginPath();
+          for(let x=-85;x<=85;x+=5) {
+            const y=(band-1)*23+Math.sin(x*.035-t*direction*1.5+band)*7;
+            if(x===-85)c.moveTo(x,y);else c.lineTo(x,y);
+          }
+          c.stroke();
+        }
         c.globalAlpha = 0.25;
         for (let i = 0; i < 6; i++) {
-          const x = -60 + ((t * 30 + i * 21) % 120);
+          const x = direction*(-70 + ((t * 55 + i * 21) % 140));
           line(
             c,
             [
               [x, -20 + (i % 3) * 17],
-              [x + 16, -20 + (i % 3) * 17],
+              [x + direction*27, -20 + (i % 3) * 17],
             ],
             "#86e6ef",
             1.4,
@@ -746,11 +763,31 @@ export class HollowRenderer {
         (!cave.rooms.find((r) => r.id === f.room)?.optional ||
           trip.opened.includes(f.room))
       ) {
+        if(f.activity==='buried') {
+          c.save();c.globalAlpha=.4;
+          for(let i=0;i<5;i++) ellipse(c,f.x-10+i*5,f.y+9+Math.sin(t+i)*2,3,1.3,'#aaafa2');
+          c.restore();continue;
+        }
         c.save();
         c.translate(f.x, f.y);
+        if(f.disguised) {
+          c.shadowColor='#d9bbf2';c.shadowBlur=13;
+          gem(c,0,0,12,'#c8a5ef');c.restore();continue;
+        }
+        c.globalAlpha=f.opacity??1;
+        if(f.ecologyRole==='trickster'&&f.illusionStrength>.1) {
+          for(let i=1;i<=3;i++) {
+            c.save();c.translate(Math.cos(t*.7+i)*28*i,Math.sin(t*.7+i)*16*i);
+            c.globalAlpha=.17*f.illusionStrength*(1-i*.15);
+            c.scale((f.vx<0?-1:1)*f.artScale,f.artScale);
+            drawHollowFish(c,f.species,reduced?0:t+f.phase+i,f.item);c.restore();
+          }
+        }
+        if(f.carryingShiny) gem(c,5,9,3,'#e3cc96');
         c.rotate(f.angle * 0.12);
         c.scale((f.vx < 0 ? -1 : 1) * f.artScale, f.artScale);
         drawHollowFish(c, f.species, reduced ? 0 : t + f.phase, f.item);
+        if(f.activity==='attached') ellipse(c,0,8,3,2,'#e3d7b8');
         c.restore();
       }
     if (controller.currentRoom === "celestial") {

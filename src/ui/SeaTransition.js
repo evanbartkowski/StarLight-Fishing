@@ -25,9 +25,9 @@ const aquariumCharm = index => {
   return `<svg viewBox="0 0 80 80" aria-hidden="true">${art[index % art.length]}</svg>`;
 };
 const CLOUD_FORMS = [
-  ['M48 146C21 148 7 128 13 109C17 92 34 83 54 86C49 62 66 39 92 40C102 16 132 9 154 27C177 11 207 23 214 48C243 32 273 48 278 76C303 68 330 85 331 107C354 113 352 139 329 147C299 157 267 150 236 154H83C68 154 57 152 48 146Z','M54 89Q72 85 81 99M95 43Q116 43 122 62M216 51Q235 51 241 68M277 80Q283 95 276 106M77 132Q111 143 139 133M229 136Q260 146 287 135'],
-  ['M35 148C10 139 7 116 24 103C35 94 47 93 61 97C54 74 69 50 92 49C104 22 138 20 157 42C178 24 211 29 222 55C245 44 270 54 278 77C297 69 321 83 324 102C349 107 358 134 335 147C316 160 287 154 267 156H80C60 156 44 154 35 148Z','M61 100Q77 97 87 108M96 52Q116 49 125 66M158 45Q180 40 189 57M280 81Q285 95 278 107M49 131Q75 143 102 135M216 139Q246 147 270 139'],
-  ['M44 149C18 145 7 126 18 108C26 96 41 91 57 94C53 68 75 46 100 52C112 27 144 20 165 40C187 14 222 29 227 57C250 47 278 61 281 84C304 78 324 91 326 112C351 121 346 144 325 151C301 159 279 154 253 156H80C66 156 52 154 44 149Z','M58 96Q75 92 84 106M103 55Q122 51 132 69M168 42Q185 34 198 50M229 60Q247 58 254 74M281 88Q287 101 277 111M75 134Q105 144 131 137M219 140Q245 148 270 140'],
+  'M48 146C21 148 7 128 13 109C17 92 34 83 54 86C49 62 66 39 92 40C102 16 132 9 154 27C177 11 207 23 214 48C243 32 273 48 278 76C303 68 330 85 331 107C354 113 352 139 329 147C299 157 267 150 236 154H83C68 154 57 152 48 146Z',
+  'M35 148C10 139 7 116 24 103C35 94 47 93 61 97C54 74 69 50 92 49C104 22 138 20 157 42C178 24 211 29 222 55C245 44 270 54 278 77C297 69 321 83 324 102C349 107 358 134 335 147C316 160 287 154 267 156H80C60 156 44 154 35 148Z',
+  'M44 149C18 145 7 126 18 108C26 96 41 91 57 94C53 68 75 46 100 52C112 27 144 20 165 40C187 14 222 29 227 57C250 47 278 61 281 84C304 78 324 91 326 112C351 121 346 144 325 151C301 159 279 154 253 156H80C66 156 52 154 44 149Z',
 ];
 
 function appendCloudBanks(el, palette, colors, width, height) {
@@ -35,8 +35,6 @@ function appendCloudBanks(el, palette, colors, width, height) {
   const stepX = cloudWidth * .62, stepY = cloudWidth * .24;
   const columns = Math.ceil(width / stepX) + 2, rows = Math.ceil(height / stepY) + 2;
   const sequence = ++cloudSequence;
-  const rim = palette?.rim || colors[0], spectrum = palette?.pearls || [rim, rim, rim];
-  const stops = spectrum.map((color, index) => `<stop offset="${index / (spectrum.length - 1) * 100}%" stop-color="color-mix(in srgb,${color} 32%,#e3e9f0)"/>`).join('');
   const fillStops = tint => `<stop stop-color="color-mix(in srgb,${tint} 8%,#fffefa)"/><stop offset=".48" stop-color="color-mix(in srgb,${tint} 13%,#f8fbff)"/><stop offset="1" stop-color="color-mix(in srgb,${tint} 21%,#e2eaf3)"/>`;
   const mass = 'M-80-80H420C500-80 598-20 570 70C674 65 715 148 642 218C750 260 738 370 637 407C724 464 710 563 628 600C730 654 704 756 613 785C704 835 693 953 586 975C646 1051 526 1100 430 1080H-80Z';
   const banks = {};
@@ -46,7 +44,7 @@ function appendCloudBanks(el, palette, colors, width, height) {
     // Continuous scalloped banks overlap across the whole screen. Individual
     // billows then give their interiors shape, rather than exposing a flat veil.
     const id = `realm-cloud-${sequence}-${side}`;
-    bank.innerHTML = `<svg class="realm-cloud-mass" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="${id}-fill" x2=".25" y2="1">${fillStops(colors[0])}</linearGradient><linearGradient id="${id}-rim" x2="1" y2=".6">${stops}</linearGradient></defs><path d="${mass}" ${side === 'right' ? 'transform="translate(1000 0) scale(-1 1)"' : ''} fill="url(#${id}-fill)" stroke="url(#${id}-rim)" stroke-width="1" stroke-opacity=".3" vector-effect="non-scaling-stroke"/></svg>`;
+    bank.innerHTML = `<svg class="realm-cloud-mass" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="${id}-fill" x2=".25" y2="1">${fillStops(colors[0])}</linearGradient></defs><path d="${mass}" ${side === 'right' ? 'transform="translate(1000 0) scale(-1 1)"' : ''} fill="url(#${id}-fill)"/></svg>`;
     el.append(bank);
     const billows = document.createElement('div');
     billows.className = `realm-cloud-bank realm-cloud-bank-${side} realm-cloud-billows`;
@@ -56,7 +54,7 @@ function appendCloudBanks(el, palette, colors, width, height) {
   for (let row = -1; row < rows; row++) {
     for (let column = -1; column < columns; column++) {
       const i = (row + 1) * (columns + 1) + column + 1, id = `realm-cloud-${sequence}-${i}`;
-      const [outline, wisps] = CLOUD_FORMS[i % CLOUD_FORMS.length];
+      const outline = CLOUD_FORMS[i % CLOUD_FORMS.length];
       const size = cloudWidth * (.9 + scatter(i + 19) * .24);
       const x = (column + (row % 2 ? .5 : 0)) * stepX - cloudWidth * .17 + (scatter(i + 3) - .5) * cloudWidth * .1;
       const y = row * stepY - cloudWidth * .12 + (scatter(i + 13) - .5) * cloudWidth * .04;
@@ -66,7 +64,7 @@ function appendCloudBanks(el, palette, colors, width, height) {
       cloud.setAttribute('aria-hidden', 'true');
       cloud.classList.add('realm-cloud-shape');
       cloud.style.cssText = `left:${x}px;top:${y}px;width:${size}px;--cloud-tilt:${(scatter(i + 31) - .5) * 6}deg`;
-      cloud.innerHTML = `<defs><linearGradient id="${id}-fill" x1="0" y1="0" x2=".22" y2="1">${fillStops(palette?.pearls?.[i % palette.pearls.length] || colors[0])}</linearGradient><linearGradient id="${id}-rim" x1="0" y1="0" x2="1" y2=".6">${stops}</linearGradient></defs><path d="${outline}" fill="url(#${id}-fill)" stroke="url(#${id}-rim)" stroke-width=".85" stroke-opacity=".45" vector-effect="non-scaling-stroke"/><path d="${wisps}" fill="none" stroke="#c7d5df" stroke-width=".85" stroke-opacity=".32" stroke-linecap="round"/><path d="M76 112C103 100 137 113 158 106M220 102Q244 95 264 103" fill="none" stroke="#ffffff" stroke-width="1.3" stroke-opacity=".65" stroke-linecap="round"/>`;
+      cloud.innerHTML = `<defs><linearGradient id="${id}-fill" x1="0" y1="0" x2=".22" y2="1">${fillStops(palette?.pearls?.[i % palette.pearls.length] || colors[0])}</linearGradient></defs><path d="${outline}" fill="url(#${id}-fill)"/>`;
       banks[x + size * .5 < width * .5 ? 'left' : 'right'].append(cloud);
     }
   }
