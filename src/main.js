@@ -16,6 +16,7 @@ import './ui/VoyageProgression.css';
 import './ui/HarborRefinement.css';
 import './ui/AquariumLiving.css';
 import { GameLoop } from './GameLoop.js';
+import { getRenderQuality } from './rendering/RenderQuality.js';
 import { soundManager } from './audio/SoundManager.js';
 import { saveSystem } from './systems/SaveSystem.js';
 import { ParticleSystem } from './systems/ParticleSystem.js';
@@ -60,12 +61,16 @@ let screenHeight = window.innerHeight;
 let oceanWorld = null;
 let uiManager = null;
 let zoneManager = null;
+let gameLoop = null;
 let canvasRect = null;
 
 function handleResize() {
-  dpr = Math.min(window.devicePixelRatio || 1, window.matchMedia('(pointer: coarse)').matches ? 1.5 : 2);
   screenWidth = window.innerWidth;
   screenHeight = window.innerHeight;
+  const quality = getRenderQuality(screenWidth, screenHeight, window.devicePixelRatio,
+    window.matchMedia('(pointer: coarse)').matches, save.data.settings.graphicsQuality);
+  dpr = quality.dpr;
+  gameLoop?.setRenderRate(quality.fps);
 
   canvas.width = screenWidth * dpr;
   canvas.height = screenHeight * dpr;
@@ -1741,8 +1746,18 @@ setTimeout(() => {
 
 // Start game loop
 const welcomeScreen = document.getElementById('welcome-popup');
-const gameLoop = new GameLoop(update, render, () => (uiManager.activeModal || welcomeScreen?.style.display !== 'none') ? 1000 / 15 : 0);
+gameLoop = new GameLoop(update, render, () => {
+  const modalOpen = uiManager.activeModal || welcomeScreen?.style.display !== 'none';
+  const batterySaver = save.data.settings.graphicsQuality === 'low';
+  return modalOpen && !batterySaver ? 1000 / 15 : 0;
+});
+uiManager.onGraphicsChanged = handleResize;
+handleResize();
 gameLoop.start();
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) gameLoop.stop();
+  else gameLoop.start();
+});
 
 // Global audio gesture unlock: ensure music starts seamlessly on any user interaction or window focus
 const unlockAudioOnGesture = () => {

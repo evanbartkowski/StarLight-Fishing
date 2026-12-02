@@ -645,7 +645,7 @@ export class UIManager {
       if (opening) {
         await this.watchOpeningVoyage({muted:originalMuted,musicMode:'surface',onReveal:showGuide});
       }
-      this.showAccountChat();
+      this.showAccountChat({ minimized: globalThis.matchMedia?.('(max-width: 768px)')?.matches ?? false });
       try { showGuide();
       } catch (e) {
         console.warn('Tutorial/Chat open error:', e);
@@ -980,22 +980,22 @@ export class UIManager {
     }
   }
 
-  showAccountChat() {
+  showAccountChat({ minimized = false } = {}) {
     if (!this.saveSystem?.isChatUnlocked()) return false;
     if (accountManager.isGuest() || !accountManager.getCurrentUser()) return false;
     const panel = document.getElementById('fleet-radio');
     if (!panel) return false;
     panel.hidden = false;
-    panel.classList.remove('fleet-minimized');
+    panel.classList.toggle('fleet-minimized', minimized);
     this.positionFleet?.();
     const content = panel.querySelector('#fleet-content');
-    if (content) content.hidden = false;
+    if (content) content.hidden = minimized;
     const toggle = panel.querySelector('#fleet-toggle');
     if (toggle) {
-      toggle.textContent = '\u2212';
-      toggle.setAttribute('aria-expanded', 'true');
-      toggle.setAttribute('aria-label', 'Minimize Fleet Radio');
-      toggle.title = 'Minimize Fleet Radio';
+      toggle.textContent = minimized ? '+' : '\u2212';
+      toggle.setAttribute('aria-expanded', String(!minimized));
+      toggle.setAttribute('aria-label', minimized ? 'Expand Fleet Radio' : 'Minimize Fleet Radio');
+      toggle.title = minimized ? 'Expand Fleet Radio' : 'Minimize Fleet Radio';
     }
     this.chatManager?.connect();
     return true;
@@ -1054,7 +1054,7 @@ export class UIManager {
     const captain = accountManager.getCurrentUser();
     if (!accountManager.isGuest() && captain && fleet && !fleet.hidden && !this.activeModal && this._focusedCaptain !== captain) {
       this._focusedCaptain = captain;
-      this.showAccountChat();
+      this.showAccountChat({ minimized: globalThis.matchMedia?.('(max-width: 768px)')?.matches ?? false });
     }
     if (!captain) this._focusedCaptain = null;
     const isDiving = (gameState === 'CASTING' || gameState === 'DESCENDING' || gameState === 'REELING');
@@ -1698,7 +1698,7 @@ export class UIManager {
             const captainName = accountManager.getCurrentUser() || 'A new captain';
             this.chatManager?.sendBroadcast('[Fleet Radio]', `${captainName} has acquired a radio and joined the frequency!`);
             this.showToast(`📻 Shortwave Transceiver Installed! Fleet Radio is now online!`);
-            this.showAccountChat();
+            this.showAccountChat({ minimized: globalThis.matchMedia?.('(max-width: 768px)')?.matches ?? false });
           } else {
             this.showToast(`✨ Upgraded ${upg.name} to Level ${currentLvl + 1}!`);
           }
@@ -1727,7 +1727,7 @@ export class UIManager {
           if (upgId === 'maritimeRadio' && currentLvl === 0) {
             const captainName = accountManager.getCurrentUser() || 'A new captain';
             this.chatManager?.sendBroadcast('[Fleet Radio]', `${captainName} has acquired a radio and joined the frequency!`);
-            this.showAccountChat();
+            this.showAccountChat({ minimized: globalThis.matchMedia?.('(max-width: 768px)')?.matches ?? false });
           }
           soundManager.playUpgrade();
           this.onUpgradePurchased?.();
@@ -5913,6 +5913,19 @@ export class UIManager {
         </div>
 
         <div class="settings-section settings-card-elevated">
+          <h3>Performance</h3>
+          <div class="setting-item">
+            <label for="setting-graphics-quality">Graphics quality:</label>
+            <select id="setting-graphics-quality">
+              <option value="auto" ${!['low', 'high'].includes(settings.graphicsQuality) ? 'selected' : ''}>Automatic</option>
+              <option value="low" ${settings.graphicsQuality === 'low' ? 'selected' : ''}>Battery saver</option>
+              <option value="high" ${settings.graphicsQuality === 'high' ? 'selected' : ''}>High</option>
+            </select>
+          </div>
+          <p class="customize-note">Use Battery saver for smoother play on older devices and lower power use.</p>
+        </div>
+
+        <div class="settings-section settings-card-elevated">
           <h3><span class="settings-sec-icon">${SETTINGS_ART.angler}</span> Vessel &amp; Angler Customization</h3>
           <p class="settings-subcopy">Customize boat paint colors, equip ship hulls unlocked from the Traveling Merchant, deck trinkets, and your captain look.</p>
           <div class="settings-btn-row">
@@ -5979,6 +5992,12 @@ export class UIManager {
     `;
 
     this.openModal('Settings & Career Records', modalBody);
+
+    document.getElementById('setting-graphics-quality')?.addEventListener('change', (event) => {
+      this.saveSystem.data.settings.graphicsQuality = event.target.value;
+      this.saveSystem.save();
+      this.onGraphicsChanged?.();
+    });
 
     document.getElementById('music-vol')?.addEventListener('input', (e) => {
       const badge = document.getElementById('music-vol-val');

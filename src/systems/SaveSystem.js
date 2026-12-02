@@ -150,6 +150,7 @@ export class SaveSystem {
         hasStartedAdventure: false,
         alwaysAskOnCatch: true,
         hideSeabedTraps: false,
+        graphicsQuality: 'auto',
         showHoverNames: true,
         disableLegendaryRainbowLights: false,
         echoesAuraEnabled: false,
