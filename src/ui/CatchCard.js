@@ -11,8 +11,8 @@ import { getSeaById } from '../entities/SeasData.js';
 export function specimen(item, x, y, options = {}) {
   const species = resolveSavedSpecies(item);
   if (!species) return null;
-  const fish = new Fish(species, x, y, { shinyChance: 0, surfaceY: options.surfaceY ?? 0, hairColor: item.hairColor || species.hairColor });
-  for (const key of ['size', 'weight', 'weightClass', 'mutation', 'isShiny', 'crown']) if (item[key] !== undefined) fish[key] = item[key];
+  const fish = new Fish(species, x, y, { shinyChance: 0, surfaceY: options.surfaceY ?? 0, hairColor: item.hairColor || species.hairColor, rareTrait: item.rareTrait || null });
+  for (const key of ['size', 'weight', 'weightClass', 'mutation', 'isShiny', 'crown', 'rareTrait', 'rareTraitLabel', 'rareTraitMult']) if (item[key] !== undefined) fish[key] = item[key];
   fish.rarity=item.rarity||fish.rarity;fish.isLegendary=fish.isLegendary||fish.rarity==='legendary';fish.isMythic=fish.isMythic||!!item.isMythic;
   fish.geneticMutation = item.geneticMutation || null;
   if (item.isAberration) applyAberration(fish, item, { price: false });

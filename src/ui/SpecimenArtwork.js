@@ -9,7 +9,7 @@ const escape = value => String(value || '').replace(/[&<>"']/g, c => ({'&':'&amp
 export function specimenThumbnail(item) {
   const id=item.speciesId||item.species?.id||item.id;
   if(isSalvageSpecies({id}))return treasureSvg({...item,speciesId:id})||'';
-  const key = JSON.stringify([item.speciesId || item.species?.id || item.id,item.name,item.primaryColor,item.finColor,!!item.isShiny,item.mutation,item.geneticMutation,!!item.isAberration,item.hairColor,hasCloudkissedAppearance(item)]);
+  const key = JSON.stringify([item.speciesId || item.species?.id || item.id,item.name,item.primaryColor,item.finColor,!!item.isShiny,item.mutation,item.geneticMutation,!!item.isAberration,item.hairColor,hasCloudkissedAppearance(item),item.rareTrait || null]);
   if (!cache.has(key)) {
     const canvas = document.createElement('canvas'); canvas.width = 224; canvas.height = 144;
     const ctx = canvas.getContext('2d', { willReadFrequently: true });

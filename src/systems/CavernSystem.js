@@ -83,14 +83,14 @@ export class CavernSystem {
 
     const surfaceLimitY = w.surfaceY + 55 * (w.pixelsPerMeter || 15);
 
-    // Reduce ordinary open-water creature spawns inside the cave span (~38%) while never leaving any 140m depth band completely barren
+    // Reduce ordinary open-water creature spawns inside the cave span (~38%) while never leaving any 95m depth band barren
     if (Array.isArray(w.entities.fish)) {
       const filterRng = cavernRandom((this.seed ^ 0x4b1d29) >>> 0);
       const pxPerM = w.pixelsPerMeter || 15;
       const bandCounts = new Map();
       for (const f of w.entities.fish) {
         if (!f || f.cavernResident) continue;
-        const b = Math.floor((f.y - w.surfaceY) / (140 * pxPerM));
+        const b = Math.floor((f.y - w.surfaceY) / (95 * pxPerM));
         bandCounts.set(b, (bandCounts.get(b) || 0) + 1);
       }
       w.entities.fish = w.entities.fish.filter(f => {
@@ -98,7 +98,7 @@ export class CavernSystem {
         if (f.y < this.region.topY + 28 || f.y > this.region.bottomY - 28) return true;
         const sp = f.species || {};
         if (f.y < surfaceLimitY || sp.isGodTier || sp.isSpecialDeep || sp.isMythic || sp.secretEncounter || sp.conditions?.event || sp.conditions?.time) return true;
-        const b = Math.floor((f.y - w.surfaceY) / (140 * pxPerM));
+        const b = Math.floor((f.y - w.surfaceY) / (95 * pxPerM));
         const remainingInBand = bandCounts.get(b) || 0;
         if (remainingInBand <= 1) return true;
         if (filterRng() < 0.38) return true;
@@ -369,9 +369,11 @@ export class CavernSystem {
       fish.x = clamp(fish.x, innerLeft, innerRight);
     }
 
-    // Keep open-water hazards & marine enemies strictly out of cave stone walls while inside the cavern band
+    // Keep open-water hazards & marine enemies strictly out of cave stone walls (and keep rocks/narrow corridors off the drop centerline)
+    const cavCenterX = (region.width || this.world.worldWidth) * 0.5;
     for (const haz of this.world.entities.hazards || []) {
       if (!haz || haz.behavior?.expedition || haz.y < region.topY - 16 || haz.y > region.bottomY + 16) continue;
+      if (!haz.marineKind && 'driftX' in haz) haz.driftX = 0;
       const { left, right } = cavernBounds(region, clamp(haz.y, region.topY, region.bottomY));
       const pad = Math.min(48, (haz.radius || 20) + 12);
       const innerLeft = left + pad;
@@ -385,6 +387,16 @@ export class CavernSystem {
         haz.x = innerRight;
         if ('facing' in haz) haz.facing = -1;
         if ('homeX' in haz) haz.homeX = Math.min(haz.homeX || innerRight, innerRight - 24);
+      }
+      if ((innerRight - innerLeft) < 380) {
+        const minCenterKeepout = (haz.radius || 20) + 48;
+        if (Math.abs(haz.x - cavCenterX) < minCenterKeepout) {
+          const onLeft = haz.x < cavCenterX;
+          haz.x = onLeft
+            ? Math.max(innerLeft, cavCenterX - minCenterKeepout)
+            : Math.min(innerRight, cavCenterX + minCenterKeepout);
+          if ('homeX' in haz) haz.homeX = haz.x;
+        }
       }
     }
 

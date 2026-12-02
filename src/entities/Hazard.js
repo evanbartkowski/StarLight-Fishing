@@ -50,6 +50,20 @@ export class Hazard {
     this.timer = Math.random() * Math.PI * 2;
     this.pulseSpeed = 1.8 + Math.random() * 1.2;
     this.driftX = (Math.random() * 2 - 1) * (this.isColossal ? 0.25 : 0.45);
+    this.ambushState = this.marineKind === 'crab' ? 'hidden' : null;
+    this.ambushTimer = 0;
+    this.ambushVec = { x: 0, y: 0 };
+    const isTrailJelly = this.marineKind === 'jelly' && (
+      typeConfig.hasStingTrail === true ||
+      (typeConfig.hasStingTrail !== false && (
+        typeConfig.id === 'marine_2_specialist' ||
+        this.zone === 2 || this.zone === 4 || this.zone === 6 || this.zone === 7 ||
+        (Math.round(Math.abs(x) * 7 + Math.abs(y) * 13) % 2 === 0)
+      ))
+    );
+    this.hasStingTrail = isTrailJelly;
+    this.stingTrail = [];
+    this._stingSpawnTimer = 0.25;
   }
 
   update(dt, worldWidth, hook = null) {
@@ -106,10 +120,93 @@ export class Hazard {
       return;
     }
     if (this.marineKind) {
-      this.restTime = Math.max(0, this.restTime - deltaSec);
-      const config = this.behavior;
       const active = hook && ['DESCENDING', 'REELING'].includes(hook.state);
       const distance = active ? Math.hypot(hook.x - this.x, hook.y - this.y) : Infinity;
+
+      // Some enemy jellies leave a slow sting trail behind as they drift
+      if (this.marineKind === 'jelly' && this.hasStingTrail) {
+        for (let i = this.stingTrail.length - 1; i >= 0; i--) {
+          const n = this.stingTrail[i];
+          n.life -= deltaSec;
+          n.x += Math.sin(this.timer * 2 + i) * 5 * deltaSec;
+          if (n.life <= 0) this.stingTrail.splice(i, 1);
+        }
+        this._stingSpawnTimer -= deltaSec;
+        if (this._stingSpawnTimer <= 0) {
+          this._stingSpawnTimer = 0.28;
+          this.stingTrail.push({ x: this.x, y: this.y + 4, life: 4.0, maxLife: 4.0, radius: 13 });
+          if (this.stingTrail.length > 14) this.stingTrail.shift();
+        }
+      }
+
+      // Specialized Ambush AI for Crab Enemies: crouch hidden until hook closes in -> telegraph -> sudden lunge
+      if (this.marineKind === 'crab') {
+        const config = this.behavior;
+        this.restTime = Math.max(0, this.restTime - deltaSec);
+        this.ambushTimer = Math.max(0, (this.ambushTimer || 0) - deltaSec);
+        const detectRange = (config.detectionRadius || 260) * 0.92;
+        if (this.ambushState === 'hidden') {
+          this._ambushPatrolDir ||= 1;
+          this.vx = this._ambushPatrolDir * Math.max(24, (config.speed || 90) * 0.25);
+          this.vy = Math.cos(this.timer * 0.8) * 6;
+          this.x += this.vx * deltaSec;
+          this.y = this.homeY + Math.sin(this.timer * 0.6) * 8;
+          if (Math.abs(this.x - this.homeX) > 48) this._ambushPatrolDir = this.x > this.homeX ? -1 : 1;
+          this.facing = this._ambushPatrolDir;
+          if (active && this.restTime <= 0 && distance < detectRange) {
+            this.ambushState = 'telegraph';
+            this.ambushTimer = 0.42;
+            this.facing = Math.sign(hook.x - this.x) || 1;
+          }
+          return;
+        }
+        if (this.ambushState === 'telegraph') {
+          this.facing = (active && Math.abs(hook.x - this.x) > 1) ? Math.sign(hook.x - this.x) : this.facing;
+          this.vx = 0; this.vy = 0;
+          if (!active) { this.ambushState = 'hidden'; return; }
+          if (this.ambushTimer <= 0) {
+            const tx = hook.x + (hook.vx || 0) * 0.14;
+            const ty = hook.y + (hook.vy || 0) * 0.14;
+            const dx = tx - this.x, dy = ty - this.y;
+            const len = Math.hypot(dx, dy) || 1;
+            this.ambushVec = { x: dx / len, y: dy / len };
+            this.ambushState = 'lunge';
+            this.ambushTimer = 0.64;
+          }
+          return;
+        }
+        if (this.ambushState === 'lunge') {
+          const lungeSpd = Math.max(255, (config.speed || 120) * 1.9);
+          this.vx = this.ambushVec.x * lungeSpd;
+          this.vy = this.ambushVec.y * lungeSpd;
+          this.x = Math.max(this.radius, Math.min(worldWidth - this.radius, this.x + this.vx * deltaSec));
+          this.y = Math.max(this.minY ?? 0, Math.min(this.maxY ?? Infinity, this.y + this.vy * deltaSec));
+          this.facing = this.vx >= 0 ? 1 : -1;
+          this.swimAngle = Math.atan2(this.vy, Math.abs(this.vx) || 1) * 0.55;
+          if (this.ambushTimer <= 0 || !active) {
+            this.ambushState = 'recover';
+            this.ambushTimer = 2.5;
+            this.restTime = 2.0;
+          }
+          return;
+        }
+        // recover: scuttle briskly back toward cover
+        const rx = this.homeX - this.x, ry = this.homeY - this.y;
+        const rLen = Math.hypot(rx, ry) || 1;
+        const retSpd = Math.max(95, (config.speed || 100) * 0.72);
+        this.vx = (rx / rLen) * retSpd;
+        this.vy = (ry / rLen) * retSpd;
+        this.x += this.vx * deltaSec;
+        this.y += this.vy * deltaSec;
+        this.facing = Math.abs(rx) > 2 ? Math.sign(rx) : this.facing;
+        this.swimAngle *= Math.max(0, 1 - 6 * deltaSec);
+        if (rLen < 14 || this.ambushTimer <= 0) {
+          this.ambushState = 'hidden';
+        }
+        return;
+      }
+      this.restTime = Math.max(0, this.restTime - deltaSec);
+      const config = this.behavior;
       const isCaldera = this.zone === 6 || this.behavior?.zone === 6;
       const isShark = this.marineKind === 'shark' || this.type?.includes('shark');
       const isCalderaShark = (isCaldera && isShark) || (isCaldera && this.isColossal);
@@ -188,6 +285,19 @@ export class Hazard {
 
     // Subtle vertical wave undulation
     this.y += Math.sin(this.timer * 1.5) * 0.35;
+  }
+
+  intersectsStingTrail(x, y, hookRadius = 36) {
+    if (!this.stingTrail?.length) return false;
+    const hitR = hookRadius * 0.55;
+    for (let i = this.stingTrail.length - 1; i >= 0; i--) {
+      const node = this.stingTrail[i];
+      if (Math.hypot(node.x - x, node.y - y) < (node.radius || 13) + hitR) {
+        this.stingTrail.splice(i, 1);
+        return true;
+      }
+    }
+    return false;
   }
 
   intersectsHook(x, y, hookRadius) {

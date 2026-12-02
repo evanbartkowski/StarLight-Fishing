@@ -1,4 +1,5 @@
 import {drawMutantThreat} from '../rendering/TrenchRevivalArtwork.js';
+import { drawCrabAmbush, drawJellyStingBellAccents } from '../rendering/StingAndAmbushArt.js';
 function drawStar4(ctx, cx, cy, outerR, innerR) {
   ctx.beginPath();
   for (let i = 0; i < 8; i++) {
@@ -784,18 +785,10 @@ export function drawMarineThreat(ctx, threat) {
       ctx.quadraticCurveTo(0, r * .15, -r * .75, -r * .2); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#e0f2fe';
       ctx.beginPath(); ctx.ellipse(-r * .2, -r * .45, r * .18, r * .09, -.4, 0, Math.PI * 2); ctx.fill();
+      drawJellyStingBellAccents(ctx, threat, r, t);
     }
   } else if (threat.marineKind === 'crab') {
-    for (const side of [-1, 1]) for (let i = 0; i < 4; i++) {
-      ctx.beginPath(); ctx.moveTo((i - 1.5) * r * .28, side * r * .2);
-      ctx.lineTo((i - 1.5) * r * .5, side * r * (.6 + Math.sin(t + i) * .1));
-      ctx.lineTo((i - 1.5) * r * .7, side * r * .8); ctx.stroke();
-    }
-    ctx.beginPath(); ctx.ellipse(0, 0, r * .65, r * .42, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    for (const side of [-1, 1]) {
-      ctx.beginPath(); ctx.moveTo(r * .3, side * r * .2); ctx.lineTo(r * .9, side * r * .5); ctx.stroke();
-      ctx.beginPath(); ctx.arc(r * .9, side * r * .5, r * .22, .4, Math.PI * 1.8); ctx.lineTo(r * .9, side * r * .5); ctx.fill(); ctx.stroke();
-    }
+    drawCrabAmbush(ctx, threat, r, t);
   } else if (threat.marineKind === 'nautilus') {
     if (isVoidRealm) {
       drawChronovoreNautilus(ctx, threat, r, t);

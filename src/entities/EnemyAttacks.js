@@ -5,7 +5,7 @@ export function updateAttack(enemy, dt, hook, width) {
     const shot = enemy.shots[i]; shot.x += shot.vx * step; shot.y += shot.vy * step; shot.life -= step;
     if (shot.life <= 0 || shot.x < -40 || shot.x > width + 40) enemy.shots.splice(i, 1);
   }
-  if (!enemy.behavior.attack) return false;
+  if (!enemy.behavior.attack || enemy.marineKind === 'crab') return false;
   enemy.attackCooldown = Math.max(0, (enemy.attackCooldown ?? 1.5) - step);
   const active = hook && ['DESCENDING', 'REELING'].includes(hook.state);
   const attackRadius = Math.max(540, (enemy.behavior?.detectionRadius ? enemy.behavior.detectionRadius * 1.15 : 540));
@@ -65,9 +65,44 @@ export function updateAttack(enemy, dt, hook, width) {
 }
 
 export function drawAttack(ctx, enemy, cameraY, height = 2000) {
-  if (!enemy.attackState && !enemy.shots?.length) return;
+  if (!enemy.attackState && !enemy.shots?.length && !enemy.stingTrail?.length) return;
   ctx.save();
   ctx.globalAlpha = 1;
+
+  // Bioluminescent Venomous Sting Trail left behind selected enemy jellies
+  if (enemy.stingTrail?.length >= 1) {
+    const glow = enemy.glow || '#c084fc';
+    const pts = enemy.stingTrail;
+    if (pts.length >= 2) {
+      for (let i = 1; i < pts.length; i++) {
+        const a = pts[i - 1], b = pts[i];
+        const ratio = Math.max(0, Math.min(1, b.life / (b.maxLife || 4)));
+        ctx.strokeStyle = glow;
+        ctx.globalAlpha = ratio * 0.45;
+        ctx.lineWidth = Math.max(2, 5.5 * ratio);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y - cameraY);
+        ctx.lineTo(b.x, b.y - cameraY);
+        ctx.stroke();
+      }
+    }
+    for (const node of pts) {
+      const ratio = Math.max(0, Math.min(1, node.life / (node.maxLife || 4)));
+      const ny = node.y - cameraY;
+      ctx.globalAlpha = ratio * 0.36;
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(node.x, ny, (node.radius || 12) * (0.55 + ratio * 0.45), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = ratio * 0.8;
+      ctx.fillStyle = '#fae8ff';
+      ctx.beginPath();
+      ctx.arc(node.x, ny, 2.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
 
   // Cavitation wake and bubble trail during high-speed dash
   if (enemy.attackState && enemy.behavior.attack === 'dash' && enemy.attackState.warning <= 0) {

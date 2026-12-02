@@ -54,6 +54,11 @@ export class CavernLivingObstacle {
     this.cooldown = 0;
     // Carnivore snap animation
     this.biteProgress = 0;
+    this.hasStingTrail = this.kind === 'jellyfish' && (cfg.hasStingTrail !== undefined ? Boolean(cfg.hasStingTrail) : (Math.round(Math.abs(this.homeX) + Math.abs(this.homeY)) % 2 === 0));
+    this.stingTrail = [];
+    this._stingTimer = 0.25;
+    this.crabAmbushPhase = this.kind === 'crab' ? 'crouch' : null;
+    this.crabAmbushTimer = 0;
   }
 
   _sampleClamOpenAmount() {
@@ -81,17 +86,50 @@ export class CavernLivingObstacle {
     this.biteProgress = Math.max(0, this.biteProgress - sec * 2.2);
 
     if (this.kind === 'jellyfish') {
-      this.y = this.homeY + Math.sin(this.timer * 1.4) * 7;
+      this.x = this.homeX + Math.sin(this.timer * 0.95) * 14;
+      this.y = this.homeY + Math.sin(this.timer * 1.4) * 9;
+      if (this.hasStingTrail) {
+        for (let i = this.stingTrail.length - 1; i >= 0; i--) {
+          this.stingTrail[i].life -= sec;
+          if (this.stingTrail[i].life <= 0) this.stingTrail.splice(i, 1);
+        }
+        this._stingTimer -= sec;
+        if (this._stingTimer <= 0) {
+          this._stingTimer = 0.34;
+          this.stingTrail.push({ x: this.x, y: this.y + 8, life: 3.2, maxLife: 3.2, radius: 11 });
+          if (this.stingTrail.length > 10) this.stingTrail.shift();
+        }
+      }
     } else if (this.kind === 'crab') {
       const dist = hook ? Math.hypot(hook.x - this.x, hook.y - this.y) : 999;
-      if (hook && ['DESCENDING', 'REELING'].includes(hook.state) && dist < 82 && this.cooldown <= 0) {
-        this.alert = Math.min(1, this.alert + sec * 3.5);
-        const dir = this.side === 'right' ? -1 : 1;
-        const targetOffset = dir * clamp((hook.x - this.homeX) * dir * 0.35, 0, 18);
-        this.x += (this.homeX + targetOffset - this.x) * Math.min(1, sec * 4.2);
+      const dir = this.side === 'right' ? -1 : 1;
+      const active = hook && ['DESCENDING', 'REELING'].includes(hook.state);
+      this.crabAmbushTimer = Math.max(0, (this.crabAmbushTimer || 0) - sec);
+      if (this.crabAmbushPhase === 'crouch') {
+        this.alert = Math.max(0, this.alert - sec * 2.5);
+        this.x += (this.homeX + dir * 2 - this.x) * Math.min(1, sec * 4);
+        if (active && this.cooldown <= 0 && dist < 96) {
+          this.crabAmbushPhase = 'telegraph';
+          this.crabAmbushTimer = 0.28;
+        }
+      } else if (this.crabAmbushPhase === 'telegraph') {
+        this.alert = 1;
+        this.x = this.homeX + dir * 3 + Math.sin(this.timer * 48) * 1.4;
+        if (this.crabAmbushTimer <= 0) {
+          this.crabAmbushPhase = 'lunge';
+          this.crabAmbushTimer = 0.42;
+        }
+      } else if (this.crabAmbushPhase === 'lunge') {
+        this.alert = 1;
+        this.x += (this.homeX + dir * 16 - this.x) * Math.min(1, sec * 14);
+        if (this.crabAmbushTimer <= 0) {
+          this.crabAmbushPhase = 'retreat';
+          this.crabAmbushTimer = 1.6;
+        }
       } else {
         this.alert = Math.max(0, this.alert - sec * 2);
-        this.x = this.homeX + (this.side === 'right' ? -1 : 1) * (4 + Math.sin(this.timer * 1.35) * 4);
+        this.x += (this.homeX + dir * 3 - this.x) * Math.min(1, sec * 3.5);
+        if (this.crabAmbushTimer <= 0) this.crabAmbushPhase = 'crouch';
       }
     } else if (this.kind === 'carnivore') {
       const dist = hook ? Math.hypot(hook.x - this.x, hook.y - this.y) : 999;
@@ -131,6 +169,16 @@ export class CavernLivingObstacle {
 
   checkHookInteraction(hook, particles, soundManager, save, cavernState) {
     if (!hook || !['DESCENDING', 'REELING'].includes(hook.state)) return null;
+    if (this.kind === 'jellyfish' && this.stingTrail?.length && !(hook.stingSlowCooldown > 0)) {
+      for (let i = this.stingTrail.length - 1; i >= 0; i--) {
+        const node = this.stingTrail[i];
+        if (Math.hypot(hook.x - node.x, hook.y - node.y) < (node.radius || 11) + 18) {
+          this.stingTrail.splice(i, 1);
+          hook.applyStingSlow?.(2.4, 0.48, particles);
+          return { type: 'jelly_sting_slow' };
+        }
+      }
+    }
     const dist = Math.hypot(hook.x - this.x, hook.y - this.y);
     if (dist > this.radius + 11) return null;
 
@@ -205,6 +253,22 @@ export class CavernLivingObstacle {
 
     if (this.kind === 'jellyfish') {
       const pulse = 1 + Math.sin(t * 2.8) * 0.08;
+      // Venomous trailing sting trail for sting-bearing cavern jellies
+      if (this.hasStingTrail && this.stingTrail?.length) {
+        c.save();
+        for (const node of this.stingTrail) {
+          const ratio = Math.max(0, Math.min(1, node.life / (node.maxLife || 3.2)));
+          const lx = node.x - this.x;
+          const ly = node.y - this.y;
+          c.globalAlpha = ratio * 0.42;
+          c.fillStyle = this.accent || '#e879f9';
+          c.beginPath(); c.arc(lx, ly, (node.radius || 11) * (0.5 + ratio * 0.5), 0, TAU); c.fill();
+          c.globalAlpha = ratio * 0.85;
+          c.fillStyle = '#fae8ff';
+          c.beginPath(); c.arc(lx, ly, 2.1, 0, TAU); c.fill();
+        }
+        c.restore();
+      }
       // Soft bioluminescent aura
       const aura = c.createRadialGradient(0, -4, 3, 0, -4, 36);
       aura.addColorStop(0, `${this.color}66`);
@@ -236,7 +300,8 @@ export class CavernLivingObstacle {
       }
     } else if (this.kind === 'crab') {
       const facing = this.side === 'right' ? -1 : 1;
-      c.scale(facing, 1);
+      const crouchScaleY = this.crabAmbushPhase === 'crouch' ? 0.78 : this.crabAmbushPhase === 'lunge' ? 1.06 : 1;
+      c.scale(facing, crouchScaleY);
       // Carved rock-wall shelf bracket anchoring crab flush into cliff wall
       c.fillStyle = '#1e293b';
       c.beginPath(); c.ellipse(-10, 12, 22, 8, 0, 0, TAU); c.fill();

@@ -1358,6 +1358,9 @@ const update = (rawDt) => {
       const hy = hook.y;
       for (const haz of oceanWorld.entities.hazards) {
         if (Math.abs(haz.y - hy) > (haz.radius || 40) + 120) continue;
+        if (!(hook.stingSlowCooldown > 0) && haz.intersectsStingTrail?.(hook.x, hy, hookRadius)) {
+          hook.applyStingSlow?.(2.5, 0.48, particles);
+        }
         if (haz.intersectsHook(hook.x, hy, hookRadius) && !(hook.hazardCooldown > 0)) {
           hook.takeHazardHit(haz, particles);
           // Deflect hazard away to prevent rapid repeated hits

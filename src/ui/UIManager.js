@@ -17,6 +17,7 @@ import { getRealmDepthZone as getDepthSubZone } from '../data/RealmDepths.js';
 import { crateArtwork, crateRewardGallery } from './CratePresentation.js';
 import { chestThumbnail, drawChest } from '../rendering/ChestArtwork.js';
 import { displaySpeciesName } from '../systems/CatchTraits.js';
+import { getRareTraitMeta } from '../data/RareVisualTraits.js';
 import { openCatchCard, specimen } from './CatchCard.js';
 import { openIslandCasinoModal } from './IslandCasino.js';
 import { shareAquarium, visitAquarium, getAquariumReactionSummary } from './AquariumSocial.js';
@@ -1810,6 +1811,10 @@ export class UIManager {
         const aberrationTag = item.isAberration
           ? `<span class="aberration-tag" style="background:#581c87;color:#f3e8ff;border:1px solid #c084fc;padding:2px 6px;border-radius:4px;font-size:10px;font-weight:800;">ABERRATION (${item.aberrationMult || 4.0}x)</span>`
           : '';
+        const rareTraitMeta = item.rareTrait ? getRareTraitMeta(item.rareTrait) : null;
+        const rareTraitTag = rareTraitMeta
+          ? `<span class="rare-trait-tag" style="background:${rareTraitMeta.bgColor};color:${rareTraitMeta.color};border:1px solid ${rareTraitMeta.borderColor};padding:2px 6px;border-radius:4px;font-size:10px;font-weight:800;">${rareTraitMeta.icon} ${rareTraitMeta.badge} (${rareTraitMeta.valueMult}x)</span>`
+          : '';
 
         const instId = item.inventoryRef?.instanceId || item.instanceId || item._summaryId || (`catch_${itemIdx}`);
         item._summaryId = instId;
@@ -1840,7 +1845,7 @@ export class UIManager {
               ${iconHtml}
             </div>
             <div class="catch-item-details">
-              <div class="catch-item-name"><span class="catch-item-title">${escapeScoreboardText(item.name)}</span><div class="catch-item-badges">${illusionTag} ${aberrationTag} ${gradeBadge} ${shinyTag} ${mythicTag} ${crownTag} ${fossilTag} ${relicTag} ${crateTag} ${rarityBadge}</div></div>
+              <div class="catch-item-name"><span class="catch-item-title">${escapeScoreboardText(item.name)}</span><div class="catch-item-badges">${illusionTag} ${rareTraitTag} ${aberrationTag} ${gradeBadge} ${shinyTag} ${mythicTag} ${crownTag} ${fossilTag} ${relicTag} ${crateTag} ${rarityBadge}</div></div>
               <div class="catch-item-specs">
                 ${
                   isCrate

@@ -117,6 +117,19 @@ export class Hook {
     this.weightTrapTimer = 0;
     this.kelpSlowTimer = 0;
     this.kelpSlowMultiplier = 1.0;
+    this.stingSlowTimer = 0;
+    this.stingSlowMultiplier = 0.48;
+    this.stingSlowCooldown = 0;
+  }
+
+  applyStingSlow(duration = 2.5, mult = 0.48, particles = null) {
+    this.stingSlowTimer = Math.max(this.stingSlowTimer || 0, duration);
+    this.stingSlowMultiplier = Math.min(this.stingSlowMultiplier || 0.48, mult);
+    this.stingSlowCooldown = 0.85;
+    if (particles) {
+      particles.emitSparkles?.(this.x, this.y, 12, '#c084fc');
+      particles.addFloatingText?.('⚡ JELLY STING SLOW!', this.x, this.y - 26, '#e879f9', 15);
+    }
   }
 
   cast(startX, startY, velocityX, velocityY) {
@@ -144,6 +157,9 @@ export class Hook {
     this.weightTrapTimer = 0;
     this.kelpSlowTimer = 0;
     this.kelpSlowMultiplier = 1.0;
+    this.stingSlowTimer = 0;
+    this.stingSlowMultiplier = 0.48;
+    this.stingSlowCooldown = 0;
 
     soundManager.playCast();
   }
@@ -226,7 +242,10 @@ export class Hook {
         16,
         glow
       );
-      if (entity.evasion) {
+      if (entity.rareTraitLabel) {
+        particles.addFloatingText(`✨ RARE TRAIT: ${entity.rareTraitLabel.toUpperCase()}!`, this.x, this.y - 34, '#67e8f9', 17, '#0e7490');
+        particles.addTrauma(0.28);
+      } else if (entity.evasion) {
         particles.addFloatingText('🎯 ELUSIVE CATCH!', this.x, this.y - 32, '#facc15', 18, '#ca8a04');
         particles.addTrauma(0.3);
       } else if (entity.isShiny || rarity === 'epic' || rarity === 'legendary' || entity.isMythic || entity.isSpecialDeep) {
@@ -314,6 +333,7 @@ export class Hook {
     const deltaSec = dt / 1000;
     this.lineWaveTimer = (this.lineWaveTimer || 0) + deltaSec;
     this.hazardCooldown = Math.max(0, (this.hazardCooldown || 0) - deltaSec);
+    this.stingSlowCooldown = Math.max(0, (this.stingSlowCooldown || 0) - deltaSec);
     this.prevX = this.x;
     this.prevY = this.y;
 
@@ -335,11 +355,12 @@ export class Hook {
         }
       }
     } else if (this.state === 'DESCENDING') {
-      const targetSinkSpeed = (240 + this.caughtItems.length * 10) * 1.1;
+      const stingMult = this.stingSlowTimer > 0 ? (this.stingSlowTimer = Math.max(0, this.stingSlowTimer - deltaSec), this.stingSlowMultiplier || 0.48) : 1.0;
+      const targetSinkSpeed = (240 + this.caughtItems.length * 10) * 1.1 * stingMult;
       this.vy += (targetSinkSpeed - this.vy) * 4 * deltaSec;
 
       const steerDiff = this.targetX - this.x;
-      const maxSteerSpeed = 950 * this.agility;
+      const maxSteerSpeed = 950 * this.agility * (this.stingSlowTimer > 0 ? (this.stingSlowMultiplier || 0.48) : 1);
       const desiredVx = Math.max(-maxSteerSpeed, Math.min(maxSteerSpeed, steerDiff * 12 * Math.sqrt(this.agility)));
       this.vx += (desiredVx - this.vx) * Math.min(1, 26 * deltaSec);
       this.vx = Math.max(-maxSteerSpeed, Math.min(maxSteerSpeed, this.vx));
@@ -400,13 +421,14 @@ export class Hook {
         this.magnetTimer = Math.max(0, this.magnetTimer - deltaSec);
       }
 
-      const targetReelSpeed = baseAutoReelSpeed * speedMult;
+      const stingReelMult = this.stingSlowTimer > 0 ? (this.stingSlowTimer = Math.max(0, this.stingSlowTimer - deltaSec), this.stingSlowMultiplier || 0.48) : 1.0;
+      const targetReelSpeed = baseAutoReelSpeed * speedMult * stingReelMult;
 
       this.vy += (targetReelSpeed - this.vy) * 8 * deltaSec;
 
       // Agile steering during auto-reel (critically damped without overshoot)
       const steerDiff = this.targetX - this.x;
-      const maxSteerSpeed = 950 * this.agility;
+      const maxSteerSpeed = 950 * this.agility * (this.stingSlowTimer > 0 ? (this.stingSlowMultiplier || 0.48) : 1);
       const desiredVx = Math.max(-maxSteerSpeed, Math.min(maxSteerSpeed, steerDiff * 12 * Math.sqrt(this.agility)));
       this.vx += (desiredVx - this.vx) * Math.min(1, 26 * deltaSec);
       this.vx = Math.max(-maxSteerSpeed, Math.min(maxSteerSpeed, this.vx));

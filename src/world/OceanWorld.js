@@ -21,6 +21,7 @@ import { REALM_RELICS } from '../data/RelicsData.js';
 import { Relic } from '../entities/Relic.js';
 import { belongsToRealm, REALM_PROFILES } from '../data/RealmContent.js';
 import { DEPTH_ZONES, FISH_SPECIES, TIME_EVENT_SPECIES } from '../data/FishData.js';
+import { THIEF_FISH_BY_ZONE } from '../data/ThiefSpecies.js';
 import { FANTASY_SEAS, getSeaById } from '../entities/SeasData.js';
 import { soundManager } from '../audio/SoundManager.js';
 import { TREASURE_ITEMS, HAZARD_TYPES } from '../data/TreasureData.js';
@@ -903,6 +904,17 @@ export class OceanWorld {
       this.entities.powerups.push(new Powerup(pConfig, px, py));
     }
     this.realmEncounters.populate(this, activeMaxDepth);
+    this._thiefRaidSpawnedThisDive = false;
+    this._thiefWarnedThisDive = false;
+
+    const prowlingThief = THIEF_FISH_BY_ZONE.get(this.currentSeaId);
+    if (prowlingThief && activeMaxDepth >= 100 && Math.random() < 0.38) {
+      const tx = 80 + Math.random() * Math.max(100, this.worldWidth - 160);
+      const tDepth = Math.min(activeMaxDepth - 10, Math.max(85, 85 + Math.random() * Math.max(40, activeMaxDepth - 110)));
+      const ty = this.surfaceY + tDepth * this.pixelsPerMeter;
+      const thiefFish = new Fish(prowlingThief, tx, ty, { ...fishOptions, disableSpecialRolls: true });
+      this.entities.fish.push(thiefFish);
+    }
     this.caverns.prepare(saveSystem,maxLineTier.depth);
   }
 
@@ -947,22 +959,68 @@ export class OceanWorld {
 
     this.updateRodTip();
 
-    // Coordinate active fish schools & environment context
+    // Coordinate active fish schools & detect fast hook sweeps that burst schools apart
     const schools = Object.create(null);
+    const activeHookMoving = hook && ['DESCENDING', 'REELING'].includes(hook.state);
+    const hookSpeed = activeHookMoving ? Math.hypot(hook.vx || 0, hook.vy || 0) : 0;
+    const hookHorizSpeed = activeHookMoving ? Math.abs(hook.vx || 0) : 0;
+    const isHookTooFast = activeHookMoving && (hookHorizSpeed >= 290 || hookSpeed >= 455);
     for (const f of this.entities.fish) {
       if (f.schoolId && f.state === 'SWIMMING') {
-        const bucket = (schools[f.schoolId] ??= { sumX: 0, sumY: 0, sumDir: 0, count: 0, members: [] });
+        const bucket = (schools[f.schoolId] ??= { sumX: 0, sumY: 0, sumDir: 0, count: 0, members: [], spookOrigin: null });
         bucket.sumX += f.x;
         bucket.sumY += f.y;
         bucket.sumDir += f.direction || 1;
         bucket.count++;
         bucket.members.push(f);
+        if (isHookTooFast && !bucket.spookOrigin && Math.hypot(hook.x - f.x, hook.y - f.y) < 175) {
+          bucket.spookOrigin = {
+            x: hook.x,
+            y: hook.y,
+            power: Math.min(2.1, Math.max(1.0, hookSpeed / 455)),
+          };
+        }
       }
     }
+    const overloadedLine = Boolean(
+      activeHookMoving &&
+      Array.isArray(hook.caughtItems) &&
+      hook.caughtItems.length >= Math.max(3, Math.min(4, Math.ceil((hook.capacity || 3) * 0.75)))
+    );
+
+    if (overloadedLine && !this._thiefRaidSpawnedThisDive) {
+      const hookDepthM = (hook.y - this.surfaceY) / this.pixelsPerMeter;
+      if (hookDepthM >= 75) {
+        const nearbyThief = this.entities.fish.some(
+          f => f.isThief && f.state === 'SWIMMING' && f.thiefPhase !== 'flee' && Math.abs(f.y - hook.y) < 520
+        );
+        if (!nearbyThief) {
+          const thiefSp = THIEF_FISH_BY_ZONE.get(this.currentSeaId);
+          if (thiefSp) {
+            this._thiefRaidSpawnedThisDive = true;
+            const spawnRight = hook.x < this.worldWidth * 0.5;
+            const spawnX = spawnRight ? this.worldWidth - 36 : 36;
+            const spawnY = Math.max(this.surfaceY + 90, Math.min(this.surfaceY + this.maxDepthMeters * this.pixelsPerMeter - 40, hook.y + (Math.random() - 0.5) * 140));
+            const attractedThief = new Fish(thiefSp, spawnX, spawnY, { surfaceY: this.surfaceY, thiefPhase: 'raid', disableSpecialRolls: true });
+            attractedThief.direction = spawnRight ? -1 : 1;
+            attractedThief.facingScale = attractedThief.direction;
+            this.entities.fish.push(attractedThief);
+            particles?.addFloatingText?.('🦹 OVERLOADED LINE! THIEF APPROACHING!', hook.x, hook.y - 38, '#fb923c', 16);
+          }
+        } else if (!this._thiefWarnedThisDive) {
+          this._thiefWarnedThisDive = true;
+          particles?.addFloatingText?.('🦹 THIEF SPOTTED YOUR FULL LINE!', hook.x, hook.y - 38, '#fb923c', 16);
+        }
+      }
+    }
+
     const fishEnv = {
       timeOfDay: worldCycle.getTimeOfDay(),
       surfaceY: this.surfaceY,
       pixelsPerMeter: this.pixelsPerMeter,
+      hookSpeed,
+      hookHorizSpeed,
+      overloadedLine,
       schools,
     };
 

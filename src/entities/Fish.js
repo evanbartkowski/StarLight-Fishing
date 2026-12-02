@@ -27,6 +27,9 @@ import { ENHANCED_FISH_VISUALS, isEnhancedFishShape, drawEnhancedFish, renderCal
 import { isChronoVoidSpecial, drawChronoVoidFish, isRareEncounterShape, drawRareEncounterCreature } from '../rendering/ChronoVoidArtwork.js';
 import { isBespokeSpecies, drawBespokeSpecies } from '../rendering/BespokeSpeciesArtwork.js';
 import { isSalamanderSpecies, drawSalamanderArtwork } from '../rendering/SalamanderArtwork.js';
+import { drawThiefFish } from '../rendering/ThiefArtwork.js';
+import { getRareTraitMeta, rollRareVisualTrait } from '../data/RareVisualTraits.js';
+import { applyRareTraitAppearance, drawRareTraitOverlay } from '../rendering/FishTraitOverlay.js';
 
 /**
  * Draws a brilliant faceted 4-point diamond star sparkle with needle flares,
@@ -148,9 +151,18 @@ export class Fish {
       this.maneColor = options.maneColor || manePalette[seed];
     }
 
+    const pickedTrait = options.rareTrait
+      ? getRareTraitMeta(options.rareTrait)
+      : (!options.disableSpecialRolls && !species.isThief && !species.isGodTier && !species.isLeviathan && !species.isMythic && species.rarity !== 'legendary'
+        ? rollRareVisualTrait(Math.random, species.rarity, options.rareTraitChance || 0)
+        : null);
+    this.rareTrait = pickedTrait?.id || null;
+    this.rareTraitLabel = pickedTrait?.label || null;
+    this.rareTraitMult = pickedTrait?.valueMult || 1;
+
     // Bigger fish sell for exponentially more + crown bonus (boosted +35% for rewarding fishing)
     const sizeMultiplier = Math.pow(sizeRatio, 1.85);
-    let val = Math.round(species.baseValue * Math.min(1.8, sizeMultiplier) * Math.min(1.5, crownMult) * (this.isShiny ? 2 : 1));
+    let val = Math.round(species.baseValue * Math.min(1.8, sizeMultiplier) * Math.min(1.5, crownMult) * (this.isShiny ? 2 : 1) * (this.rareTraitMult || 1));
     // Depth scaling: deeper catches yield higher reward multipliers
     const depthBonusMult = depthRewardMultiplier(this.depthMeters);
     this.value = Math.max(2, Math.round(val * (options.valueMultiplier || 1) * depthBonusMult));
@@ -204,6 +216,9 @@ export class Fish {
     this.schoolId = options.schoolId || null;
     this.schoolOffset = options.schoolOffset || { x: 0, y: 0 };
     this.schoolScatter = 0;
+    this.schoolBurstVx = 0;
+    this.schoolBurstVy = 0;
+    this.spookAlertTimer = 0;
 
     // Movement & direction
     this.direction = Math.random() < 0.5 ? 1 : -1; // 1 = right, -1 = left
@@ -233,9 +248,15 @@ export class Fish {
     // Collision radius (generous and responsive for big leviathans and caldera monsters)
     this.radius = Math.max(14, Math.min(58, 16 * this.scale));
 
+    this.isThief = !!species.isThief;
+    this.thiefPhase = options.thiefPhase || 'patrol';
+    this.thiefFleeTimer = 0;
+    this.thiefStealCooldown = 0;
+    this.stolenLootVisual = null;
+
     // Elusive / Evasive abilities for rare, epic, and mythical fish
-    this.evasion = species.evasion || null;
-    if (!this.evasion && (this.rarity === 'rare' || this.rarity === 'epic' || this.rarity === 'legendary' || this.isMythic || this.isSpecialDeep)) {
+    this.evasion = this.isThief ? null : (species.evasion || null);
+    if (!this.isThief && !this.evasion && (this.rarity === 'rare' || this.rarity === 'epic' || this.rarity === 'legendary' || this.isMythic || this.isSpecialDeep)) {
       const defaultTypes = ['teleport', 'dash', 'camouflage', 'repel', 'zigzag'];
       const pick = defaultTypes[Math.floor(Math.random() * defaultTypes.length)];
       this.evasion = {
@@ -295,6 +316,7 @@ export class Fish {
   }
 
   intersectsHookSweep(ax, ay, bx, by, hookRadius = 36) {
+    if (this.isThief && this.thiefPhase === 'flee') return false;
     return intersectsFishSweep(this, ax, ay, bx, by, hookRadius);
   }
 
@@ -568,6 +590,60 @@ export class Fish {
         }
       }
 
+      // Thief Fish: Lurk calmly until the line carries too many catches, then rush in to snatch one item
+      if (this.isThief) {
+        if (this.thiefStealCooldown > 0) this.thiefStealCooldown = Math.max(0, this.thiefStealCooldown - deltaSec);
+        const hookActive = hook && ['DESCENDING', 'REELING'].includes(hook.state);
+        if (this.thiefPhase === 'flee') {
+          this.thiefFleeTimer = Math.max(0, this.thiefFleeTimer - deltaSec);
+          vx = this.direction * 305 * deltaSec;
+          vy = Math.sin(this.wiggleTimer * 2.8) * 42 * deltaSec;
+          this.swimAngle = Math.sin(this.wiggleTimer * 2.8) * 0.14;
+          if (this.thiefFleeTimer <= 0) {
+            this.thiefPhase = 'patrol';
+            this.stolenLootVisual = null;
+          }
+        } else if (hookActive && environment?.overloadedLine && hook.caughtItems?.length >= 2 && Math.abs(hook.y - this.y) < 760) {
+          this.thiefPhase = 'raid';
+          const targetX = hook.x;
+          const targetY = hook.y - 24;
+          const dx = targetX - this.x;
+          const dy = targetY - this.y;
+          const dist = Math.hypot(dx, dy) || 1;
+          const raidSpd = 215 + Math.min(45, (this.zone || 1) * 6);
+          vx = (dx / dist) * raidSpd * deltaSec;
+          vy = (dy / dist) * raidSpd * deltaSec;
+          if (Math.abs(dx) > 4) this.direction = Math.sign(dx);
+          this.swimAngle = Math.atan2(dy, Math.abs(dx) || 1) * 0.45;
+          this.wiggleTimer += this.wiggleFreq * deltaSec * 1.3;
+
+          if (this.thiefStealCooldown <= 0 && dist < (this.radius || 20) + 18 && hook.caughtItems.length >= 1) {
+            const nonGodIdx = hook.caughtItems.findLastIndex
+              ? hook.caughtItems.findLastIndex(it => !it?.isGodTier && !it?.species?.isGodTier)
+              : hook.caughtItems.length - 1;
+            const stealIdx = nonGodIdx >= 0 ? nonGodIdx : hook.caughtItems.length - 1;
+            const stolen = hook.caughtItems.splice(stealIdx, 1)[0];
+            if (stolen) {
+              stolen.state = 'SWIMMING';
+              stolen.hook = null;
+              if ('evasionCooldown' in stolen) stolen.evasionCooldown = 2.0;
+              this.stolenLootVisual = { name: stolen.name || 'Catch', color: stolen.rarityColor || '#fde047' };
+              this.thiefPhase = 'flee';
+              this.thiefFleeTimer = 4.6;
+              this.thiefStealCooldown = 6.0;
+              this.direction = this.x >= (worldWidth * 0.5) ? 1 : -1;
+              hook.caughtItems.forEach((item, idx) => item?.hookTo?.(hook, idx));
+              soundManager.playFishEscape();
+              particles?.emitSparkles?.(this.x, this.y, 16, '#ef4444');
+              particles?.addFloatingText?.(`🦹 YOINK! Stole ${stolen.name}!`, this.x, this.y - 26, '#fca5a5', 16, '#991b1b');
+              particles?.addTrauma?.(0.24);
+            }
+          }
+        } else if (this.thiefPhase === 'raid') {
+          this.thiefPhase = 'patrol';
+        }
+      }
+
       // Day / Night / Dawn Transitions
       const tod = environment?.timeOfDay;
       if (tod === 'NIGHT') {
@@ -588,20 +664,41 @@ export class Fish {
         }
       }
 
-      // School flocking: cohesion, directional alignment, gentle separation, and panic scatter
+      // School flocking: cohesion, directional alignment, gentle separation, and explosive burst scatter on fast hook movement
+      if (this.spookAlertTimer > 0) this.spookAlertTimer = Math.max(0, this.spookAlertTimer - deltaSec);
       if (this.schoolId) {
         const school = environment?.schools?.[this.schoolId];
-        if (hook && ['DESCENDING', 'REELING'].includes(hook.state) && Math.hypot(hook.x - this.x, hook.y - this.y) < 85) {
-          this.schoolScatter = 1.4; // scatter in panic
-          const scatterX = this.x - hook.x;
-          const scatterY = this.y - hook.y;
-          const sLen = Math.hypot(scatterX, scatterY) || 1;
-          vx += (scatterX / sLen) * 110 * deltaSec;
-          vy += (scatterY / sLen) * 90 * deltaSec;
-          if (Math.abs(scatterX) > 4) this.direction = scatterX >= 0 ? 1 : -1;
+        const hookActive = hook && ['DESCENDING', 'REELING'].includes(hook.state);
+        const hSpeed = Number.isFinite(environment?.hookSpeed)
+          ? environment.hookSpeed
+          : (hookActive ? Math.hypot(hook.vx || 0, hook.vy || 0) : 0);
+        const hHoriz = Number.isFinite(environment?.hookHorizSpeed)
+          ? environment.hookHorizSpeed
+          : (hookActive ? Math.abs(hook.vx || 0) : 0);
+        const distHook = hookActive ? Math.hypot(hook.x - this.x, hook.y - this.y) : Infinity;
+        const fastClose = hookActive && (hHoriz >= 290 || hSpeed >= 455) && distHook < 175;
+        const spookSource = school?.spookOrigin || (fastClose ? { x: hook.x, y: hook.y, power: Math.min(2.1, Math.max(1.0, hSpeed / 455)) } : null);
+
+        if (spookSource && this.schoolScatter <= 1.2) {
+          this.schoolScatter = 2.0;
+          this.spookAlertTimer = 0.85;
+          const dx = this.x - spookSource.x;
+          const dy = this.y - spookSource.y;
+          const baseAng = Math.atan2(dy, dx) + (Math.random() - 0.5) * 0.85;
+          const burstSpd = (210 + Math.random() * 90) * (spookSource.power || 1);
+          this.schoolBurstVx = Math.cos(baseAng) * burstSpd;
+          this.schoolBurstVy = Math.sin(baseAng) * burstSpd * 0.85;
+          if (Math.abs(this.schoolBurstVx) > 8) this.direction = this.schoolBurstVx >= 0 ? 1 : -1;
+          particles?.emitBubbles?.(this.x, this.y, 1, 5);
+        } else if (hookActive && distHook < 68) {
+          this.schoolScatter = Math.max(this.schoolScatter, 1.1);
+          const sLen = distHook || 1;
+          vx += ((this.x - hook.x) / sLen) * 95 * deltaSec;
+          vy += ((this.y - hook.y) / sLen) * 78 * deltaSec;
+          if (Math.abs(this.x - hook.x) > 4) this.direction = this.x >= hook.x ? 1 : -1;
         } else {
           if (this.schoolScatter > 0) {
-            this.schoolScatter -= deltaSec;
+            this.schoolScatter = Math.max(0, this.schoolScatter - deltaSec);
           }
           if (school && school.count > 1 && this.schoolScatter <= 0.3) {
             const cx = school.sumX / school.count;
@@ -627,6 +724,14 @@ export class Fish {
               }
             }
           }
+        }
+        if (Math.abs(this.schoolBurstVx) > 1 || Math.abs(this.schoolBurstVy) > 1) {
+          vx += this.schoolBurstVx * deltaSec;
+          vy += this.schoolBurstVy * deltaSec;
+          const damp = Math.pow(0.16, deltaSec);
+          this.schoolBurstVx *= damp;
+          this.schoolBurstVy *= damp;
+          this.wiggleTimer += this.wiggleFreq * deltaSec * 1.8;
         }
       }
 
@@ -872,11 +977,11 @@ export class Fish {
     if (!s) return;
     if(s.cavernShape){
       ctx.save();ctx.translate(posX,drawY);ctx.scale(this.scale*(this.facingScale||this.direction||1),this.scale);
-      drawCavernFish(ctx,s,this.wiggleTimer||0,this);ctx.restore();return;
+      drawCavernFish(ctx,s,this.wiggleTimer||0,this);if(this.rareTrait)drawRareTraitOverlay(ctx,this,this.wiggleTimer||0);ctx.restore();return;
     }
     if(String(s.id).startsWith('hollow_')){
       ctx.save();ctx.translate(posX,drawY);ctx.scale(this.scale*(this.facingScale||this.direction||1),this.scale);
-      drawHollowFish(ctx,s,this.wiggleTimer||0,this);ctx.restore();return;
+      drawHollowFish(ctx,s,this.wiggleTimer||0,this);if(this.rareTrait)drawRareTraitOverlay(ctx,this,this.wiggleTimer||0);ctx.restore();return;
     }
 
     // Render expanding kinetic forcefield ripple when repelling
@@ -1147,6 +1252,12 @@ export class Fish {
       primary = { Albino: '#fff1f2', Bioluminescent: '#22d3ee', Gold: s.rarity === 'legendary' ? '#fbbf24' : '#c084fc' }[this.mutation] || primary;
       finColor = { Albino: '#fda4af', Bioluminescent: '#a5f3fc', Gold: s.rarity === 'legendary' ? '#f59e0b' : '#7c3aed' }[this.mutation] || finColor;
     }
+    if (this.rareTrait) {
+      const shifted = applyRareTraitAppearance(ctx, this.rareTrait, primary, secondary, finColor);
+      primary = shifted.primary;
+      secondary = shifted.secondary;
+      finColor = shifted.finColor;
+    }
 
     if (isRainbow && !this.mutation && !this.isShiny) {
       const hue = (((this.wiggleTimer || 0) * 65 + (this.x || 0) * 0.15) % 360 + 360) % 360;
@@ -1200,7 +1311,7 @@ export class Fish {
     ].includes(s.shape);
 
     const anatomy = getFishAnatomy(s);
-    const hasOwnAppendages = this.isAberration || hasExoticArtwork(s) || !!SHOALS_FISH_DESIGNS[s.id] || isBespokeSpecies(s) || Boolean(anatomy) || isEnhancedFishShape(s) || isChronoVoidSpecial(s) || isRareEncounterShape(s) || isCustomTailLeviathan || isSalamanderSpecies(s) || [
+    const hasOwnAppendages = this.isAberration || hasExoticArtwork(s) || !!SHOALS_FISH_DESIGNS[s.id] || isBespokeSpecies(s) || Boolean(anatomy) || isEnhancedFishShape(s) || isChronoVoidSpecial(s) || isRareEncounterShape(s) || isCustomTailLeviathan || isSalamanderSpecies(s) || s.isThief || s.shape === 'thief_bandit' || [
       'mossback_turtle', 'sea_turtle', 'nautilus', 'dolphin', 'whale',
       'cuttlefish', 'salp', 'krill', 'copepod', 'seal', 'sea_lion', 'walrus',
       'sea_snake', 'manatee', 'dugong', 'sea_otter', 'penguin', 'albatross',
@@ -1250,6 +1361,7 @@ export class Fish {
       drawBespokeSpecies(ctx, s, primary, secondary, finColor, this.wiggleTimer, this) ||
       drawChronoVoidFish(ctx, s, primary, secondary, finColor, this.wiggleTimer, this) ||
       drawRareEncounterCreature(ctx, s, primary, secondary, finColor, this.wiggleTimer, this) ||
+      drawThiefFish(ctx, s, primary, secondary, finColor, this.wiggleTimer, this) ||
       (isSalamanderSpecies(s) && drawSalamanderArtwork(ctx, s, primary, secondary, finColor, this.wiggleTimer)) ||
       drawDistinctFish(ctx, anatomy, primary, secondary, finColor, this.wiggleTimer) ||
       drawMarineCreature(ctx, s.shape, primary, secondary, finColor, wiggle, this.wiggleTimer, s, this) ||
@@ -2594,6 +2706,18 @@ export class Fish {
       ctx.restore();
     }
 
+    if (this.rareTrait) {
+      drawRareTraitOverlay(ctx, this, this.wiggleTimer || 0);
+    }
+    if (this.spookAlertTimer > 0 && !isHooked && !this.isAquarium && !this._inTank) {
+      ctx.save();
+      ctx.scale(Math.sign(this.facingScale || this.direction || 1), 1);
+      ctx.fillStyle = '#fef08a';
+      ctx.font = 'bold 12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('!', 0, -16);
+      ctx.restore();
+    }
     if (this.isFishingFish || this.isUnionFish) {
       renderFishEasterEggOverlay(ctx, this, hook, cameraY);
     }
