@@ -530,6 +530,7 @@ test('no dashed creature rings, smooth world-anchored Astral wall stars, realm-g
     col.species.forEach(sp => save.recordCatchItem(new Treasure(sp, 100, 300)));
   });
   save.data.fossils.fossil_trilobite = { count: 1, firstFoundAt: Date.now() };
+  save.data.fossils.realm_1_treasure_4 = { count: 1, firstFoundAt: Date.now() };
   assert.ok(save.data.gems >= 4, 'Completing Realm 1 fossil collections awards Gems');
   const sqState = createSanctuary(save.data, Date.now());
   advanceSanctuary(save.data, sqState, Date.now());
@@ -561,4 +562,124 @@ test('no dashed creature rings, smooth world-anchored Astral wall stars, realm-g
   assert.ok(!uiSrc.includes('Relic Museum'));
   assert.ok(ACHIEVEMENTS.filter(a => a.chainId).length >= 20, 'Multi-level tiered achievement chains present');
   assert.equal(new Set(ACHIEVEMENTS.map(a => trophyArtwork(a.id))).size, ACHIEVEMENTS.length, 'Every achievement ID has unique badge art');
+});
+
+test('caverns enforce a minimum size floor, visible cave enemies show red threat markers, aquarium music holds overlap, and mermaids use exotic hair colors', async () => {
+  const { CavernLivingObstacle } = await import('../src/entities/CavernObstacles.js');
+  const { Hazard } = await import('../src/entities/Hazard.js');
+  const { MERMAID_DESIGNS } = await import('../src/data/MermaidDesigns.js');
+  const { startSanctuaryMusic, stopSanctuaryMusic } = await import('../src/audio/SanctuaryAudio.js');
+
+  // 1. Minimum cave vertical span floor across starter & deep lines
+  for (let seed = 1; seed <= 80; seed++) {
+    const starterCave = caverns.generateCavern(seed, { width: 1000, surfaceY: 220, lineDepth: 60 });
+    const starterSpan = starterCave.bottomMeters - starterCave.topMeters;
+    assert.ok(starterSpan >= 25.5, `Starter line cave seed ${seed} must stay >= 26m tall (got ${starterSpan})`);
+
+    const deepCave = caverns.generateCavern(seed, { width: 1000, surfaceY: 220, lineDepth: 350 });
+    const deepSpan = deepCave.bottomMeters - deepCave.topMeters;
+    assert.ok(deepSpan >= 48, `Deep cave seed ${seed} must stay >= 48m tall (got ${deepSpan})`);
+  }
+
+  // 2. Red enemy threat marker appears on visible cave enemies & alerted crabs, omitted when hidden or on clams
+  const renderAndCheckRedMarker = (entity) => {
+    const fills = [];
+    const strokes = [];
+    const ctx = new Proxy({
+      globalAlpha: 1,
+      fillStyle: '',
+      strokeStyle: '',
+      lineWidth: 1,
+      lineCap: 'round',
+      lineJoin: 'round',
+      shadowBlur: 0,
+      shadowColor: '',
+      save() {}, restore() {}, translate() {}, scale() {}, rotate() {},
+      beginPath() {}, closePath() {}, moveTo() {}, lineTo() {}, arc() {},
+      ellipse() {}, rect() {}, bezierCurveTo() {}, quadraticCurveTo() {}, drawImage() {},
+      fill() { fills.push(ctx.fillStyle); },
+      stroke() { strokes.push(ctx.strokeStyle); },
+    }, {
+      get(t, k) { return k in t ? t[k] : () => ({ addColorStop() {} }); },
+      set(t, k, v) { t[k] = v; return true; },
+    });
+    entity.render(ctx, 0);
+    return fills.includes('#ff6079') || strokes.some(s => typeof s === 'string' && s.startsWith('rgba(255,87,112,'));
+  };
+
+  for (const kind of ['jellyfish', 'carnivore', 'lurker', 'urchin_mine', 'stalker_worm']) {
+    const enemy = new CavernLivingObstacle({ kind, x: 300, y: 400, seaId: 2 });
+    assert.equal(renderAndCheckRedMarker(enemy), true, `${kind} cave enemy must draw red enemy marker`);
+  }
+  const hiddenCrab = new CavernLivingObstacle({ kind: 'crab', x: 300, y: 400, seaId: 1 });
+  assert.equal(hiddenCrab.crabAmbushPhase, 'crouch');
+  assert.equal(renderAndCheckRedMarker(hiddenCrab), false, 'Crouched hidden crab omits red enemy marker until ambush');
+  hiddenCrab.crabAmbushPhase = 'lunge';
+  assert.equal(renderAndCheckRedMarker(hiddenCrab), true, 'Lunging cave crab reveals red enemy marker');
+
+  const clam = new CavernLivingObstacle({ kind: 'clam', x: 300, y: 400, seaId: 1 });
+  assert.equal(renderAndCheckRedMarker(clam), false, 'Pearl clam is not marked as a cave enemy');
+
+  const seaHiddenCrab = new Hazard({ id: 'reef_crab', name: 'Crab', type: 'crab', marineKind: 'crab', radius: 22, behavior: { speed: 90, detectionRadius: 200, zone: 1 } }, 200, 400);
+  assert.equal(renderAndCheckRedMarker(seaHiddenCrab), false, 'Hidden open-sea ambush crab omits red enemy marker');
+  seaHiddenCrab.ambushState = 'lunge';
+  assert.equal(renderAndCheckRedMarker(seaHiddenCrab), true, 'Exposed open-sea crab displays red enemy marker');
+
+  // 3. Aquarium track switch holds old volume steady while buffering, then crossfades smoothly without silence
+  const OrigAudio = globalThis.Audio;
+  const origRAF = globalThis.requestAnimationFrame;
+  const origCAF = globalThis.cancelAnimationFrame;
+  const createdAudio = [];
+  let rafQueue = [];
+  globalThis.Audio = class MockAudio {
+    constructor(src) {
+      this.src = src; this.volume = 0; this.loop = false; this.preload = 'none';
+      this.paused = true; this.readyState = 0; this.currentTime = 0;
+      createdAudio.push(this);
+    }
+    play() { this.paused = false; return Promise.resolve(); }
+    pause() { this.paused = true; }
+  };
+  globalThis.requestAnimationFrame = (fn) => { rafQueue.push(fn); return rafQueue.length; };
+  globalThis.cancelAnimationFrame = () => {};
+  try {
+    const sound = {
+      isMuted: false, musicVolume: 0.5, isSanctuaryActive: false,
+      applyVolumes() {}, ensureAudio() {}, stopSanctuaryAmbient() {}, syncRecordedMusic() {},
+    };
+    startSanctuaryMusic(sound, 'quiet_current');
+    createdAudio[0].readyState = 4; createdAudio[0].currentTime = 1;
+    let guard = 0;
+    while (rafQueue.length && guard++ < 50) { const q = rafQueue.splice(0); q.forEach(fn => fn(performance.now() + guard * 40)); }
+    const oldVolBeforeSwitch = createdAudio[0].volume;
+    assert.ok(oldVolBeforeSwitch > 0.05, 'Initial track faded in to target volume');
+
+    startSanctuaryMusic(sound, 'blue_depths');
+    const incoming = createdAudio[1];
+    assert.equal(incoming.preload, 'auto', 'Selected aquarium track preloads aggressively');
+    // Before incoming has buffered (readyState=0), old track MUST stay audible (no silence!)
+    const preFrame = rafQueue.shift();
+    preFrame?.(performance.now() + 20);
+    assert.ok(Math.abs(createdAudio[0].volume - oldVolBeforeSwitch) < 0.001, 'Old track holds steady with zero silent dip while new track buffers');
+
+    // Once buffered (readyState=4), equal-power crossfade completes briskly (~300ms) with both tracks overlapping
+    incoming.readyState = 4;
+    const t0 = performance.now() + 40;
+    rafQueue.shift()?.(t0);
+    rafQueue.shift()?.(t0 + 150);
+    assert.ok(createdAudio[0].volume > 0.04 && incoming.volume > 0.04, 'Both tracks overlap cleanly mid-crossfade with zero gap');
+    rafQueue.shift()?.(t0 + 350);
+    assert.equal(createdAudio[0].paused, true, 'Old track pauses after crossfade completes');
+    stopSanctuaryMusic(sound);
+  } finally {
+    globalThis.Audio = OrigAudio;
+    globalThis.requestAnimationFrame = origRAF;
+    globalThis.cancelAnimationFrame = origCAF;
+  }
+
+  // 4. Exotic colorful mermaid hair palettes
+  for (const [id, meta] of Object.entries(MERMAID_DESIGNS)) {
+    assert.ok(meta.hairColors.every(hex => /^#[0-9a-f]{6}$/i.test(hex)), `${id} uses valid hex hair colors`);
+    assert.ok(!meta.hairColors.includes('#49362f'), `${id} replaced dull brown with vivid exotic hair`);
+  }
 });

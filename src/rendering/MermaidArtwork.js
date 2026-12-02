@@ -15,7 +15,8 @@ function diamond(c, x, y, rx, ry, fill, stroke = null) {
 
 function drawHair(c, d, hair, p) {
   const h = p.hair, style = d.style;
-  // Rounded, overlapping locks replace the old triangular cape of hair.
+  const hairTip = d.fin || '#a855f7';
+  // Flowing, rounded colorful waves with an exotic jewel-toned sheen.
   shape(c, q => {
     q.moveTo(34, -19 + p.head); q.bezierCurveTo(29, -33, 12, -33, 6, -28);
     q.bezierCurveTo(-3, -30, -10, -23 + h, -20, -24 + h);
@@ -24,21 +25,21 @@ function drawHair(c, d, hair, p) {
     q.quadraticCurveTo(-18, -4 + h, -7, -16 + h);
     q.bezierCurveTo(-12, -3, -6, 2 + h, 3, -4 + h);
     q.quadraticCurveTo(12, -8, 16, -5); q.lineTo(28, -3); q.closePath();
-  }, linear(c, 20, -32, -12, 2, hair, '#28324f'), '#263449', .85);
+  }, linear(c, 20, -32, -14, 2, hair, hairTip), '#31234d99', .75);
   for (let i = 0; i < 5; i++) {
     line(c, q => { q.moveTo(21 - i * 2, -26 + i * 1.2);
       q.bezierCurveTo(7 - i * 2, -34 + i * 2, -7, -12 - i + h, -25 + i * 2, -20 + i * 1.8 + h); },
-    i % 2 ? '#ffffff36' : '#142c4445', .65);
+    i % 2 ? '#ffffff66' : '#fef08a38', .7);
   }
   if (['royal', 'roseveil'].includes(style)) {
-    oval(c, 14, -32, 7.8, 6.9, linear(c, 10, -39, 19, -25, hair, '#55324f'), '#293447', .8);
-    line(c, q => { q.moveTo(8, -33); q.quadraticCurveTo(13, -39, 18, -34); q.quadraticCurveTo(20, -30, 13, -28); }, '#ffd0c85c', .85);
-    line(c, q => { q.moveTo(10, -26); q.quadraticCurveTo(15, -29, 20, -26); }, style === 'roseveil' ? '#54c3d2' : '#e8bd65', 2.2);
+    oval(c, 14, -32, 7.8, 6.9, linear(c, 10, -39, 19, -25, hair, hairTip), '#31234d99', .7);
+    line(c, q => { q.moveTo(8, -33); q.quadraticCurveTo(13, -39, 18, -34); q.quadraticCurveTo(20, -30, 13, -28); }, '#ffffff80', .9);
+    line(c, q => { q.moveTo(10, -26); q.quadraticCurveTo(15, -29, 20, -26); }, style === 'roseveil' ? '#54c3d2' : '#fbbf24', 2.2);
   } else if (style === 'song') {
     shape(c, q => { q.moveTo(16, -24); q.bezierCurveTo(4, -38, -8, -33 + h, -12, -26 + h);
       q.bezierCurveTo(-18, -19 + h, -9, -18 + h, -16, -10 + h); q.quadraticCurveTo(-1, -11 + h, 1, -23 + h);
-      q.quadraticCurveTo(4, -30, 16, -24); }, linear(c, -8, -34, 9, -12, '#ffe1ee', hair), '#594468', .7);
-    oval(c, 11, -25, 2.1, 2, '#d3b8f5', '#fff0dc', .5);
+      q.quadraticCurveTo(4, -30, 16, -24); }, linear(c, -8, -34, 9, -12, '#ffe4f2', hair), '#4c2d6e88', .65);
+    oval(c, 11, -25, 2.1, 2, '#f0abfc', '#fff0dc', .5);
   }
 }
 
@@ -179,66 +180,76 @@ function drawForwardArm(c, d, p) {
 function drawAlmondEye(c, x, y, scale, iris) {
   c.save(); c.translate(x, y); c.scale(scale, scale);
   const contour = q => {
-    q.moveTo(-2.65, .15); q.bezierCurveTo(-1.45, -1.7, 1.2, -1.75, 2.65, -.15);
-    q.quadraticCurveTo(.7, 1.7, -1.5, 1.05); q.quadraticCurveTo(-2.15, .7, -2.65, .15);
+    q.moveTo(-2.55, .15); q.bezierCurveTo(-1.55, -2.05, 1.35, -2.1, 2.55, -.1);
+    q.quadraticCurveTo(.6, 2.05, -1.55, 1.35); q.quadraticCurveTo(-2.15, .9, -2.55, .15);
   };
-  shape(c, contour, '#fff6e8');
+  shape(c, contour, '#fffaf7');
   c.save(); c.beginPath(); contour(c); c.clip();
-  oval(c, .55, .1, 1.15, 1.48, iris);
-  oval(c, .7, .12, .48, 1.03, '#293d50');
-  oval(c, .3, -.5, .38, .42, '#ffffff');
-  oval(c, 1.1, .65, .19, .19, '#f0fcff');
+  oval(c, .35, .12, 1.48, 1.78, iris);
+  oval(c, .45, .35, .72, 1.08, '#1e1b4b');
+  oval(c, -.22, -.62, .56, .62, '#ffffff');
+  oval(c, .95, .75, .28, .28, '#f0fdff');
   c.restore();
-  line(c, q => { q.moveTo(-2.65, .15); q.bezierCurveTo(-1.45, -1.7, 1.2, -1.75, 2.65, -.15); }, '#5d4656', .65);
-  line(c, q => { q.moveTo(-2.1, .75); q.quadraticCurveTo(.4, 1.7, 2.45, .05); }, '#aa788474', .35);
-  line(c, q => { q.moveTo(-2.2, -.25); q.lineTo(-2.9, -.9); }, '#5d4656', .48);
+  // Graceful upper lash arc with a sweet outer flick; skip muddy lower lid shadow.
+  line(c, q => { q.moveTo(-2.65, .05); q.bezierCurveTo(-1.55, -2.15, 1.35, -2.15, 2.65, -.1); }, '#3b234a', .82);
+  line(c, q => { q.moveTo(-2.25, -.35); q.quadraticCurveTo(-2.95, -.75, -3.35, -1.25); }, '#3b234a', .62);
+  line(c, q => { q.moveTo(2.25, -.45); q.quadraticCurveTo(2.75, -.85, 3.05, -1.15); }, '#3b234a', .48);
   c.restore();
 }
 
 function drawFace(c, d, hair, p) {
   const hx = 30, hy = -16 + p.head;
+  // Soft, graceful 3/4 oval face silhouette without harsh angular/pointed protrusions.
   const outline = q => {
-    q.moveTo(hx - 7, hy - 4);
-    q.bezierCurveTo(hx - 6, hy - 12, hx + 3, hy - 14, hx + 7, hy - 8);
-    q.bezierCurveTo(hx + 9, hy - 5, hx + 8, hy - 2, hx + 8, hy - 1);
-    q.quadraticCurveTo(hx + 8.4, hy + .6, hx + 9.6, hy + 1.3);
-    q.quadraticCurveTo(hx + 9.7, hy + 2.3, hx + 8, hy + 2.6);
-    q.quadraticCurveTo(hx + 7.9, hy + 5.7, hx + 5.8, hy + 7.8);
-    q.bezierCurveTo(hx + 4, hy + 9.6, hx + .8, hy + 8.5, hx - 1, hy + 7);
-    q.bezierCurveTo(hx - 5, hy + 4.6, hx - 7, hy + .8, hx - 7, hy - 4);
+    q.moveTo(hx - 7.1, hy - 3.6);
+    q.bezierCurveTo(hx - 6.2, hy - 11.8, hx + 2.8, hy - 13.4, hx + 6.9, hy - 7.8);
+    q.bezierCurveTo(hx + 8.7, hy - 4.5, hx + 8.6, hy - .5, hx + 8.4, hy + 2.0);
+    q.bezierCurveTo(hx + 8.1, hy + 5.1, hx + 6.3, hy + 7.6, hx + 3.2, hy + 8.4);
+    q.bezierCurveTo(hx + 1.0, hy + 8.9, hx - 1.3, hy + 8.1, hx - 2.4, hy + 6.9);
+    q.bezierCurveTo(hx - 5.4, hy + 4.3, hx - 7.3, hy + .6, hx - 7.1, hy - 3.6);
   };
-  shape(c, outline, linear(c, hx - 4, hy - 7, hx + 4, hy + 8, '#ffebd9', d.skin), '#aa777c', .5);
-  oval(c, hx + 3.3, hy + 3.8, 2.2, 1.1, '#df8e9940');
-  drawAlmondEye(c, hx + 6.4, hy - .35, .52, '#648f9e');
-  drawAlmondEye(c, hx + 1.2, hy + .1, 1, d.style === 'roseveil' ? '#98708e' : '#5f9c9f');
-  // Small brows, a soft nose bridge and a restrained smile survive native scale.
-  line(c, q => { q.moveTo(hx - 1.3, hy - 3.4); q.quadraticCurveTo(hx + .8, hy - 4.7, hx + 3.8, hy - 3.5); }, '#875c6c', .55);
-  line(c, q => { q.moveTo(hx + 5.7, hy - 3.6); q.quadraticCurveTo(hx + 6.7, hy - 4, hx + 7.5, hy - 3.4); }, '#875c6c99', .4);
-  line(c, q => { q.moveTo(hx + 5.3, hy + 1); q.quadraticCurveTo(hx + 4.9, hy + 3.6, hx + 6.7, hy + 3.1); }, '#b882813d', .5);
-  line(c, q => { q.moveTo(hx + 6, hy + 1.2); q.lineTo(hx + 6.8, hy + 2.3); }, '#fff6e5b3', .5);
+  shape(c, outline, linear(c, hx - 3.5, hy - 7.5, hx + 4.5, hy + 8, '#fff1e6', d.skin), '#b37b86', .45);
+  // Warm rosy blush across both cheeks.
+  oval(c, hx + 2.5, hy + 3.3, 2.5, 1.35, '#ff6e9c48');
+  oval(c, hx + 6.9, hy + 2.5, 1.25, .85, '#ff6e9c33');
+  const eyeColor = d.style === 'roseveil' ? '#fb7185'
+    : d.style === 'chrono' ? '#a855f7'
+    : d.style === 'song' ? '#38bdf8'
+    : d.style === 'moon' ? '#c084fc'
+    : d.style === 'royal' ? '#22d3ee'
+    : '#2dd4bf';
+  drawAlmondEye(c, hx + 6.0, hy - .2, .68, eyeColor);
+  drawAlmondEye(c, hx + 1.4, hy + .05, 1.06, eyeColor);
+  // Gentle expressive brows & a tiny delicate nose accent.
+  line(c, q => { q.moveTo(hx - 1.1, hy - 3.2); q.quadraticCurveTo(hx + 1.1, hy - 4.3, hx + 3.4, hy - 3.3); }, '#86536b', .48);
+  line(c, q => { q.moveTo(hx + 5.1, hy - 3.3); q.quadraticCurveTo(hx + 6.1, hy - 3.7, hx + 7.1, hy - 3.1); }, '#86536b99', .38);
+  oval(c, hx + 5.0, hy + 1.8, .48, .35, '#c7858d88');
+  // Sweet coral-rose smile with a tiny pearl gloss highlight.
   shape(c, q => {
-    q.moveTo(hx + 3.9, hy + 5.6); q.quadraticCurveTo(hx + 5, hy + 4.6, hx + 5.6, hy + 5.1);
-    q.quadraticCurveTo(hx + 6.1, hy + 4.8, hx + 7.4, hy + 4.9);
-    q.quadraticCurveTo(hx + 6.2, hy + 6.5, hx + 4.7, hy + 6.1); q.closePath();
-  }, '#ce8a96b3');
-  line(c, q => { q.moveTo(hx + 4.2, hy + 5.6); q.quadraticCurveTo(hx + 5.8, hy + 5.8, hx + 7.3, hy + 4.95); }, '#9f6675', .4);
-  line(c, q => { q.moveTo(hx + 5.1, hy + 6.2); q.lineTo(hx + 6.4, hy + 6.1); }, '#ffe4d7b3', .4);
+    q.moveTo(hx + 3.7, hy + 4.9);
+    q.quadraticCurveTo(hx + 5.4, hy + 4.3, hx + 6.8, hy + 4.65);
+    q.quadraticCurveTo(hx + 5.4, hy + 6.25, hx + 3.7, hy + 4.9);
+    q.closePath();
+  }, '#f47296');
+  line(c, q => { q.moveTo(hx + 3.8, hy + 4.85); q.quadraticCurveTo(hx + 5.3, hy + 5.45, hx + 6.75, hy + 4.65); }, '#9d4365', .42);
+  oval(c, hx + 5.2, hy + 5.45, .65, .28, '#fff5f8cc');
 
-  // A swept part opens the forehead; side locks frame the cheek, never the eyes.
+  // Swept colorful side locks framing the forehead and cheek softly.
+  const hairDeep = d.fin || '#7c3aed';
   shape(c, q => {
     q.moveTo(hx - 7.2, hy + 1.8);
     q.bezierCurveTo(hx - 13, hy - 7, hx - 7.8, hy - 17, hx + 1.6, hy - 14.5);
-    q.quadraticCurveTo(hx + 11, hy - 13.5, hx + 7.5, hy - 6.2);
-    q.quadraticCurveTo(hx + 3.2, hy - 11.1, hx - 2.8, hy - 7.5);
+    q.quadraticCurveTo(hx + 10.6, hy - 13.5, hx + 7.3, hy - 6.2);
+    q.quadraticCurveTo(hx + 3.0, hy - 10.8, hx - 2.8, hy - 7.4);
     q.quadraticCurveTo(hx - 3.8, hy - 2, hx - 7.2, hy + 1.8);
-  }, linear(c, hx, hy - 14, hx - 8, hy + 2, hair, '#3b3b58'), '#3b3d5755', .55);
-  line(c, q => { q.moveTo(hx - 8, hy - 2); q.quadraticCurveTo(hx - 9, hy - 12, hx + 1.5, hy - 12); }, '#fff1dc6b', .7);
+  }, linear(c, hx, hy - 14, hx - 8, hy + 2, hair, hairDeep), '#3b255955', .5);
+  line(c, q => { q.moveTo(hx - 8, hy - 2); q.quadraticCurveTo(hx - 9, hy - 12, hx + 1.5, hy - 12); }, '#ffffff80', .75);
   for (const [x, len] of [[hx - 7, d.style === 'roseveil' ? 16 : 11], [hx - 10, d.style === 'roseveil' ? 12 : 8]]) {
-    line(c, q => { q.moveTo(x, hy - 3); q.bezierCurveTo(x - 5, hy + 2, x + 1, hy + len - 3, x - 5, hy + len); }, '#42374f', 2.5);
-    line(c, q => { q.moveTo(x, hy - 3); q.bezierCurveTo(x - 5, hy + 2, x + 1, hy + len - 3, x - 5, hy + len); }, hair, 1.7);
+    line(c, q => { q.moveTo(x, hy - 3); q.bezierCurveTo(x - 5, hy + 2, x + 1, hy + len - 3, x - 5, hy + len); }, '#3b255966', 2.4);
+    line(c, q => { q.moveTo(x, hy - 3); q.bezierCurveTo(x - 5, hy + 2, x + 1, hy + len - 3, x - 5, hy + len); }, hair, 1.8);
   }
-  oval(c, hx - 6.1, hy + 2.5, 1.3, 1.85, d.skin, '#b2828199', .3);
-  oval(c, hx - 6.1, hy + 4.8, .7, 1.05, '#fff1c9', '#af8b75', .35);
+  oval(c, hx - 6.1, hy + 2.5, 1.3, 1.85, d.skin, '#b37b8699', .3);
+  oval(c, hx - 6.1, hy + 4.8, .75, 1.05, '#fff5cc', '#c49680', .35);
   drawAccessory(c, d, hx, hy);
 }
 

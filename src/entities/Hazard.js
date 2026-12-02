@@ -1413,7 +1413,10 @@ export class Hazard {
     ctx.save();
     ctx.translate(this.x, drawY);
 
-    drawThreatAura(ctx,this.timer,this.radius,{colossal:this.isColossal,quiet:this.realmStyle==='reef'});
+    const isHiddenAmbush = Boolean(this.disguised || this.hidden || (this.marineKind === 'crab' && this.ambushState === 'hidden'));
+    if (!isHiddenAmbush) {
+      drawThreatAura(ctx,this.timer,this.radius,{colossal:this.isColossal,quiet:this.realmStyle==='reef'});
+    }
 
     ctx.scale(this.sizeScale, this.sizeScale);
     try {

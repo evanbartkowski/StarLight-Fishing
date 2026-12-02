@@ -1,5 +1,6 @@
 // Living Cave Obstacles & Interactive Cavern Discoveries
 // Stationary Jellyfish, Territorial Crabs, Carnivorous Plants, Giant Clams, Explorer Journal Pages & Mysterious Eggs
+import { drawThreatAura } from '../rendering/ThreatAura.js';
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -243,6 +244,13 @@ export class CavernLivingObstacle {
     return { type: `${this.kind}_hit` };
   }
 
+  isHiddenEnemy() {
+    if (this.kind === 'clam') return true;
+    if (this.hidden || this.disguised) return true;
+    if (this.kind === 'crab' && this.crabAmbushPhase === 'crouch') return true;
+    return false;
+  }
+
   render(c, cameraY = 0) {
     const drawY = this.y - cameraY;
     const t = globalThis.__starlightSettings?.reducedMotion ? 0 : this.timer;
@@ -250,6 +258,9 @@ export class CavernLivingObstacle {
     c.translate(this.x, drawY);
     c.lineCap = 'round';
     c.lineJoin = 'round';
+    if (!this.isHiddenEnemy()) {
+      drawThreatAura(c, t, this.radius);
+    }
 
     if (this.kind === 'jellyfish') {
       const pulse = 1 + Math.sin(t * 2.8) * 0.08;

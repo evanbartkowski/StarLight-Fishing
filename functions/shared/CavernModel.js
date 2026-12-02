@@ -91,31 +91,37 @@ export function generateCavern(seed, { width = 1280, surfaceY = 220, lineDepth =
   const stylePool = CAVERN_STYLES_BY_REALM[safeSeaId] || CAVERN_STYLES;
   const style = stylePool[Math.floor(rng() * stylePool.length)] || CAVERN_STYLES[0];
 
-  // Random cave lengths spanning compact grottoes to super-big abyssal megacaverns (up to ~1350m)
+  // Random cave lengths with a generous minimum floor so caves are never tiny, scaling up to super-big abyssal megacaverns (1350m)
   const maxAllowedEnd = Math.min(depth - 2, Math.max(28, depth - 3));
+  const minPossibleTop = Math.max(7, Math.min(18, depth * 0.05));
+  const totalAvail = Math.max(18, maxAllowedEnd - minPossibleTop);
+  const floorMeters = depth <= 75
+    ? Math.min(totalAvail, Math.max(26, Math.round(depth * 0.48)))
+    : Math.min(totalAvail, Math.max(48, Math.round(depth * 0.24)));
   const sizeRoll = rng();
   const sizeFraction = sizeRoll < 0.22
-    ? (0.16 + rng() * 0.14)
+    ? (0.24 + rng() * 0.14)
     : sizeRoll < 0.64
-    ? (0.32 + rng() * 0.24)
-    : (0.58 + rng() * 0.34);
-  const spanMeters = clamp(Math.round(depth * sizeFraction), 18, 1350);
+    ? (0.36 + rng() * 0.24)
+    : (0.60 + rng() * 0.34);
+  const spanMeters = clamp(Math.round(depth * sizeFraction), floorMeters, 1350);
   if (maxAllowedEnd <= 45) {
     // Starter line compatibility: keep inside (surfaceY, surfaceY + depth * 15]
-    const topM = clamp(depth * (0.24 + rng() * 0.26), 8, Math.max(9, depth - 16));
+    const maxTopStarter = Math.max(minPossibleTop, maxAllowedEnd - floorMeters);
+    const topM = clamp(depth * (0.18 + rng() * 0.22), minPossibleTop, maxTopStarter);
     var top = topM;
-    var end = clamp(topM + spanMeters, topM + 14, maxAllowedEnd);
+    var end = clamp(topM + spanMeters, Math.min(maxAllowedEnd, topM + floorMeters), maxAllowedEnd);
   } else {
-    // Spawn caves across shallow/mid/deep bands while preserving headroom for giant caves
+    // Spawn caves across shallow/mid/deep bands while reserving full headroom for the minimum/rolled cave size
     const shallowRoll = rng() < 0.35;
-    const minPossibleTop = Math.max(9, depth * 0.05);
-    const maxHeadroomTop = Math.max(minPossibleTop + 4, maxAllowedEnd - Math.min(spanMeters, Math.max(24, maxAllowedEnd - minPossibleTop)));
+    const neededHeadroom = Math.min(totalAvail, Math.max(floorMeters, spanMeters));
+    const maxHeadroomTop = Math.max(minPossibleTop, maxAllowedEnd - neededHeadroom);
     const bias = shallowRoll ? rng() * 0.35 : Math.pow(rng(), 0.72);
     const chosenTop = minPossibleTop + bias * (maxHeadroomTop - minPossibleTop);
-    const availSpan = maxAllowedEnd - chosenTop;
-    const actualSpan = clamp(spanMeters, Math.min(18, availSpan), Math.max(18, Math.min(1350, availSpan)));
+    const availSpan = Math.max(1, maxAllowedEnd - chosenTop);
+    const actualSpan = clamp(spanMeters, Math.min(floorMeters, availSpan), Math.min(1350, availSpan));
     var top = chosenTop;
-    var end = clamp(chosenTop + actualSpan, chosenTop + 12, maxAllowedEnd);
+    var end = clamp(chosenTop + actualSpan, Math.min(maxAllowedEnd, chosenTop + floorMeters), maxAllowedEnd);
   }
 
   // Randomize horizontal corridor center offset & entrance x position while preserving >= 64% navigable channel width
