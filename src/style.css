@@ -298,9 +298,10 @@ html, body {
   animation-name: wc-shoot-rev;
 }
 
-.wc-meteor.m1 { left: -24%; top: 14%; width: 96px; --wc-dur: 14s; animation-delay: -2s; }
-.wc-meteor.m3 { right: -24%; top: 28%; width: 88px; --wc-dur: 18s; animation-delay: -7s; }
-.wc-meteor.m5 { left: -22%; top: 62%; width: 84px; --wc-dur: 16s; animation-delay: -11s; }
+.wc-meteor.m1 { left: -24%; top: 12%; width: 100px; --wc-dur: 11s; animation-delay: -1.5s; }
+.wc-meteor.m2 { left: -22%; top: 42%; width: 112px; --wc-dur: 12.5s; animation-delay: -5s; }
+.wc-meteor.m3 { right: -24%; top: 22%; width: 96px; --wc-dur: 13s; animation-delay: -8s; }
+.wc-meteor.m5 { left: -22%; top: 64%; width: 90px; --wc-dur: 12s; animation-delay: -3.5s; }
 
 @keyframes wc-twinkle-pulse {
   0%, 100% { opacity: 0.28; transform: scale(0.9); }
@@ -308,16 +309,16 @@ html, body {
 }
 
 @keyframes wc-shoot-fwd {
-  0%, 78% { opacity: 0; transform: translate3d(0, 0, 0) rotate(22.5deg); }
-  84% { opacity: 0.62; }
-  92% { opacity: 0.4; }
+  0%, 62% { opacity: 0; transform: translate3d(0, 0, 0) rotate(22.5deg); }
+  70% { opacity: 0.72; }
+  86% { opacity: 0.5; }
   100% { opacity: 0; transform: translate3d(680px, 282px, 0) rotate(22.5deg); }
 }
 
 @keyframes wc-shoot-rev {
-  0%, 78% { opacity: 0; transform: translate3d(0, 0, 0) rotate(157.5deg); }
-  84% { opacity: 0.55; }
-  92% { opacity: 0.34; }
+  0%, 62% { opacity: 0; transform: translate3d(0, 0, 0) rotate(157.5deg); }
+  70% { opacity: 0.66; }
+  86% { opacity: 0.42; }
   100% { opacity: 0; transform: translate3d(-680px, 282px, 0) rotate(157.5deg); }
 }
 
@@ -1849,9 +1850,9 @@ html, body {
   flex-direction: column;
   align-items: center;
   justify-content: flex-start;
-  gap: 8px;
+  gap: 6px;
   text-align: center;
-  min-height: 112px;
+  min-height: 84px;
 }
 
 .primary-tab-btn:hover {
@@ -1916,13 +1917,13 @@ html, body {
 .journal-nav-collections { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 
 .journal-nav-btn {
-  min-height: 108px;
+  min-height: 78px;
 }
 
 .journal-nav-art {
-  width: 52px;
-  height: 52px;
-  border-radius: 12px;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
   overflow: hidden;
   flex-shrink: 0;
   background: #020617;
@@ -1963,9 +1964,9 @@ html, body {
   justify-content: flex-start;
   text-align: center;
   gap: 6px;
-  padding: 10px 8px 8px;
-  border-radius: 12px;
-  min-height: 108px;
+  padding: 8px 8px 6px;
+  border-radius: 10px;
+  min-height: 78px;
 }
 
 .tab-btn.active {
@@ -3922,12 +3923,12 @@ canvas.journal-fish-preview { width: 240px; height: 100px; max-width: 100%; obje
 }
 @media (max-width: 600px) {
   .primary-menu-tabs { padding: 6px; gap: 6px; width: 100%; }
-  .primary-tab-btn { font-size: .78rem; padding: 8px 6px; min-height: 96px; }
+  .primary-tab-btn { font-size: .78rem; padding: 8px 6px; min-height: 72px; }
   .journal-nav-featured, .journal-nav-collections, .almanac-zone-pills { grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
   .journal-nav-featured .tab-btn:last-child { grid-column: 1 / -1; }
   .journal-tabs { gap: 6px; }
-  .journal-tabs .tab-btn { font-size: .73rem; padding: 8px; min-height: 96px; }
-  .journal-nav-art { width: 42px; height: 42px; }
+  .journal-tabs .tab-btn { font-size: .73rem; padding: 8px; min-height: 72px; }
+  .journal-nav-art { width: 28px; height: 28px; }
   .minimap-header-bar { flex-direction: column; align-items: start; gap: 10px; padding: 12px; }
   .minimap-weather-current { font-size: .8rem; }
 }
