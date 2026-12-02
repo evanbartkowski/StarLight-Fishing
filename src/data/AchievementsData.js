@@ -1,3 +1,16 @@
+const museumExhibitCount = (data) => {
+  const placements = data?.aquarium?.sanctuary?.placements || [];
+  return new Set(
+    placements
+      .map(p => p.catalogId)
+      .filter(id => typeof id === 'string' && (id.startsWith('fossil_') || id.startsWith('relic_decor_')))
+  ).size;
+};
+
+const restoredRelicCount = (data) => Object.values(data?.relics || {}).filter(r => r && r.restored).length;
+const aberrationSpeciesCount = (data) => Object.keys(data?.aberrations || {}).length;
+const masteredCavernsCount = (data) => (data?.caverns?.masteredRealms || []).length;
+
 export const ACHIEVEMENTS = [
   ...[
     ['hollow_found','Beneath the Surface','Discover the Hollow of Forgotten Stars.',75,h=>(h.stats?.visits||0),1],
@@ -22,13 +35,13 @@ export const ACHIEVEMENTS = [
     progress: stats => ({current: Math.min(target, stats[stat] || 0), target}),
   })),
   ...[
-    ['echoes_first', 'Whispers of the Ocean', 1, 75],
-    ['echoes_five', 'Forgotten Words', 5, 200],
-    ['echoes_ten', 'Keeper of Echoes', 10, 450],
-    ['echoes_fifteen', 'Memory of the Sea', 15, 900],
-    ['echoes_complete', 'What the Heavens Forgot', 20, 2000],
-  ].map(([id, name, target, reward]) => ({
-    id, name, reward, icon: '\u2727',
+    ['echoes_first', 'Whispers of the Ocean', 1, 75, 1],
+    ['echoes_five', 'Forgotten Words', 5, 200, 2],
+    ['echoes_ten', 'Keeper of Echoes', 10, 450, 3],
+    ['echoes_fifteen', 'Memory of the Sea', 15, 900, 4],
+    ['echoes_complete', 'What the Heavens Forgot', 20, 2000, 5],
+  ].map(([id, name, target, reward, level]) => ({
+    id, name, reward, icon: '\u2727', chainId: 'echoes_lore', chainTitle: 'Echoes of the Sea', level, totalLevels: 5,
     description: `Discover ${target === 1 ? 'your first poem' : `${target} poems`} in Echoes of the Sea.${target === 20 ? ' Unlocks the Celestial Wake boat aura.' : ''}`,
     check: stats => (stats.echoesDiscovered || 0) >= target,
     progress: stats => ({ current: Math.min(target, stats.echoesDiscovered || 0), target }),
@@ -37,23 +50,29 @@ export const ACHIEVEMENTS = [
     check: stats => (stats.godTierCaught || 0) >= 1, progress: stats => ({ current: Math.min(1, stats.godTierCaught || 0), target: 1 }) },
   ...['megalodonJaw', 'dunkleosteus', 'plesiosaur'].map((id, index) => ({
     id: `fossil_set_${id}`, name: ['Ancient Jaws', 'Armored Ancestor', 'Jurassic Voyager'][index], icon: '🦴',
-    description: 'Reconstruct all four pieces of this fossil set. Awards 3 gems.', reward: 1000,
+    description: 'Reconstruct all four pieces of this fossil set. Awards 3 gems & Aquarium Exhibit.', reward: 1000,
     check: (stats, data) => (data.skeletons?.[id] || 0) >= 4,
     progress: (stats, data) => ({ current: Math.min(4, data.skeletons?.[id] || 0), target: 4 }),
   })),
-  {
-    id: 'first_catch',
-    name: 'First Nibble',
-    icon: '🐟',
-    description: 'Catch your first fish from the Seven Seas.',
-    reward: 50,
-    check: (stats) => stats.totalFishCaught >= 1,
-    progress: (stats) => ({ current: Math.min(1, stats.totalFishCaught), target: 1 }),
-  },
+
+  // Tiered Chain 1: Catch Mastery (First Nibble -> Legend of the Line)
+  ...[
+    ['first_catch', 'First Nibble', 1, 50, 1],
+    ['catch_50', 'Deckhand Hauler', 50, 300, 2],
+    ['catch_250', 'Deepwater Trawler', 250, 1200, 3],
+    ['catch_1000', 'Master of a Thousand Tides', 1000, 5000, 4],
+  ].map(([id, name, target, reward, level]) => ({
+    id, name, reward, icon: '🐟', chainId: 'catch_mastery', chainTitle: 'Master Angler', level, totalLevels: 4,
+    description: target === 1 ? 'Catch your first fish from the Seven Seas.' : `Successfully haul in ${target.toLocaleString()} fish across your voyages.`,
+    check: (stats) => (stats.totalFishCaught || 0) >= target,
+    progress: (stats) => ({ current: Math.min(target, stats.totalFishCaught || 0), target }),
+  })),
+
   {
     id: 'reach_sea2',
     name: 'Emerald Explorer',
     icon: '🌿',
+    chainId: 'realm_depth', chainTitle: 'Frontier Explorer', level: 1, totalLevels: 6,
     description: 'Descend into Sea 2: Emerald Kelp Forest (35m+).',
     reward: 100,
     check: (stats) => stats.maxDepthReached >= 35,
@@ -63,6 +82,7 @@ export const ACHIEVEMENTS = [
     id: 'reach_sea3',
     name: 'Pelagic Wanderer',
     icon: '🌊',
+    chainId: 'realm_depth', chainTitle: 'Frontier Explorer', level: 2, totalLevels: 6,
     description: 'Descend into Sea 3: Twilight Pelagic Sea (80m+).',
     reward: 200,
     check: (stats) => stats.maxDepthReached >= 80,
@@ -72,6 +92,7 @@ export const ACHIEVEMENTS = [
     id: 'reach_sea4',
     name: 'Ghost Fleet Salvager',
     icon: '⚓',
+    chainId: 'realm_depth', chainTitle: 'Frontier Explorer', level: 3, totalLevels: 6,
     description: 'Explore Sea 4: Sunken Shipwreck Graveyard (150m+).',
     reward: 350,
     check: (stats) => stats.maxDepthReached >= 150,
@@ -81,6 +102,7 @@ export const ACHIEVEMENTS = [
     id: 'reach_sea5',
     name: 'Midnight Biolum',
     icon: '🏮',
+    chainId: 'realm_depth', chainTitle: 'Frontier Explorer', level: 4, totalLevels: 6,
     description: 'Dive into Sea 5: Midnight Biolum Trench (240m+).',
     reward: 600,
     check: (stats) => stats.maxDepthReached >= 240,
@@ -90,6 +112,7 @@ export const ACHIEVEMENTS = [
     id: 'reach_sea6',
     name: 'Caldera Diver',
     icon: '🌋',
+    chainId: 'realm_depth', chainTitle: 'Frontier Explorer', level: 5, totalLevels: 6,
     description: 'Brave the heat of Sea 6: Magma Vent Caldera (360m+).',
     reward: 1200,
     check: (stats) => stats.maxDepthReached >= 360,
@@ -99,15 +122,19 @@ export const ACHIEVEMENTS = [
     id: 'reach_sea7',
     name: 'Conqueror of the Seven Seas',
     icon: '🔱',
+    chainId: 'realm_depth', chainTitle: 'Frontier Explorer', level: 6, totalLevels: 6,
     description: 'Reach the bottom of the world: Sea 7 Hadal Leviathan Void (480m+).',
     reward: 3000,
     check: (stats) => stats.maxDepthReached >= 480,
     progress: (stats) => ({ current: Math.min(480, Math.floor(stats.maxDepthReached)), target: 480 }),
   },
+
+  // Tiered Chain 2: Angler Rank Progression
   {
     id: 'level_5',
     name: 'Seasoned Angler',
     icon: '⭐',
+    chainId: 'angler_rank', chainTitle: 'Captain Rank', level: 1, totalLevels: 5,
     description: 'Reach Angler Level 5.',
     reward: 250,
     check: (stats, data) => (data?.level || 1) >= 5,
@@ -117,6 +144,7 @@ export const ACHIEVEMENTS = [
     id: 'level_10',
     name: 'Master of the Rod',
     icon: '🌟',
+    chainId: 'angler_rank', chainTitle: 'Captain Rank', level: 2, totalLevels: 5,
     description: 'Reach Angler Level 10.',
     reward: 800,
     check: (stats, data) => (data?.level || 1) >= 10,
@@ -126,60 +154,224 @@ export const ACHIEVEMENTS = [
     id: 'level_20',
     name: 'Legendary Admiral',
     icon: '🎖️',
+    chainId: 'angler_rank', chainTitle: 'Captain Rank', level: 3, totalLevels: 5,
     description: 'Reach Angler Level 20.',
     reward: 2500,
     check: (stats, data) => (data?.level || 1) >= 20,
     progress: (stats, data) => ({ current: Math.min(20, data?.level || 1), target: 20 }),
   },
   {
+    id: 'level_30',
+    name: 'Grand Horizon Sovereign',
+    icon: '👑',
+    chainId: 'angler_rank', chainTitle: 'Captain Rank', level: 4, totalLevels: 5,
+    description: 'Reach Angler Level 30.',
+    reward: 5000,
+    check: (stats, data) => (data?.level || 1) >= 30,
+    progress: (stats, data) => ({ current: Math.min(30, data?.level || 1), target: 30 }),
+  },
+  {
+    id: 'level_40',
+    name: 'Mythic Void Navigator',
+    icon: '🌠',
+    chainId: 'angler_rank', chainTitle: 'Captain Rank', level: 5, totalLevels: 5,
+    description: 'Reach Angler Level 40.',
+    reward: 9000,
+    check: (stats, data) => (data?.level || 1) >= 40,
+    progress: (stats, data) => ({ current: Math.min(40, data?.level || 1), target: 40 }),
+  },
+
+  // Tiered Chain 3: Fossil Excavation
+  {
     id: 'first_fossil',
     name: 'Paleo Archaeologist',
     icon: '🦴',
-    description: 'Excavate your first prehistoric fossil specimen.',
+    chainId: 'fossil_paleo', chainTitle: 'Paleontologist', level: 1, totalLevels: 4,
+    description: 'Excavate your first unique prehistoric fossil specimen.',
     reward: 300,
     check: (stats) => stats.totalFossilsCollected >= 1,
     progress: (stats) => ({ current: Math.min(1, stats.totalFossilsCollected || 0), target: 1 }),
   },
   {
     id: 'all_fossils',
-    name: 'Museum Curator',
+    name: 'Fossil Curator',
     icon: '🏛️',
-    description: 'Complete the entire Prehistoric Fossil Museum (all 5 specimens excavated)!',
+    chainId: 'fossil_paleo', chainTitle: 'Paleontologist', level: 2, totalLevels: 4,
+    description: 'Excavate 5 unique fossil specimens across uncharted waters!',
     reward: 5000,
     check: (stats) => (stats.totalFossilsCollected || 0) >= 5,
     progress: (stats) => ({ current: Math.min(5, stats.totalFossilsCollected || 0), target: 5 }),
   },
   {
+    id: 'fossils_15',
+    name: 'Deep Time Chronicler',
+    icon: '🦕',
+    chainId: 'fossil_paleo', chainTitle: 'Paleontologist', level: 3, totalLevels: 4,
+    description: 'Excavate 15 unique fossil specimens across your charted realms.',
+    reward: 7500,
+    check: (stats) => (stats.totalFossilsCollected || 0) >= 15,
+    progress: (stats) => ({ current: Math.min(15, stats.totalFossilsCollected || 0), target: 15 }),
+  },
+  {
+    id: 'fossils_28',
+    name: 'Master of Ancient Bones',
+    icon: '💀',
+    chainId: 'fossil_paleo', chainTitle: 'Paleontologist', level: 4, totalLevels: 4,
+    description: 'Excavate 28 unique prehistoric fossils across all Seven Seas!',
+    reward: 14000,
+    check: (stats) => (stats.totalFossilsCollected || 0) >= 28,
+    progress: (stats) => ({ current: Math.min(28, stats.totalFossilsCollected || 0), target: 28 }),
+  },
+
+  // Tiered Chain 4: Cabin Shelf Relic Restorer
+  ...[
+    ['relic_restore_1', 'Cabin Archivist I', 1, 450, 1],
+    ['relic_restore_5', 'Cabin Archivist II', 5, 2000, 2],
+    ['relic_restore_12', 'Cabin Archivist III', 12, 6500, 3],
+  ].map(([id, name, target, reward, level]) => ({
+    id, name, reward, icon: '🏺', chainId: 'relic_archivist', chainTitle: 'Cabin Archivist', level, totalLevels: 3,
+    description: `Clean and restore ${target} unique Cabin Shelf artifact${target === 1 ? '' : 's'} at the Restoration Desk.`,
+    check: (_s, data) => restoredRelicCount(data) >= target,
+    progress: (_s, data) => ({ current: Math.min(target, restoredRelicCount(data)), target }),
+  })),
+
+  // Tiered Chain 5: Sea Caverns Explorer
+  ...[
+    ['cavern_dive_1', 'Spelunker of the Deep', 1, 400, 1],
+    ['cavern_dive_4', 'Grotto Cartographer', 4, 2200, 2],
+    ['cavern_dive_7', 'Sovereign of All Caverns', 7, 8500, 3],
+  ].map(([id, name, target, reward, level]) => ({
+    id, name, reward, icon: '🪨', chainId: 'cavern_master', chainTitle: 'Subterranean Explorer', level, totalLevels: 3,
+    description: `Master ${target === 1 ? 'your first realm cave' : `${target} realm Sea Caverns`} beneath the ocean floor.`,
+    check: (_s, data) => masteredCavernsCount(data) >= target,
+    progress: (_s, data) => ({ current: Math.min(target, masteredCavernsCount(data)), target }),
+  })),
+
+  // Tiered Chain 6: Trophy Size Record
+  {
     id: 'catch_trophy',
-    name: 'Trophy Hunter',
+    name: 'Trophy Hunter I',
     icon: '📏',
+    chainId: 'trophy_size', chainTitle: 'Trophy Hunter', level: 1, totalLevels: 3,
     description: 'Catch a trophy fish exceeding 100 cm in length.',
     reward: 500,
     check: (stats) => (stats.biggestCatchCm || 0) >= 100,
     progress: (stats) => ({ current: Math.min(100, Math.floor(stats.biggestCatchCm || 0)), target: 100 }),
   },
   {
+    id: 'trophy_200',
+    name: 'Trophy Hunter II',
+    icon: '📏',
+    chainId: 'trophy_size', chainTitle: 'Trophy Hunter', level: 2, totalLevels: 3,
+    description: 'Reel in a colossal catch exceeding 200 cm in length.',
+    reward: 1800,
+    check: (stats) => (stats.biggestCatchCm || 0) >= 200,
+    progress: (stats) => ({ current: Math.min(200, Math.floor(stats.biggestCatchCm || 0)), target: 200 }),
+  },
+  {
+    id: 'trophy_350',
+    name: 'Trophy Hunter III',
+    icon: '🐋',
+    chainId: 'trophy_size', chainTitle: 'Trophy Hunter', level: 3, totalLevels: 3,
+    description: 'Subdue a sea giant exceeding 350 cm in length.',
+    reward: 5500,
+    check: (stats) => (stats.biggestCatchCm || 0) >= 350,
+    progress: (stats) => ({ current: Math.min(350, Math.floor(stats.biggestCatchCm || 0)), target: 350 }),
+  },
+
+  // Tiered Chain 7: Legendary & Mythic Titans
+  {
     id: 'catch_legendary',
     name: 'Living Legend',
     icon: '👑',
+    chainId: 'titan_hunters', chainTitle: 'Titan Hunter', level: 1, totalLevels: 3,
     description: 'Catch a mythical Legendary sea titan.',
     reward: 2500,
     check: (stats) => stats.legendaryFishCaught >= 1,
     progress: (stats) => ({ current: Math.min(1, stats.legendaryFishCaught), target: 1 }),
   },
   {
+    id: 'titan_tamer',
+    name: 'Titan Tamer',
+    icon: '🐉',
+    chainId: 'titan_hunters', chainTitle: 'Titan Hunter', level: 2, totalLevels: 3,
+    description: 'Successfully reel in 5 legendary or mythic sea titans.',
+    reward: 5000,
+    check: (stats) => (stats.legendaryFishCaught + (stats.mythicsCaught || 0)) >= 5,
+    progress: (stats) => ({ current: Math.min(5, stats.legendaryFishCaught + (stats.mythicsCaught || 0)), target: 5 }),
+  },
+  {
+    id: 'titan_15',
+    name: 'Sovereign Titan Slayer',
+    icon: '🐉',
+    chainId: 'titan_hunters', chainTitle: 'Titan Hunter', level: 3, totalLevels: 3,
+    description: 'Land 15 legendary or mythic sea titans across the Seven Seas.',
+    reward: 12000,
+    check: (stats) => (stats.legendaryFishCaught + (stats.mythicsCaught || 0)) >= 15,
+    progress: (stats) => ({ current: Math.min(15, stats.legendaryFishCaught + (stats.mythicsCaught || 0)), target: 15 }),
+  },
+
+  // Tiered Chain 8: Shiny Variant Collector
+  {
     id: 'shiny_finder',
     name: 'Golden Radiance',
     icon: '✨',
+    chainId: 'shiny_variants', chainTitle: 'Shiny Collector', level: 1, totalLevels: 3,
     description: 'Hook a sparkling, ultra-rare Golden Shiny fish variant.',
     reward: 400,
     check: (stats) => stats.shinyFishCaught >= 1,
     progress: (stats) => ({ current: Math.min(1, stats.shinyFishCaught), target: 1 }),
   },
   {
+    id: 'shiny_5',
+    name: 'Starlight Prism',
+    icon: '✨',
+    chainId: 'shiny_variants', chainTitle: 'Shiny Collector', level: 2, totalLevels: 3,
+    description: 'Catch 5 gleaming Golden Shiny fish variants.',
+    reward: 1800,
+    check: (stats) => (stats.shinyFishCaught || 0) >= 5,
+    progress: (stats) => ({ current: Math.min(5, stats.shinyFishCaught || 0), target: 5 }),
+  },
+  {
+    id: 'shiny_15',
+    name: 'Gilded Tide Herald',
+    icon: '✨',
+    chainId: 'shiny_variants', chainTitle: 'Shiny Collector', level: 3, totalLevels: 3,
+    description: 'Catch 15 gleaming Golden Shiny fish variants.',
+    reward: 5500,
+    check: (stats) => (stats.shinyFishCaught || 0) >= 15,
+    progress: (stats) => ({ current: Math.min(15, stats.shinyFishCaught || 0), target: 15 }),
+  },
+
+  // Tiered Chain 9: Sunken Salvage & Treasure Seeker
+  ...[
+    ['treasure_10', 'Beachcomber Salvager I', 10, 450, 1],
+    ['treasure_50', 'Sunken Fortune Hunter II', 50, 2200, 2],
+    ['treasure_150', 'Sovereign Abyssal Dredger III', 150, 8000, 3],
+  ].map(([id, name, target, reward, level]) => ({
+    id, name, reward, icon: '💎', chainId: 'treasure_salvage', chainTitle: 'Sunken Treasure Hunter', level, totalLevels: 3,
+    description: `Recover ${target.toLocaleString()} sunken treasures from ocean dives.`,
+    check: (stats) => (stats.totalTreasureCollected || 0) >= target,
+    progress: (stats) => ({ current: Math.min(target, stats.totalTreasureCollected || 0), target }),
+  })),
+
+  // Tiered Chain 10: Aberration & Mutation Researcher
+  ...[
+    ['aberration_1', 'Anomaly Witness', 1, 450, 1],
+    ['aberration_5', 'Rift Naturalist', 5, 2200, 2],
+    ['aberration_10', 'Void Geneticist', 10, 6000, 3],
+  ].map(([id, name, target, reward, level]) => ({
+    id, name, reward, icon: '☣️', chainId: 'aberration_research', chainTitle: 'Aberration Researcher', level, totalLevels: 3,
+    description: `Discover ${target} distinct mutated Aberration species in stormy or midnight tides.`,
+    check: (_s, data) => aberrationSpeciesCount(data) >= target,
+    progress: (_s, data) => ({ current: Math.min(target, aberrationSpeciesCount(data)), target }),
+  })),
+
+  {
     id: 'journal_14',
     name: 'Seven Seas Naturalist',
     icon: '📖',
+    chainId: 'almanac_species', chainTitle: 'Marine Naturalist', level: 1, totalLevels: 2,
     description: 'Discover 14 unique fish species in your Marine Journal.',
     reward: 800,
     check: (stats) => stats.uniqueSpeciesCaught >= 14,
@@ -189,10 +381,31 @@ export const ACHIEVEMENTS = [
     id: 'journal_complete',
     name: 'Grand Seven Seas Master',
     icon: '🏆',
-    description: 'Complete the entire Seven Seas Marine Journal (all 35 species discovered)!',
+    chainId: 'almanac_species', chainTitle: 'Marine Naturalist', level: 2, totalLevels: 2,
+    description: 'Discover 35 unique species across the Seven Seas Marine Journal!',
     reward: 10000,
     check: (stats) => stats.uniqueSpeciesCaught >= 35,
     progress: (stats) => ({ current: Math.min(35, stats.uniqueSpeciesCaught), target: 35 }),
+  },
+
+  // New Standalone Feats & Grand Milestones
+  {
+    id: 'rare_traits_3',
+    name: 'Rare Morph Collector',
+    icon: '🔮',
+    description: 'Catch 3 rare visual trait specimens glowing or shimmered beneath the waves.',
+    reward: 1200,
+    check: (stats) => (stats.rareTraitsCaught || 0) >= 3,
+    progress: (stats) => ({ current: Math.min(3, stats.rareTraitsCaught || 0), target: 3 }),
+  },
+  {
+    id: 'museum_exhibitor',
+    name: 'Curator of Wonders',
+    icon: '🏛️',
+    description: 'Display 3 completed fossil sets or restored relics inside your Aquarium.',
+    reward: 1500,
+    check: (_s, data) => museumExhibitCount(data) >= 3,
+    progress: (_s, data) => ({ current: Math.min(3, museumExhibitCount(data)), target: 3 }),
   },
   {
     id: 'cartographer_unknown',
@@ -213,15 +426,6 @@ export const ACHIEVEMENTS = [
     progress: (stats) => ({ current: Math.min(10, stats.npcInteractionsCount || 0), target: 10 }),
   },
   {
-    id: 'titan_tamer',
-    name: 'Titan Tamer',
-    icon: '🐉',
-    description: 'Successfully reel in 5 legendary or mythic sea titans.',
-    reward: 5000,
-    check: (stats) => (stats.legendaryFishCaught + (stats.mythicsCaught || 0)) >= 5,
-    progress: (stats) => ({ current: Math.min(5, stats.legendaryFishCaught + (stats.mythicsCaught || 0)), target: 5 }),
-  },
-  {
     id: 'patience_of_the_tide',
     name: 'Patience of the Tide',
     icon: '🧘',
@@ -231,4 +435,3 @@ export const ACHIEVEMENTS = [
     progress: (stats) => ({ current: Math.min(20, Math.max(stats.maxPerfectReelStreak || 0, stats.perfectReelsInARow || 0)), target: 20 }),
   },
 ];
-

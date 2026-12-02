@@ -41,6 +41,7 @@ import { PET_SKINS } from '../data/PetSkins.js';
 import { crewPortrait } from './CrewArtwork.js';
 import { MYTHICAL_RARE_CREATURES } from '../data/RareCreaturesData.js';
 import { TREASURE_ITEMS } from '../data/TreasureData.js';
+import { FOSSIL_COLLECTIONS } from '../data/Fossils.js';
 import { RELIC_TYPES } from '../data/RelicsData.js';
 import { PET_DEFINITIONS } from '../data/PetsData.js';
 import { CRATE_RANKS, CRATE_GEM_PRICES, rollCrateLoot, getCrateDropPreview } from '../data/CrateData.js';
@@ -52,7 +53,7 @@ import { accountManager } from '../systems/AccountManager.js';
 import { leaderboardManager } from '../systems/LeaderboardManager.js';
 import { SHOP_ART, REALM_ART, RADIO_ART, JOURNAL_TAB_ART, CREW_ART, FOSSIL_ART, MISC_ART, SETTINGS_ART, INV_FILTER_ART, getTreasureArt, BOAT_UI_ART, TRINKET_ART, HULL_ART, getCrateLootArt, NPC_PORTRAITS, QUEST_ART } from './CustomVectorArt.js';
 import { drawTreasureArtwork, treasureSvg } from '../rendering/TreasureArtwork.js';
-import { drawRelicArtifact } from '../rendering/RelicArtwork.js';
+import { drawRelicArtifact, relicThumbnail } from '../rendering/RelicArtwork.js';
 import { getFirstCatchLore } from '../data/RareCatchLore.js';
 import { TRAP_LOOT_TABLE } from '../systems/TrapSystem.js';
 import { drawVesselHull, drawVesselForeground, getVesselLayout, VESSEL_NAMES } from '../rendering/VesselRenderer.js';
@@ -1768,18 +1769,21 @@ export class UIManager {
     } else {
       hook.caughtItems.forEach((item, itemIdx) => {
         const isCrate = !!item.isCrate || item.category === 'crate';
+        const isRelic = !!item.isRelic || item.category === 'relic';
+        const isSellable = this.saveSystem.isItemSellable ? this.saveSystem.isItemSellable(item) : !isRelic;
         const baseVal = Number.isFinite(item.value) ? item.value : (item.loot && Number.isFinite(item.loot.coins) ? item.loot.coins : 350);
-        const itemGems = isCrate ? 0 : (this.saveSystem.getItemGemValue ? this.saveSystem.getItemGemValue(item) : 0);
-        const itemVal = itemGems > 0
+        const itemGems = isCrate || !isSellable ? 0 : (this.saveSystem.getItemGemValue ? this.saveSystem.getItemGemValue(item) : 0);
+        const itemVal = !isSellable
+          ? 0
+          : itemGems > 0
           ? 0
           : (isCrate
             ? (item.unboxed ? (item.loot && Number.isFinite(item.loot.coins) ? Math.max(0, item.loot.coins) : 0) : Math.max(1, Math.round(baseVal * displayMultiplier)))
             : Math.max(1, Math.round(baseVal * displayMultiplier)));
         if (itemGems > 0) subtotalGems += itemGems;
-        else subtotal += itemVal;
+        else if (isSellable) subtotal += itemVal;
 
         const isSafe = !!item.isSunkenSafe || item.category === 'safe' || item.id === 'sunken_safe';
-        const isRelic = !!item.isRelic || item.category === 'relic';
         const isFossil = item.category === 'fossil' || item.type === 'fossil';
         const isTreasure = (item.isTreasure || item.category === 'treasure') && !isCrate && !isSafe;
         const isFish = !isCrate && !isRelic && !isFossil && !isTreasure && !isSafe;
@@ -1875,6 +1879,8 @@ export class UIManager {
                       : 'Unopened')
                     : item.isBottle || item.id === 'bottle'
                     ? '$0'
+                    : isRelic
+                    ? `<span style="color:#fbbf24;font-size:0.82rem;">🏺 Collectible · +${item.relicType?.restoredGems || 3}💎 on Restore</span>`
                     : itemGems > 0
                     ? `<span style="color:#67e8f9;">💎 +${itemGems} Gems</span>`
                     : `+$${itemVal.toLocaleString()}`
@@ -1890,7 +1896,7 @@ export class UIManager {
                   <button class="btn btn-sm btn-outline btn-catch-keep" data-id="${instId}" data-idx="${itemIdx}" title="Keep safe in tackle box">
                     <span class="catch-action-art">${MISC_ART.keepItem}</span> Keep
                   </button>
-                  ${!(item.isBottle || item.id === 'bottle') ? `
+                  ${!(item.isBottle || item.id === 'bottle' || isRelic) ? `
                     <button class="btn btn-sm btn-buy btn-catch-sell" data-id="${instId}" data-idx="${itemIdx}" data-val="${itemVal}" data-gems="${itemGems}" title="${itemGems > 0 ? 'Sell immediately for Starlight Gems' : 'Sell immediately for gold'}">
                       <span class="catch-action-art">${MISC_ART.sellCoin}</span> Sell Now
                     </button>
@@ -2275,13 +2281,13 @@ export class UIManager {
       }
     });
 
-    // Sell All Catches Now
+    // Sell All Catches Now (never sells unique non-sellable Relics)
     document.getElementById('btn-sell-all-catches')?.addEventListener('click', () => {
       let soldCount = 0;
       let totalSoldGold = 0;
       let totalSoldGems = 0;
       hook.caughtItems.forEach((item, itemIdx) => {
-        if (item.isCrate) return;
+        if (item.isCrate || item.isRelic || item.category === 'relic' || (this.saveSystem.isItemSellable && !this.saveSystem.isItemSellable(item))) return;
         const instId = item.inventoryRef?.instanceId || item.instanceId || item._summaryId || (`catch_${itemIdx}`);
         if (soldIds.has(instId) || item._isSold) return;
 
@@ -3035,11 +3041,13 @@ export class UIManager {
   openJournalLogbook(primaryMenu = 'journal', defaultSubTab = 'fieldlog') {
     // Preserve older inventory links while keeping the Journal focused on collections.
     if (defaultSubTab === 'aquarium') { this.openAquariumModal(); return; }
+    if (defaultSubTab === 'fossils') defaultSubTab = 'skeletons';
     this.activeModal = primaryMenu === 'logbook' ? 'achievements' : 'journal';
     const save = this.saveSystem;
     const allSpecies = [...FISH_SPECIES, ...LEGENDARY_SPECIES, ...MYTHICAL_RARE_CREATURES, ...TIME_EVENT_SPECIES, ...ALL_CAVERN_CREATURES];
     const caughtSpeciesCount = Object.keys(save.data.journal).length;
-    const fossilCount = Object.keys(save.data.fossils).length;
+    const allFossilItems = TREASURE_ITEMS.filter(item => item.category === 'fossil');
+    const fossilCount = Object.keys(save.data.fossils || {}).length;
 
     let currentAlmanacZone = `sea_${save.getCurrentSea()}`;
 
@@ -3344,43 +3352,58 @@ export class UIManager {
 
     const renderSkeletonsTab = () => {
       const skeletons = save.data.skeletons || { megalodonJaw: 0, dunkleosteus: 0, plesiosaur: 0 };
+      const unlockedSeas = Array.isArray(save.data.unlockedSeas) ? save.data.unlockedSeas : [1];
       const skelList = [
         {
           id: 'megalodonJaw',
+          exhibitId: 'fossil_set_megalodonJaw',
           name: 'Colossal Megalodon Jaw Exhibit',
           desc: 'Reconstructed jaw of the supreme apex predator of the Cenozoic oceans.',
           pieces: skeletons.megalodonJaw || 0,
-          reward: '3 gems + $1,000 achievement',
+          reward: '3 gems + $1,000 achievement + Aquarium Exhibit',
           icon: FOSSIL_ART.megalodonJaw,
         },
         {
           id: 'dunkleosteus',
+          exhibitId: 'fossil_set_dunkleosteus',
           name: 'Dunkleosteus Placoderm Armor',
           desc: 'Armored dermal plates of a 360-million-year-old Devonian super-carnivore.',
           pieces: skeletons.dunkleosteus || 0,
-          reward: '3 gems + $1,000 achievement',
+          reward: '3 gems + $1,000 achievement + Aquarium Exhibit',
           icon: FOSSIL_ART.dunkleosteus,
         },
         {
           id: 'plesiosaur',
+          exhibitId: 'fossil_set_plesiosaur',
           name: 'Plesiosaur Marine Skeleton',
           desc: 'Full articulated serpentine neck and paddle skeleton of a Jurassic sea voyager.',
           pieces: skeletons.plesiosaur || 0,
-          reward: '3 gems + $1,000 achievement',
+          reward: '3 gems + $1,000 achievement + Aquarium Exhibit',
           icon: FOSSIL_ART.plesiosaur,
         },
       ];
 
+      const unlockedCols = FOSSIL_COLLECTIONS.filter(col => unlockedSeas.includes(col.zone));
+      const lockedRealmCols = FOSSIL_COLLECTIONS.filter(col => !unlockedSeas.includes(col.zone));
+      const classicFossils = TREASURE_ITEMS.filter(item => item.category === 'fossil' && !item.collectionId && unlockedSeas.includes(item.zone || item.seas?.[0] || 1));
+
       let html = `
         <div class="skeletons-container">
-<div class="museum-intro"><p class="eyebrow">FRAGMENTS OF A LOST OCEAN</p><h3>Fossil Workshop</h3><p>Complete each set to earn 3 gems and unlock a museum centerpiece.</p></div>
-          <p class="skeleton-header-tip"><span class="journal-tab-icon-svg" style="display:inline-block; width:18px; height:18px; vertical-align:middle; margin-right:4px;">${FOSSIL_ART.boneFragment}</span> Collect ancient bone fragments from deep fossil silt and idle seabed drift pots to assemble museum skeleton exhibits!</p>
+          <div class="museum-intro">
+            <p class="eyebrow">FRAGMENTS OF A LOST OCEAN</p>
+            <h3>Prehistoric Fossils &amp; Paleontology Collections</h3>
+            <p>Excavate unique skeletal fossils across your unlocked realms (no duplicates!) and complete sets to unlock Aquarium Museum exhibits &amp; Starlight Gems.</p>
+          </div>
+          <p class="skeleton-header-tip"><span class="journal-tab-icon-svg" style="display:inline-block; width:18px; height:18px; vertical-align:middle; margin-right:4px;">${FOSSIL_ART.boneFragment}</span> Complete any skeleton assembly or realm collection to place its centerpiece directly in your Aquarium.</p>
+
+          <h4 class="collection-heading" style="margin:14px 0 10px 0;">Giant Skeleton Assemblies</h4>
           <div class="skeletons-grid">
       `;
 
       skelList.forEach((sk) => {
         const pct = Math.min(100, Math.round((sk.pieces / 4) * 100));
         const isComplete = sk.pieces >= 4;
+        const inAq = isComplete && save.isExhibitInAquarium(sk.exhibitId);
 
         html += `
           <div class="skeleton-card ${isComplete ? 'skeleton-complete' : ''}">
@@ -3406,15 +3429,107 @@ export class UIManager {
               <div class="ach-prog-fill" style="width: ${pct}%"></div>
             </div>
 
-            <div class="skeleton-status-tag">
-              ${isComplete ? '<span class="status-complete-badge">Fully Assembled Museum Centerpiece</span>' : `Bonus Completion: ${sk.reward}`}
+            <div class="skeleton-status-tag" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:8px;">
+              ${isComplete ? '<span class="status-complete-badge">Completed Exhibit</span>' : `<span>Completion: ${sk.reward}</span>`}
+              ${isComplete ? `<button type="button" class="btn btn-sm ${inAq ? 'btn-secondary' : 'btn-primary'} btn-place-exhibit" data-exhibit-id="${sk.exhibitId}">${inAq ? 'In Aquarium (Remove)' : 'Place in Aquarium'}</button>` : ''}
             </div>
           </div>
         `;
       });
 
-      html += '</div></div>';
+      html += `
+          </div>
+
+          <h4 class="collection-heading" style="margin:22px 0 10px 0;">Realm Fossil Collections (${unlockedCols.filter(col => col.fossilIds.every(fid => save.data.fossils?.[fid])).length} / ${unlockedCols.length} Completed in Charted Realms)</h4>
+          <div class="skeletons-grid">
+      `;
+
+      unlockedCols.forEach((col) => {
+        const seaMeta = FANTASY_SEAS.find(s => s.id === col.zone);
+        const foundCount = col.fossilIds.filter(fid => (save.data.fossils?.[fid]?.count || 0) > 0).length;
+        const total = col.fossilIds.length;
+        const pct = Math.round((foundCount / total) * 100);
+        const isComplete = foundCount >= total;
+        const inAq = isComplete && save.isExhibitInAquarium(col.exhibitId);
+
+        html += `
+          <div class="skeleton-card ${isComplete ? 'skeleton-complete' : ''}">
+            <div class="skeleton-header" style="align-items:flex-start;">
+              <div>
+                <div style="font-size:0.74rem;color:#5eead4;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;">Sea ${col.zone}: ${seaMeta?.name || ''}</div>
+                <h4 style="margin:2px 0 4px 0;">${col.name}</h4>
+                <p class="skeleton-desc">${col.desc}</p>
+              </div>
+              <span style="font-size:0.78rem;color:#67e8f9;font-weight:700;white-space:nowrap;">+${col.rewardGems} 💎 Set Bonus</span>
+            </div>
+
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin:10px 0;">
+              ${col.species.map((sp) => {
+                const found = (save.data.fossils?.[sp.id]?.count || 0) > 0;
+                const art = treasureSvg(sp) || FOSSIL_ART.boneFragment;
+                return `
+                  <div style="display:flex;align-items:center;gap:8px;padding:8px;border-radius:8px;background:rgba(15,23,42,0.65);border:1px solid ${found ? '#2dd4bf66' : '#334155'};">
+                    <div style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;flex-shrink:0;${found ? '' : 'filter:brightness(0.18) saturate(0);opacity:0.45;'}">${art}</div>
+                    <div style="min-width:0;">
+                      <div style="font-size:0.82rem;font-weight:700;color:${found ? '#f8fafc' : '#94a3b8'};">${found ? sp.name : 'Undiscovered Fossil'}</div>
+                      <div style="font-size:0.72rem;color:#94a3b8;">${found ? sp.lore : `Search ${sp.minDepth}m–${sp.maxDepth}m`}</div>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+
+            <div class="ach-prog-bar"><div class="ach-prog-fill" style="width:${pct}%"></div></div>
+            <div class="skeleton-status-tag" style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;">
+              <span>${foundCount} / ${total} Specimens ${isComplete ? '• Set Complete!' : ''}</span>
+              ${isComplete ? `<button type="button" class="btn btn-sm ${inAq ? 'btn-secondary' : 'btn-primary'} btn-place-exhibit" data-exhibit-id="${col.exhibitId}">${inAq ? 'In Aquarium (Remove)' : 'Place in Aquarium'}</button>` : ''}
+            </div>
+          </div>
+        `;
+      });
+
+      html += `</div>`;
+      if (lockedRealmCols.length > 0) {
+        html += `<p class="skeleton-header-tip" style="margin-top:12px;color:#94a3b8;">🔒 ${lockedRealmCols.length} deeper Fossil Collections await once you unlock additional Fantasy Seas on the nautical map.</p>`;
+      }
+
+      if (classicFossils.length > 0) {
+        html += `<h4 class="collection-heading" style="margin:20px 0 10px 0;">Regional Prehistoric Specimens</h4><div class="fossil-grid">`;
+        classicFossils.forEach((item) => {
+          const found = (save.data.fossils?.[item.id]?.count || 0) > 0;
+          html += `
+            <article class="fossil-card ${found ? 'fossil-discovered' : 'fossil-locked'}" style="display:flex;align-items:center;gap:12px;padding:12px;">
+              <div style="width:52px;height:52px;display:flex;align-items:center;justify-content:center;flex-shrink:0;${found ? '' : 'filter:brightness(0.18) saturate(0);opacity:0.45;'}">${treasureSvg(item) || FOSSIL_ART.boneFragment}</div>
+              <div class="fossil-info">
+                <h4>${found ? item.name : 'Undiscovered Specimen'}</h4>
+                <p class="fossil-lore">${found ? item.lore : `Found between ${item.minDepth}m and ${item.maxDepth}m in charted waters.`}</p>
+              </div>
+            </article>
+          `;
+        });
+        html += `</div>`;
+      }
+
+      html += '</div>';
       return html;
+    };
+
+    const bindFossilTabEvents = () => {
+      document.querySelectorAll('.btn-place-exhibit').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          const exhibitId = e.currentTarget.dataset.exhibitId;
+          const res = save.placeExhibitInAquarium(exhibitId);
+          if (!res.ok) {
+            if (res.reason === 'no_aquarium') this.showToast('Unlock your Personal Aquarium in the Tackle Shop to display fossil collections!');
+            else if (res.reason === 'full') this.showToast(`Your Aquarium holds ${res.limit} decorations right now. Remove one or expand your tank!`);
+            return;
+          }
+          soundManager.playButtonClick();
+          this.showToast(res.placed ? `🏛️ Placed ${res.item.name} in your Aquarium!` : `Returned ${res.item.name} from Aquarium.`);
+          document.getElementById('journal-tab-content').innerHTML = renderSkeletonsTab();
+          bindFossilTabEvents();
+        });
+      });
     };
 
     const renderTrapsTab = () => {
@@ -3504,7 +3619,7 @@ export class UIManager {
     };
 
     const renderCrewTab = () => `<div class="crew-panel">
-      <p class="skeleton-header-tip">Your vessel companions. Bring a friend aboard, or choose a new look for your next voyage. Purchased looks are yours to reuse.</p>
+      <p class="skeleton-header-tip">Your vessel companions. Bring a friend aboard, or choose a new skin for your next voyage. Purchased skins are yours to reuse.</p>
       <div class="crew-grid">${Object.values(PET_DEFINITIONS).map(pet => {
         const unlocked = save.hasPet(pet.id), aboard = save.isPetEquipped(pet.id), skinId = save.getPetSkin(pet.id);
         return `<article class="crew-card ${unlocked ? '' : 'crew-locked'}">
@@ -3512,7 +3627,7 @@ export class UIManager {
           <div class="crew-art-portrait">${crewPortrait(pet.id, skinId)}</div><h3>${pet.name}</h3>
           <p>${pet.lore}</p><p class="crew-perk">${unlocked ? pet.perk : pet.unlockHint}</p>
           ${unlocked ? `<button class="btn btn-secondary" data-equip-pet="${pet.id}" aria-pressed="${aboard}">${aboard ? 'Let rest ashore' : 'Bring aboard'}</button>` : ''}
-          <div class="crew-wardrobe"><h4>Companion looks</h4><div class="crew-skin-grid">${Object.values(PET_SKINS[pet.id]).map(look => {
+          <div class="crew-wardrobe"><h4>Companion Skins</h4><div class="crew-skin-grid">${Object.values(PET_SKINS[pet.id]).map(look => {
             const owned = save.hasPetSkin(pet.id, look.id), equipped = look.id === skinId;
             return `<div class="crew-skin-card ${equipped ? 'is-equipped' : ''}">
               <div class="crew-skin-art">${crewPortrait(pet.id, look.id)}</div>
@@ -3550,12 +3665,11 @@ export class UIManager {
               <button class="tab-btn ${defaultSubTab === 'scoreboard' ? 'active' : ''}" id="tab-scoreboard" style="border: 1px solid #facc15; color: #facc15; font-weight: 700;"><span class="journal-tab-icon-svg">${JOURNAL_TAB_ART.scoreboard}</span> Scoreboard</button>
               <button class="tab-btn ${defaultSubTab === 'crew' ? 'active' : ''}" id="tab-crew"><span class="journal-tab-icon-svg">${JOURNAL_TAB_ART.crew}</span> Vessel Crew (${unlockedPetCount} / ${Object.keys(PET_DEFINITIONS).length})</button>
               <button class="tab-btn ${defaultSubTab === 'relics' ? 'active' : ''}" id="tab-relics"><span class="journal-tab-icon-svg">${JOURNAL_TAB_ART.relics}</span> Cabin Shelf (${restoredRelicsCount} / ${RELIC_TYPES.length})</button>
-              <button class="tab-btn ${defaultSubTab === 'skeletons' ? 'active' : ''}" id="tab-skeletons"><span class="journal-tab-icon-svg">${JOURNAL_TAB_ART.fossils}</span> Fossils</button>
+              <button class="tab-btn ${defaultSubTab === 'skeletons' ? 'active' : ''}" id="tab-skeletons"><span class="journal-tab-icon-svg">${JOURNAL_TAB_ART.fossils}</span> Fossils (${fossilCount} / ${allFossilItems.length})</button>
               <button class="tab-btn ${defaultSubTab === 'traps' ? 'active' : ''}" id="tab-traps"><span class="journal-tab-icon-svg">${JOURNAL_TAB_ART.traps}</span> Seabed Traps${activeTrapCount > 0 ? '' : ' (Not Owned)'}</button>
-              <button class="tab-btn ${defaultSubTab === 'fossils' ? 'active' : ''}" id="tab-fossils"><span class="journal-tab-icon-svg">${JOURNAL_TAB_ART.museum}</span> Relic Museum (${fossilCount} / 5)</button>
             </div>
             <div id="journal-tab-content">
-              ${defaultSubTab === 'crew' ? renderCrewTab() : defaultSubTab === 'traps' ? renderTrapsTab() : defaultSubTab === 'skeletons' ? renderSkeletonsTab() : defaultSubTab === 'relics' ? '' : defaultSubTab === 'fossils' ? '' : defaultSubTab === 'aquarium' ? '' : defaultSubTab === 'scoreboard' ? '' : renderAlmanacHtml(currentAlmanacZone)}
+              ${defaultSubTab === 'crew' ? renderCrewTab() : defaultSubTab === 'traps' ? renderTrapsTab() : defaultSubTab === 'skeletons' ? renderSkeletonsTab() : defaultSubTab === 'relics' ? '' : defaultSubTab === 'aquarium' ? '' : defaultSubTab === 'scoreboard' ? '' : renderAlmanacHtml(currentAlmanacZone)}
             </div>
           </div>
         </div>
@@ -3608,13 +3722,13 @@ export class UIManager {
         this._petSkinBusy = true; button.disabled = true;
         try {
           if (!save.hasPetSkin(petId, skinId) && save.getGemBalance() < PET_SKINS[petId][skinId].cost) {
-            this.showToast(`You need ${PET_SKINS[petId][skinId].cost} Gems for this look.`); return;
+            this.showToast(`You need ${PET_SKINS[petId][skinId].cost} Gems for this companion skin.`); return;
           }
           const apply = () => save.purchasePetSkin(petId, skinId);
           const success = save.gemShop ? await save.gemShop.purchase('petSkin', { petId, skinId }, apply) : apply();
           if (key !== save.getActiveStorageKey() || !panel.isConnected || !document.getElementById('tab-crew')?.classList.contains('active')) return;
           if (success) this.showToast(`${PET_SKINS[petId][skinId].label} equipped.`);
-          else if (!save.gemShop) this.showToast('Not enough Gems for that companion look.');
+          else if (!save.gemShop) this.showToast('Not enough Gems for that companion skin.');
           panel.innerHTML = renderCrewTab(); bindCrewEvents();
         } finally { this._petSkinBusy = false; if (button.isConnected) button.disabled = false; }
       }));
@@ -3717,6 +3831,7 @@ export class UIManager {
         soundManager.playButtonClick();
         activateTab('tab-skeletons');
         document.getElementById('journal-tab-content').innerHTML = renderSkeletonsTab();
+        bindFossilTabEvents();
       });
 
       document.getElementById('tab-traps')?.addEventListener('click', () => {
@@ -3724,12 +3839,6 @@ export class UIManager {
         activateTab('tab-traps');
         document.getElementById('journal-tab-content').innerHTML = renderTrapsTab();
         this.bindTrapsTabEvents();
-      });
-
-      document.getElementById('tab-fossils')?.addEventListener('click', () => {
-        soundManager.playButtonClick();
-        activateTab('tab-fossils');
-        this.renderFossilMuseumTab();
       });
 
     };
@@ -3741,8 +3850,8 @@ export class UIManager {
         this.renderBottleLetters();
       } else if (defaultSubTab === 'relics') {
         this.renderCabinShelfTab();
-      } else if (defaultSubTab === 'fossils') {
-        this.renderFossilMuseumTab();
+      } else if (defaultSubTab === 'skeletons') {
+        bindFossilTabEvents();
       } else if (defaultSubTab === 'aquarium') {
         this.renderAquariumTab();
       } else if (defaultSubTab === 'scoreboard') {
@@ -4109,36 +4218,41 @@ export class UIManager {
     this.startScoreboardUpdates(sortMode, container);
   }
 
-  // Cabin Shelf: Displays the 5 archaeological relics on an antique wooden shelf
+  // Cabin Shelf: Displays unique historical & archaeological artifacts with bespoke illustrations
   renderCabinShelfTab() {
     const save = this.saveSystem;
     const relicData = save.data.relics || {};
+    const unlockedSeas = Array.isArray(save.data.unlockedSeas) ? save.data.unlockedSeas : [1];
 
     let shelfHtml = `
       <div class="cabin-shelf-container">
-        <p class="shelf-header-tip">🏺 Historical artifacts dredged from the seabed, displayed on your boat's mahogany cabin shelf.</p>
+        <p class="shelf-header-tip">🏺 Unique artifacts dredged from charted waters &amp; displayed on your mahogany cabin shelf. Restoring an artifact earns Starlight Gems and unlocks it for your Aquarium!</p>
         <div class="cabin-shelf-grid">
     `;
 
-    RELIC_TYPES.forEach((relic) => {
+    RELIC_TYPES.filter(r => !r.zone || unlockedSeas.includes(r.zone) || relicData[r.id]).forEach((relic) => {
       const entry = relicData[relic.id];
       const isDiscovered = !!entry;
       const isRestored = entry?.restored;
+      const exhibitId = `relic_decor_${relic.id}`;
+      const inAq = isDiscovered && save.isExhibitInAquarium(exhibitId);
+      const artSrc = relicThumbnail(relic, isDiscovered && !isRestored, !isDiscovered);
+      const gemReward = relic.restoredGems || 3;
 
       if (isRestored) {
         shelfHtml += `
           <div class="relic-shelf-card relic-restored rarity-border-${relic.rarity}">
             <div class="relic-pedestal">
-              <span class="relic-icon" style="font-size:2.4rem;">${relic.icon}</span>
+              ${artSrc ? `<img class="relic-shelf-art" src="${artSrc}" alt="${relic.name}" width="72" height="72" style="object-fit:contain;">` : `<span class="relic-icon" style="font-size:2.4rem;">${relic.icon}</span>`}
               <div class="relic-sparkle-dot">✨</div>
             </div>
             <div class="relic-info">
-              <div class="relic-era-tag">${relic.era} • Restored</div>
+              <div class="relic-era-tag">${relic.era} • Restored Collectible</div>
               <h4>${relic.name}</h4>
               <p class="relic-desc">${relic.description}</p>
-              <div class="relic-meta">
-                <span class="relic-value">Value: <strong>$${relic.restoredValue.toLocaleString()}</strong></span>
-                <span class="relic-status" style="color:#34d399; font-weight:700;">🏛️ Polished on Shelf</span>
+              <div class="relic-meta" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                <span class="relic-value" style="color:#67e8f9;">💎 <strong>+${gemReward} Gems Claimed</strong></span>
+                <button type="button" class="btn btn-sm ${inAq ? 'btn-secondary' : 'btn-primary'} btn-place-relic-aq" data-exhibit-id="${exhibitId}">${inAq ? 'In Aquarium (Remove)' : 'Place in Aquarium'}</button>
               </div>
             </div>
           </div>
@@ -4147,17 +4261,18 @@ export class UIManager {
         shelfHtml += `
           <div class="relic-shelf-card relic-barnacled rarity-border-${relic.rarity}">
             <div class="relic-pedestal">
-              <span class="relic-icon" style="filter: brightness(0.6) sepia(0.6); font-size:2.4rem;">${relic.icon}</span>
+              ${artSrc ? `<img class="relic-shelf-art" src="${artSrc}" alt="${relic.name}" width="72" height="72" style="object-fit:contain;filter:sepia(0.35) brightness(0.82);">` : `<span class="relic-icon" style="filter: brightness(0.6) sepia(0.6); font-size:2.4rem;">${relic.icon}</span>`}
               <div class="relic-grime-badge">Barnacled</div>
             </div>
             <div class="relic-info">
               <div class="relic-era-tag">${relic.era} • Needs Cleaning</div>
               <h4>${relic.name}</h4>
-              <p class="relic-desc">Encased in marine sediment and barnacle shells.</p>
-              <div class="relic-meta" style="margin-top:8px;">
+              <p class="relic-desc">Unique collectible encased in marine sediment. Restore to earn <strong style="color:#67e8f9;">+${gemReward} Gems</strong>!</p>
+              <div class="relic-meta" style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;">
                 <button class="btn btn-warning btn-sm btn-open-desk" data-relic="${relic.id}">
-                  🪥 Clean at Restoration Desk
+                  🪥 Clean (+${gemReward} 💎)
                 </button>
+                <button type="button" class="btn btn-sm ${inAq ? 'btn-secondary' : 'btn-outline'} btn-place-relic-aq" data-exhibit-id="${exhibitId}">${inAq ? 'In Aquarium (Remove)' : 'Place in Aquarium'}</button>
               </div>
             </div>
           </div>
@@ -4166,12 +4281,12 @@ export class UIManager {
         shelfHtml += `
           <div class="relic-shelf-card relic-locked">
             <div class="relic-pedestal empty-pedestal">
-              <span class="relic-icon" style="filter: grayscale(1) opacity(0.2); font-size:2.4rem;">🏺</span>
+              ${artSrc ? `<img class="relic-shelf-art" src="${artSrc}" alt="Undiscovered relic silhouette" width="72" height="72" style="object-fit:contain;filter:grayscale(1) brightness(0.35);">` : `<span class="relic-icon" style="filter: grayscale(1) opacity(0.2); font-size:2.4rem;">🏺</span>`}
             </div>
             <div class="relic-info">
-              <div class="relic-era-tag">Undiscovered</div>
+              <div class="relic-era-tag">Undiscovered Unique Relic</div>
               <h4>Lost Archaeological Relic</h4>
-              <p class="relic-desc">Rests on the seabed between ${relic.minDepth}m and ${relic.maxDepth}m. Cast deep to dredge it!</p>
+              <p class="relic-desc">Rare one-of-a-kind find resting between ${relic.minDepth}m and ${relic.maxDepth}m. Restore for <strong style="color:#67e8f9;">+${gemReward} Gems</strong>!</p>
             </div>
           </div>
         `;
@@ -4193,26 +4308,24 @@ export class UIManager {
         }
       });
     });
+
+    document.querySelectorAll('.btn-place-relic-aq').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        const exhibitId = e.currentTarget.dataset.exhibitId;
+        const res = save.placeExhibitInAquarium(exhibitId);
+        if (!res.ok) {
+          if (res.reason === 'no_aquarium') this.showToast('Unlock your Personal Aquarium in the Tackle Shop to display Cabin Shelf artifacts!');
+          else if (res.reason === 'full') this.showToast(`Your Aquarium holds ${res.limit} decorations right now. Remove one or expand your tank!`);
+          return;
+        }
+        soundManager.playButtonClick();
+        this.showToast(res.placed ? `🏛️ Placed ${res.item.name} in your Aquarium!` : `Returned ${res.item.name} from Aquarium.`);
+        this.renderCabinShelfTab();
+      });
+    });
   }
 
-  renderFossilMuseumTab() {
-    const save = this.saveSystem;
-    const fossils = TREASURE_ITEMS.filter(item => item.category === 'fossil');
-    const sets = Object.entries({ megalodonJaw: 'Megalodon Jaw', dunkleosteus: 'Dunkleosteus Armor', plesiosaur: 'Plesiosaur Skeleton' })
-      .map(([id, name]) => ({ id, name, lore: 'A reconstructed prehistoric centerpiece.', found: save.data.skeletons[id] >= 4 }));
-    const collection = [...sets, ...fossils.map(f => ({ ...f, found: save.data.fossils[f.id]?.count > 0 }))];
-    const displays = save.data.museumDisplays || [];
-    const exhibited = collection.filter(item => displays.includes(item.id) && item.found);
-    const gallery = Array.from({ length: 6 }, (_, index) => {
-      const item = exhibited[index];
-      return `<div class="museum-plinth"><span>${item ? '🦴' : '✦'}</span><strong>${item ? item.name : 'Empty exhibit'}</strong></div>`;
-    }).join('');
-    document.getElementById('journal-tab-content').innerHTML = `<div class="museum-intro"><p class="eyebrow">THE CAPTAIN'S COLLECTION</p><h3>Your Fossil Gallery</h3><p>Choose six discoveries to exhibit. Reconstructed sets earn a one-time gem achievement.</p></div><div class="museum-gallery">${gallery}</div><h3 class="collection-heading">Arrange your collection</h3><div class="fossil-grid">${collection.map(item => `<article class="fossil-card ${item.found ? 'fossil-discovered' : 'fossil-locked'}"><div class="fossil-info"><h4>${item.found ? item.name : 'Undiscovered specimen'}</h4>${item.collection ? `<p>${item.collection} &middot; Realm ${item.zone}</p>` : ''}<p class="fossil-lore">${item.found ? item.lore || 'A remarkable relic of the ancient ocean.' : item.minDepth ? `Search below ${item.minDepth}m.` : 'Find all four fragments to reconstruct this set.'}</p><button class="btn btn-secondary btn-sm" data-exhibit="${item.id}" ${item.found ? '' : 'disabled'}>${displays.includes(item.id) ? 'Remove from gallery' : 'Place in museum'}</button></div></article>`).join('')}</div>`;
-    document.querySelectorAll('[data-exhibit]').forEach(button => button.addEventListener('click', () => {
-      if (!save.toggleMuseumDisplay(button.dataset.exhibit)) this.showToast('The gallery holds six exhibits. Remove one first.');
-      this.renderFossilMuseumTab();
-    }));
-  }
+  renderFossilMuseumTab() { this.openJournal('skeletons'); }
 
   openAquariumVisit() {
     this.openModal('Visit Aquarium', '<form id="visit-aquarium-form"><label for="visit-host">Captain username or aquarium link</label><input id="visit-host" autocomplete="off" maxlength="300" required style="width:100%;margin:10px 0"><button type="submit" class="btn btn-primary" id="visit-go">Visit</button></form>');
@@ -4329,7 +4442,7 @@ export class UIManager {
     const tankCount = inv.filter(i => save.isItemInAquarium(i.instanceId)).length;
     const lockedCount = inv.filter(i => i.isLocked).length;
 
-    const sellableItems = inv.filter(i => !i.isLocked && !(i.isCrate && !i.unboxed) && !save.isItemInAquarium(i.instanceId));
+    const sellableItems = inv.filter(i => !i.isLocked && (save.isItemSellable ? save.isItemSellable(i) : !(i.isRelic || i.type === 'relic')) && !(i.isCrate && !i.unboxed) && !save.isItemInAquarium(i.instanceId));
     let totalSellableValue = 0;
     let totalSellableGems = 0;
     sellableItems.forEach(f => {
@@ -4410,7 +4523,7 @@ export class UIManager {
             <div class="inv-card-status-row">
               ${inTank ? `<span class="badge-tank">🐠 IN AQUARIUM</span>` : ''}
               ${isLocked ? `<span class="badge-lock">🔒 PROTECTED</span>` : ''}
-              <div class="inv-card-price">Market Value: ${itemGems > 0 ? `<strong style="color:#67e8f9;">💎 ${itemGems} Gems</strong>` : `<strong>🪙 $${itemVal.toLocaleString()}</strong>`}</div>
+              <div class="inv-card-price">${isRelic ? `<strong style="color:#fbbf24;">🏺 Unique Collectible</strong>` : `Market Value: ${itemGems > 0 ? `<strong style="color:#67e8f9;">💎 ${itemGems} Gems</strong>` : `<strong>🪙 $${itemVal.toLocaleString()}</strong>`}`}</div>
             </div>
 
             <div class="inv-card-actions">
@@ -4429,11 +4542,15 @@ export class UIManager {
                 `}
               ` : ''}
 
-              <button class="btn btn-sm ${isLocked || inTank ? 'btn-disabled' : 'btn-buy'} btn-sell-single" data-id="${item.instanceId}" data-val="${itemVal}"
-                ${isLocked ? 'disabled title="Unlock item before selling"' : inTank ? 'disabled title="Remove from aquarium before selling"' : 'title="Sell single item"'}
-              >
-                🪙 Sell
-              </button>
+              ${isRelic ? `
+                <button class="btn btn-sm btn-disabled" disabled title="Unique relics cannot be sold — restore or display on Cabin Shelf & Aquarium">🏺 Collectible</button>
+              ` : `
+                <button class="btn btn-sm ${isLocked || inTank ? 'btn-disabled' : 'btn-buy'} btn-sell-single" data-id="${item.instanceId}" data-val="${itemVal}"
+                  ${isLocked ? 'disabled title="Unlock item before selling"' : inTank ? 'disabled title="Remove from aquarium before selling"' : 'title="Sell single item"'}
+                >
+                  🪙 Sell
+                </button>
+              `}
             </div>
           </div>
         `;
@@ -4719,8 +4836,8 @@ export class UIManager {
               <div class="inspect-spec"><span class="lbl">Condition</span><strong>${item.restored ? '✨ Restored' : '🪥 Dirty Relic'}</strong></div>
             ` : ''}
             <div class="inspect-spec"><span class="lbl">Date Landed</span><strong>${item.caughtAt ? new Date(item.caughtAt).toLocaleDateString() : 'Unknown'}</strong></div>
-            <div class="inspect-spec"><span class="lbl">Base Market Value</span><strong>${itemGems > 0 ? `💎 ${itemGems} Gems` : `$${(item.value || 0).toLocaleString()}`}</strong></div>
-            <div class="inspect-spec"><span class="lbl">With Rod Bonus</span><strong style="color:${itemGems > 0 ? '#67e8f9' : '#facc15'};">${itemGems > 0 ? `💎 ${itemGems} Gems` : `🪙 $${itemVal.toLocaleString()}`}</strong></div>
+            <div class="inspect-spec"><span class="lbl">Base Market Value</span><strong>${isRelic ? 'Non-Sellable Collectible' : itemGems > 0 ? `💎 ${itemGems} Gems` : `$${(item.value || 0).toLocaleString()}`}</strong></div>
+            <div class="inspect-spec"><span class="lbl">With Rod Bonus</span><strong style="color:${isRelic ? '#fbbf24' : itemGems > 0 ? '#67e8f9' : '#facc15'};">${isRelic ? '🏺 Cabin Shelf / Aquarium Exhibit' : itemGems > 0 ? `💎 ${itemGems} Gems` : `🪙 $${itemVal.toLocaleString()}`}</strong></div>
             <div class="inspect-spec"><span class="lbl">Storage Status</span><strong>${inTank ? '🐠 In Personal Aquarium' : '🎒 In Tackle Box'}</strong></div>
             <div class="inspect-spec"><span class="lbl">Lock Status</span><strong>${isLocked ? '🔒 Protected' : '🔓 Unlocked'}</strong></div>
           </div>
@@ -4740,9 +4857,13 @@ export class UIManager {
               `}
             ` : ''}
 
-            <button class="btn ${isLocked || inTank ? 'btn-disabled' : 'btn-buy'}" id="btn-inspect-sell" ${isLocked || inTank ? 'disabled' : ''}>
-              ${itemGems > 0 ? `💎 Sell Item (+${itemGems} Gems)` : `🪙 Sell Item (+$${itemVal.toLocaleString()})`}
-            </button>
+            ${isRelic ? `
+              <button class="btn btn-disabled" disabled title="Unique relics cannot be sold — display on Cabin Shelf or Aquarium">🏺 Non-Sellable Collectible</button>
+            ` : `
+              <button class="btn ${isLocked || inTank ? 'btn-disabled' : 'btn-buy'}" id="btn-inspect-sell" ${isLocked || inTank ? 'disabled' : ''}>
+                ${itemGems > 0 ? `💎 Sell Item (+${itemGems} Gems)` : `🪙 Sell Item (+$${itemVal.toLocaleString()})`}
+              </button>
+            `}
             <button class="btn btn-secondary" id="btn-inspect-back">🔙 Back to Tackle Box</button>
           </div>
         </div>
@@ -4850,10 +4971,36 @@ export class UIManager {
       'friend_of_the_deep',
       'titan_tamer',
       'patience_of_the_tide',
+      'museum_exhibitor',
     ];
 
+    const coinIconHtml = `<span class="trophy-currency-icon" style="display:inline-flex;width:16px;height:16px;vertical-align:-3px;">${simpleIcon('coin')}</span>`;
+    const gemIconHtml = `<span class="trophy-currency-icon" style="display:inline-flex;width:16px;height:16px;vertical-align:-3px;">${simpleIcon('gem')}</span>`;
+
+    // Build tiered chain groups so multi-level achievements escalate seamlessly after Level 1 completion
+    const chainMap = new Map();
+    ACHIEVEMENTS.forEach((ach) => {
+      if (!ach.chainId) return;
+      if (!chainMap.has(ach.chainId)) chainMap.set(ach.chainId, []);
+      chainMap.get(ach.chainId).push(ach);
+    });
+    for (const group of chainMap.values()) {
+      group.sort((a, b) => (a.level || 1) - (b.level || 1));
+    }
+
+    const activeTierIds = new Set();
+    const hiddenTierIds = new Set();
+    for (const group of chainMap.values()) {
+      const nextLocked = group.find(a => !save.isAchievementUnlocked(a.id));
+      const shown = nextLocked || group[group.length - 1];
+      activeTierIds.add(shown.id);
+      for (const a of group) {
+        if (a.id !== shown.id) hiddenTierIds.add(a.id);
+      }
+    }
+
     const milestones = ACHIEVEMENTS.filter((a) => milestoneIds.includes(a.id));
-    const regularAchievements = ACHIEVEMENTS.filter((a) => !milestoneIds.includes(a.id) && (!a.id.startsWith('hollow_') || save.data.achievements?.[a.id]?.unlocked));
+    const regularAchievements = ACHIEVEMENTS.filter((a) => !milestoneIds.includes(a.id) && !hiddenTierIds.has(a.id) && (!a.id.startsWith('hollow_') || save.data.achievements?.[a.id]?.unlocked));
     const stats = save.data.stats;
 
     let html = `
@@ -4870,7 +5017,7 @@ export class UIManager {
           </div>
           <div class="stat-pill-box">
             <span class="stat-lbl">Total Gold</span>
-            <span class="stat-val">$${stats.totalGoldEarned.toLocaleString()}</span>
+            <span class="stat-val">${coinIconHtml} $${stats.totalGoldEarned.toLocaleString()}</span>
           </div>
           <div class="stat-pill-box">
             <span class="stat-lbl">Max Depth</span>
@@ -4905,7 +5052,7 @@ export class UIManager {
           <div class="milestone-info">
             <div class="milestone-title-row">
               <h4>${ach.name}</h4>
-              <span class="milestone-bounty">${trophyArtwork('coin')} +$${ach.reward.toLocaleString()} · ${trophyArtwork('gem')} ${achievementGems(ach)}</span>
+              <span class="milestone-bounty">${coinIconHtml} +$${ach.reward.toLocaleString()} · ${gemIconHtml} +${achievementGems(ach)}</span>
             </div>
             <p class="milestone-desc">${ach.description}</p>
             <div class="milestone-bar-container">
@@ -4926,9 +5073,9 @@ export class UIManager {
           </div>
         </div>
 
-        <!-- Seafaring Medals & Badges -->
+        <!-- Seafaring Medals & Multi-Level Achievements -->
         <div class="trophy-section-title" style="margin-top:24px;">
-          <span>${trophyArtwork('catch_trophy')} Seafaring Badges & Medals</span>
+          <span>${trophyArtwork('catch_trophy')} Seafaring Badges &amp; Multi-Level Milestones</span>
         </div>
         <div class="achievements-grid">
     `;
@@ -4937,20 +5084,32 @@ export class UIManager {
       const isUnlocked = save.isAchievementUnlocked(ach.id);
       const prog = ach.progress(save.data.stats, save.data);
       const pct = Math.min(100, Math.round((prog.current / prog.target) * 100));
+      const chainGroup = ach.chainId ? chainMap.get(ach.chainId) : null;
+      const tierBadgeHtml = chainGroup
+        ? `<span style="display:inline-flex;align-items:center;gap:4px;margin-left:6px;padding:1px 7px;border-radius:999px;font-size:0.7rem;font-weight:700;background:rgba(56,189,248,0.16);border:1px solid rgba(56,189,248,0.4);color:#7dd3fc;">Lv ${ach.level} / ${ach.totalLevels}</span>`
+        : '';
+      const tierPipsHtml = chainGroup
+        ? `<div style="display:flex;gap:4px;margin:4px 0 2px 0;">${chainGroup.map(step => {
+            const done = save.isAchievementUnlocked(step.id);
+            const curr = step.id === ach.id && !done;
+            return `<span title="${step.name}" style="padding:1px 6px;border-radius:4px;font-size:0.68rem;font-weight:700;background:${done ? 'rgba(16,185,129,0.22)' : curr ? 'rgba(56,189,248,0.18)' : 'rgba(15,23,42,0.5)'};border:1px solid ${done ? '#10b981' : curr ? '#38bdf8' : '#334155'};color:${done ? '#34d399' : curr ? '#bae6fd' : '#64748b'};">${done ? `Lv ${step.level} ✓` : `Lv ${step.level}`}</span>`;
+          }).join('')}</div>`
+        : '';
 
       html += `
         <div class="achievement-card ${isUnlocked ? 'ach-unlocked' : 'ach-locked'}">
           <div class="ach-icon">${trophyArtwork(ach.id)}</div>
           <div class="ach-details">
             <div class="ach-title-row">
-              <h4>${ach.name}</h4>
-              <span class="ach-reward">${trophyArtwork('coin')} +$${ach.reward.toLocaleString()} · ${trophyArtwork('gem')} ${achievementGems(ach)}</span>
+              <h4>${ach.name}${tierBadgeHtml}</h4>
+              <span class="ach-reward">${coinIconHtml} +$${ach.reward.toLocaleString()} · ${gemIconHtml} +${achievementGems(ach)}</span>
             </div>
+            ${tierPipsHtml}
             <p class="ach-desc">${ach.description}</p>
             <div class="ach-prog-bar">
               <div class="ach-prog-fill" style="width: ${pct}%"></div>
             </div>
-            <div class="ach-prog-label">${prog.current} / ${prog.target} (${pct}%)</div>
+            <div class="ach-prog-label">${prog.current.toLocaleString()} / ${prog.target.toLocaleString()} (${pct}%)</div>
           </div>
           <div class="ach-status">
             ${trophyArtwork(isUnlocked ? 'check' : 'lock')}

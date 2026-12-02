@@ -41,8 +41,8 @@ try {
     await page.waitForFunction(()=>document.querySelectorAll('.crew-art-portrait svg').length===4);
     await page.screenshot({path:`.qa/epoch-crew-${width}.png`});
     await page.evaluate(()=>window.layoutGame.uiManager.openJournalLogbook('logbook'));
-    const trophy=await page.locator('.trophy-room-container').evaluate(node=>({emoji:/\p{Extended_Pictographic}/u.test(node.textContent),icons:node.querySelectorAll('.ach-icon svg,.milestone-badge-icon svg').length,overflow:node.scrollWidth>node.clientWidth+1}));
-    assert.equal(trophy.emoji,false);assert.equal(trophy.icons,art.expectedBadges);assert.equal(trophy.overflow,false);
+    const trophy=await page.locator('.trophy-room-container').evaluate(node=>({emoji:/\p{Extended_Pictographic}/u.test(node.textContent),icons:node.querySelectorAll('.ach-icon svg,.milestone-badge-icon svg').length,cards:node.querySelectorAll('.achievement-card,.milestone-hero-card').length,currencySvgs:node.querySelectorAll('.trophy-currency-icon svg').length,overflow:node.scrollWidth>node.clientWidth+1}));
+    assert.equal(trophy.emoji,false);assert.equal(trophy.icons,trophy.cards);assert.ok(trophy.cards>=25);assert.ok(trophy.currencySvgs>=trophy.cards*2);assert.equal(trophy.overflow,false);
     await page.screenshot({path:`.qa/epoch-trophies-${width}.png`});
     await page.evaluate(async()=>{
       // Use the game's instance; Vite may give a direct import a different HMR URL.

@@ -66,22 +66,27 @@ export class CavernArtwork {
       // Embedded twinkling stars & stardust veins directly inside Astral Shimmerfall (Realm 3) & Chrono Void (Realm 7) walls
       if (cave.seaId === 3 || cave.seaId === 7) {
         const sign = side === 'left' ? -1 : 1;
-        for (let idx = 1; idx < points.length - 1; idx++) {
-          const p = points[idx];
-          const gIdx = Math.round((p.y + cameraY - cave.topY) / 18);
-          if (gIdx % 3 !== 1 || p.y < -30 || p.y > height + 30) continue;
-          const sx = p.x + sign * (12 + ((gIdx * 17) % 34));
+        const starSpacing = 54;
+        const startIdx = Math.max(1, Math.floor((visTopWorld - cave.topY) / starSpacing));
+        const endIdx = Math.floor((visBottomWorld - cave.topY) / starSpacing);
+        for (let starIdx = startIdx; starIdx <= endIdx; starIdx++) {
+          const worldY = cave.topY + starIdx * starSpacing + 18;
+          if (worldY <= cave.topY + 8 || worldY >= cave.bottomY - 8) continue;
+          const sy = worldY - cameraY;
+          if (sy < -30 || sy > height + 30) continue;
+          const wallX = cavernBounds(cave, worldY)[side];
+          const sx = wallX + sign * (12 + (((starIdx * 3 + 1) * 17) % 34));
           if (sx < 4 || sx > cave.width - 4) continue;
-          const twinkle = 0.45 + 0.55 * Math.sin(t * 2.4 + gIdx * 1.7);
+          const twinkle = 0.45 + 0.55 * Math.sin(t * 2.4 + starIdx * 1.7);
           c.save();
           c.globalAlpha = twinkle * 0.92;
-          c.fillStyle = gIdx % 2 ? '#fef08a' : (cave.style.crystal || '#e0e7ff');
-          const r = gIdx % 6 === 1 ? 5.2 : 3.2;
+          c.fillStyle = starIdx % 2 ? '#fef08a' : (cave.style.crystal || '#e0e7ff');
+          const r = starIdx % 2 === 0 ? 5.2 : 3.2;
           c.beginPath();
-          c.moveTo(sx, p.y - r); c.lineTo(sx + r * 0.35, p.y - r * 0.35);
-          c.lineTo(sx + r, p.y); c.lineTo(sx + r * 0.35, p.y + r * 0.35);
-          c.lineTo(sx, p.y + r); c.lineTo(sx - r * 0.35, p.y + r * 0.35);
-          c.lineTo(sx - r, p.y); c.lineTo(sx - r * 0.35, p.y - r * 0.35);
+          c.moveTo(sx, sy - r); c.lineTo(sx + r * 0.35, sy - r * 0.35);
+          c.lineTo(sx + r, sy); c.lineTo(sx + r * 0.35, sy + r * 0.35);
+          c.lineTo(sx, sy + r); c.lineTo(sx - r * 0.35, sy + r * 0.35);
+          c.lineTo(sx - r, sy); c.lineTo(sx - r * 0.35, sy - r * 0.35);
           c.closePath();
           c.fill();
           c.restore();

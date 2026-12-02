@@ -86,16 +86,13 @@ export function drawCavernFish(c, s, time = 0, item = {}) {
 
   // Exclusive Mythological Cave Creatures
   if (shape && shape.startsWith('mythic_')) {
-    // Rotating spectral halo ring behind mythicals
+    // Soft continuous spectral glow behind mythicals (no dashed rings)
     c.save();
-    c.globalAlpha = 0.42;
-    c.strokeStyle = light;
-    c.lineWidth = 1.1;
-    c.setLineDash([4, 5]);
+    c.globalAlpha = 0.28 + Math.sin(t * 2.1) * 0.08;
+    c.fillStyle = `${light}33`;
     c.beginPath();
-    c.ellipse(-2, 0, 34, 21, Math.sin(t * 0.5) * 0.14, 0, TAU);
-    c.stroke();
-    c.setLineDash([]);
+    c.ellipse(-2, 0, 32, 19, Math.sin(t * 0.5) * 0.1, 0, TAU);
+    c.fill();
     c.restore();
 
     if (shape === 'mythic_kitsune') {

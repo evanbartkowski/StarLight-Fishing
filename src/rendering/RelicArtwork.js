@@ -102,13 +102,34 @@ export function drawRealmRelic(ctx, kind, color = '#38bdf8', time = 0) {
   ctx.fillStyle = kind === 'seal' ? '#7f1d1d' : '#153b50';
   ctx.beginPath(); ctx.arc(0, 0, 17, 0, Math.PI * 2); ctx.fill();
   ctx.strokeStyle = color; ctx.lineWidth = 1.5;
-  if (kind === 'lens') {
+    if (kind === 'lens') {
     ctx.fillStyle = 'rgba(186,230,253,.7)'; ctx.beginPath(); ctx.arc(0, 0, 15, 0, Math.PI * 2); ctx.fill();
     ctx.beginPath(); ctx.arc(-2, 1, 11, Math.PI * 1.1, Math.PI * 1.65); ctx.stroke();
     ctx.fillStyle = '#a16207'; ctx.fillRect(-8, 20, 16, 5);
   } else if (kind === 'seal') {
     ctx.beginPath(); ctx.moveTo(-10, 4); ctx.lineTo(-10, -8); ctx.lineTo(-3, -2); ctx.lineTo(0, -11); ctx.lineTo(5, -2); ctx.lineTo(11, -8); ctx.lineTo(9, 6); ctx.closePath(); ctx.stroke();
     ctx.fillStyle = '#a16207'; ctx.fillRect(-4, -28, 8, 8);
+  } else if (kind === 'sextant') {
+    ctx.strokeStyle = '#d97706'; ctx.lineWidth = 3.2;
+    ctx.beginPath(); ctx.moveTo(0, -19); ctx.lineTo(-17, 13); ctx.moveTo(0, -19); ctx.lineTo(17, 13); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, -19, 34, Math.PI * 0.34, Math.PI * 0.66); ctx.stroke();
+    ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(0, -19); ctx.lineTo(6, 15); ctx.stroke();
+    ctx.fillStyle = '#7dd3fc'; ctx.fillRect(-9, -9, 7, 5);
+  } else if (kind === 'chronometer') {
+    ctx.fillStyle = '#78350f'; ctx.beginPath(); ctx.roundRect(-22, -20, 44, 40, 6); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#fbbf24'; ctx.beginPath(); ctx.arc(0, 0, 16, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#f8fafc'; ctx.beginPath(); ctx.arc(0, 0, 12.5, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -9); ctx.moveTo(0, 0); ctx.lineTo(7, 3); ctx.stroke();
+  } else if (kind === 'spyglass') {
+    ctx.save(); ctx.rotate(-0.42);
+    ctx.fillStyle = '#92400e'; ctx.fillRect(-24, -6, 22, 12);
+    ctx.fillStyle = '#d97706'; ctx.fillRect(-3, -5, 16, 10);
+    ctx.fillStyle = '#fbbf24'; ctx.fillRect(12, -4, 13, 8);
+    ctx.fillStyle = '#7dd3fc'; ctx.fillRect(24, -4.5, 4, 9);
+    ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 1; ctx.strokeRect(-24, -6, 49, 12);
+    ctx.restore();
   } else {
     for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; ctx.beginPath(); ctx.moveTo(Math.cos(a) * 11, Math.sin(a) * 11); ctx.lineTo(Math.cos(a) * 16, Math.sin(a) * 16); ctx.stroke(); }
     const a = kind === 'astrolabe' ? time * .15 : -.8;
@@ -117,4 +138,26 @@ export function drawRealmRelic(ctx, kind, color = '#38bdf8', time = 0) {
     if (kind === 'astrolabe') { ctx.beginPath(); ctx.arc(0, -26, 5, 0, Math.PI * 2); ctx.stroke(); }
     if (kind === 'dial') { ctx.strokeStyle = '#ef4444'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(9, -6); ctx.stroke(); }
   }
+}
+
+const shelfPreviewCache = new Map();
+export function relicThumbnail(relicType, weathered = false, locked = false) {
+  if (!relicType) return '';
+  const key = `${relicType.id}:${weathered ? 1 : 0}:${locked ? 1 : 0}`;
+  if (shelfPreviewCache.has(key)) return shelfPreviewCache.get(key);
+  const doc = globalThis.document;
+  if (!doc) return '';
+  const c = doc.createElement('canvas');
+  c.width = 96; c.height = 96;
+  const ctx = c.getContext('2d');
+  if (!ctx) return '';
+  ctx.save();
+  ctx.translate(48, 48);
+  ctx.scale(1.45, 1.45);
+  if (locked) ctx.globalAlpha = 0.22;
+  drawRelicArtifact(ctx, relicType, 0.4, weathered);
+  ctx.restore();
+  const url = c.toDataURL('image/png');
+  shelfPreviewCache.set(key, url);
+  return url;
 }

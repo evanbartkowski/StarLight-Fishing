@@ -78,6 +78,30 @@ export function drawSanctuaryDecor(c,item,t=0,night=0){
  case 'maw_blossom':rect(c,-26,-8,52,8,s);line(c,q=>{q.moveTo(0,-8);q.bezierCurveTo(-18,-36,16,-56,0,-78);},'#15803d',5);oval(c,0,-82,22,12,p[0],gold,2);oval(c,0,-78,12,8,'#fde047');for(let i=-2;i<=2;i++)path(c,[[i*7,-82],[i*7+3,-92],[i*7+6,-82]],'#fef2f2');break;
  case 'prism_monolith':path(c,[[-22,0],[-18,-62],[0,-96],[18,-62],[22,0]],linear(c,-18,-90,18,0,p[0],p[1]),gold);for(let i=-1;i<=1;i++)crystal(c,i*18,0,34+Math.abs(i)*8,p);diamond(c,0,-66,9,'#ffffff99');break;
  case 'sovereign_clam':oval(c,0,-10,44,14,'#334155',gold,2);oval(c,0,-24,38,18,p[1],gold,2);oval(c,0,-38,24,14,p[0],ink,1.5);oval(c,0,-24,11,11,'#fff7ed','#fde047',2);diamond(c,0,-52,6,'#facc15');break;
+ case 'fossil_exhibit':{
+  rect(c,-36,-10,72,10,'#3a4252');rect(c,-30,-14,60,5,gold);column(c,0,-14,22,s);
+  const fk=item.fossilKind||'ribcage',bone='#efe6cf',dk='#8c7f67';
+  if(fk==='jaw'){path(c,[[-28,-52],[-4,-36],[28,-56],[22,-40],[-2,-25],[-24,-40]],bone,dk);for(let i=-20;i<=20;i+=8)path(c,[[i-2.5,-44],[i,-55],[i+2.5,-44]],'#fffdf5',dk);}
+  else if(fk==='armor'||fk==='skull'){path(c,[[-28,-46],[-16,-78],[14,-82],[30,-56],[18,-36],[-12,-34]],bone,dk);oval(c,8,-62,6,6,'#1e293b',dk);for(let i=-8;i<=12;i+=7)path(c,[[i,-40],[i+3,-32],[i+6,-40]],'#fffaf0',dk);}
+  else if(fk==='plesiosaur'||fk==='ribcage'){line(c,q=>{q.moveTo(-26,-44);q.bezierCurveTo(-10,-62,10,-48,26,-78);},bone,5);for(let x=-18;x<=10;x+=7)line(c,q=>{q.moveTo(x,-52);q.quadraticCurveTo(x-5,-64,x+2,-70);},bone,2.4);oval(c,27,-79,8,5,bone,dk);}
+  else if(fk==='ammonite'||fk==='trilobite'){oval(c,0,-60,24,22,fk==='ammonite'?'#c6974b':bone,dk,2);line(c,q=>{q.moveTo(12,-56);q.bezierCurveTo(18,-76,-14,-80,-12,-58);q.bezierCurveTo(-10,-42,10,-46,5,-59);},gold,2.2);}
+  else if(fk==='crab_carapace'||fk==='turtle_shell'){oval(c,0,-58,24,20,bone,dk,2);path(c,[[-10,-66],[10,-66],[15,-56],[10,-46],[-10,-46],[-15,-56]],'#d5c9ab',dk);}
+  else{line(c,q=>{q.moveTo(-24,-44);q.quadraticCurveTo(0,-72,24,-54);},bone,4);for(let i=-16;i<=16;i+=8)oval(c,i,-56-Math.abs(i)*.2,4,9,bone,dk);}
+  break;
+ }
+ case 'relic_exhibit':{
+  rect(c,-32,-10,64,10,'#5b341a');rect(c,-26,-16,52,6,'#92400e');oval(c,0,-20,24,6,'#b91c1c',gold,1.2);
+  const rk=item.relicKind||'compass';
+  c.save();c.translate(0,-54);
+  if(rk==='helmet'){oval(c,0,2,20,19,'#b45309',gold,2);oval(c,-1,1,9,8,'#bae6fd','#fbbf24',2);line(c,q=>{q.moveTo(-9,1);q.lineTo(7,1);q.moveTo(-1,-7);q.lineTo(-1,9);},'#92400e',1.5);}
+  else if(rk==='teapot'){oval(c,0,4,17,13,'#f8fafc','#3b82f6',2);oval(c,0,-9,9,3,'#f8fafc','#3b82f6',1.2);line(c,q=>{q.moveTo(15,0);q.lineTo(23,-6);},'#3b82f6',3);}
+  else if(rk==='harp'){line(c,q=>{q.moveTo(-16,18);q.quadraticCurveTo(-18,-12,-4,-22);q.quadraticCurveTo(6,-10,18,-14);q.lineTo(12,18);},gold,4);for(let i=-8;i<=8;i+=4)line(c,q=>{q.moveTo(i,-12);q.lineTo(i,16);},'#7dd3fc',1);}
+  else if(rk==='tablet'||rk==='star_map'||rk==='testament'){rect(c,-17,-20,34,40,rk==='star_map'?'#e7d7ad':'#334155');rect(c,-17,-20,34,40,'none',gold);line(c,q=>{q.moveTo(-9,-8);q.lineTo(9,-8);q.moveTo(-9,0);q.lineTo(6,0);q.moveTo(-9,8);q.lineTo(10,8);},gold,1.5);}
+  else if(rk==='spyglass'){c.save();c.rotate(-.35);rect(c,-24,-5,48,10,'#b45309');rect(c,6,-4,18,8,gold);c.restore();}
+  else{oval(c,0,0,20,20,'#d97706',gold,2);oval(c,0,0,14,14,'#16344b','#fef08a',1.4);diamond(c,0,0,8,'#fde047');}
+  c.restore();
+  break;
+ }
  default:throw Error(`Missing sanctuary decoration artwork: ${art}`);
  }
  c.restore();

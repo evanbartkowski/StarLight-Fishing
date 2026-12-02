@@ -10,6 +10,7 @@ import { CRATE_RANKS } from '../data/CrateData.js';
 import { ANGLER_OPTIONS, AQUARIUM_OPTIONS, AQUARIUM_PRICES, normalizeCustomization, normalizeBoatColors, BOAT_TRINKETS, BOAT_SKIN_OPTIONS, EXOTIC_BOAT_HULLS, MERCHANT_EXCLUSIVE_HATS, MERCHANT_HAT_COSTS, ROD_SKINS, PLAYER_TITLES } from '../data/CustomizationData.js';
 import { FANTASY_SEAS, canUnlockSea } from '../entities/SeasData.js';
 import { TREASURE_ITEMS } from '../data/TreasureData.js';
+import { FOSSIL_COLLECTIONS } from '../data/Fossils.js';
 import { UPGRADE_DEFINITIONS } from '../data/UpgradesData.js';
 import {isSalvageSpecies} from '../data/RealmContent.js';
 import { ACHIEVEMENTS } from '../data/AchievementsData.js';
@@ -136,7 +137,8 @@ export class SaveSystem {
       aberrations: {}, // speciesId -> count
       journal: {}, // speciesId -> { count, maxSize, minSize, maxWeight, shinyCount, goldCrown, silverCrown, firstCaughtAt, bestGrade, aberrationCount }
       fossils: {}, // fossilId -> { count, firstFoundAt }
-      relics: {}, // relicId -> { count, restored: boolean, restoredAt: number }
+      fossilCollectionsRewarded: {}, // collectionId -> true
+      relics: {}, // relicId -> { count, restored: boolean, restoredAt: number, gemsAwarded: boolean }
       achievements: {}, // achId -> { unlocked: boolean, unlockedAt: number }
       settings: {
         musicVolume: 0.5,
@@ -380,6 +382,7 @@ export class SaveSystem {
         hollow: normalizeHollow(parsed.hollow, def.hollow.seed),
         caverns: normalizeCavernState(parsed.caverns,parsed.hollow?.seed||def.hollow.seed),
         fossils: parsed.fossils || {},
+        fossilCollectionsRewarded: parsed.fossilCollectionsRewarded || {},
         relics: parsed.relics || {},
         achievements: parsed.achievements || {},
         currentZone: parsed.currentZone || 'sunken_shallows',
@@ -507,6 +510,107 @@ export class SaveSystem {
     return true;
   }
 
+  _unlockSanctuaryExhibit(decorId) {
+    if (!decorId || !SANCTUARY_DECOR[decorId]) return false;
+    const cav = this._ensureCavernsData();
+    if (!cav.unlocks.includes(decorId)) cav.unlocks.push(decorId);
+    const sq = this.data.aquarium?.sanctuary;
+    if (sq) {
+      sq.ownedDecor ||= {};
+      sq.ownedDecor[decorId] = Math.max(1, sq.ownedDecor[decorId] || 0);
+      sq.milestones ||= [];
+      if (!sq.milestones.includes(decorId)) sq.milestones.push(decorId);
+    }
+    return true;
+  }
+
+  checkFossilCollections() {
+    this.data.fossilCollectionsRewarded ||= {};
+    const unlocked = [];
+    for (const col of FOSSIL_COLLECTIONS) {
+      const complete = col.fossilIds.every(fid => (this.data.fossils?.[fid]?.count || 0) > 0);
+      if (complete) {
+        this._unlockSanctuaryExhibit(col.exhibitId);
+        if (!this.data.fossilCollectionsRewarded[col.id]) {
+          this.data.fossilCollectionsRewarded[col.id] = true;
+          this.data.gems = (this.data.gems || 0) + (col.rewardGems || 3);
+          unlocked.push(col);
+        }
+      }
+    }
+    return unlocked;
+  }
+
+  getCompletedFossilCollectionsCount() {
+    let count = 0;
+    for (const col of FOSSIL_COLLECTIONS) {
+      if (col.fossilIds.every(fid => (this.data.fossils?.[fid]?.count || 0) > 0)) count++;
+    }
+    for (const key of ['megalodonJaw', 'dunkleosteus', 'plesiosaur']) {
+      if ((this.data.skeletons?.[key] || 0) >= 4) count++;
+    }
+    return count;
+  }
+
+  isExhibitInAquarium(decorId) {
+    const placements = this.data.aquarium?.sanctuary?.placements || [];
+    return placements.some(p => p.catalogId === decorId);
+  }
+
+  placeExhibitInAquarium(decorId) {
+    const item = SANCTUARY_DECOR[decorId];
+    if (!item) return { ok: false, reason: 'invalid' };
+    if (!this.hasAquarium() && (this.data.aquarium?.sanctuary?.tier || 0) < 1) {
+      return { ok: false, reason: 'no_aquarium' };
+    }
+    this._unlockSanctuaryExhibit(decorId);
+    const aq = (this.data.aquarium ||= {});
+    if (!aq.sanctuary) {
+      aq.sanctuary = {
+        version: 1, revision: 0, tier: Math.max(1, this.getUpgradeLevel('personalAquarium') || 1),
+        createdAt: Date.now(), lastAt: Date.now(), lastRewardAt: Date.now(),
+        backgroundId: 'shoals_dawn', ownedBackgrounds: ['shoals_dawn'],
+        ownedDecor: { shoals_eelgrass: 2, shoals_rose_coral: 1 }, placements: [],
+        fish: {}, offspring: [], nests: [],
+        food: { basic: 10, premium: 0, growth: 0, breeding: 0 }, rewards: [],
+        discoveredGenes: [], pairAttempts: {},
+        stats: { born: 0, mutations: 0, raised: 0, collectedGold: 0, collectedGems: 0, lastGemAt: 0, visitors: 0, likes: 0 },
+        milestones: [], events: [], nextId: 0, legacyTips: 0,
+      };
+    }
+    const sq = aq.sanctuary;
+    sq.ownedDecor ||= {};
+    sq.ownedDecor[decorId] = Math.max(1, sq.ownedDecor[decorId] || 0);
+    sq.placements ||= [];
+    const existingIdx = sq.placements.findIndex(p => p.catalogId === decorId);
+    if (existingIdx >= 0) {
+      sq.placements.splice(existingIdx, 1);
+      sq.revision = (sq.revision || 0) + 1;
+      this.save();
+      return { ok: true, placed: false, item };
+    }
+    const tier = Math.max(1, sq.tier || this.getUpgradeLevel('personalAquarium') || 1);
+    const limits = [0, 8, 14, 22, 34, 50, 72];
+    const limit = limits[Math.min(6, tier)] || 8;
+    if (sq.placements.length >= limit) {
+      return { ok: false, reason: 'full', limit };
+    }
+    const slotIdx = sq.placements.length;
+    sq.placements.push({
+      id: `exhibit-${decorId}-${Date.now().toString(36)}`,
+      catalogId: decorId,
+      x: 0.16 + ((slotIdx * 0.17) % 0.68),
+      y: 0.87 + ((slotIdx % 2) * 0.03),
+      scale: 0.95,
+      flip: false,
+      layer: 1,
+    });
+    sq.revision = (sq.revision || 0) + 1;
+    this.checkAchievements();
+    this.save();
+    return { ok: true, placed: true, item };
+  }
+
   awardSkeletonPiece(targetKey = null) {
     if (!this.data.skeletons) {
       this.data.skeletons = { megalodonJaw: 0, dunkleosteus: 0, plesiosaur: 0 };
@@ -519,6 +623,9 @@ export class SaveSystem {
     }
     if ((this.data.skeletons[chosen] || 0) < 4) {
       this.data.skeletons[chosen] = (this.data.skeletons[chosen] || 0) + 1;
+      if (this.data.skeletons[chosen] >= 4) {
+        this._unlockSanctuaryExhibit(`fossil_set_${chosen}`);
+      }
       this.checkAchievements();
       this.save();
       return { target: chosen, count: this.data.skeletons[chosen], completed: this.data.skeletons[chosen] >= 4 };
@@ -601,16 +708,18 @@ export class SaveSystem {
       if (!this.data.relics) this.data.relics = {};
       if (!this.data.relics[item.id]) {
         this.data.relics[item.id] = {
-          count: 0,
+          count: 1,
           restored: item.restored || false,
           firstFoundAt: Date.now(),
         };
       }
-      this.data.relics[item.id].count += 1;
+      this.data.relics[item.id].count = Math.max(1, this.data.relics[item.id].count || 1);
       if (item.restored) {
         this.data.relics[item.id].restored = true;
       }
+      this._unlockSanctuaryExhibit(`relic_decor_${item.id}`);
       this.addXp(180);
+      this.checkAchievements();
     } else if (isFossil) {
       if (!this.data.fossils[item.id]) {
         this.data.fossils[item.id] = {
@@ -619,7 +728,9 @@ export class SaveSystem {
         };
         this.data.stats.totalFossilsCollected = Object.keys(this.data.fossils).length;
         if (Math.random() < 0.35) this.awardSkeletonPiece();
+        this.checkFossilCollections();
         this.addXp(140);
+        this.checkAchievements();
       }
     } else if (isTreasure) {
       this.data.stats.totalTreasureCollected += 1;
@@ -668,10 +779,13 @@ export class SaveSystem {
         item.gradeTier = calculateGradeTier(item.species, item.size, item.weight);
       }
 
-      // Aberration tracking
+      // Aberration & Rare Morph trait tracking
       if (item.isAberration) {
         if (!this.data.aberrations) this.data.aberrations = {};
         this.data.aberrations[item.speciesId] = (this.data.aberrations[item.speciesId] || 0) + 1;
+      }
+      if (item.rareTrait) {
+        this.data.stats.rareTraitsCaught = (this.data.stats.rareTraitsCaught || 0) + 1;
       }
 
       // Journal entry
@@ -989,9 +1103,12 @@ export class SaveSystem {
       instanceId,
       isCrate,
       isBottle,
+      isRelic,
+      nonSellable: isRelic || !!item.nonSellable,
       isSunkenSafe,
       bottleMessage: item.bottleMessage || null,
       category: item.category,
+      fossilShape: item.fossilShape || item.itemConfig?.fossilShape || null,
       crateRank: item.crateRank || 1,
       rewardMultiplier: item.rewardMultiplier || 1,
       zone: item.zone || item.species?.zone,
@@ -1003,8 +1120,8 @@ export class SaveSystem {
       rarity: item.rarity || 'common',
       size: item.size || 0,
       weight: item.weight || 0,
-      value: isBottle ? 0 : (item.value || 0),
-      sellValue: isBottle ? 0 : (item.sellValue || item.value || 0),
+      value: (isBottle || isRelic) ? 0 : (item.value || 0),
+      sellValue: (isBottle || isRelic) ? 0 : (item.sellValue || item.value || 0),
       gemValue: Number.isFinite(item.gemValue) ? item.gemValue : (Number.isFinite(item.species?.gemValue) ? item.species.gemValue : (item.isGodTier ? Math.max(8, 5 + (item.zone || item.species?.zone || 1) * 4) : 0)),
       icon: getSpeciesIcon(item),
       primaryColor: item.primaryColor || item.species?.primaryColor || '#38bdf8',
@@ -1098,10 +1215,15 @@ export class SaveSystem {
     return Math.max(0, Math.round(baseGems + bonus));
   }
 
+  isItemSellable(item) {
+    if (!item) return false;
+    return !(item.isRelic || item.type === 'relic' || item.nonSellable);
+  }
+
   sellInventoryItem(instanceId, multiplier = 1) {
     const item = this.getInventory().find((i) => i.instanceId === instanceId);
     if (!item) return null;
-    if (item.isLocked) return null;
+    if (item.isLocked || !this.isItemSellable(item)) return null;
     if (this.isItemInAquarium(instanceId)) return null;
 
     const gems = this.getItemGemValue(item);
@@ -1117,7 +1239,7 @@ export class SaveSystem {
   sellAllItems(multiplier = 1) {
     const inv = this.getInventory();
     const itemsToSell = inv.filter((item) =>
-      !item.isLocked && !(item.isCrate && !item.unboxed) && !this.isItemInAquarium(item.instanceId)
+      !item.isLocked && this.isItemSellable(item) && !(item.isCrate && !item.unboxed) && !this.isItemInAquarium(item.instanceId)
     );
 
     if (itemsToSell.length === 0) {

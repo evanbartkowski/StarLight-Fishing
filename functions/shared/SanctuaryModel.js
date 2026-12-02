@@ -282,8 +282,17 @@ export function unlockSanctuaryMilestones(snapshot, state) {
     mutation: state.discoveredGenes.length > 0, growth: state.stats.raised > 0, visitors: state.stats.visitors >= 5,
     legendary: legends >= 3, upgrade: state.tier >= 4, prestige: sanctuaryPrestige(snapshot, state) >= 1200,
   };
-  for (const item of Object.values(SANCTUARY_DECOR)) if (item.source === 'earned' && conditions[item.unlock] && !state.milestones.includes(item.id)) {
-    state.ownedDecor[item.id] = Math.max(1, state.ownedDecor[item.id] || 0); state.milestones.push(item.id);
+  for (const item of Object.values(SANCTUARY_DECOR)) {
+    if (item.source !== 'earned') continue;
+    const isCompleted = item.unlock ? conditions[item.unlock]
+      : item.skeletonId ? (snapshot.skeletons?.[item.skeletonId] || 0) >= 4
+      : Array.isArray(item.fossilIds) ? item.fossilIds.every(fid => (snapshot.fossils?.[fid]?.count || 0) > 0)
+      : item.relicId ? Boolean(snapshot.relics?.[item.relicId])
+      : false;
+    if (isCompleted && !state.milestones.includes(item.id)) {
+      state.ownedDecor[item.id] = Math.max(1, state.ownedDecor[item.id] || 0);
+      state.milestones.push(item.id);
+    }
   }
   snapshot.stats ||= {};
   Object.assign(snapshot.stats, { aquariumBreeds: state.stats.born || 0, aquariumMutations: state.discoveredGenes.length,

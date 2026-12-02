@@ -11,7 +11,7 @@ export function drawThreatAura(ctx,time,radius,{colossal=false,quiet=false}={}){
  ctx.save();try{
   ctx.globalAlpha*=quiet ? .68 : 1;
   if(sprite){ctx.save();ctx.globalAlpha*=.65+pulse*.12;ctx.drawImage(sprite,-r*1.25,-r*1.25,r*2.5,r*2.5);ctx.restore();}
-  ctx.strokeStyle=`rgba(255,87,112,${.66+pulse*.17})`;ctx.lineWidth=colossal?2.1:1.5;ctx.setLineDash([6,5]);ctx.lineDashOffset=-t*3;ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
+  ctx.strokeStyle=`rgba(255,87,112,${.46+pulse*.18})`;ctx.lineWidth=colossal?2.1:1.5;ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.stroke();
   ctx.fillStyle='#ff6079';
   for(let i=0;i<4;i++){ctx.save();ctx.rotate(i*Math.PI/2+Math.PI/4);ctx.beginPath();ctx.moveTo(r+2,-3);ctx.lineTo(r+8,0);ctx.lineTo(r+2,3);ctx.closePath();ctx.fill();ctx.restore();}
  }finally{ctx.restore();}

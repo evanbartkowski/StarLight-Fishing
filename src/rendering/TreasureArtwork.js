@@ -16,8 +16,154 @@ const ellipse = (x, y, rx, ry, fill, stroke = ink, width = 1.5) => p(`M${x-rx} $
 const gem = (x, y, r, color) => [p(`M${x} ${y-r}l${r*.8} ${r*.6}l${-r*.25} ${r*1.15}l${-r*.55} ${r*.25}l${-r*.55} ${-r*.25}l${-r*.25} ${-r*1.15}Z`, color), p(`M${x} ${y-r}v${r*2}m${-r*.8} ${-r*1.4}h${r*1.6}`, 'none', light, .8)];
 const lines = (d, stroke = gold, width = 1.5) => p(d, 'none', stroke, width);
 
+function designFossil(shape, item) {
+  const bone = '#ece4cd', boneMid = '#d5c9ab', boneDark = '#9d9078', rock = '#3a4252', rockEdge = '#64748b';
+  const g = item.glow || '#5eead4', py = '#e5b84b';
+  switch (shape) {
+    case 'skull':
+      return [
+        p('M-27 12L-23-11L-6-23L18-19L27-3L21 17L-8 23Z', rock, rockEdge, 1.4),
+        p('M-22 3C-23-13-11-22 6-19L23-7L25 2L14 9L5 6L-4 14L-18 11Z', bone, boneDark, 1.5),
+        p('M-19-10Q-4-20 13-12', 'none', '#fff9eb', 1.2),
+        ellipse(-4, -5, 6.2, 6.2, '#1a202c', boneDark, 1.3),
+        ellipse(-5.2, -6.5, 2.2, 2.0, rock, 'none'),
+        ellipse(15, -3, 2.4, 2.0, '#1a202c', boneDark, 1),
+        p('M-15 8L-9 12L-2 8L4 13L11 7L17 11L22 3', 'none', boneDark, 1.3),
+        ...[-7, 0, 7, 14].map(x => p(`M${x} 7l2 7l2.5-7Z`, '#fffaf0', boneDark, .7)),
+        p('M-16 14Q-6 20 8 15', 'none', boneMid, 2.2),
+      ];
+    case 'jaw':
+      return [
+        p('M-26 11Q-20-16 0-20L24-12L26 12L5 24L-19 20Z', rock, rockEdge, 1.4),
+        p('M-23-6Q-3 9 23-14L19 4Q-2 24-22 7Z', boneMid, boneDark, 1.5),
+        p('M-20 4Q-2 19 16 1', 'none', boneDark, 1.1),
+        ...[-17, -10, -3, 4, 11, 17].map((x, idx) => {
+          const y = 1 - Math.abs(x) * .22 + (idx % 2 ? 0 : -1);
+          return p(`M${x - 2.6} ${y}l2.6-12.5l2.8 11.5Z`, '#fffbf2', boneDark, .85);
+        }),
+        lines('M-13 9Q-1 14 11 5', '#fff8e7', 1.0),
+      ];
+    case 'tooth':
+      return [
+        p('M-24 12L-20-18L18-20L24 10L4 25L-16 20Z', rock, rockEdge, 1.4),
+        p('M-19-16Q0-25 19-16L16-6Q0-12-16-6Z', '#8a7f70', '#57534e', 1.4),
+        p('M-16-7Q0-13 16-7L0 24Z', '#f5efe0', boneDark, 1.5),
+        p('M-4-7L0 21L7-7Z', '#ffffff60', 'none'),
+        lines('M-13-4L-1 21M13-4L1 21', boneDark, 1.1),
+        lines('M-11-14L-10-9M0-16V-11M11-14L10-9', '#57534e', 1.1),
+      ];
+    case 'ribcage':
+    case 'skeleton':
+      return [
+        p('M-27 14L-24-13L-4-23L24-15L27 12L6 24L-20 21Z', rock, rockEdge, 1.4),
+        lines('M-22 4Q-6-9 21-2', bone, 4.2),
+        ...[-14, -7, 0, 7, 13].map((x, i) => {
+          const h = 11 + (i % 3) * 2.5;
+          return p(`M${x} ${-2 - (i < 2 ? 2 : 0)}q-6-${h * .7} 2-${h}M${x} 1q-4 ${h * .7} 3 ${h}`, 'none', '#f5eedc', 2.6);
+        }),
+        ellipse(-20, 4, 6.5, 5.2, bone, boneDark, 1.3),
+        ellipse(-22, 3, 2, 2, '#1e293b', boneDark, .9),
+        lines('M-18-8Q-4-17 12-12', 'none', boneDark, .8),
+        p('M15 2l9-5M16 4l8 6', 'none', boneMid, 2.2),
+      ];
+    case 'vertebra':
+      return [
+        p('M-25 14L-21-16L4-25L25-12L23 16L0 25Z', rock, rockEdge, 1.4),
+        p('M-6-10L-4-25H4L6-10L18-17L24-9L12 0L23 10L17 17L6 10L4 24H-4L-6 10L-18 17L-24 9L-12 0L-23-10L-17-17Z', bone, boneDark, 1.4),
+        ellipse(0, 0, 10.5, 11.5, boneMid, '#fff8e8', 1.2),
+        ellipse(0, 0, 4.8, 5.4, '#243242', boneDark, 1.1),
+        ellipse(0, 0, 2.3, 2.6, g, 'none'),
+      ];
+    case 'spine':
+      return [
+        p('M-27 14L-23-16L4-24L27-11L22 18L-9 23Z', rock, rockEdge, 1.4),
+        lines('M-21 10Q-8-14 6 2T22-12', boneDark, 2.2),
+        ...[[-19, 8], [-12, -2], [-4, -4], [4, 2], [12, -1], [19, -9]].map(([x, y], i) =>
+          p(`M${x - 4} ${y - 3}L${x} ${y - 9}L${x + 4} ${y - 3}L${x + 3} ${y + 5}L${x - 3} ${y + 5}Z`, i % 2 ? bone : boneMid, boneDark, 1)),
+      ];
+    case 'wing_bone':
+      return [
+        p('M-26 16L-24-10L0-24L25-14L23 15L-6 23Z', rock, rockEdge, 1.4),
+        lines('M-20 12L-14-16L18-6', bone, 3.8),
+        lines('M-14-16L-2 15M-10-14L8 12M-4-12L17 7M4-10L21 0', boneMid, 2.2),
+        ellipse(-14, -16, 4.2, 3.6, '#fff8e8', boneDark, 1.2),
+      ];
+    case 'claws':
+      return [
+        p('M-25 14L-22-13L3-23L25-10L21 17L-11 23Z', rock, rockEdge, 1.4),
+        p('M-18 14L-8 5L4 12L-10 20Z', boneMid, boneDark, 1.2),
+        p('M-9 7C-17-6-8-22 6-20C-2-11-3-3-1 5Z', bone, boneDark, 1.3),
+        p('M-2 7C-3-7 9-21 21-15C12-9 9-1 6 7Z', bone, boneDark, 1.3),
+        p('M4 11C10 1 20-3 24 5C17 7 12 11 8 15Z', boneMid, boneDark, 1.1),
+      ];
+    case 'crab_carapace':
+      return [
+        p('M-25 14L-22-14L2-23L24-12L22 17L-9 23Z', rock, rockEdge, 1.4),
+        p('M-18 5Q-18-17 0-17Q18-17 18 5Q9 10 0 8Q-9 10-18 5Z', bone, boneDark, 1.4),
+        p('M-11 5L-7 16H7L11 5Z', boneMid, boneDark, 1.2),
+        lines('M0 15V22M-7-9L-4-5M7-9L4-5M-12-2H12M-9 4H9', boneDark, 1.4),
+      ];
+    case 'turtle_shell':
+      return [
+        p('M-25 15L-22-13L0-23L23-12L23 16L-7 23Z', rock, rockEdge, 1.4),
+        ellipse(0, 0, 18, 19, boneMid, boneDark, 1.6),
+        p('M-7-10H7L12 0L7 11H-7L-12 0Z', bone, boneDark, 1.2),
+        lines('M-7-10L-15-13M7-10L15-13M12 0H18M-12 0H-18M7 11L13 15M-7 11L-13 15', boneDark, 1.2),
+      ];
+    case 'trilobite':
+      return [
+        p('M-24 14L-21-14L0-23L22-14L23 15L0 24Z', rock, rockEdge, 1.4),
+        ellipse(0, 1, 14, 18, boneMid, boneDark, 1.4),
+        p('M-12-10Q0-22 12-10L15-4H-15Z', bone, boneDark, 1.3),
+        lines('M0-10V18', boneDark, 2.2),
+        ...[-5, 0, 5, 10, 14].map(y => lines(`M-11 ${y}Q0 ${y + 3.5} 11 ${y}`, boneDark, 1.3)),
+        ellipse(-6, -11, 2.2, 2.0, '#1e293b', g, .9),
+        ellipse(6, -11, 2.2, 2.0, '#1e293b', g, .9),
+      ];
+    case 'ammonite':
+    case 'spiral':
+    case 'nautilus':
+      return [
+        p('M-25 14L-22-14L0-23L24-13L22 16L-8 23Z', rock, rockEdge, 1.4),
+        ellipse(0, 0, 18.5, 18, shape === 'nautilus' ? bone : '#c6974b', boneDark, 1.6),
+        p('M14 4C19-12-1-21-11-6C-20 10 4 19 10 5C14-4 0-11-5-3C-8 4 5 8 4 1Q2-3 0 0', 'none', shape === 'nautilus' ? boneDark : py, 2.4),
+        lines('M0-17V-10M13-11L8-6M16 4H9M-11-11L-6-6M-15 4H-8M0 16V9', shape === 'nautilus' ? '#fff8e8' : '#fef08a', 1.1),
+      ];
+    case 'coral':
+      return [
+        p('M-25 15L-22-14L4-23L24-12L21 18L-9 23Z', rock, rockEdge, 1.4),
+        lines('M0 17V-3M0 7L-13-3L-17-14M-13-3L-12-16M0 2L12-6L16-17M12-6L19-8M0-3L-5-16M0-3L6-18', bone, 3.8),
+        lines('M0 15V-3M-12-3L-17-14M12-6L16-17', g, 1.2),
+      ];
+    case 'keystone':
+      return [
+        p('M-25 14L-21-15L2-24L24-13L22 17L-7 23Z', rock, rockEdge, 1.4),
+        p('M0-20L15 0L0 20L-15 0Z', '#0891b2', '#67e8f9', 1.8),
+        p('M0-20L8 0L0 20L-8 0Z', '#22d3ee', '#e0f2fe', 1.1),
+        ellipse(0, 0, 5.5, 5.5, '#cffafe', '#0e7490', 1),
+      ];
+    default:
+      return null;
+  }
+}
+
 function design(item) {
   const n = item.name.toLowerCase(), c = item.color || '#6dc5d0', g = item.glow || light;
+  if (item.category === 'fossil' || String(item.id || '').startsWith('fossil_')) {
+    const inferred = item.fossilShape || (
+      /trilobite/.test(n) ? 'trilobite' :
+      /ammonite/.test(n) ? 'ammonite' :
+      /nautilus/.test(n) ? 'nautilus' :
+      /megalodon|tooth/.test(n) ? 'tooth' :
+      /pliosaur|skull/.test(n) ? 'skull' :
+      /keystone|atlantis/.test(n) ? 'keystone' :
+      /ribcage|skeleton/.test(n) ? 'ribcage' :
+      /jaw/.test(n) ? 'jaw' :
+      /vertebra/.test(n) ? 'vertebra' : 'ribcage'
+    );
+    const fossilArt = designFossil(inferred, item);
+    if (fossilArt) return fossilArt;
+  }
   let a;
   if(item.id==='hollow_lantern_trinket'){
     a=[ellipse(0,0,23,28,'#7acac620','none'),p('M-11-17H11L14 18H-14Z','#648b9a77',gold,1.8),ellipse(0,6,6,10,'#d6f4bf','none'),p('M-17-20H17V-15H-17ZM-17 18H17V23H-17Z','#96b6c2',gold),lines('M-7-21V-28Q0-37 7-28V-21M-11-15V18M11-15V18',gold,2)];

@@ -17,7 +17,7 @@ import {
   hitTestTravelingMerchant,
   renderTravelingMerchantShip,
 } from '../systems/TravelingMerchant.js';
-import { REALM_RELICS } from '../data/RelicsData.js';
+import { REALM_RELICS, RELIC_TYPES, RELIC_SPAWN } from '../data/RelicsData.js';
 import { Relic } from '../entities/Relic.js';
 import { belongsToRealm, REALM_PROFILES } from '../data/RealmContent.js';
 import { DEPTH_ZONES, FISH_SPECIES, TIME_EVENT_SPECIES } from '../data/FishData.js';
@@ -710,7 +710,7 @@ export class OceanWorld {
     });
 
     const schoolSpecies = fishPool.filter(species => ['common', 'uncommon'].includes(species.rarity));
-    for (let start = 0; start < Math.min(activeMaxDepth, 3000); start += 50) {
+    for (let start = 50; start < Math.min(activeMaxDepth, 3000); start += 50) {
       if (Math.random() >= .004) continue;
       const end = Math.min(start + 50, activeMaxDepth, 3000);
       const candidates = schoolSpecies.filter(species => species.minDepth < end && species.maxDepth > start);
@@ -777,25 +777,45 @@ export class OceanWorld {
       item => (rarityWeight[item.rarity] || 0.01) * (item.category === 'fossil' ? fossilBonus : item.isCrate ? .3 * worldCycle.getCrateDropMultiplier() : (item.id === 'bottle' ? 0.09 : 1)),
       (item, x, y) => this.entities.treasures.push(new Treasure(item, x, y)));
 
-    // Fossils have an independent rare roll and cannot crowd ordinary salvage.
-    // The permanent discovery ledger survives selling or exhibiting a specimen.
+    // Fossils only spawn in realms the captain has already unlocked and never duplicate previously found specimens.
+    const unlockedSeas = Array.isArray(saveSystem.data.unlockedSeas) ? saveSystem.data.unlockedSeas : [1];
+    const ownedInventory = Array.isArray(saveSystem.data.inventory) ? saveSystem.data.inventory : [];
+    const ownedFossilIds = new Set([
+      ...Object.keys(saveSystem.data.fossils || {}),
+      ...ownedInventory.filter(owned => owned.category === 'fossil' || owned.type === 'fossil').map(owned => owned.id),
+    ]);
     const fossilPool = TREASURE_ITEMS.filter(item => item.category === 'fossil'
-      && belongsToRealm(item, this.currentSeaId) && item.minDepth < activeMaxDepth
-      && !saveSystem.data.fossils?.[item.id]
-      && !saveSystem.data.inventory?.some(owned => owned.id === item.id));
-    if (fossilPool.length && Math.random() < Math.min(.12, .035 * fossilBonus)) {
+      && belongsToRealm(item, this.currentSeaId)
+      && unlockedSeas.includes(item.zone || (item.seas?.[0] || 1))
+      && item.minDepth < activeMaxDepth
+      && !ownedFossilIds.has(item.id));
+    if (fossilPool.length && Math.random() < Math.min(.14, .042 * fossilBonus)) {
       const item = fossilPool[Math.floor(Math.random() * fossilPool.length)];
-      const depth = item.minDepth + Math.random() * (Math.min(activeMaxDepth, item.maxDepth) - item.minDepth);
+      const maxD = Math.max(item.minDepth + 4, Math.min(activeMaxDepth, item.maxDepth));
+      const depth = item.minDepth + Math.random() * (maxD - item.minDepth);
       this.entities.treasures.push(new Treasure(item, 50 + Math.random() * Math.max(1, this.worldWidth - 100), this.surfaceY + depth * this.pixelsPerMeter));
     }
 
-    REALM_RELICS.filter(relic => relic.zone === this.currentSeaId).forEach(relic => {
+    // Relics are rare, unique, non-sellable collectibles: exclude previously discovered or already carried relics.
+    const discoveredRelicIds = new Set([
+      ...Object.keys(saveSystem.data.relics || {}),
+      ...ownedInventory.filter(owned => owned.isRelic || owned.type === 'relic').map(owned => owned.id),
+    ]);
+    const eligibleRelics = RELIC_TYPES.filter(relic =>
+      relic.zone === this.currentSeaId
+      && unlockedSeas.includes(relic.zone)
+      && !discoveredRelicIds.has(relic.id)
+      && relic.minDepth < activeMaxDepth
+    );
+    if (eligibleRelics.length && Math.random() < Math.min(0.12, (RELIC_SPAWN.spawnChance || 0.06) * fossilBonus * ecology.treasure)) {
+      const relic = eligibleRelics[Math.floor(Math.random() * eligibleRelics.length)];
       const reachableDepth = Math.min(activeMaxDepth, relic.maxDepth);
-      if (relic.minDepth >= reachableDepth || Math.random() > 0.04 * fossilBonus * ecology.treasure) return;
-      const x = 70 + Math.random() * (this.worldWidth - 140);
-      const y = this.surfaceY + (relic.minDepth + Math.random() * (reachableDepth - relic.minDepth)) * this.pixelsPerMeter;
-      this.entities.relics.push(new Relic(relic, x, y));
-    });
+      if (relic.minDepth < reachableDepth) {
+        const x = 70 + Math.random() * Math.max(1, this.worldWidth - 140);
+        const y = this.surfaceY + (relic.minDepth + Math.random() * (reachableDepth - relic.minDepth)) * this.pixelsPerMeter;
+        this.entities.relics.push(new Relic(relic, x, y));
+      }
+    }
 
     populateBands(HAZARD_TYPES.filter(hazard => !hazard.marineKind && !hazard.expedition && belongsToRealm(hazard, this.currentSeaId)),
       depth => (0.25 + 1.8 * depthProgress(depth)) * realmProfile.hazardDensity * 1.04 * ecology.hazards,

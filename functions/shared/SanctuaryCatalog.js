@@ -131,7 +131,53 @@ const rareCaveDecor=[
   ['cave_prism_geode','Heart-Crystal Monolith','prism_monolith',5,'Rare crystal resonance drop inside deep crystal caverns'],
   ['cave_crown_clam','Sovereign Giant Clam Shrine','sovereign_clam',7,'Ultra-rare pearl relic hidden in abyssal cavern chambers'],
 ].map(([id,name,art,realm,hint],variant)=>({id,name,art,hint,realm,variant,currency:'earned',price:0,source:'earned',caveExclusive:true,width:155,height:178,animation:'glow',description:hint+'. Cannot be purchased with gold or gems.'}));
-export const SANCTUARY_DECOR = Object.freeze(Object.fromEntries([...baseDecor, ...gifts, ...interactiveDecor,...hollowDecor,...rareCaveDecor].map(item => [item.id, Object.freeze(item)])));
+
+const fossilExhibits=[
+  ['fossil_set_megalodonJaw','Megalodon Jaw Exhibit','jaw',1,'Complete all 4 Megalodon Jaw skeleton fragments',{skeletonId:'megalodonJaw'}],
+  ['fossil_set_dunkleosteus','Dunkleosteus Armor Exhibit','armor',2,'Complete all 4 Dunkleosteus Armor fragments',{skeletonId:'dunkleosteus'}],
+  ['fossil_set_plesiosaur','Plesiosaur Skeleton Exhibit','plesiosaur',4,'Complete all 4 Plesiosaur Skeleton fragments',{skeletonId:'plesiosaur'}],
+  ['fossil_col_tidal_ancestors','Tidal Ancestors Diorama','crab_carapace',1,'Complete the Tidal Ancestors fossil collection',{fossilIds:['fossil_realm_1_1','fossil_realm_1_2']}],
+  ['fossil_col_shoal_predators','Shoal Predators Mount','jaw',1,'Complete the Shoal Predators fossil collection',{fossilIds:['fossil_realm_1_3','fossil_realm_1_4']}],
+  ['fossil_col_lantern_age','Lantern Age Fossil Pedestal','ribcage',2,'Complete the Lantern Age fossil collection',{fossilIds:['fossil_realm_2_1','fossil_realm_2_2']}],
+  ['fossil_col_trench_behemoths','Trench Behemoths Display','vertebra',2,'Complete the Trench Behemoths fossil collection',{fossilIds:['fossil_realm_2_3','fossil_realm_2_4']}],
+  ['fossil_col_stellar_remnants','Stellar Remnants Plinth','ammonite',3,'Complete the Stellar Remnants fossil collection',{fossilIds:['fossil_realm_3_1','fossil_realm_3_2']}],
+  ['fossil_col_comet_reliquary','Comet Reliquary Case','trilobite',3,'Complete the Comet Reliquary fossil collection',{fossilIds:['fossil_realm_3_3','fossil_realm_3_4']}],
+  ['fossil_col_lost_dynasty','Lost Dynasty Fossil Shrine','turtle_shell',4,'Complete the Lost Dynasty fossil collection',{fossilIds:['fossil_realm_4_1','fossil_realm_4_2']}],
+  ['fossil_col_marble_bestiary','Marble Bestiary Mount','skull',4,'Complete the Marble Bestiary fossil collection',{fossilIds:['fossil_realm_4_3','fossil_realm_4_4']}],
+  ['fossil_col_skyborn_ancestors','Skyborn Ancestors Wing Case','wing_bone',5,'Complete the Skyborn Ancestors fossil collection',{fossilIds:['fossil_realm_5_1','fossil_realm_5_2']}],
+  ['fossil_col_zephyr_ossuary','Zephyr Ossuary Spine Display','spine',5,'Complete the Zephyr Ossuary fossil collection',{fossilIds:['fossil_realm_5_3','fossil_realm_5_4']}],
+  ['fossil_col_ember_age','Ember Age Basalt Fossils','jaw',6,'Complete the Ember Age fossil collection',{fossilIds:['fossil_realm_6_1','fossil_realm_6_2']}],
+  ['fossil_col_caldera_titans','Caldera Titans Talon Plinth','claws',6,'Complete the Caldera Titans fossil collection',{fossilIds:['fossil_realm_6_3','fossil_realm_6_4']}],
+  ['fossil_col_before_time','Before Time Leviathan Cranium','skull',7,'Complete the Before Time fossil collection',{fossilIds:['fossil_realm_7_1','fossil_realm_7_2']}],
+  ['fossil_col_eternal_archive','Eternal Archive Rib Display','ribcage',7,'Complete the Eternal Archive fossil collection',{fossilIds:['fossil_realm_7_3','fossil_realm_7_4']}],
+].map(([id,name,fossilKind,realm,hint,req],variant)=>({id,name,art:'fossil_exhibit',fossilKind,hint,realm,variant,currency:'earned',price:0,source:'earned',width:140,height:150,animation:'glow',description:hint+'. Museum centerpiece exhibit.',...req}));
+
+const cabinRelicExhibits=[
+  ['brass_compass','Barnacled Brass Compass','compass',1],
+  ['diving_helmet','Antique Diving Helmet','helmet',2],
+  ['pirate_doubloon','Pirate Doubloon Cache','doubloon',1],
+  ['porcelain_tea_set','Porcelain Tea Set Display','teapot',1],
+  ['astrolabe','Medieval Brass Astrolabe','astrolabe',3],
+  ['antique_sextant','Celestial Brass Sextant','sextant',2],
+  ['ship_chronometer','Gilded Marine Chronometer','chronometer',4],
+  ['ivory_spyglass',"Navigator's Ivory Spyglass",'spyglass',1],
+  ['realm_1_relic_0','Coral Navigator Compass','compass',1],
+  ['realm_1_relic_1','Pearl Diver Memorial','memorial',1],
+  ['realm_2_relic_0','Lantern Keeper Lens','lens',2],
+  ['realm_2_relic_1','Sporeglass Pilgrim Seal','seal',2],
+  ['realm_3_relic_0','Fallen Observatory Astrolabe','astrolabe',3],
+  ['realm_3_relic_1','Moonwatcher Star Map','star_map',3],
+  ['realm_4_relic_0','Atlantean Coronation Seal','seal',4],
+  ['realm_4_relic_1','Imperial Clockwork Heart','clock_heart',4],
+  ['realm_5_relic_0','Skyfarer Wind Compass','compass',5],
+  ['realm_5_relic_1','Aether Harp Fragment','harp',5],
+  ['realm_6_relic_0','Caldera Forge Dial','dial',6],
+  ['realm_6_relic_1','Obsidian Dragon Tablet','tablet',6],
+  ['realm_7_relic_0','Chrononaut Memory Compass','compass',7],
+  ['realm_7_relic_1','Last Epoch Testament','testament',7],
+].map(([relicId,name,relicKind,realm],variant)=>({id:`relic_decor_${relicId}`,relicId,name,art:'relic_exhibit',relicKind,realm,variant,currency:'earned',price:0,source:'earned',hint:`Find and restore ${name} for the Cabin Shelf`,width:128,height:142,animation:'glow',description:`A restored archaeological exhibit of ${name}.`}));
+
+export const SANCTUARY_DECOR = Object.freeze(Object.fromEntries([...baseDecor, ...gifts, ...interactiveDecor,...hollowDecor,...rareCaveDecor,...fossilExhibits,...cabinRelicExhibits].map(item => [item.id, Object.freeze(item)])));
 
 const backgrounds = [
   ['hollow_grotto','The Hollow of Forgotten Stars',1,'forgotten_stars','earned',0,['#174b70','#08172f','#8d9fbb']],

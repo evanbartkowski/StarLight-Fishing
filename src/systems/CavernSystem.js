@@ -55,8 +55,14 @@ export class CavernSystem {
     save.data.caverns = state;
     this.seed = (state.seed + Math.imul(++state.serial, 0x9e3779b1)) >>> 0;
 
-    // 100% cave spawn chance across all 7 realms!
-    this.install();
+    // ~25% natural cave spawn chance per dive (and 100% when forced via /cave spawnInMap)
+    let h = (this.seed ^ 0x45d9f3b) >>> 0;
+    h = Math.imul(h ^ (h >>> 16), 0x45d9f3b) >>> 0;
+    h = Math.imul(h ^ (h >>> 16), 0x45d9f3b) >>> 0;
+    const roll = ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+    if (roll < 0.25) {
+      this.install();
+    }
   }
 
   spawnInMap() {

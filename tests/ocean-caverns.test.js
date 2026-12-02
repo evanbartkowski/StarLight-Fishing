@@ -53,13 +53,28 @@ test('retired cave equipment is not offered even to captains with old expedition
   assert.ok(!entries.some(e=>['hollowLine','hollowLantern','crystalLure','echoLure','hollowPressure','hollowReel'].includes(e.id)));
 });
 
-test('caverns spawn 100% across all 7 realms with deep-favored randomized entrances, unique styles, mythicals, and mimics', async () => {
+test('caverns spawn around 25% naturally across all 7 realms (100% via /cave) with deep-favored entrances, unique styles, mythicals, and mimics', async () => {
   const { ALL_CAVERN_CREATURES, CAVERN_MYTHICAL_FISH, CAVERN_MIMIC_FISH, CAVERN_STYLES_BY_REALM } = await import('../functions/shared/CavernCatalog.js');
   const { OceanWorld } = await import('../src/world/OceanWorld.js');
   const { SaveSystem } = await import('../src/systems/SaveSystem.js');
 
   assert.ok(CAVERN_MYTHICAL_FISH.length >= 10);
   assert.equal(CAVERN_MIMIC_FISH.length, 7);
+
+  let naturalSpawns = 0;
+  const totalDives = 80;
+  for (let i = 0; i < totalDives; i++) {
+    const save = new SaveSystem();
+    save.data.currentSea = (i % 7) + 1;
+    save.data.upgrades.lineLength = 10;
+    save.data.caverns.serial = i + 1;
+    const world = new OceanWorld({ width: 1000, height: 700 });
+    world.populateWorld(save);
+    if (world.caverns.region) naturalSpawns++;
+  }
+  const rate = naturalSpawns / totalDives;
+  assert.ok(rate >= 0.12 && rate <= 0.42, `Expected ~25% natural cavern spawn rate, got ${(rate * 100).toFixed(1)}% (${naturalSpawns}/${totalDives})`);
+
   for (let seaId = 1; seaId <= 7; seaId++) {
     assert.ok((CAVERN_STYLES_BY_REALM[seaId] || []).length >= 2, `Realm ${seaId} has multiple cave biomes`);
     assert.ok(CAVERN_MYTHICAL_FISH.some(m => m.zone === seaId && m.caveMythic && m.caveExclusive));
@@ -74,7 +89,8 @@ test('caverns spawn 100% across all 7 realms with deep-favored randomized entran
     const topDepths = [];
     for (let i = 0; i < 12; i++) {
       world.populateWorld(save);
-      assert.ok(world.caverns.region, `Realm ${seaId} dive ${i} always spawns a cavern (100%)`);
+      world.caverns.spawnInMap();
+      assert.ok(world.caverns.region, `Realm ${seaId} dive ${i} /cave spawns cavern reliably`);
       assert.equal(world.caverns.region.seaId, seaId);
       assert.ok(world.caverns.region.crystals.length >= 1, 'Caverns include glowing illumination crystals');
       assert.ok(world.caverns.obstacles.length >= 2, 'Caverns include living obstacles');
@@ -112,6 +128,7 @@ test('living obstacles cycle clams open and closed, harvest rewards, and reveal 
   const sys = new CavernSystem(world);
   save.data.upgrades.lineLength = 8;
   sys.prepare(save, 1200);
+  sys.spawnInMap();
   const { CAVERN_MIMIC_FISH } = await import('../functions/shared/CavernCatalog.js');
   const { Fish } = await import('../src/entities/Fish.js');
   const mimicFish = new Fish(CAVERN_MIMIC_FISH[0], 450, sys.region.topY + 120, { surfaceY: world.surfaceY, disguised: true });
@@ -323,6 +340,7 @@ test('non-cavern fish and open-water hazards stay strictly outside cave stone wa
   save.data.upgrades.lineLength = 8;
   const world = new OceanWorld({ width: 1200, height: 700 });
   world.populateWorld(save);
+  world.caverns.spawnInMap();
   const region = world.caverns.region;
   assert.ok(region);
 
@@ -428,4 +446,119 @@ test('overlapping cave audio fade, randomized/super-big cave spans, unique cave 
   assert.notEqual(states.at(-1).tip.text, firstText, 'Idle tooltip rotates after interval');
   ctrl.update(0.1, false);
   assert.equal(states.at(-1).visible, false, 'Idle tooltip hides immediately when player becomes active');
+});
+
+test('no dashed creature rings, smooth world-anchored Astral wall stars, realm-gated unique fossils, non-sellable gem relics, and tiered achievements', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const { drawCavernFish } = await import('../src/rendering/CavernCreatureArtwork.js');
+  const { drawThreatAura } = await import('../src/rendering/ThreatAura.js');
+  const { CAVERN_MYTHICAL_FISH } = await import('../functions/shared/CavernCatalog.js');
+  const { FOSSIL_COLLECTIONS, REALM_FOSSILS } = await import('../src/data/Fossils.js');
+  const { RELIC_TYPES, RELIC_SPAWN } = await import('../src/data/RelicsData.js');
+  const { treasureSvg } = await import('../src/rendering/TreasureArtwork.js');
+  const { SANCTUARY_DECOR } = await import('../functions/shared/SanctuaryCatalog.js');
+  const { createSanctuary, advanceSanctuary } = await import('../functions/shared/SanctuaryModel.js');
+  const { ACHIEVEMENTS } = await import('../src/data/AchievementsData.js');
+  const { trophyArtwork } = await import('../src/ui/TrophyArtwork.js');
+  const { OceanWorld } = await import('../src/world/OceanWorld.js');
+  const { SaveSystem } = await import('../src/systems/SaveSystem.js');
+  const { Relic } = await import('../src/entities/Relic.js');
+  const { Treasure } = await import('../src/entities/Treasure.js');
+
+  // 1. Astral Geode Leviathan and other creatures never call setLineDash
+  let dashCalls = 0;
+  const ctx = new Proxy({}, {
+    get(_, k) {
+      if (k === 'setLineDash') return () => { dashCalls++; };
+      if (k.includes('Gradient')) return () => ({ addColorStop() {} });
+      return () => {};
+    },
+    set: () => true,
+  });
+  for (const mythic of CAVERN_MYTHICAL_FISH) {
+    drawCavernFish(ctx, mythic, 1.0, { isShiny: false, disguised: false });
+  }
+  drawThreatAura(ctx, 1.0, 32);
+  assert.equal(dashCalls, 0, 'Creatures and threat rings draw cleanly without dashed circles');
+
+  // 2. Astral Shimmerfall wall stars anchor at stable world-space coordinates across camera scroll
+  const { CavernArtwork } = await import('../src/rendering/CavernArtwork.js');
+  const { generateCavern } = await import('../functions/shared/CavernModel.js');
+  const astralCave = generateCavern(99, { width: 1000, surfaceY: 220, lineDepth: 1200, seaId: 3 });
+  const caveArt = new CavernArtwork(astralCave);
+  const starPositions = (camY) => {
+    const pts = [];
+    let nextMove = null;
+    const cctx = new Proxy({
+      moveTo(x, y) { nextMove = [x, y + camY]; },
+      lineTo() {},
+      closePath() {},
+      fill() { if (nextMove) { pts.push(nextMove); nextMove = null; } },
+      save() {}, restore() {}, beginPath() { nextMove = null; }, stroke() {},
+    }, {
+      get(t, k) { return k in t ? t[k] : (k.includes('Gradient') ? () => ({ addColorStop() {} }) : () => {}); },
+      set: () => true,
+    });
+    caveArt.render(cctx, camY, 700, 1.0);
+    return pts;
+  };
+  const starsA = starPositions(astralCave.topY + 111);
+  const starsB = starPositions(astralCave.topY + 123);
+  const worldSetA = new Set(starsA.map(([x, wy]) => `${Math.round(x)}:${Math.round(wy)}`));
+  const matches = starsB.filter(([x, wy]) => worldSetA.has(`${Math.round(x)}:${Math.round(wy)}`));
+  assert.ok(matches.length >= Math.min(starsA.length, starsB.length) - 4, 'Wall stars stay locked to fixed world Y positions as camera scrolls');
+
+  // 3. Expanded realm-gated fossils + skeletal SVG art + zero duplicate fossil spawns + Aquarium exhibits
+  assert.ok(FOSSIL_COLLECTIONS.length >= 14, 'Expanded fossil collections across all 7 realms');
+  assert.ok(REALM_FOSSILS.length >= 28);
+  for (const fossil of REALM_FOSSILS) {
+    assert.ok(treasureSvg(fossil)?.includes('<svg'), `Fossil ${fossil.id} has bespoke vector SVG`);
+  }
+  const save = new SaveSystem();
+  save.setUpgradeLevel('personalAquarium', 2);
+  save.data.unlockedSeas = [1];
+  const world = new OceanWorld({ width: 1000, height: 700 });
+  world.currentSeaId = 2; // Realm 2 locked!
+  world.populateWorld(save);
+  assert.equal(world.entities.treasures.filter(t => t.category === 'fossil').length, 0, 'Fossils never spawn in locked realms');
+
+  // Already discovered fossils never spawn again in water
+  world.currentSeaId = 1;
+  save.data.unlockedSeas = [1, 2];
+  FOSSIL_COLLECTIONS.filter(c => c.zone === 1).forEach(col => {
+    col.species.forEach(sp => save.recordCatchItem(new Treasure(sp, 100, 300)));
+  });
+  save.data.fossils.fossil_trilobite = { count: 1, firstFoundAt: Date.now() };
+  assert.ok(save.data.gems >= 4, 'Completing Realm 1 fossil collections awards Gems');
+  const sqState = createSanctuary(save.data, Date.now());
+  advanceSanctuary(save.data, sqState, Date.now());
+  assert.ok(sqState.ownedDecor.fossil_col_tidal_ancestors >= 1, 'Completed fossil collection unlocks as Aquarium decor');
+  for (let i = 0; i < 20; i++) {
+    world.populateWorld(save);
+    assert.equal(world.entities.treasures.filter(t => t.category === 'fossil').length, 0, 'Discovered fossils do not duplicate in ocean');
+  }
+
+  // 4. Relics are rarer, non-sellable, unique, and unlock Aquarium decor exhibits
+  assert.ok(RELIC_SPAWN.spawnChance <= 0.08, 'Relics spawn rarely');
+  assert.ok(RELIC_TYPES.length >= 22);
+  assert.ok(RELIC_TYPES.every(r => r.nonSellable && r.restoredGems >= 2));
+  const relicDef = RELIC_TYPES.find(r => r.id === 'antique_sextant');
+  assert.ok(relicDef && SANCTUARY_DECOR['relic_decor_antique_sextant']);
+  const invRelic = save.addItemToInventory(new Relic(relicDef, 200, 400));
+  assert.ok(invRelic);
+  const coinsBefore = save.data.coins;
+  assert.equal(save.sellInventoryItem(invRelic.instanceId, 1), null, 'Individual sell rejects relics');
+  const bulkRes = save.sellAllItems(1);
+  assert.equal(bulkRes.count, 0, 'Sell All never sells unique relics');
+  assert.equal(save.data.coins, coinsBefore);
+  assert.equal(save.placeExhibitInAquarium('relic_decor_antique_sextant').ok, true, 'Found Cabin Shelf relic places cleanly in Aquarium');
+
+  // 5. Companion Skins wording, removed Relic Museum tab, unique achievement artwork, and tiered chains
+  const uiSrc = fs.readFileSync(path.join(process.cwd(), 'src/ui/UIManager.js'), 'utf8');
+  assert.ok(uiSrc.includes('Companion Skins'));
+  assert.ok(!uiSrc.includes('Companion looks'));
+  assert.ok(!uiSrc.includes('Relic Museum'));
+  assert.ok(ACHIEVEMENTS.filter(a => a.chainId).length >= 20, 'Multi-level tiered achievement chains present');
+  assert.equal(new Set(ACHIEVEMENTS.map(a => trophyArtwork(a.id))).size, ACHIEVEMENTS.length, 'Every achievement ID has unique badge art');
 });

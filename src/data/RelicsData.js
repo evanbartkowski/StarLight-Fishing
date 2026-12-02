@@ -8,6 +8,7 @@ export const RELIC_TYPES = [
   {
     id: 'brass_compass',
     name: 'Barnacled Brass Compass',
+    zone: 1,
     icon: '🧭',
     era: 'c. 1720',
     description: 'A navigator\'s compass with a hand-engraved rose. The needle still trembles toward magnetic north.',
@@ -51,6 +52,7 @@ export const RELIC_TYPES = [
   {
     id: 'diving_helmet',
     name: 'Antique Diving Helmet',
+    zone: 3,
     icon: '🪖',
     era: 'c. 1890',
     description: 'A copper and brass diving helmet from the era of hard-hat diving. Porthole glass still intact.',
@@ -87,6 +89,7 @@ export const RELIC_TYPES = [
   {
     id: 'pirate_doubloon',
     name: 'Pirate Doubloon Cache',
+    zone: 2,
     icon: '🪙',
     era: 'c. 1680',
     description: 'A cluster of Spanish gold doubloons fused together by centuries of seawater. Markings still visible.',
@@ -119,6 +122,7 @@ export const RELIC_TYPES = [
   {
     id: 'porcelain_tea_set',
     name: 'Porcelain Tea Set Fragment',
+    zone: 2,
     icon: '🫖',
     era: 'c. 1850',
     description: 'Blue willow pattern porcelain from a merchant vessel\'s cargo. The teapot handle is still intact.',
@@ -166,6 +170,7 @@ export const RELIC_TYPES = [
   {
     id: 'astrolabe',
     name: 'Medieval Brass Astrolabe',
+    zone: 4,
     icon: '⚙️',
     era: 'c. 1540',
     description: 'An instrument for celestial navigation, cast in brass. The mater and rete plates are remarkably preserved.',
@@ -202,11 +207,72 @@ export const RELIC_TYPES = [
       ctx.beginPath(); ctx.arc(0, -25, 5, Math.PI, 0); ctx.stroke();
     },
   },
+  {
+    id: 'antique_sextant',
+    name: 'Celestial Brass Sextant',
+    zone: 3,
+    icon: '📐',
+    era: 'c. 1765',
+    description: 'An engraved navigator sextant calibrated by starlight. Its vernier scale still shines like gold.',
+    grimeLevel: 4,
+    restoredValue: 3600,
+    restoredGems: 4,
+    rawValue: 0,
+    nonSellable: true,
+    rarity: 'rare',
+    minDepth: 110,
+    maxDepth: 340,
+    shelfSlot: 'sextant',
+    drawRestored(ctx, t) { drawRealmRelic(ctx, 'sextant', '#38bdf8', t); },
+  },
+  {
+    id: 'ship_chronometer',
+    name: 'Gilded Marine Chronometer',
+    zone: 4,
+    icon: '⏱️',
+    era: 'c. 1812',
+    description: 'A gimbaled brass captain’s timepiece inside a mahogany box that survived centuries beneath the waves.',
+    grimeLevel: 5,
+    restoredValue: 5200,
+    restoredGems: 5,
+    rawValue: 0,
+    nonSellable: true,
+    rarity: 'epic',
+    minDepth: 190,
+    maxDepth: 480,
+    shelfSlot: 'chronometer',
+    drawRestored(ctx, t) { drawRealmRelic(ctx, 'chronometer', '#facc15', t); },
+  },
+  {
+    id: 'ivory_spyglass',
+    name: "Navigator's Ivory Spyglass",
+    zone: 1,
+    icon: '🔭',
+    era: 'c. 1695',
+    description: 'A telescoping brass-and-oak spyglass with hand-ground crystal lenses from an uncharted voyage.',
+    grimeLevel: 3,
+    restoredValue: 2900,
+    restoredGems: 3,
+    rawValue: 0,
+    nonSellable: true,
+    rarity: 'rare',
+    minDepth: 70,
+    maxDepth: 280,
+    shelfSlot: 'spyglass',
+    drawRestored(ctx, t) { drawRealmRelic(ctx, 'spyglass', '#67e8f9', t); },
+  },
 ];
+
+export const RELIC_GEMS_BY_RARITY = {
+  uncommon: 2,
+  rare: 3,
+  epic: 5,
+  legendary: 8,
+};
 
 export const RELIC_SPAWN = {
   minDepth: 50,
-  spawnChance: 0.18,
+  spawnChance: 0.06,
 };
 
 
@@ -228,9 +294,17 @@ export const REALM_RELICS = FANTASY_SEAS.flatMap(sea => realmRelicNames[sea.id -
   era: `${sea.name} antiquity`,
   artKind: realmRelicKinds[sea.id - 1][i],
   drawRestored(ctx, time) { drawRealmRelic(ctx, realmRelicKinds[sea.id - 1][i], sea.skyHorizon || '#38bdf8', time); },
-  description: `A lost relic from the ${REALM_PROFILES[sea.id].habitat}. Clean away the encrusted sediment to reveal its history.`,
-  rawValue: REALM_PROFILES[sea.id].commonValue * (35 + i * 35),
+  description: `A unique lost relic from the ${REALM_PROFILES[sea.id].habitat}. Clean away the encrusted sediment to claim Starlight Gems.`,
+  nonSellable: true,
+  rawValue: 0,
   restoredValue: REALM_PROFILES[sea.id].commonValue * (175 + i * 175),
+  restoredGems: 2 + Math.min(6, Math.floor((sea.id + i) * 0.85)),
   minDepth: 10 + Math.round(sea.maxDepth * (0.1 + i * 0.25)), maxDepth: sea.maxDepth,
 })));
+for (const r of RELIC_TYPES) {
+  r.nonSellable = true;
+  if (!Number.isFinite(r.restoredGems)) {
+    r.restoredGems = RELIC_GEMS_BY_RARITY[r.rarity] || 3;
+  }
+}
 RELIC_TYPES.push(...REALM_RELICS);

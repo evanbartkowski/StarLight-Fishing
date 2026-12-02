@@ -45,7 +45,7 @@ export function openRestorationDesk(ui, relicItem, onDone) {
       <p class="restoration-help">Drag across the relic to work. Keys 1–3 select tools; arrow keys move the tool, Space uses it.</p>
       <div id="restoration-success" class="restoration-success" hidden>
         <h4>Restored to its former glory</h4><p>${escapeText(type.description)}</p>
-        <p>Restored value: <strong>$${type.restoredValue.toLocaleString()}</strong></p>
+        <p>Restoration Reward: <strong style="color:#67e8f9;">+${type.restoredGems || 3} Starlight Gems</strong> · Unique Collectible unlocked for Cabin Shelf &amp; Aquarium</p>
         <button type="button" class="btn btn-primary" id="btn-restoration-finish">Finish restoration</button>
       </div>
     </section>`);
@@ -63,11 +63,18 @@ export function openRestorationDesk(ui, relicItem, onDone) {
   const finish = () => {
     if (committed || !session.complete) return;
     committed = true;
-    for (const target of new Set([item, relicItem])) { target.restored = true; target.value = type.restoredValue; delete target.restorationProgress; }
+    for (const target of new Set([item, relicItem])) { target.restored = true; target.value = 0; target.nonSellable = true; delete target.restorationProgress; }
     const ledger = ui.saveSystem.data.relics ||= {};
     const previousEntry = ledger[type.id] || {};
-    ledger[type.id] = { ...previousEntry, count: Math.max(1, previousEntry.count || 0), restored: true, restoredAt: previousEntry.restoredAt || Date.now() };
+    const gemBonus = !previousEntry.gemsAwarded ? (type.restoredGems || 3) : 0;
+    ledger[type.id] = { ...previousEntry, count: Math.max(1, previousEntry.count || 0), restored: true, restoredAt: previousEntry.restoredAt || Date.now(), gemsAwarded: true };
+    if (gemBonus > 0) {
+      ui.saveSystem.addGems(gemBonus);
+      ui.showToast?.(`✨ Restored ${type.name}! Earned +${gemBonus} Gems & unlocked Cabin Shelf + Aquarium exhibit.`);
+    }
+    ui.saveSystem.checkAchievements();
     ui.saveSystem.save();
+    ui.updateHUD?.();
     soundManager.playTreasure();
   };
   const refresh = () => {
