@@ -26,6 +26,7 @@ import { drawShoalsFish, SHOALS_FISH_DESIGNS } from '../rendering/ShoalsFishArtw
 import { ENHANCED_FISH_VISUALS, isEnhancedFishShape, drawEnhancedFish, renderCalderaEnhancedAccent } from '../rendering/FishVisualUpgrade.js';
 import { isChronoVoidSpecial, drawChronoVoidFish, isRareEncounterShape, drawRareEncounterCreature } from '../rendering/ChronoVoidArtwork.js';
 import { isBespokeSpecies, drawBespokeSpecies } from '../rendering/BespokeSpeciesArtwork.js';
+import { isSalamanderSpecies, drawSalamanderArtwork } from '../rendering/SalamanderArtwork.js';
 
 /**
  * Draws a brilliant faceted 4-point diamond star sparkle with needle flares,
@@ -186,7 +187,7 @@ export class Fish {
       : isCaldera
       ? 1.15
       : isAtlantisRealm
-      ? 1.44
+      ? 1.66
       : 1.28) * (isBioluminescentRealm ? 1.12 : 1);
     this.realmVisualBoost = realmVisualBoost;
     const maxScaleCap = (species.isLeviathan || baseScale >= 3.8 || realmSize > 1.5) ? 6.5 : 5.2;
@@ -1199,7 +1200,7 @@ export class Fish {
     ].includes(s.shape);
 
     const anatomy = getFishAnatomy(s);
-    const hasOwnAppendages = this.isAberration || hasExoticArtwork(s) || !!SHOALS_FISH_DESIGNS[s.id] || isBespokeSpecies(s) || Boolean(anatomy) || isEnhancedFishShape(s) || isChronoVoidSpecial(s) || isRareEncounterShape(s) || isCustomTailLeviathan || [
+    const hasOwnAppendages = this.isAberration || hasExoticArtwork(s) || !!SHOALS_FISH_DESIGNS[s.id] || isBespokeSpecies(s) || Boolean(anatomy) || isEnhancedFishShape(s) || isChronoVoidSpecial(s) || isRareEncounterShape(s) || isCustomTailLeviathan || isSalamanderSpecies(s) || [
       'mossback_turtle', 'sea_turtle', 'nautilus', 'dolphin', 'whale',
       'cuttlefish', 'salp', 'krill', 'copepod', 'seal', 'sea_lion', 'walrus',
       'sea_snake', 'manatee', 'dugong', 'sea_otter', 'penguin', 'albatross',
@@ -1249,17 +1250,12 @@ export class Fish {
       drawBespokeSpecies(ctx, s, primary, secondary, finColor, this.wiggleTimer, this) ||
       drawChronoVoidFish(ctx, s, primary, secondary, finColor, this.wiggleTimer, this) ||
       drawRareEncounterCreature(ctx, s, primary, secondary, finColor, this.wiggleTimer, this) ||
+      (isSalamanderSpecies(s) && drawSalamanderArtwork(ctx, s, primary, secondary, finColor, this.wiggleTimer)) ||
       drawDistinctFish(ctx, anatomy, primary, secondary, finColor, this.wiggleTimer) ||
       drawMarineCreature(ctx, s.shape, primary, secondary, finColor, wiggle, this.wiggleTimer, s, this) ||
       drawEnhancedFish(ctx, s, primary, secondary, finColor, this.wiggleTimer, this);
     if (isCustomMarine) {
       // Specialized marine creature silhouette rendered
-    } else if (s.name === 'Giant Cave Salamander') {
-      ctx.ellipse(0, 0, 28, 9, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = finColor; ctx.lineWidth = 4;
-      for (const x of [-14, 12]) for (const side of [-1, 1]) {
-        ctx.beginPath(); ctx.moveTo(x, side * 5); ctx.lineTo(x - 5, side * 15); ctx.lineTo(x + 2, side * 18); ctx.stroke();
-      }
     } else if (s.name === 'Rainbow Narwhal') {
       const rainbow = ctx.createLinearGradient(-28, 0, 28, 0);
       rainbow.addColorStop(0, '#f472b6'); rainbow.addColorStop(.5, '#a78bfa'); rainbow.addColorStop(1, '#67e8f9');
@@ -1857,14 +1853,6 @@ export class Fish {
         ctx.quadraticCurveTo(24, t + wiggle, 30, t * 1.4);
         ctx.stroke();
       }
-    } else if (s.shape === 'salamander') {
-      ctx.beginPath(); ctx.ellipse(0, 0, 24, 9, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = finColor; ctx.lineWidth = 3;
-      for (const side of [-1, 1]) {
-        for (const x of [-12, 10]) { ctx.beginPath(); ctx.moveTo(x, side * 5); ctx.lineTo(x - 5, side * 17); ctx.lineTo(x + 2, side * 18); ctx.stroke(); }
-        for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(16, side * 5); ctx.lineTo(14 - i * 5, side * (14 + i * 3)); ctx.stroke(); }
-      }
-      ctx.beginPath(); ctx.ellipse(16, 0, 12, 9, 0, 0, Math.PI * 2);
     } else if (['shark', 'whale', 'swordfish', 'narwhal'].includes(s.shape)) {
       ctx.beginPath(); ctx.ellipse(0, 0, 28, 12, 0, 0, Math.PI * 2);
       ctx.fill();

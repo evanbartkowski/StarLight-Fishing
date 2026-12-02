@@ -1,3 +1,5 @@
+import { drawSalamanderArtwork } from './SalamanderArtwork.js';
+
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -293,21 +295,17 @@ export function drawCavernFish(c, s, time = 0, item = {}) {
       return;
     }
 
-    // mythic_koi, mythic_salamander, mythic_axolotl
+    if (shape === 'mythic_salamander' || shape === 'mythic_axolotl') {
+      drawSalamanderArtwork(c, { ...s, id: item?.speciesId || s.id, name: s.name || item?.name || '' }, primary, light, edge, t);
+      c.restore();
+      return;
+    }
+
+    // mythic_koi
     fin(c, -26, 0, 1.35, 1.35, edge, light, t);
     for (const side of [-1, 1]) fin(c, -4, side * 10, 1.0, -side * 1.15, light, '#ffffff88', t + side);
     oval(c, 0, 0, 28, 14, body);
     for (let k = -2; k <= 1; k++) diamondStar(c, k * 8, Math.sin(k * 1.4) * 3, 2.2, '#ffffffcc');
-    if (shape === 'mythic_axolotl' || shape === 'mythic_salamander') {
-      for (const side of [-1, 1]) {
-        for (let g = 0; g < 3; g++) {
-          line(c, light, 2.3, () => {
-            c.moveTo(17, side * 5);
-            c.lineTo(14 + g * 2.2, side * (16 + g * 2.2) + Math.sin(t * 3 + g) * 2.2);
-          });
-        }
-      }
-    }
     c.fillStyle = '#fde047';
     c.beginPath(); c.moveTo(4, -14); c.lineTo(7, -22); c.lineTo(11, -14); c.closePath(); c.fill();
     drawCuteEye(c, 20, -3, 2.8, '#0f172a', '#ffffff');
@@ -344,31 +342,7 @@ export function drawCavernFish(c, s, time = 0, item = {}) {
 
   // Unique New Non-Mythic Grotto Species Shapes
   if (shape === 'axolotl') {
-    // Flowing translucent crystal dorsal-caudal fin
-    c.fillStyle = `${edge}aa`;
-    c.beginPath();
-    c.moveTo(6, -9);
-    c.quadraticCurveTo(-18, -16, -34, -2);
-    c.quadraticCurveTo(-20, 14, -4, 9);
-    c.closePath();
-    c.fill();
-    // Paddling tiny legs
-    for (const lx of [-8, 9]) {
-      line(c, light, 2.4, () => { c.moveTo(lx, 7); c.lineTo(lx - 2, 13 + Math.sin(t * 3 + lx) * 1.5); });
-    }
-    oval(c, 0, 0, 22, 9.5, body);
-    oval(c, 15, 0, 9.5, 8, light);
-    // 3 Feathered external crystal gills per side
-    for (const side of [-1, 1]) {
-      for (let g = 0; g < 3; g++) {
-        line(c, g % 2 ? edge : primary, 2.0, () => {
-          c.moveTo(10, side * 5);
-          c.quadraticCurveTo(7, side * (11 + g * 2.5), 3 + g * 2.5, side * (14 + g * 2.2) + Math.sin(t * 2.8 + g) * 1.8);
-        });
-      }
-    }
-    oval(c, 19, 3, 2.3, 1.4, '#fda4af');
-    drawCuteEye(c, 19, -2.5, 2.4, '#0f172a', '#e0f2fe');
+    drawSalamanderArtwork(c, { ...s, id: item?.speciesId || s.id, name: s.name || item?.name || 'Crystal Whisker Axolotl' }, primary, light, edge, t);
     c.restore();
     return;
   }

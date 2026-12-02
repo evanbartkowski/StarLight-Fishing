@@ -164,6 +164,18 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v11m-4-4 4 4 4-4M4 16v4h16v-4"/></svg>
       </button>
       <div class="welcome-card">
+        <div id="welcome-shooting-stars" class="welcome-shooting-stars" aria-hidden="true">
+          <span class="wc-twinkle t1"></span><span class="wc-twinkle t2"></span><span class="wc-twinkle t3"></span><span class="wc-twinkle t4"></span>
+          <span class="wc-twinkle t5"></span><span class="wc-twinkle t6"></span><span class="wc-twinkle t7"></span><span class="wc-twinkle t8"></span>
+          <span class="wc-twinkle t9"></span><span class="wc-twinkle t10"></span>
+          <span class="wc-meteor m1"></span>
+          <span class="wc-meteor m2"></span>
+          <span class="wc-meteor wc-meteor-rev m3"></span>
+          <span class="wc-meteor m4"></span>
+          <span class="wc-meteor wc-meteor-gold m5"></span>
+          <span class="wc-meteor wc-meteor-rev m6"></span>
+          <span class="wc-meteor m7"></span>
+        </div>
         <div class="welcome-icon">
           <img src="/starlight-welcome-logo.webp" alt="Starlight Fishing Logo" class="brand-logo-img" width="76" height="76" fetchpriority="high" />
         </div>
@@ -255,6 +267,13 @@ They shine in every piece of it.”</blockquote>
 
     <!-- Game canvas -->
     <canvas id="game-canvas"></canvas>
+
+    <!-- 5-Minute Idle Tip / Lore Banner -->
+    <div id="idle-tip-banner" class="idle-tip-banner" role="status" aria-live="polite" hidden>
+      <span id="idle-tip-icon" class="idle-tip-icon" aria-hidden="true">✨</span>
+      <span id="idle-tip-tag" class="idle-tip-tag">Tip</span>
+      <p id="idle-tip-text" class="idle-tip-text"></p>
+    </div>
 
     <!-- Main script -->
     <script type="module" src="/src/main.js"></script>

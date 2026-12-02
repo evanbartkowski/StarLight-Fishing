@@ -83,37 +83,94 @@ export class CavernSystem {
 
     const surfaceLimitY = w.surfaceY + 55 * (w.pixelsPerMeter || 15);
 
-    // Reduce ordinary open-water creature spawns inside the cave span (leaving ~38% plus special/rare encounters)
+    // Reduce ordinary open-water creature spawns inside the cave span (~38%) while never leaving any 140m depth band completely barren
     if (Array.isArray(w.entities.fish)) {
       const filterRng = cavernRandom((this.seed ^ 0x4b1d29) >>> 0);
+      const pxPerM = w.pixelsPerMeter || 15;
+      const bandCounts = new Map();
+      for (const f of w.entities.fish) {
+        if (!f || f.cavernResident) continue;
+        const b = Math.floor((f.y - w.surfaceY) / (140 * pxPerM));
+        bandCounts.set(b, (bandCounts.get(b) || 0) + 1);
+      }
       w.entities.fish = w.entities.fish.filter(f => {
         if (!f || f.cavernResident) return true;
         if (f.y < this.region.topY + 28 || f.y > this.region.bottomY - 28) return true;
         const sp = f.species || {};
         if (f.y < surfaceLimitY || sp.isGodTier || sp.isSpecialDeep || sp.isMythic || sp.secretEncounter || sp.conditions?.event || sp.conditions?.time) return true;
-        return filterRng() < 0.38;
+        const b = Math.floor((f.y - w.surfaceY) / (140 * pxPerM));
+        const remainingInBand = bandCounts.get(b) || 0;
+        if (remainingInBand <= 1) return true;
+        if (filterRng() < 0.38) return true;
+        bandCounts.set(b, remainingInBand - 1);
+        return false;
       });
     }
 
-    // Remove any giant open-water wreck/boulder hazard inside the cavern span that is wider than half the channel
-    if (Array.isArray(w.entities.hazards)) {
-      w.entities.hazards = w.entities.hazards.filter(h => {
-        if (!h || h.y < this.region.topY - 50 || h.y > this.region.bottomY + 50) return true;
-        const { left, right } = cavernBounds(this.region, clamp(h.y, this.region.topY, this.region.bottomY));
-        return ((h.radius || 20) * 2) <= (right - left) * 0.45;
-      });
-    }
-
-    // Nudge open-water entities inside the cavern depth span cleanly inside cavern water (never inside solid walls)
+    // Reduce normal open-water enemy/hazard spawns inside caves and nudge displaced marine
+    // enemies cleanly into open-water bands outside the cave (keeping jellyfish smacks cohesive).
     const centerX = (this.region.width || w.worldWidth) * 0.5;
     if (Array.isArray(w.entities.hazards)) {
+      const hazRng = cavernRandom((this.seed ^ 0x6f9a13) >>> 0);
+      const pxPerM = w.pixelsPerMeter || 15;
+      const maxWorldY = w.surfaceY + Math.max(20, (this.lineDepth || 60) - 4) * pxPerM;
+      const keepJellyInside = hazRng() < 0.28;
+      let jellyShiftY = null;
+
+      const findDeeperOpenOceanY = (h, rng) => {
+        const minCfgY = w.surfaceY + Math.max(6, (h.behavior?.minDepth ?? 20)) * pxPerM + (h.radius || 20);
+        const maxCfgY = Math.min(maxWorldY, w.surfaceY + (h.behavior?.maxDepth ?? 3000) * pxPerM) - (h.radius || 20);
+        const belowBottom = Math.max(minCfgY, this.region.bottomY + 64);
+        if (maxCfgY - belowBottom >= 40) {
+          return belowBottom + rng() * (maxCfgY - belowBottom);
+        }
+        return null;
+      };
+
       const keptHazards = [];
       for (const h of w.entities.hazards) {
-        if (!h || h.y < this.region.topY - 40 || h.y > this.region.bottomY + 40) {
+        if (!h || h.y < this.region.topY - 50 || h.y > this.region.bottomY + 50) {
           keptHazards.push(h);
           continue;
         }
         const { left, right } = cavernBounds(this.region, clamp(h.y, this.region.topY, this.region.bottomY));
+        const blocksChannel = ((h.radius || 20) * 2) > (right - left) * 0.45;
+        const insideBand = h.y >= this.region.topY + 24 && h.y <= this.region.bottomY - 24;
+        const isJelly = h.marineKind === 'jelly';
+        const isDeepBottom = h.y >= w.surfaceY + 1900 * pxPerM;
+        const keepProb = h.marineKind ? (isDeepBottom ? 0.68 : 0.25) : 0.32;
+        const keepInside = !blocksChannel && (!insideBand || (isJelly ? keepJellyInside : hazRng() < keepProb));
+
+        if (!keepInside) {
+          if (h.marineKind) {
+            if (isJelly && jellyShiftY !== null) {
+              const offset = (hazRng() - 0.5) * 32;
+              h.y = Math.min(maxWorldY - (h.radius || 16), Math.max(w.surfaceY + (h.behavior?.minDepth ?? 20) * pxPerM + (h.radius || 16), jellyShiftY + offset));
+              h.homeY = h.y;
+              keptHazards.push(h);
+              continue;
+            }
+            const openY = findDeeperOpenOceanY(h, hazRng);
+            if (openY !== null) {
+              if (isJelly) jellyShiftY = openY;
+              h.y = openY;
+              h.homeY = openY;
+              keptHazards.push(h);
+            } else if (!blocksChannel && (isDeepBottom || isJelly)) {
+              const pad = Math.min(48, (h.radius || 20) + 14);
+              const innerLeft = left + pad;
+              const innerRight = right - pad;
+              if (innerRight > innerLeft) {
+                const onLeft = h.x < centerX;
+                h.x = onLeft ? innerLeft : innerRight;
+                if ('homeX' in h) h.homeX = h.x;
+                keptHazards.push(h);
+              }
+            }
+          }
+          continue;
+        }
+
         const pad = Math.min(48, (h.radius || 20) + 14);
         const innerLeft = left + pad;
         const innerRight = right - pad;
@@ -123,6 +180,14 @@ export class CavernSystem {
           const onLeft = h.x < centerX;
           const wallSideX = onLeft ? innerLeft : innerRight;
           if (Math.abs(wallSideX - centerX) < (h.radius || 24) + 68) {
+            if (h.marineKind) {
+              const openY = findDeeperOpenOceanY(h, hazRng);
+              if (openY !== null) {
+                h.y = openY;
+                h.homeY = openY;
+                keptHazards.push(h);
+              }
+            }
             continue;
           }
           h.x = wallSideX;

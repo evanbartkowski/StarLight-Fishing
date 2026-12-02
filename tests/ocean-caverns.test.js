@@ -353,3 +353,79 @@ test('non-cavern fish and open-water hazards stay strictly outside cave stone wa
   drawAbyssalFrog(fctx, 1.2);
   assert.ok(drawOps.length > 20, 'Abyssal frog draws detailed layered anatomy');
 });
+
+test('overlapping cave audio fade, randomized/super-big cave spans, unique cave enemies, salamander artwork, and 5-minute idle tooltips', async () => {
+  const { equalPowerEase } = await import('../src/audio/CavernAudio.js');
+  const { generateCavern } = await import('../functions/shared/CavernModel.js');
+  const { CavernLivingObstacle } = await import('../src/entities/CavernObstacles.js');
+  const { isSalamanderSpecies, drawSalamanderArtwork } = await import('../src/rendering/SalamanderArtwork.js');
+  const { IDLE_TOOLTIPS, createIdleTooltipDeck } = await import('../src/data/IdleTooltips.js');
+  const { IdleTooltipController } = await import('../src/systems/IdleTooltipController.js');
+
+  // 1. Overlapping equal-power crossfade preserves continuous RMS energy at mid-transition
+  const riseMid = equalPowerEase(0.5, true);
+  const fallVolMid = 1 - equalPowerEase(0.5, false);
+  const combinedPower = riseMid * riseMid + fallVolMid * fallVolMid;
+  assert.ok(Math.abs(combinedPower - 1) < 0.02, `Expected equal-power overlap (~1.0), got ${combinedPower}`);
+
+  // 2. Randomized cave spans include both compact and super-big megacaverns
+  const spans = [];
+  for (let seed = 1; seed <= 40; seed++) {
+    const c = generateCavern(seed, { seaId: (seed % 7) + 1, lineDepth: 2500, width: 1200 });
+    spans.push(c.bottomY - c.topY);
+  }
+  const minSpan = Math.min(...spans);
+  const maxSpan = Math.max(...spans);
+  assert.ok(maxSpan > minSpan * 1.9, `Expected wide random variation including super-big caves, got [${minSpan.toFixed(0)}..${maxSpan.toFixed(0)}]`);
+
+  // 3. Unique subterranean enemies update & render without non-finite draw arguments
+  const drawCalls = [];
+  const ctx = new Proxy({}, {
+    get(_, k) {
+      if (k.includes('Gradient')) return () => ({ addColorStop() {} });
+      return (...args) => { drawCalls.push(k); assert.ok(args.every(a => typeof a !== 'number' || Number.isFinite(a))); };
+    },
+    set: () => true,
+  });
+  for (const kind of ['lurker', 'urchin_mine', 'stalker_worm']) {
+    const obs = new CavernLivingObstacle({ kind, x: 240, y: 800, side: 'left', seaId: 4, phase: 0.4 });
+    obs.update(300, { state: 'DESCENDING', x: 260, y: 810, targetX: 260, stunTimer: 0, caughtItems: [], velocity: 0 });
+    obs.render(ctx, 400);
+  }
+  assert.ok(drawCalls.length > 30);
+
+  // 4. Redesigned salamander & axolotl artwork handles all named species while sparing frogs & colossi
+  assert.equal(isSalamanderSpecies({ name: 'Giant Cave Salamander', shape: 'oval' }), true);
+  assert.equal(isSalamanderSpecies({ name: 'Moon Salamander', shape: 'salamander' }), true);
+  assert.equal(isSalamanderSpecies({ name: 'Abyssal Spore Frog', shape: 'salamander' }), false);
+  assert.equal(isSalamanderSpecies({ name: 'Radspine Abyssal Axolotl', shape: 'axolotl' }), false);
+  for (const sp of [
+    { name: 'Giant Cave Salamander', shape: 'oval', primaryColor: '#475569', secondaryColor: '#cbd5e1', finColor: '#22d3ee' },
+    { name: 'Moon Salamander', shape: 'salamander', primaryColor: '#312e81', secondaryColor: '#e0e7ff', finColor: '#fde047' },
+    { name: 'Caldera Diamond Salamander', shape: 'mythic_salamander', primaryColor: '#ea580c', secondaryColor: '#fef08a', finColor: '#38bdf8' },
+    { name: 'Ember Axolotl', shape: 'salamander', primaryColor: '#dc2626', secondaryColor: '#fed7aa', finColor: '#f59e0b' },
+    { name: 'Chronolith Void Axolotl', shape: 'mythic_axolotl', primaryColor: '#7c3aed', secondaryColor: '#22d3ee', finColor: '#f472b6' },
+    { name: 'Silverveil Salamander', shape: 'salamander', primaryColor: '#0f766e', secondaryColor: '#e2e8f0', finColor: '#99f6e4' },
+  ]) {
+    drawCalls.length = 0;
+    assert.equal(drawSalamanderArtwork(ctx, sp, sp.primaryColor, sp.secondaryColor, sp.finColor, 1.5), true);
+    assert.ok(drawCalls.length > 25, `Expected sculpted drawing ops for ${sp.name}`);
+  }
+
+  // 5. Large varied tooltip deck & 5-minute idle controller lifecycle
+  assert.ok(IDLE_TOOLTIPS.length >= 30, `Expected >= 30 idle tips/lore entries, found ${IDLE_TOOLTIPS.length}`);
+  const deck = createIdleTooltipDeck(() => 0.37, IDLE_TOOLTIPS[0].text);
+  assert.equal(deck.length, IDLE_TOOLTIPS.length);
+  assert.notEqual(deck[0].text, IDLE_TOOLTIPS[0].text);
+
+  const states = [];
+  const ctrl = new IdleTooltipController({ rotateSeconds: 20, onUpdate: (s) => states.push(s) });
+  assert.equal(ctrl.update(5, false), false);
+  assert.equal(ctrl.update(0.1, true), true);
+  assert.equal(states.at(-1).visible, true);
+  const firstText = states.at(-1).tip.text;
+  ctrl.update(21, true);
+  assert.notEqual(states.at(-1).tip.text, firstText, 'Idle tooltip rotates after interval');
+  ctrl.update(0.1, false);
+  assert.equal(states.at(-1).visible, false, 'Idle tooltip hides immediately when player becomes active');
+});

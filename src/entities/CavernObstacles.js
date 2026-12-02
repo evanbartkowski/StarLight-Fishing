@@ -16,7 +16,7 @@ const CLAM_REWARD_POOLS = {
 export class CavernLivingObstacle {
   constructor(cfg) {
     this.id = cfg.id || `cav_obs_${cfg.kind}_${Math.round(cfg.x)}_${Math.round(cfg.y)}`;
-    this.kind = cfg.kind || 'jellyfish'; // 'jellyfish' | 'crab' | 'carnivore' | 'clam'
+    this.kind = cfg.kind || 'jellyfish'; // 'jellyfish' | 'crab' | 'carnivore' | 'lurker' | 'urchin_mine' | 'stalker_worm' | 'clam'
     this.homeX = cfg.x;
     this.homeY = cfg.y;
     this.x = cfg.x;
@@ -27,11 +27,20 @@ export class CavernLivingObstacle {
     this.accent = cfg.accent || '#fde047';
     this.phase = cfg.phase || 0;
     this.timer = cfg.phase || 0;
-    this.radius = this.kind === 'clam' ? 28 : this.kind === 'carnivore' ? 25 : this.kind === 'crab' ? 23 : 22;
+    this.radius = this.kind === 'clam' ? 28
+      : this.kind === 'carnivore' ? 23
+      : this.kind === 'lurker' ? 20
+      : this.kind === 'crab' ? 21
+      : this.kind === 'urchin_mine' ? 19
+      : this.kind === 'stalker_worm' ? 20
+      : 20;
     this.name = {
       jellyfish: 'Cavern Drift-Jelly',
       crab: 'Territorial Stone Crab',
       carnivore: 'Carnivorous Maw-Bloom',
+      lurker: 'Crystal Angler-Lurker',
+      urchin_mine: 'Spined Geode Urchin',
+      stalker_worm: 'Fissure Bobbit Wyrm',
       clam: 'Giant Pearl Clam',
     }[this.kind] || 'Cave Hazard';
     this.damage = this.kind === 'crab' ? 1 : this.kind === 'carnivore' ? 1 : 1;
@@ -87,6 +96,30 @@ export class CavernLivingObstacle {
     } else if (this.kind === 'carnivore') {
       const dist = hook ? Math.hypot(hook.x - this.x, hook.y - this.y) : 999;
       this.alert = dist < 95 ? Math.min(1, this.alert + sec * 4) : Math.max(0, this.alert - sec * 2);
+    } else if (this.kind === 'lurker') {
+      const dist = hook ? Math.hypot(hook.x - this.x, hook.y - this.y) : 999;
+      this.y = this.homeY + Math.sin(this.timer * 1.2) * 8;
+      if (hook && ['DESCENDING', 'REELING'].includes(hook.state) && dist < 90 && this.cooldown <= 0) {
+        this.alert = Math.min(1, this.alert + sec * 4.5);
+        const pull = clamp(hook.x - this.homeX, -12, 12);
+        this.x += (this.homeX + pull - this.x) * Math.min(1, sec * 3.8);
+      } else {
+        this.alert = Math.max(0, this.alert - sec * 2.2);
+        this.x = this.homeX + Math.sin(this.timer * 0.9) * 10;
+      }
+    } else if (this.kind === 'urchin_mine') {
+      const dist = hook ? Math.hypot(hook.x - this.x, hook.y - this.y) : 999;
+      this.alert = dist < 84 ? Math.min(1, this.alert + sec * 4) : Math.max(0, this.alert - sec * 2);
+    } else if (this.kind === 'stalker_worm') {
+      const dist = hook ? Math.hypot(hook.x - this.x, hook.y - this.y) : 999;
+      const dir = this.side === 'right' ? -1 : 1;
+      if (hook && ['DESCENDING', 'REELING'].includes(hook.state) && dist < 85 && this.cooldown <= 0) {
+        this.alert = Math.min(1, this.alert + sec * 5);
+        this.x += (this.homeX + dir * 15 - this.x) * Math.min(1, sec * 5.2);
+      } else {
+        this.alert = Math.max(0, this.alert - sec * 2.4);
+        this.x += (this.homeX + dir * 4 - this.x) * Math.min(1, sec * 3.0);
+      }
     } else if (this.kind === 'clam') {
       if (this.snapLockTimer > 0) {
         this.openAmount = 0.04;
@@ -146,7 +179,14 @@ export class CavernLivingObstacle {
     hook.takeHazardHit?.(this, particles);
     soundManager?.playCaveEchoDrop?.();
     particles?.addFloatingText?.(
-      this.kind === 'crab' ? '🦀 CRAB PINCH!' : this.kind === 'carnivore' ? '🌺 MAW SNAP!' : '🪼 JELLY STING!',
+      {
+        crab: '🦀 CRAB PINCH!',
+        carnivore: '🌺 MAW SNAP!',
+        lurker: '⚡ LURKER AMBUSH!',
+        urchin_mine: '✴️ GEODE SPINES!',
+        stalker_worm: '🪱 FISSURE STRIKE!',
+        jellyfish: '🪼 JELLY STING!',
+      }[this.kind] || '💥 CAVE HAZARD!',
       this.x,
       this.y - 26,
       '#fda4af',
@@ -313,6 +353,86 @@ export class CavernLivingObstacle {
         c.beginPath(); c.moveTo(rx, -11); c.lineTo(18, 1); c.stroke();
       }
       c.restore();
+    } else if (this.kind === 'lurker') {
+      const facing = this.side === 'right' ? -1 : 1;
+      c.scale(facing, 1);
+      // Soft abyssal lantern glow
+      const lAura = c.createRadialGradient(20, -14, 2, 20, -14, 28);
+      lAura.addColorStop(0, `${this.color}66`);
+      lAura.addColorStop(1, `${this.color}00`);
+      c.fillStyle = lAura;
+      c.beginPath(); c.arc(20, -14, 28, 0, TAU); c.fill();
+      // Shimmering crystal fins
+      c.fillStyle = this.accent;
+      c.beginPath();
+      c.moveTo(-14, 0); c.lineTo(-28, -11); c.lineTo(-22, 0); c.lineTo(-27, 11); c.closePath();
+      c.fill();
+      // Armored angler body & hinged crystal jaw
+      c.fillStyle = '#1e293b'; c.strokeStyle = this.color; c.lineWidth = 1.6;
+      c.beginPath(); c.ellipse(0, 0, 20, 14, 0, 0, TAU); c.fill(); c.stroke();
+      const bite = this.alert * 0.28 + Math.sin(t * 3.5) * 0.08;
+      c.strokeStyle = '#fef9c3'; c.lineWidth = 1.4;
+      for (let fx = 6; fx <= 16; fx += 5) {
+        c.beginPath(); c.moveTo(fx, -4 - bite * 6); c.lineTo(fx + 2, 1); c.moveTo(fx, 5 + bite * 6); c.lineTo(fx + 2, 0); c.stroke();
+      }
+      // Arching dorsal illicium lure + glowing pearl esca
+      c.strokeStyle = this.color; c.lineWidth = 1.6;
+      c.beginPath(); c.moveTo(4, -12); c.quadraticCurveTo(16, -24, 21, -14 + Math.sin(t * 3) * 2); c.stroke();
+      c.fillStyle = '#fef9c3';
+      c.beginPath(); c.arc(21, -14 + Math.sin(t * 3) * 2, 3.6, 0, TAU); c.fill();
+      // Glowing eye
+      c.fillStyle = '#fb7185';
+      c.beginPath(); c.arc(10, -5, 2.8, 0, TAU); c.fill();
+    } else if (this.kind === 'urchin_mine') {
+      const facing = this.side === 'right' ? -1 : 1;
+      c.scale(facing, 1);
+      // Stone wall anchor pad behind urchin
+      c.fillStyle = '#1e293b';
+      c.beginPath(); c.ellipse(-12, 0, 12, 16, 0, 0, TAU); c.fill();
+      const spineExtend = 1 + 0.22 * (this.alert + Math.sin(t * 2.4) * 0.5 + 0.5);
+      // Radial razor crystal spines
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * TAU;
+        const len = (i % 2 ? 23 : 18) * spineExtend;
+        c.fillStyle = i % 2 ? this.accent : this.color;
+        c.beginPath();
+        c.moveTo(Math.cos(a - 0.14) * 9, Math.sin(a - 0.14) * 9);
+        c.lineTo(Math.cos(a) * len, Math.sin(a) * len);
+        c.lineTo(Math.cos(a + 0.14) * 9, Math.sin(a + 0.14) * 9);
+        c.closePath();
+        c.fill();
+      }
+      // Faceted armored test & bioluminescent cracks
+      c.fillStyle = '#312e81'; c.strokeStyle = this.color; c.lineWidth = 1.5;
+      c.beginPath(); c.arc(0, 0, 12, 0, TAU); c.fill(); c.stroke();
+      c.fillStyle = '#fef08a';
+      c.beginPath(); c.arc(3, -3, 2.3, 0, TAU); c.arc(3, 3, 2.3, 0, TAU); c.fill();
+    } else if (this.kind === 'stalker_worm') {
+      const facing = this.side === 'right' ? -1 : 1;
+      c.scale(facing, 1);
+      // Dark rocky burrow fissure rim on wall
+      c.fillStyle = '#0f172a'; c.strokeStyle = '#334155'; c.lineWidth = 2;
+      c.beginPath(); c.ellipse(-15, 0, 9, 17, 0, 0, TAU); c.fill(); c.stroke();
+      // Segmented iridescent armored body emerging from fissure
+      for (let s = 0; s < 4; s++) {
+        c.fillStyle = s % 2 ? '#7c3aed' : '#4338ca';
+        c.strokeStyle = this.color; c.lineWidth = 1.2;
+        c.beginPath(); c.ellipse(-10 + s * 6, Math.sin(t * 4 + s) * 1.5, 7, 9 - s * 0.6, 0, 0, TAU); c.fill(); c.stroke();
+      }
+      // Sensory antennae twitching + twin curved scythe mandibles
+      const jawOpen = 0.25 + this.alert * 0.45 + Math.sin(t * 5) * 0.08;
+      c.strokeStyle = '#fef08a'; c.lineWidth = 2.2;
+      for (const m of [-1, 1]) {
+        c.beginPath();
+        c.moveTo(10, m * 4);
+        c.quadraticCurveTo(21, m * (9 + jawOpen * 12), 25, m * (2 + jawOpen * 5));
+        c.stroke();
+        c.strokeStyle = this.accent; c.lineWidth = 1.1;
+        c.beginPath(); c.moveTo(8, m * 5); c.quadraticCurveTo(14, m * 14, 18, m * (16 + Math.sin(t * 7 + m) * 2)); c.stroke();
+        c.strokeStyle = '#fef08a'; c.lineWidth = 2.2;
+      }
+      c.fillStyle = '#f43f5e';
+      c.beginPath(); c.arc(10, -3, 2.1, 0, TAU); c.arc(10, 3, 2.1, 0, TAU); c.fill();
     }
 
     c.restore();

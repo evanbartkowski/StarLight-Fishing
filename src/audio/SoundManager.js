@@ -250,7 +250,7 @@ export class SoundManager {
     if (this._casinoGain && this.audioCtx) this._casinoGain.gain.setValueAtTime(this.isMuted ? 0 : this.sfxVolume * .085, this.audioCtx.currentTime);
     if (this.isMuted) this.stopCasinoSounds();
     const vol = this.isMuted || this.isSanctuaryActive ? 0 : this.musicVolume;
-    const caveDuck = this.caveActive ? 0.16 : 1;
+    const caveDuck = typeof this._caveWorldDuck === 'number' ? this._caveWorldDuck : (this.caveActive ? 0.16 : 1);
     for (const [key, track] of this.realmTracks?.entries() || []) {
       const mode = String(key).endsWith('_underwater') ? 'underwater' : 'surface';
       track.volume = vol * caveDuck * this.getTrackScale(track.src, mode);
@@ -395,7 +395,8 @@ export class SoundManager {
       if (track !== fromTrack && track !== toTrack) track.pause?.();
     }
 
-    const vol = this.isMuted ? 0 : this.musicVolume * (this.caveActive ? 0.16 : 1);
+    const caveDuck = typeof this._caveWorldDuck === 'number' ? this._caveWorldDuck : (this.caveActive ? 0.16 : 1);
+    const vol = this.isMuted ? 0 : this.musicVolume * caveDuck;
     const targetVol = vol * this.getTrackScale(toTrack.src, toMode);
 
     // Node.js test runner / headless environment: immediate synchronous pause/play
@@ -455,7 +456,8 @@ export class SoundManager {
     if (mode === 'underwater' || mode === 'surface') {
       const track = this.getTrackForMode(this.currentSeaId, mode);
       if (!track) return;
-      const vol = this.musicVolume * (this.caveActive ? 0.16 : 1) * this.getTrackScale(track?.src, mode);
+      const caveDuck = typeof this._caveWorldDuck === 'number' ? this._caveWorldDuck : (this.caveActive ? 0.16 : 1);
+      const vol = this.musicVolume * caveDuck * this.getTrackScale(track?.src, mode);
       if (track.paused) {
         const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
         if (!this._lastKeepAliveAttempt || (now - this._lastKeepAliveAttempt > 1500)) {

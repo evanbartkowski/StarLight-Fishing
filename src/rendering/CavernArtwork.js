@@ -23,7 +23,7 @@ export class CavernArtwork {
   constructor(cave) {
     this.cave = cave;
     const rng = cavernRandom(cave.seed ^ 0x57da21);
-    this.stones = Array.from({ length: Math.min(160, Math.ceil((cave.bottomY - cave.topY) / 35)) }, () => {
+    this.stones = Array.from({ length: Math.min(140, Math.ceil((cave.bottomY - cave.topY) / 55)) }, () => {
       const t = rng(), side = rng() < 0.5 ? 'left' : 'right', rx = 12 + rng() * 34, ry = 8 + rng() * 24, offset = rng() * 45, angle = rng() * 0.7;
       const y = cave.topY + t * (cave.bottomY - cave.topY);
       return { t, side, rx, ry, offset, angle, y, uFrac: cavernBounds(cave, y)[side] / Math.max(1, cave.width) };

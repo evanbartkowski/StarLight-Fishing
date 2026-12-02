@@ -1084,7 +1084,7 @@ test('cute reef tang/clown/butterfly, California Sea Lion CanvasGradient fix, Kr
   // 4. Sunken Atlantis fish slightly larger visually & less frequent spawns
   const tilefish = FISH_SPECIES.find(s => s.id === 'realm_4_mosaic_tilefish');
   const atlantisFish = new Fish(tilefish, 200, 300);
-  assert.equal(atlantisFish.realmVisualBoost, 1.44, 'Sunken Atlantis visual scale boosted slightly to 1.44x');
+  assert.equal(atlantisFish.realmVisualBoost, 1.66, 'Sunken Atlantis visual scale boosted to 1.66x');
   assert.equal(REALM_ECOLOGY[4].fish, 0.55, 'Sunken Atlantis fish spawn multiplier lowered to 0.55');
 
   // 5. Unique yet cute Magma & Chrono Void signatures

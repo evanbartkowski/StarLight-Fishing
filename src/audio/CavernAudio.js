@@ -82,6 +82,13 @@ function getCaveAudioForSea(sound, seaId = 1) {
   return sound._caveMusicMap.get(id);
 }
 
+export function equalPowerEase(progress, rising = true) {
+  const p = Math.max(0, Math.min(1, Number(progress) || 0));
+  return rising ? Math.sin(p * Math.PI * 0.5) : 1 - Math.cos(p * Math.PI * 0.5);
+}
+
+const CAVE_WORLD_DUCK_FLOOR = 0.2;
+
 function fadeCaveMusicTo(sound, audio, targetVol, durationMs, pauseOnZero = false) {
   if (!audio) return;
   if (sound._caveMusicFade && typeof cancelAnimationFrame === 'function') {
@@ -97,9 +104,10 @@ function fadeCaveMusicTo(sound, audio, targetVol, durationMs, pauseOnZero = fals
   if (targetVol > 0.001 && audio.paused) audio.play?.()?.catch?.(() => {});
   const start = performance.now();
   const startVol = Number.isFinite(audio.volume) ? audio.volume : 0;
+  const rising = targetVol >= startVol;
   const tick = () => {
     const p = Math.min(1, (performance.now() - start) / durationMs);
-    const ease = 0.5 - 0.5 * Math.cos(p * Math.PI);
+    const ease = equalPowerEase(p, rising);
     const liveTarget = (sound.isMuted || sound.isSanctuaryActive || sound.isEndgameActive || sound.activeStation) ? 0 : targetVol;
     audio.volume = Math.max(0, Math.min(1, startVol + (liveTarget - startVol) * ease));
     if (p < 1) {
@@ -110,6 +118,38 @@ function fadeCaveMusicTo(sound, audio, targetVol, durationMs, pauseOnZero = fals
     }
   };
   sound._caveMusicFade = requestAnimationFrame(tick);
+}
+
+function fadeWorldDuckTo(sound, targetDuck, durationMs) {
+  if (sound._caveDuckFade && typeof cancelAnimationFrame === 'function') {
+    cancelAnimationFrame(sound._caveDuckFade);
+    sound._caveDuckFade = null;
+  }
+  const clampedTarget = Math.max(CAVE_WORLD_DUCK_FLOOR, Math.min(1, targetDuck));
+  const startDuck = typeof sound._caveWorldDuck === 'number'
+    ? sound._caveWorldDuck
+    : (clampedTarget < 1 ? 1 : CAVE_WORLD_DUCK_FLOOR);
+  if (typeof window === 'undefined' || typeof requestAnimationFrame !== 'function' || durationMs <= 0) {
+    sound._caveWorldDuck = clampedTarget;
+    sound.applyVolumes?.();
+    return;
+  }
+  const start = performance.now();
+  const rising = clampedTarget >= startDuck;
+  const tick = () => {
+    const p = Math.min(1, (performance.now() - start) / durationMs);
+    const ease = equalPowerEase(p, rising);
+    sound._caveWorldDuck = Math.max(CAVE_WORLD_DUCK_FLOOR, Math.min(1, startDuck + (clampedTarget - startDuck) * ease));
+    sound.applyVolumes?.();
+    if (p < 1) {
+      sound._caveDuckFade = requestAnimationFrame(tick);
+    } else {
+      sound._caveDuckFade = null;
+      sound._caveWorldDuck = clampedTarget;
+      sound.applyVolumes?.();
+    }
+  };
+  sound._caveDuckFade = requestAnimationFrame(tick);
 }
 
 export function setCaveAmbience(sound, active, seaId = 1) {
@@ -126,14 +166,17 @@ export function setCaveAmbience(sound, active, seaId = 1) {
     if (nextActive && !sound.isSanctuaryActive && !sound.isEndgameActive && !sound.activeStation) {
       const track = getCaveAudioForSea(sound, nextSeaId);
       if (prevMusic && prevMusic !== track) {
-        fadeCaveMusicTo(sound, prevMusic, 0, 500, true);
+        fadeCaveMusicTo(sound, prevMusic, 0, 750, true);
       }
       sound.caveMusic = track;
-      fadeCaveMusicTo(sound, track, targetCaveMusicVolume(sound, track.src), 850, false);
-    } else if (prevMusic) {
-      fadeCaveMusicTo(sound, prevMusic, 0, 650, true);
+      fadeCaveMusicTo(sound, track, targetCaveMusicVolume(sound, track.src), 1200, false);
+      fadeWorldDuckTo(sound, CAVE_WORLD_DUCK_FLOOR, 1200);
+    } else {
+      if (prevMusic) {
+        fadeCaveMusicTo(sound, prevMusic, 0, 1300, true);
+      }
+      fadeWorldDuckTo(sound, 1.0, 1100);
     }
-    sound.applyVolumes?.();
   }
 
   if (!sound._caveGain && !nextActive) return;
@@ -230,6 +273,11 @@ export function updateCaveVolume(sound) {
 export function stopCaveAmbience(sound) {
   sound.caveActive = false;
   sound._lastCaveActive = false;
+  sound._caveWorldDuck = 1;
+  if (sound._caveDuckFade && typeof cancelAnimationFrame === 'function') {
+    cancelAnimationFrame(sound._caveDuckFade);
+    sound._caveDuckFade = null;
+  }
   if (sound._caveMusicFade && typeof cancelAnimationFrame === 'function') {
     cancelAnimationFrame(sound._caveMusicFade);
     sound._caveMusicFade = null;
@@ -242,6 +290,7 @@ export function stopCaveAmbience(sound) {
     track.volume = 0;
     track.pause?.();
   }
+  sound.applyVolumes?.();
   if (sound._caveTimer) {
     clearInterval(sound._caveTimer);
     sound._caveTimer = null;

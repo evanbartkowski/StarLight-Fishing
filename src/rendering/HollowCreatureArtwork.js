@@ -1,4 +1,5 @@
 import { HOLLOW_FISH_BY_ID } from "../../functions/shared/HollowCatalog.js";
+import { drawSalamanderArtwork } from "./SalamanderArtwork.js";
 const TAU = Math.PI * 2;
 const oval = (ctx, x, y, rx, ry, fill, stroke = null) => {
   ctx.beginPath();
@@ -319,70 +320,7 @@ export function drawHollowFish(ctx, species, time = 0, instance = {}) {
       secondary,
     );
   } else if (["salamander", "axolotl"].includes(shape)) {
-    fin(ctx, -28, 1, 1.1, 0.55, accent, t);
-    oval(ctx, -5, 2, 24, 9, gradient, secondary);
-    oval(ctx, 18, 0, 13, 10, gradient, secondary);
-    for (const side of [-1, 1])
-      for (const x of [-15, 9]) {
-        ribbon(
-          ctx,
-          [
-            [x, side * 4],
-            [x - 3, side * 12],
-            [x + 4, side * 15],
-          ],
-          2,
-          primary,
-        );
-        for (let i = 0; i < 3; i++)
-          ribbon(
-            ctx,
-            [
-              [x + 3, side * 14],
-              [x + 8, side * (13 + i * 2)],
-            ],
-            0.7,
-            secondary,
-          );
-      }
-    if (shape === "axolotl")
-      for (const side of [-1, 1])
-        for (let i = 0; i < 3; i++) {
-          const x = 9 - i * 5,
-            y = side * (14 + i * 2);
-          ribbon(
-            ctx,
-            [
-              [11, side * 4],
-              [x, y],
-            ],
-            1.7,
-            accent,
-          );
-          for (let j = 0; j < 3; j++)
-            ribbon(
-              ctx,
-              [
-                [x + ((11 - x) * j) / 4, side * (8 + j * 2)],
-                [x - 5 + j, side * (12 + j * 2)],
-              ],
-              0.9,
-              secondary,
-            );
-        }
-    else
-      for (let i = 0; i < 8; i++)
-        oval(ctx, -19 + i * 5, -3, 1.2, 1.2, secondary);
-    eyes(ctx, 22, -2, 1.7);
-    ribbon(
-      ctx,
-      [
-        [24, 4],
-        [28, 3],
-      ],
-      0.7,
-      secondary,
-    );
+    drawSalamanderArtwork(ctx, { ...meta, shape }, primary, secondary, accent, t);
   } else if (shape === "ray") {
     ctx.beginPath();
     ctx.moveTo(24, 0);

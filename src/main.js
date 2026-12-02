@@ -40,6 +40,7 @@ import { recordDerbyDive } from './systems/WeeklyDerby.js';
 import { GemShop } from './ui/GemShop.js';
 import { handleConstellationClick, createGhostCaptainEncounter } from './systems/EasterEggs.js';
 import { AfkManager } from './systems/AfkManager.js';
+import { IdleTooltipController } from './systems/IdleTooltipController.js';
 
 // Setup canvas and rendering context
 const canvas = document.querySelector('#game-canvas');
@@ -734,11 +735,31 @@ let aquariumAutosaveTimer = 0;
 let hudElapsed = 0;
 let lastHudState = null;
 const afkManager = new AfkManager();
+const idleTipBanner = typeof document !== 'undefined' ? document.getElementById('idle-tip-banner') : null;
+const idleTipIcon = typeof document !== 'undefined' ? document.getElementById('idle-tip-icon') : null;
+const idleTipTag = typeof document !== 'undefined' ? document.getElementById('idle-tip-tag') : null;
+const idleTipText = typeof document !== 'undefined' ? document.getElementById('idle-tip-text') : null;
+const idleTooltipController = new IdleTooltipController({
+  onUpdate: ({ visible, tip }) => {
+    if (!idleTipBanner) return;
+    if (!visible || !tip) {
+      idleTipBanner.hidden = true;
+      idleTipBanner.classList.remove('is-visible');
+      return;
+    }
+    if (idleTipIcon) idleTipIcon.textContent = tip.icon || '✨';
+    if (idleTipTag) idleTipTag.textContent = tip.category || 'Tip';
+    if (idleTipText) idleTipText.textContent = tip.text || '';
+    idleTipBanner.hidden = false;
+    idleTipBanner.classList.add('is-visible');
+  },
+});
 
 // All screen activity counts, including motion without clicking and held inputs.
 const markUserScreenActivity = () => {
   if (!afkManager.isPaused) {
     afkManager.recordInteraction();
+    idleTooltipController.hide();
     if (oceanWorld) oceanWorld.isAnglerKnitting = false;
   }
 };
@@ -769,6 +790,7 @@ const update = (rawDt) => {
   // Pause simulation completely after 30 minutes of AFK and ask if player is still there
   const afkStatus = afkManager.tick(deltaSec);
   if (afkStatus.justPaused) {
+    idleTooltipController.hide();
     if (oceanWorld) oceanWorld.isAnglerKnitting = false;
     soundManager.setMusicMode?.('none');
     uiManager?.showAfkPauseModal?.(() => {
@@ -804,6 +826,12 @@ const update = (rawDt) => {
       oceanWorld.isAnglerKnitting = true;
       save.recordEasterEgg?.('patient_captain');
     }
+    const isWelcomeVisible = Boolean(welcomeScreen && welcomeScreen.style.display !== 'none');
+    const levelTipVisible = Boolean(document.getElementById('level-tip-banner') && !document.getElementById('level-tip-banner').hidden);
+    idleTooltipController.update(
+      deltaSec,
+      afkManager.isKnittingReady(gameState, uiManager?.activeModal) && !isWelcomeVisible && !levelTipVisible
+    );
 
     if (ufoCooldownTimer <= 0 && oceanWorld.currentSeaId !== 3 && !oceanWorld.ufoState?.active && !oceanWorld.skyEncounters.trader?.active && !oceanWorld.realmEncounters.abduction) {
       ufoCooldownTimer = 120 + Math.random() * 120;
@@ -820,6 +848,7 @@ const update = (rawDt) => {
     }
   } else {
     surfaceIdleTimer = 0;
+    idleTooltipController.hide();
     if (oceanWorld && !afkManager.isKnittingReady(gameState, uiManager?.activeModal)) {
       oceanWorld.isAnglerKnitting = false;
     }
