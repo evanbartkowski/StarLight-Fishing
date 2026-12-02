@@ -140,6 +140,19 @@ export class WorldCycle {
     }
   }
 
+  serialize() {
+    return { timer: this.timer, weather: this.weather };
+  }
+
+  deserialize(state = {}) {
+    const timer = Number.isFinite(state.timer) ? state.timer : 0;
+    this.timer = ((timer % this.cycleDuration) + this.cycleDuration) % this.cycleDuration;
+    this.weather = ['CLEAR', 'RAIN', 'FOG'].includes(state.weather) ? state.weather : 'CLEAR';
+    this.weatherTimer = 0;
+    this.rainDrops.length = 0;
+    this.surfaceRipples.length = 0;
+  }
+
   update(dt, worldWidth, surfaceY) {
     const deltaSec = dt / 1000;
     const nextTime = this.timer + deltaSec;

@@ -23,11 +23,11 @@ export class TrapSystem {
     this.lastTickTime = Date.now();
 
     // Visual buoys coordinates relative to boat
-    this.buoyOffsets = [
-      { x: -90, depth: 32, bobTimer: 0 },
-      { x: 105, depth: 40, bobTimer: 1.5 },
-      { x: -140, depth: 48, bobTimer: 2.8 },
-    ];
+    const maxTraps = Math.max(...UPGRADE_DEFINITIONS.seabedTraps.tiers.map(tier => tier.trapCount || 0));
+    this.buoyOffsets = Array.from({ length: maxTraps }, (_, index) => ({
+      x: (index % 2 ? 1 : -1) * (90 + Math.floor(index / 2) * 50 + (index % 2) * 15),
+      bobTimer: index * 1.4,
+    }));
   }
 
   getTrapCount() {
@@ -51,12 +51,14 @@ export class TrapSystem {
   }
 
   update(dt, boatX, surfaceY) {
-    const trapCount = this.getTrapCount();
-    if (trapCount <= 0) return; // Traps only exist once purchased in the shop!
-
     const now = Date.now();
     const elapsedSeconds = Math.max(0, (now - this.lastTickTime) / 1000);
     this.lastTickTime = now;
+    const trapCount = this.getTrapCount();
+    if (trapCount <= 0) {
+      this.cycleTimer = 0;
+      return;
+    }
 
     const capacity = this.getStorageCapacity();
     const items = this.getStoredItems();
@@ -65,9 +67,9 @@ export class TrapSystem {
     this.cycleTimer += elapsedSeconds;
 
     const cyclesToRun = Math.floor(this.cycleTimer / this.cycleTimeSeconds);
-    if (cyclesToRun > 0 && items.length < capacity) {
+    if (cyclesToRun > 0) {
       this.cycleTimer -= cyclesToRun * this.cycleTimeSeconds;
-
+      const wasFull = items.length >= capacity;
       // Each deployed trap rolls a catch per completed cycle
       const totalRolls = cyclesToRun * trapCount;
       for (let r = 0; r < totalRolls; r++) {
@@ -78,7 +80,10 @@ export class TrapSystem {
           caughtAt: Date.now(),
         });
       }
-      this.saveSystem.save();
+      if (!wasFull) {
+        this.saveSystem.save();
+        if (items.length >= capacity) this.onTrapFull?.();
+      }
     }
 
     // Animate visual buoys
@@ -86,6 +91,11 @@ export class TrapSystem {
     this.buoyOffsets.forEach((b) => {
       b.bobTimer += deltaSec * 2;
     });
+  }
+
+  resetForAccount() {
+    this.cycleTimer = 0;
+    this.lastTickTime = Date.now();
   }
 
   rollTrapLoot() {
@@ -176,6 +186,7 @@ export class TrapSystem {
     const isFull = capacity > 0 && storedCount >= capacity;
 
     ctx.save();
+    try {
     for (let i = 0; i < trapCount; i++) {
       const b = this.buoyOffsets[i];
       const bx = boatX + b.x;
@@ -197,6 +208,8 @@ export class TrapSystem {
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(bx - 10, by - 6, 20, 4);
     }
-    ctx.restore();
+    } finally {
+      ctx.restore();
+    }
   }
 }

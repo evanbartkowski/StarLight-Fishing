@@ -2285,6 +2285,8 @@ html, body {
 /* Mobile Responsiveness */
 @media (max-width: 768px) {
   #game-hud {
+    /* The entire HUD stacking context must sit above the fleet chat panel. */
+    z-index: 20;
     padding: 6px 8px;
   }
 

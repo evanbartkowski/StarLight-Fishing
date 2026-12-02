@@ -6,6 +6,7 @@ import { RealmEncounters } from '../systems/RealmEncounters.js';
 import { CLOUD_CHANCE } from '../systems/Cloudkissed.js';
 import { TRENCH_FAUNA, VOID_FAUNA, backgroundFaunaPose, drawBackgroundFauna } from '../rendering/BackgroundFauna.js';
 import { depthWaterColor, getRealmDepthZone } from '../data/RealmDepths.js';
+import { withCanvasState } from '../rendering/CanvasState.js';
 import { drawDepthScenery } from '../rendering/DepthScenery.js';
 import { EXPEDITION_HAZARDS } from '../data/ExpeditionHazards.js';
 import { REALM_ECOLOGY } from '../data/RealmEcology.js';
@@ -2738,7 +2739,7 @@ export class OceanWorld {
       } catch (e) {}
     }
 
-    ctx.save();
+    withCanvasState(ctx, () => {
     ctx.beginPath(); ctx.rect(0, topY, this.worldWidth, bottomY - topY); ctx.clip();
 
     this.renderAmbientWater(ctx, cameraY, screenHeight);
@@ -2791,7 +2792,7 @@ export class OceanWorld {
       this.renderEldritchVoidWhales(ctx, cameraY, screenHeight);
     }
 
-    ctx.restore();
+    });
 
     // Render Weather Effects: Rain ripples, fog drift, night stars & biolum plankton
     worldCycle.renderWeatherEffects(ctx, cameraY, this.worldWidth, screenHeight, this.surfaceY);
