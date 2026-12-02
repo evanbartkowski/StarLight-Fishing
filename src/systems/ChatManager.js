@@ -1,4 +1,5 @@
 import { accountManager } from './AccountManager.js';
+import { ITCH_BUILD, OFFICIAL_SITE } from '../platform/itchHost.js';
 
 export class ChatManager {
   constructor(saveSystem) {
@@ -12,6 +13,7 @@ export class ChatManager {
   }
 
   async connect() {
+    if (ITCH_BUILD) return;
     this.pruneMessages();
     if (!this.saveSystem.isChatUnlocked() || this.unsubscribe || this.connecting || Date.now() < this.retryAt) return;
     this.connecting = true;
@@ -59,6 +61,7 @@ export class ChatManager {
       // Unknown commands stay local instead of becoming Fleet Radio messages.
       if (clean.startsWith('/')) return { secret: true, success: false, message: 'Unknown command.' };
     }
+    if (ITCH_BUILD) return { success: false, message: `Fleet Radio stays on ${OFFICIAL_SITE}` };
     if (!this.saveSystem.isChatUnlocked() || typeof text !== 'string' || !text.trim() || this.sending) return false;
     const now = Date.now();
     this._sendTimestamps = (this._sendTimestamps || []).filter(ts => now - ts < 10000);
@@ -82,6 +85,7 @@ export class ChatManager {
   }
 
   async sendBroadcast(sender, text) {
+    if (ITCH_BUILD) return false;
     if (typeof text !== 'string' || !text.trim() || this.sending) return false;
     this.sending = true;
     try {

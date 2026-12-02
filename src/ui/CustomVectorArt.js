@@ -827,6 +827,32 @@ export const JOURNAL_TAB_ART = {
     <circle cx="24" cy="24" r="3.5" fill="#0f172a" stroke="#f59e0b" stroke-width="1"/>
   `, '0 0 48 48'),
 
+  echoes: svgWrap(`
+    <defs><linearGradient id="navEchoSea" x1="0" y1="0" x2="0" y2="48" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#082f49"/><stop offset="100%" stop-color="#0f172a"/></linearGradient></defs>
+    <rect width="48" height="48" rx="10" fill="url(#navEchoSea)"/>
+    <path d="M6 34c6-4 10 3 16 0s10 4 16 0 8 2 10-1v15H6V34z" fill="#0369a1"/>
+    <path d="M20 8h8v6h-8z" fill="#bae6fd"/>
+    <path d="M21 14c-7 3-8 8-8 12v8c0 5 5 8 11 8s11-3 11-8v-8c0-4-1-9-8-12" fill="#7dd3fc" stroke="#e0f2fe" stroke-width="1.2"/>
+    <path d="M20 28c3-2 5-2 8 0v8c-3 2-5 2-8 0z" fill="#fef3c7"/>
+    <path d="M22 30h4M22 33h3" stroke="#b45309" stroke-width="1"/>
+    <circle cx="36" cy="12" r="1.4" fill="#fef9c3"/><circle cx="12" cy="16" r="1" fill="#fef9c3"/>
+  `),
+
+  caverns: svgWrap(`
+    <rect width="48" height="48" rx="10" fill="#1e293b"/>
+    <path d="M6 40V18l8 8 6-12 8 14 6-8 8 10v10H6z" fill="#334155" stroke="#94a3b8" stroke-width="1.2"/>
+    <path d="M18 18v8M30 22v6" stroke="#67e8f9" stroke-width="1.4" stroke-linecap="round"/>
+    <circle cx="18" cy="28" r="1.2" fill="#a5f3fc"/><circle cx="30" cy="30" r="1.2" fill="#a5f3fc"/>
+  `),
+
+  aberrations: svgWrap(`
+    <rect width="48" height="48" rx="10" fill="#1e1b4b"/>
+    <path d="M24 8l3 8 8 3-8 3-3 8-3-8-8-3 8-3z" fill="#e879f9"/>
+    <ellipse cx="24" cy="32" rx="10" ry="5" fill="#4c1d95" stroke="#c4b5fd" stroke-width="1.2"/>
+    <circle cx="20" cy="31" r="1.3" fill="#f5d0fe"/><circle cx="28" cy="31" r="1.3" fill="#f5d0fe"/>
+    <path d="M16 36c3 3 13 3 16 0" stroke="#a78bfa" stroke-width="1.2" fill="none"/>
+  `),
+
   // Relic Museum
   museum: svgWrap(`
     <!-- Classical museum colonnade -->

@@ -539,54 +539,47 @@ export class PerchingPelican {
       ctx.arc(8.1, -7.7, 0.58, 0, Math.PI * 2);
       ctx.fill();
 
-      // Hooked two-piece bill attached flush to the front face & chin
-      const pouchGrad = ctx.createLinearGradient(9.8, -4.5, 19.5, -0.2);
+      const beakGrad = ctx.createLinearGradient(10, -8.4, 24, -3);
+      beakGrad.addColorStop(0, '#fde68a');
+      beakGrad.addColorStop(0.55, palette.accent || '#f59e0b');
+      beakGrad.addColorStop(1, '#c2410c');
+      ctx.fillStyle = beakGrad;
+      ctx.beginPath();
+      ctx.moveTo(10.6, -7.4);
+      ctx.quadraticCurveTo(16.4, -8.2, 23.2, -5.1);
+      ctx.quadraticCurveTo(24.6, -4.2, 23.1, -3.4);
+      ctx.quadraticCurveTo(16.2, -5.4, 10.8, -5.4);
+      ctx.closePath();
+      ctx.fill();
+      const pouchGrad = ctx.createLinearGradient(10, -5, 20, 1);
       pouchGrad.addColorStop(0, '#fcd34d');
-      pouchGrad.addColorStop(0.65, '#f59e0b');
       pouchGrad.addColorStop(1, '#d97706');
       ctx.fillStyle = pouchGrad;
       ctx.beginPath();
-      ctx.moveTo(9.4, -4.8);
-      ctx.quadraticCurveTo(14.5, 0.9, 21.8, -2.7);
-      ctx.lineTo(22.2, -3.7);
-      ctx.lineTo(10.0, -5.6);
+      ctx.moveTo(10.6, -5.2);
+      ctx.quadraticCurveTo(16.8, -1.4, 22.2, -3.6);
+      ctx.quadraticCurveTo(17.4, 1.6, 11.4, -1.2);
+      ctx.quadraticCurveTo(10.2, -3.2, 10.6, -5.2);
       ctx.closePath();
       ctx.fill();
-
-      const beakGrad = ctx.createLinearGradient(10.0, -8.8, 23.2, -2.8);
-      beakGrad.addColorStop(0, '#fde68a');
-      beakGrad.addColorStop(0.45, '#f59e0b');
-      beakGrad.addColorStop(1, '#ea580c');
-      ctx.fillStyle = beakGrad;
+      ctx.fillStyle = '#9a3412';
       ctx.beginPath();
-      ctx.moveTo(10.2, -8.7);
-      ctx.quadraticCurveTo(16.8, -6.8, 22.8, -4.6);
-      ctx.quadraticCurveTo(23.8, -3.5, 22.2, -2.1);
-      ctx.lineTo(21.2, -3.1);
-      ctx.lineTo(9.9, -4.9);
+      ctx.moveTo(22.4, -5.0);
+      ctx.quadraticCurveTo(24.8, -4.5, 23.4, -3.3);
+      ctx.quadraticCurveTo(22.6, -3.9, 22.4, -5.0);
       ctx.closePath();
       ctx.fill();
-
-      // Bill feather junction cuff so beak meets head cleanly
       ctx.strokeStyle = palette.shadow;
-      ctx.lineWidth = 0.75;
+      ctx.lineWidth = 0.8;
       ctx.beginPath();
-      ctx.moveTo(10.4, -8.5);
-      ctx.quadraticCurveTo(9.4, -6.6, 9.6, -4.6);
+      ctx.moveTo(10.8, -7.2);
+      ctx.quadraticCurveTo(9.6, -6.2, 10.2, -4.8);
       ctx.stroke();
-
-      // Glossy culmen ridge highlight & crisp tomia seam
       ctx.strokeStyle = '#fef3c7';
-      ctx.lineWidth = 0.75;
+      ctx.lineWidth = 0.7;
       ctx.beginPath();
-      ctx.moveTo(11.0, -7.8);
-      ctx.quadraticCurveTo(16.8, -6.1, 21.6, -4.3);
-      ctx.stroke();
-      ctx.strokeStyle = '#9a3412';
-      ctx.lineWidth = 0.85;
-      ctx.beginPath();
-      ctx.moveTo(10.2, -5.0);
-      ctx.lineTo(21.4, -3.2);
+      ctx.moveTo(11.4, -6.8);
+      ctx.quadraticCurveTo(16.6, -6.6, 22.2, -4.6);
       ctx.stroke();
 
       // Strong webbed feet clutching rail

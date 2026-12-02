@@ -207,6 +207,7 @@ export class AccountManager {
   }
 
   cloudError(error) {
+    if (error.code === 'itch/official-site') return error.message;
     if (error.code === 'auth/email-already-in-use') return 'This username is already registered online. Log in with its password, or choose another name.';
     if (['auth/invalid-credential', 'auth/user-not-found', 'auth/wrong-password', 'auth/invalid-login-credentials'].includes(error.code)) return 'Username or password was not recognized online. For an old local account, log in once on the original laptop to migrate it.';
     if (error.code === 'auth/too-many-requests') return 'Too many sign-in attempts. Please wait a moment and try again.';

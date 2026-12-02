@@ -6,7 +6,9 @@ import { setCaveAmbience, updateCaveVolume, stopCaveAmbience, playCaveEchoDrop, 
 const createAudioElement = (src) => {
   if (typeof Audio !== 'undefined') {
     try {
-      return new Audio(src);
+      const audio = new Audio(src);
+      audio.preload = 'none';
+      return audio;
     } catch (_) {}
   }
   return {
@@ -309,7 +311,7 @@ export class SoundManager {
       const audio = createAudioElement(primarySrc);
       // Multi-track realms (Realm 2, 5, and Realm 7 surface & fishing) loop by alternating between playlist tracks
       audio.loop = id !== 2 && id !== 5 && id !== 7;
-      audio.preload = 'auto';
+      audio.preload = 'none';
       audio.addEventListener?.('error', () => {
         console.warn(`[SoundManager] Audio load error on track: ${primarySrc}`);
       });

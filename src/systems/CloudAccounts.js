@@ -1,6 +1,7 @@
 import { initializeApp, getApps } from 'firebase/app';
 import { initializeAuth, browserLocalPersistence, createUserWithEmailAndPassword, signInWithEmailAndPassword, updateProfile, signOut } from 'firebase/auth';
 import { getFirestore, getDoc, doc, runTransaction, serverTimestamp } from 'firebase/firestore/lite';
+import { ITCH_BUILD, requireOfficialSite } from '../platform/itchHost.js';
 
 const appName = 'captain-accounts';
 let client;
@@ -21,6 +22,7 @@ export function captainEmail(username) {
 }
 
 export async function authenticate(username, password, create = false) {
+  requireOfficialSite('Captain accounts and cloud saves');
   const { auth } = getCloudClient();
   await auth.authStateReady();
   // Compatibility prefix lets existing four-character passwords migrate intact.
@@ -31,10 +33,12 @@ export async function authenticate(username, password, create = false) {
 }
 
 export async function logoutCloud() {
+  if (ITCH_BUILD) return;
   await signOut(getCloudClient().auth);
 }
 
 export async function readCloudSave(uid) {
+  requireOfficialSite('Cloud saves');
   const { auth, db } = getCloudClient();
   await auth.authStateReady();
   if (auth.currentUser?.uid !== uid) throw new Error('Please sign in again to sync this captain.');
@@ -43,6 +47,7 @@ export async function readCloudSave(uid) {
 }
 
 export async function writeCloudSave(uid, snapshot, revision) {
+  requireOfficialSite('Cloud saves');
   const { auth, db } = getCloudClient();
   if (auth.currentUser?.uid !== uid) throw new Error('Please sign in again to sync this captain.');
   if (new TextEncoder().encode(snapshot).length > 900000) throw new Error('This save is too large to sync. Your local progress is safe.');

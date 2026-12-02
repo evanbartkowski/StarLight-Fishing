@@ -2,8 +2,10 @@ import { onAuthStateChanged } from 'firebase/auth';
 import { getFirestore, doc, onSnapshot, runTransaction, serverTimestamp } from 'firebase/firestore';
 import { getFunctions, httpsCallable } from 'firebase/functions';
 import { getCloudClient } from './CloudAccounts.js';
+import { ITCH_BUILD, requireOfficialSite } from '../platform/itchHost.js';
 
 export function watchWallet(receive, onError) {
+  if (ITCH_BUILD) { receive(null); return () => {}; }
   const { auth } = getCloudClient();
   const db = getFirestore(auth.app);
   let stopSnapshot;
@@ -19,6 +21,7 @@ export function watchWallet(receive, onError) {
 }
 
 export async function startCheckout(packageId, userId) {
+  requireOfficialSite('Gem purchases');
   const { auth } = getCloudClient();
   await auth.authStateReady();
   if (!auth.currentUser || auth.currentUser.uid !== userId || auth.currentUser.isAnonymous) throw new Error('Sign in to purchase gems.');
@@ -31,6 +34,7 @@ export async function startCheckout(packageId, userId) {
 
 // Client writes may only decrease purchased gems. Stripe alone can increase them.
 export async function spendWallet(uid, items, earnedGems) {
+  requireOfficialSite('Gem purchases');
   const { auth } = getCloudClient();
   if (auth.currentUser?.uid !== uid) throw new Error('Please sign in again.');
   const db = getFirestore(auth.app);

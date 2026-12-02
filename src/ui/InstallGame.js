@@ -1,3 +1,5 @@
+import { ITCH_BUILD, OFFICIAL_SITE } from '../platform/itchHost.js';
+
 export function initializeInstallGame({ production = import.meta.env.PROD } = {}) {
   const button = document.getElementById('btn-install-game'), dialog = document.getElementById('install-dialog');
   if (!button || !dialog) return;
@@ -69,6 +71,13 @@ export function initializeInstallGame({ production = import.meta.env.PROD } = {}
   };
   const prepare = async () => {
     retry.hidden = true;
+    if (ITCH_BUILD) {
+      setStatus('Offline install stays on the official site.');
+      guidance.textContent = `Install the app, sign in, and buy gems at ${OFFICIAL_SITE}`;
+      music.hidden = true;
+      install.hidden = true;
+      return;
+    }
     if (!production) { setStatus('Offline installation is available on the published game.'); return; }
     if (!('serviceWorker' in navigator)) { setStatus('This browser cannot save the game offline. Try a current version of Chrome, Edge or Safari.'); return; }
     try {

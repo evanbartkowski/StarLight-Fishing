@@ -187,7 +187,14 @@ chatManager = new ChatManager(save);
 chatManager.onCaveCommand = () => oceanWorld.caverns.spawnInMap();
 uiManager.setChatManager(chatManager);
 const syncEventClock = () => serverOffset().then(offset => { worldCycle.serverOffset = offset; }).catch(() => {});
-syncEventClock();
+const scheduleIdleTask = (fn, timeout = 2500) => {
+  if (typeof window !== 'undefined' && typeof window.requestIdleCallback === 'function') {
+    window.requestIdleCallback(() => fn(), { timeout });
+  } else {
+    setTimeout(fn, 1200);
+  }
+};
+scheduleIdleTask(syncEventClock);
 setInterval(() => { if (!document.hidden) syncEventClock(); }, 5 * 60 * 1000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) syncEventClock(); });
 const aquariumHost = new URLSearchParams(location.search).get('aquarium');
@@ -1730,14 +1737,16 @@ function renderSonarRadarPings() {
 
 // Fade out initial loading bar once assets are ready
 const loadingScreen = document.getElementById('loading-screen');
-setTimeout(() => {
-  if (loadingScreen) {
-    loadingScreen.style.opacity = '0';
-    setTimeout(() => {
-      loadingScreen.style.display = 'none';
-    }, 450);
-  }
-}, 350);
+requestAnimationFrame(() => {
+  setTimeout(() => {
+    if (loadingScreen) {
+      loadingScreen.style.opacity = '0';
+      setTimeout(() => {
+        loadingScreen.style.display = 'none';
+      }, 450);
+    }
+  }, 60);
+});
 
 // Start game loop
 const welcomeScreen = document.getElementById('welcome-popup');

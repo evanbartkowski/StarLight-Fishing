@@ -2,9 +2,11 @@ import { initializeApp, getApps } from 'firebase/app';
 import { initializeAuth, browserLocalPersistence, signInAnonymously } from 'firebase/auth';
 import { initializeFirestore, collection, query, orderBy, limit, onSnapshot } from 'firebase/firestore';
 import { getFirestore as getWriteStore, collection as writeCollection, doc, writeBatch, serverTimestamp } from 'firebase/firestore/lite';
+import { requireOfficialSite } from '../platform/itchHost.js';
 
 let ready;
 async function client() {
+  requireOfficialSite('Fleet Radio');
   if (!ready) ready = (async () => {
     const name = 'fleet-radio';
     const app = getApps().find(app => app.name === name) || initializeApp({

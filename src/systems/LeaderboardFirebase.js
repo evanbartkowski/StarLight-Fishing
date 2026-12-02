@@ -1,6 +1,7 @@
 import { initializeApp, getApps } from 'firebase/app';
 import { initializeAuth, browserLocalPersistence, signInAnonymously } from 'firebase/auth';
 import { getFirestore, collection, doc, setDoc, deleteDoc, getDocs, query, where, orderBy, limit, serverTimestamp } from 'firebase/firestore/lite';
+import { requireOfficialSite } from '../platform/itchHost.js';
 
 // Public web configuration. Access control lives in firestore.rules.
 const config = {
@@ -22,6 +23,7 @@ function client(name) {
 }
 
 export async function publishScore(accountKey, score, cloudUid = null) {
+  requireOfficialSite('Leaderboards');
   if (cloudUid) {
     const { getCloudClient } = await import('./CloudAccounts.js');
     const { auth, db } = getCloudClient();
@@ -56,6 +58,7 @@ export function buildLeaderboardQuery(db,mode,derby){
 }
 
 export async function readScores(mode,derby) {
+  requireOfficialSite('Leaderboards');
   const { db } = client('public-scoreboard');
   const result = await getDocs(buildLeaderboardQuery(db,mode,derby));
   return result.docs.map(doc => ({ ...doc.data(), id: doc.id }));

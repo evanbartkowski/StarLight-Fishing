@@ -29,16 +29,15 @@ export function drawPetSkinMarkings(c, kind, skinId) {
     } else if (kind === 'pelican') {
       // Storm Courier vs Sunset Voyager distinctive crest, goggles/sash & wing plumage
       if (look.motif === 'scarf') {
-        // Aviator slate band + brass-rimmed cyan courier goggles on brow + knotted copper scarf & wing chevrons
-        line(c, q => { q.moveTo(2.4, -8.5); q.lineTo(9.8, -9.8); }, '#334155', 1.7);
-        shape(c, q => q.arc(8.1, -9.6, 1.85, 0, Math.PI * 2), '#67e8f9', p.accent, 0.9);
-        oval(c, 7.6, -10.1, 0.62, 0.52, '#ffffff');
-        line(c, q => { q.moveTo(3.6, -2.4); q.quadraticCurveTo(7.4, 0.2, 10.6, -2.6); }, p.accent, 2.4);
+        line(c, q => { q.moveTo(3.2, -9.2); q.quadraticCurveTo(6.4, -11.2, 10.2, -8.6); }, '#1e293b', 1.8);
+        shape(c, q => q.arc(8.4, -8.2, 1.7, 0, Math.PI * 2), '#67e8f9', '#b45309', 0.7);
+        oval(c, 8.0, -8.6, 0.5, 0.4, '#ffffff');
         shape(c, q => {
-          q.moveTo(6.4, -1.0); q.lineTo(0.2, 5.6); q.lineTo(2.0, 2.3); q.lineTo(-2.4, 3.6); q.lineTo(4.4, -1.4); q.closePath();
-        }, p.accent, '#7c2d12', 0.4);
-        line(c, q => { q.moveTo(-6.2, -2.4); q.lineTo(-1.2, -0.8); q.lineTo(-5.8, 1.4); }, '#f1f5f9', 0.95);
-        star(c, -2.6, -0.8, 1.35, '#bae6fd');
+          q.moveTo(4.2, -3.2); q.quadraticCurveTo(8.4, -1.2, 11.2, -3.4);
+          q.lineTo(8.6, 1.4); q.lineTo(2.2, 4.8); q.lineTo(0.4, 1.6); q.closePath();
+        }, p.accent, '#7c2d12', 0.45);
+        line(c, q => { q.moveTo(-7.4, -1.6); q.lineTo(-2.2, 0.2); q.lineTo(-6.6, 2.2); }, '#e2e8f0', 1.3);
+        star(c, -4.2, -2.2, 1.5, '#bae6fd');
       } else {
         // Sunset Voyager flowing teal voyager ribbon, pearl brooch, sunset crown feather tips & golden wing bars
         shape(c, q => { q.moveTo(3.8, -10.8); q.quadraticCurveTo(1.2, -13.6, 3.4, -8.4); q.closePath(); }, p.accent, '#0f766e', 0.35);

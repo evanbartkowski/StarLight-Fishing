@@ -1787,9 +1787,37 @@ test('public SEO describes the game accurately with one canonical URL', async ()
   const sitemap = fs.readFileSync('public/sitemap.xml', 'utf8');
   assert.match(robots, /User-agent: \*\s+Allow: \//, 'all search crawlers can read public pages and assets');
   assert.ok(robots.includes('Sitemap: https://starlightfishing.com/sitemap.xml'));
-  assert.equal((sitemap.match(/<loc>/g) || []).length, 1, 'the sitemap lists the one canonical public page');
-  assert.ok(sitemap.includes('<loc>https://starlightfishing.com/</loc>'));
+  const guidePages = ['overview.html', 'beginner-guide.html', 'realms.html', 'encyclopedia.html', 'aquarium-guide.html', 'updates.html'];
+  const expectedLocs = ['https://starlightfishing.com/', ...guidePages.map(p => `https://starlightfishing.com/${p}`)];
+  const actualLocs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]);
+  assert.deepEqual(actualLocs, expectedLocs, 'the sitemap lists all canonical public pages');
   assert.ok(html.includes('<link rel="canonical" href="https://starlightfishing.com/" />'));
+  assert.ok(html.includes('<meta property="og:image:type" content="image/jpeg" />'));
+  for (const page of guidePages) {
+    assert.ok(html.includes(`href="/${page}"`), `homepage has crawlable link to ${page}`);
+  }
+  const seenTitles = new Set();
+  const seenDescriptions = new Set();
+  for (const page of guidePages) {
+    const doc = fs.readFileSync(`public/${page}`, 'utf8');
+    const canonicalUrl = `https://starlightfishing.com/${page}`;
+    assert.ok(doc.includes(`<link rel="canonical" href="${canonicalUrl}" />`), `${page} self-canonical`);
+    assert.match(doc, /meta name="robots" content="index,\s*follow/, `${page} is indexable`);
+    const title = doc.match(/<title>([^<]+)<\/title>/)?.[1];
+    const desc = doc.match(/<meta name="description" content="([^"]+)"/)?.[1];
+    assert.ok(title && !seenTitles.has(title), `${page} unique title`);
+    assert.ok(desc && !seenDescriptions.has(desc), `${page} unique description`);
+    seenTitles.add(title);
+    seenDescriptions.add(desc);
+    assert.ok(doc.includes('<h1>') && doc.includes('starlight-favicon-48x48.png'), `${page} has h1 and branded favicon`);
+    assert.ok(!doc.includes('aggregateRating'), `${page} has no invented ratings`);
+    const ldJson = JSON.parse(doc.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+    assert.ok(ldJson['@graph'].some(n => n['@type'] === 'WebPage' && n.url === canonicalUrl), `${page} WebPage schema`);
+    assert.ok(ldJson['@graph'].some(n => n['@type'] === 'BreadcrumbList'), `${page} BreadcrumbList schema`);
+  }
+  const notFound = fs.readFileSync('public/404.html', 'utf8');
+  assert.match(notFound, /name="robots" content="noindex,\s*follow"/, '404 page prevents indexing');
+  assert.ok(notFound.includes('starlight-favicon.ico'), '404 preserves full favicon consistency');
   const schema = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
   const graph = schema['@graph'];
   const game = graph.find(node => [].concat(node['@type']).includes('VideoGame'));

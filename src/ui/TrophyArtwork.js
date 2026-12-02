@@ -82,6 +82,6 @@ export function trophyArtwork(id) {
     const motif=motifs[id]||motifs.catch_trophy;
     const hue=[...id].reduce((n,c)=>n+c.charCodeAt(0),0)%4;
     const color=['#d9c394','#9cd7cd','#b8c9ed','#d8b7d9'][hue];
-    cache.set(id,`<svg class="trophy-art" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="m24 2 19 10v24L24 46 5 36V12Z" fill="#16344b" stroke="${color}" stroke-width="1.2"/><g fill="${color}" stroke="${color}" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">${motif}</g></svg>`);
+    cache.set(id,`<svg class="trophy-art" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="m24 2 19 10v24L24 46 5 36V12Z" fill="#10283c" stroke="${color}" stroke-width="1.6"/><path d="m24 8 13 7v16L24 38 11 31V15Z" fill="#1b4664"/><g fill="none" stroke="${color}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${motif}</g></svg>`);
   }return cache.get(id);
 }

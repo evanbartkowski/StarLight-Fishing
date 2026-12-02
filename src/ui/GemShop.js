@@ -1,4 +1,5 @@
 import { accountManager } from '../systems/AccountManager.js';
+import { ITCH_BUILD, OFFICIAL_SITE } from '../platform/itchHost.js';
 import { PET_SKINS } from '../data/PetSkins.js';
 import {merchantPrice,merchantOwnershipToken,merchantOwned} from '../data/MerchantPrices.js';
 
@@ -116,10 +117,18 @@ export class GemShop {
 
   open() {
     this.ui.activeModal = 'gem-shop';
-    const signedIn = this.matchesUser();
-    this.ui.openModal('Gem Store', `<div class="gem-store"><p>Gems unlock permanent angler and aquarium styles. Owned styles are free to reuse.</p><p>Balance: 💎 ${this.save.getGemBalance()}</p><div class="gem-package-grid">${GEM_BUNDLES.map(bundle => `<article><h3>${bundle.name}</h3><strong>💎 ${bundle.gems}</strong><p>One-time purchase. Final price shown in Stripe Checkout.</p><button class="btn btn-primary" data-gem-package="${bundle.id}" ${signedIn ? '' : 'disabled'}>Continue to Checkout</button></article>`).join('')}</div><p id="gem-store-status" role="status">${signedIn ? 'Purchases are credited after payment is confirmed.' : 'Sign in to a captain account to purchase gems.'}</p></div>`);
+    const signedIn = this.matchesUser() && !ITCH_BUILD;
+    const purchaseNote = ITCH_BUILD
+      ? `<p>Gem purchases open on <a href="${OFFICIAL_SITE}" target="_blank" rel="noopener noreferrer">starlightfishing.com</a>. Guest styles you already own still work here.</p>`
+      : '';
+    this.ui.openModal('Gem Store', `<div class="gem-store"><p>Gems unlock permanent angler and aquarium styles. Owned styles are free to reuse.</p>${purchaseNote}<p>Balance: 💎 ${this.save.getGemBalance()}</p><div class="gem-package-grid">${GEM_BUNDLES.map(bundle => `<article><h3>${bundle.name}</h3><strong>💎 ${bundle.gems}</strong><p>One-time purchase. Final price shown in Stripe Checkout.</p><button class="btn btn-primary" data-gem-package="${bundle.id}" ${signedIn ? '' : 'disabled'}>Continue to Checkout</button></article>`).join('')}</div><p id="gem-store-status" role="status">${ITCH_BUILD ? 'Checkout stays on the official site. Your gem balance has not changed.' : signedIn ? 'Purchases are credited after payment is confirmed.' : 'Sign in to a captain account to purchase gems.'}</p></div>`);
     document.querySelectorAll('[data-gem-package]').forEach(button => button.addEventListener('click', async () => {
       if (this.checkoutBusy) return;
+      if (ITCH_BUILD) {
+        const note = document.getElementById('gem-store-status');
+        if (note) note.innerHTML = `Purchases open on <a href="${OFFICIAL_SITE}" target="_blank" rel="noopener noreferrer">starlightfishing.com</a>. Your gem balance has not changed.`;
+        return;
+      }
       this.checkoutBusy = true;
       document.querySelectorAll('[data-gem-package]').forEach(item => { item.disabled = true; });
       const status = document.getElementById('gem-store-status');

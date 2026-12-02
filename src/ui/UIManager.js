@@ -79,7 +79,7 @@ const HUD_ICONS = {
   shop: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h8.5a2 2 0 0 0 1.9-1.4L21 9H6m4 12h.01M18 21h.01"/></svg>',
   journal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v18H6.5A2.5 2.5 0 0 1 4 17.5zm0 0v13M8 6h8m-8 4h8m-8 4h6"/></svg>',
   aquarium: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12c3-5 10-7 15-3l3-3v12l-3-3c-5 4-12 2-15-3Zm5-1h.01m2 5 2-2m-8-3-2-2m16 3h1"/></svg>',
-  radio: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16v14H4zM7 7l10-4m-9 8h5m-5 4h5m5 1h.01"/><circle cx="17" cy="12" r="1"/></svg>',
+  radio: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9h14v11H5z"/><path d="M8 9 15 4"/><path d="M15 4.2 16.4 2.4"/><circle cx="9" cy="14.5" r="2.1"/><path d="M13.5 13.2c1.2.7 1.2 2.4 0 3.1M15.4 12c2 .9 2 4.1 0 5"/><path d="M7 20v1.2M17 20v1.2"/></svg>',
   settings: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>',
   help: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.5 2.5 0 1 1 4.6 1.3c-.9 1.1-2.2 1.4-2.2 3.2m0 3h.01"/></svg>',
   sound: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v4h4l5 4V6l-5 4H4Zm12-1a5 5 0 0 1 0 6m2-9a9 9 0 0 1 0 12"/></svg>',
@@ -193,7 +193,7 @@ export class UIManager {
     toggle.addEventListener('click', () => {
       const minimized = panel.classList.toggle('fleet-minimized');
       content.hidden = minimized;
-      toggle.innerHTML = minimized ? '&#128251;' : '&minus;';
+      toggle.innerHTML = minimized ? HUD_ICONS.radio : '&minus;';
       toggle.setAttribute('aria-expanded', String(!minimized));
       toggle.setAttribute('aria-label', minimized ? 'Open Fleet Radio' : 'Minimize Fleet Radio');
       toggle.title = minimized ? 'Open Fleet Radio' : 'Minimize Fleet Radio';
@@ -351,7 +351,6 @@ export class UIManager {
 
         <div class="weather-display" id="hud-weather">
           <span class="weather-time" id="hud-time-text" tabindex="0" title="Dawn Twilight — Awakens dawn-exclusive reef swimmers." data-hud-tip="Dawn Twilight — Awakens dawn-exclusive reef swimmers.">${simpleIcon('dawn')} Dawn</span>
-          <span class="weather-sub" id="hud-weather-text" tabindex="0" title="Clear Waters — Crisp visibility under open skies." data-hud-tip="Clear Waters — Crisp visibility under open skies.">${simpleIcon('sun')} Clear</span>
         </div>
 
         <div class="shield-display" id="hud-shields" style="display: none;">
@@ -1130,7 +1129,6 @@ export class UIManager {
 
     // Update atmospheric time & weather in HUD with descriptive hover tooltips
     this._setIllustratedText('hud-time-text', event.active ? event.id : timeArtwork[worldCycle.getTimeOfDay()], cleanHudLabel(worldCycle.getTimeLabel()));
-    this._setIllustratedText('hud-weather-text', weatherArtwork[worldCycle.getWeather()], cleanHudLabel(worldCycle.getWeatherLabel()));
 
     const tod = worldCycle.getTimeOfDay ? worldCycle.getTimeOfDay() : 'DAY';
     const todDescriptions = {
@@ -1155,12 +1153,6 @@ export class UIManager {
       RAIN: 'Calming Rain — Raindrops stir the surface, boosting active biters & rain-loving rarities!',
     };
     const weatherTip = weatherDescriptions[weatherKey] || weatherDescriptions.CLEAR;
-    const weatherTextEl = this._getEl('hud-weather-text');
-    if (weatherTextEl) {
-      if (weatherTextEl.title !== weatherTip) weatherTextEl.title = weatherTip;
-      if (weatherTextEl.getAttribute('data-hud-tip') !== weatherTip) weatherTextEl.setAttribute('data-hud-tip', weatherTip);
-    }
-
     // Update weather type badge next to the bucket in the top GUI: only show when up on the boat
     const weatherBadgeEl = this._getEl('hud-weather-badge');
     if (weatherBadgeEl) {
@@ -3056,7 +3048,7 @@ export class UIManager {
       const isAberrations = zoneKey === 'aberrations';
       const isCaverns = zoneKey === 'caverns';
 
-      const zonePills = [...FANTASY_SEAS.map(sea => ({ id: `sea_${sea.id}`, name: sea.name, icon: REALM_ART[sea.id] || sea.icon })), { id: 'caverns', name: 'Sea Caverns', icon: '🪨' }, { id: 'aberrations', name: 'Aberrations', icon: '☣️' }];
+      const zonePills = [...FANTASY_SEAS.map(sea => ({ id: `sea_${sea.id}`, name: sea.name, icon: REALM_ART[sea.id] || sea.icon })), { id: 'caverns', name: 'Sea Caverns', icon: JOURNAL_TAB_ART.caverns }, { id: 'aberrations', name: 'Aberrations', icon: JOURNAL_TAB_ART.aberrations }];
 
       let navHtml = '<div class="almanac-zone-pills">';
       zonePills.forEach((z) => {
@@ -3647,26 +3639,30 @@ export class UIManager {
     const modalBody = `
       <div class="journal-logbook-container">
         <!-- 2 Primary Menus -->
-        <div class="primary-menu-tabs">
-          <button class="primary-tab-btn ${primaryMenu === 'journal' ? 'active' : ''}" id="primary-menu-journal">
-            <span class="journal-tab-icon-svg">${MISC_ART.fieldJournalBook}</span> Field Journal & Collections
+        <div class="primary-menu-tabs journal-nav-primary">
+          <button class="primary-tab-btn journal-nav-btn ${primaryMenu === 'journal' ? 'active' : ''}" id="primary-menu-journal" type="button">
+            <span class="journal-nav-art">${MISC_ART.fieldJournalBook}</span>
+            <span class="journal-nav-copy"><strong>Field Journal</strong><small>Collections</small></span>
           </button>
-          <button class="primary-tab-btn ${primaryMenu === 'logbook' ? 'active' : ''}" id="primary-menu-logbook">
-            <span class="journal-tab-icon-svg">${MISC_ART.trophyCup}</span> Trophy Room
+          <button class="primary-tab-btn journal-nav-btn ${primaryMenu === 'logbook' ? 'active' : ''}" id="primary-menu-logbook" type="button">
+            <span class="journal-nav-art">${MISC_ART.trophyCup}</span>
+            <span class="journal-nav-copy"><strong>Trophy Room</strong><small>Career</small></span>
           </button>
         </div>
 
         <!-- Primary Menu 1: Field Journal & Collections -->
         <div id="view-journal" style="display: ${primaryMenu === 'journal' ? 'block' : 'none'};">
           <div class="journal-wrapper">
-            <div class="journal-tabs">
-              <button class="tab-btn ${defaultSubTab === 'fieldlog' ? 'active' : ''}" id="tab-fieldlog"><span class="journal-tab-icon-svg">${JOURNAL_TAB_ART.almanac}</span> Angler's Almanac (${caughtSpeciesCount} / ${allSpecies.length})</button>
-              <button class="tab-btn ${defaultSubTab === 'messages' ? 'active' : ''}" id="tab-messages"><span class="journal-tab-icon-svg">${MISC_ART.fieldJournalBook}</span> Echoes of the Sea (${save.getEchoesProgress().count} / 20)</button>
-              <button class="tab-btn ${defaultSubTab === 'scoreboard' ? 'active' : ''}" id="tab-scoreboard" style="border: 1px solid #facc15; color: #facc15; font-weight: 700;"><span class="journal-tab-icon-svg">${JOURNAL_TAB_ART.scoreboard}</span> Scoreboard</button>
-              <button class="tab-btn ${defaultSubTab === 'crew' ? 'active' : ''}" id="tab-crew"><span class="journal-tab-icon-svg">${JOURNAL_TAB_ART.crew}</span> Vessel Crew (${unlockedPetCount} / ${Object.keys(PET_DEFINITIONS).length})</button>
-              <button class="tab-btn ${defaultSubTab === 'relics' ? 'active' : ''}" id="tab-relics"><span class="journal-tab-icon-svg">${JOURNAL_TAB_ART.relics}</span> Cabin Shelf (${restoredRelicsCount} / ${RELIC_TYPES.length})</button>
-              <button class="tab-btn ${defaultSubTab === 'skeletons' ? 'active' : ''}" id="tab-skeletons"><span class="journal-tab-icon-svg">${JOURNAL_TAB_ART.fossils}</span> Fossils (${fossilCount} / ${allFossilItems.length})</button>
-              <button class="tab-btn ${defaultSubTab === 'traps' ? 'active' : ''}" id="tab-traps"><span class="journal-tab-icon-svg">${JOURNAL_TAB_ART.traps}</span> Seabed Traps${activeTrapCount > 0 ? '' : ' (Not Owned)'}</button>
+            <div class="journal-tabs journal-nav-featured">
+              <button class="tab-btn journal-nav-btn ${defaultSubTab === 'fieldlog' ? 'active' : ''}" id="tab-fieldlog" type="button"><span class="journal-nav-art">${JOURNAL_TAB_ART.almanac}</span><span class="journal-nav-copy"><strong>Angler's Almanac</strong><small>${caughtSpeciesCount} / ${allSpecies.length}</small></span></button>
+              <button class="tab-btn journal-nav-btn ${defaultSubTab === 'messages' ? 'active' : ''}" id="tab-messages" type="button"><span class="journal-nav-art">${JOURNAL_TAB_ART.echoes}</span><span class="journal-nav-copy"><strong>Echoes of the Sea</strong><small>${save.getEchoesProgress().count} / 20</small></span></button>
+              <button class="tab-btn journal-nav-btn ${defaultSubTab === 'scoreboard' ? 'active' : ''}" id="tab-scoreboard" type="button"><span class="journal-nav-art">${JOURNAL_TAB_ART.scoreboard}</span><span class="journal-nav-copy"><strong>Scoreboard</strong><small>Ranks</small></span></button>
+            </div>
+            <div class="journal-tabs journal-nav-collections">
+              <button class="tab-btn journal-nav-btn ${defaultSubTab === 'crew' ? 'active' : ''}" id="tab-crew" type="button"><span class="journal-nav-art">${JOURNAL_TAB_ART.crew}</span><span class="journal-nav-copy"><strong>Vessel Crew</strong><small>${unlockedPetCount} / ${Object.keys(PET_DEFINITIONS).length}</small></span></button>
+              <button class="tab-btn journal-nav-btn ${defaultSubTab === 'relics' ? 'active' : ''}" id="tab-relics" type="button"><span class="journal-nav-art">${JOURNAL_TAB_ART.relics}</span><span class="journal-nav-copy"><strong>Cabin Shelf</strong><small>${restoredRelicsCount} / ${RELIC_TYPES.length}</small></span></button>
+              <button class="tab-btn journal-nav-btn ${defaultSubTab === 'skeletons' ? 'active' : ''}" id="tab-skeletons" type="button"><span class="journal-nav-art">${JOURNAL_TAB_ART.fossils}</span><span class="journal-nav-copy"><strong>Fossils</strong><small>${fossilCount} / ${allFossilItems.length}</small></span></button>
+              <button class="tab-btn journal-nav-btn ${defaultSubTab === 'traps' ? 'active' : ''}" id="tab-traps" type="button"><span class="journal-nav-art">${JOURNAL_TAB_ART.traps}</span><span class="journal-nav-copy"><strong>Seabed Traps</strong><small>${activeTrapCount > 0 ? 'Set' : 'Not owned'}</small></span></button>
             </div>
             <div id="journal-tab-content">
               ${defaultSubTab === 'crew' ? renderCrewTab() : defaultSubTab === 'traps' ? renderTrapsTab() : defaultSubTab === 'skeletons' ? renderSkeletonsTab() : defaultSubTab === 'relics' ? '' : defaultSubTab === 'aquarium' ? '' : defaultSubTab === 'scoreboard' ? '' : renderAlmanacHtml(currentAlmanacZone)}

@@ -258,6 +258,24 @@
         ]
       },
       {
+        "source": "/@(overview|beginner-guide|realms|encyclopedia|aquarium-guide|updates).html",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "public, max-age=0, must-revalidate"
+          }
+        ]
+      },
+      {
+        "source": "/guides.css",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "public, max-age=0, must-revalidate"
+          }
+        ]
+      },
+      {
         "source": "/404.html",
         "headers": [
           {

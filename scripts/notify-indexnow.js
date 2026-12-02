@@ -11,9 +11,15 @@ const HOST = 'starlightfishing.com';
 const KEY = '89c1b7f23e4a49688da53f9e2d6b701c';
 const KEY_LOCATION = `https://${HOST}/${KEY}.txt`;
 
-// Default to homepage canonical URL, or take extra URLs from process.argv
+// Default to all canonical public URLs, or take extra URLs from process.argv
 const defaultUrls = [
   `https://${HOST}/`,
+  `https://${HOST}/overview.html`,
+  `https://${HOST}/beginner-guide.html`,
+  `https://${HOST}/realms.html`,
+  `https://${HOST}/encyclopedia.html`,
+  `https://${HOST}/aquarium-guide.html`,
+  `https://${HOST}/updates.html`,
 ];
 
 const urls = process.argv.slice(2).length > 0 ? process.argv.slice(2) : defaultUrls;
