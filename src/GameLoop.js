@@ -3,6 +3,7 @@ export class GameLoop {
     this.lastFrameTime = null;
     this.accumulatedTime = 0;
     this.timeStep = 1000 / 60; // 60 updates per second
+    this.renderInterval = 1000 / 60;
 
     this.update = update;
     this.render = render;
@@ -22,6 +23,7 @@ export class GameLoop {
 
     if (this.lastFrameTime === null) {
       this.lastFrameTime = timestamp;
+      this.lastRenderTime = timestamp;
       this.rafId = requestAnimationFrame(this.mainLoop);
       return;
     }
@@ -53,7 +55,9 @@ export class GameLoop {
 
     // Covered scenes can draw less often while fixed-step simulation continues.
     const requested = this.getRenderInterval();
-    const interval = Number.isFinite(requested) ? Math.max(0, requested) : 0;
+    const interval = Number.isFinite(requested) && requested > 0
+      ? requested
+      : this.renderInterval;
     if (interval !== this.lastRenderInterval) this.lastRenderTime = null;
     this.lastRenderInterval = interval;
     const elapsed = this.lastRenderTime === null ? Infinity : timestamp - this.lastRenderTime;
@@ -72,6 +76,10 @@ export class GameLoop {
       this.rafId = requestAnimationFrame(this.mainLoop);
     }
   };
+
+  setRenderRate(fps) {
+    this.renderInterval = 1000 / (fps === 30 ? 30 : 60);
+  }
 
   start() {
     if (!this.isRunning) {

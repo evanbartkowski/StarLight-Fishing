@@ -356,7 +356,7 @@ export class SaveSystem {
         unlockedBobbers: parsed.unlockedBobbers || def.unlockedBobbers || ['pelican_bobber'],
         discoveredFrequency777: Boolean(parsed.discoveredFrequency777),
         easterEggsFound: Array.isArray(parsed.easterEggsFound) ? parsed.easterEggsFound : [],
-        inventory: (Array.isArray(parsed.inventory) ? parsed.inventory : []).map(item => {
+        inventory: (Array.isArray(parsed.inventory) ? parsed.inventory : []).filter(item => item && typeof item === 'object' && !Array.isArray(item)).map(item => {
           if(isSalvageSpecies({id:item.speciesId||item.species?.id||item.id})){item.speciesId||=item.species?.id||item.id;item.type='trinket';item.category='treasure';item.isTreasure=true;}
           if (item.isSunkenSafe || item.speciesId === 'sunken_safe' || String(item.id || '').startsWith('sunken_safe')) {
             item.type = 'trinket'; item.isSunkenSafe = true; item.category = 'treasure';
@@ -644,14 +644,11 @@ export class SaveSystem {
   }
 
   getUpgradeLevel(key) {
-    const val = this.data.upgrades?.[key];
-    if (typeof val === 'number') return Number.isFinite(val) ? val : 0;
-    if (val && typeof val === 'object' && typeof val.level === 'number') return Number.isFinite(val.level) ? val.level : 0;
-    if (typeof val === 'string') {
-      const parsed = parseInt(val, 10);
-      return Number.isFinite(parsed) ? parsed : 0;
-    }
-    return 0;
+    const value = this.data.upgrades?.[key];
+    const level = Number(value && typeof value === 'object' ? value.level : value);
+    if (!Number.isFinite(level)) return 0;
+    const maxLevel = UPGRADE_DEFINITIONS[key]?.tiers.length - 1;
+    return Math.max(0, Math.min(Number.isFinite(maxLevel) ? maxLevel : Number.MAX_SAFE_INTEGER, Math.floor(level)));
   }
 
   setUpgradeLevel(key, level) {
@@ -954,7 +951,8 @@ export class SaveSystem {
 
   // --- Fantasy Seas & Chart Navigation ---
   getCurrentSea() {
-    return this.data.currentSea || 1;
+    const id = Number(this.data.currentSea);
+    return FANTASY_SEAS.some(sea => sea.id === id) ? id : 1;
   }
 
   setCurrentSea(seaId) {

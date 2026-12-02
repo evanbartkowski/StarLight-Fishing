@@ -26,6 +26,7 @@ import { THIEF_FISH_BY_ZONE } from '../data/ThiefSpecies.js';
 import { FANTASY_SEAS, getSeaById } from '../entities/SeasData.js';
 import { soundManager } from '../audio/SoundManager.js';
 import { TREASURE_ITEMS, HAZARD_TYPES } from '../data/TreasureData.js';
+import { REALM_FOSSILS } from '../data/Fossils.js';
 import { LEGENDARY_SPECIES, checkMythicSpawn } from '../data/legendaries.js';
 import { MYTHICAL_RARE_CREATURES } from '../data/RareCreaturesData.js';
 import { Fish, drawRainbowStarSparkle } from '../entities/Fish.js';
@@ -785,7 +786,7 @@ export class OceanWorld {
       ...Object.keys(saveSystem.data.fossils || {}),
       ...ownedInventory.filter(owned => owned.category === 'fossil' || owned.type === 'fossil').map(owned => owned.id),
     ]);
-    const fossilPool = TREASURE_ITEMS.filter(item => item.category === 'fossil'
+    const fossilPool = REALM_FOSSILS.filter(item => item.category === 'fossil'
       && belongsToRealm(item, this.currentSeaId)
       && unlockedSeas.includes(item.zone || (item.seas?.[0] || 1))
       && item.minDepth < activeMaxDepth
