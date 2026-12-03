@@ -38,11 +38,17 @@ export class CavernArtwork {
     const visBottomWorld = Math.min(cave.bottomY, cameraY + height + 24);
     const visTop = visTopWorld - cameraY;
     const visBottom = visBottomWorld - cameraY;
+    if (visBottom <= visTop) return;
     c.save();
     c.beginPath(); c.rect(0, top, cave.width, bottom - top); c.clip();
     const water = c.createLinearGradient(0, top, 0, bottom);
-    water.addColorStop(0, '#102b3300'); water.addColorStop(0.12, cave.style.water + 'e8'); water.addColorStop(0.86, cave.style.water + 'e8'); water.addColorStop(1, '#102b3300');
-    c.fillStyle = water; c.fillRect(0, Math.max(-10, top), cave.width, Math.min(height + 20, bottom) - Math.max(-10, top));
+    const safeWater = /^#[0-9a-f]{6}$/i.test(cave.style?.water || '') ? cave.style.water : '#163d4c';
+    water.addColorStop(0, '#102b3300'); water.addColorStop(0.12, safeWater + 'e8'); water.addColorStop(0.86, safeWater + 'e8'); water.addColorStop(1, '#102b3300');
+    const waterTop = Math.max(-10, top);
+    const waterHeight = Math.min(height + 20, bottom) - waterTop;
+    if (waterHeight > 0) {
+      c.fillStyle = water; c.fillRect(0, waterTop, cave.width, waterHeight);
+    }
 
     const rock = c.createLinearGradient(0, 0, cave.width, 0);
     rock.addColorStop(0, cave.style.rock); rock.addColorStop(0.5, cave.style.edge); rock.addColorStop(1, cave.style.rock);

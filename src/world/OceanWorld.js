@@ -530,7 +530,7 @@ export class OceanWorld {
     // Depth-band budgets prevent overlapping species habitats crowding the surface.
     const currentEvent = worldCycle.getGlobalEvent ? worldCycle.getGlobalEvent() : null;
     const environment = { time: worldCycle.getTimeOfDay(), weather: worldCycle.getWeather(), event: currentEvent, minZoneTier: this.currentSeaId };
-    const rarityWeight = { common: 1, uncommon: 0.5, rare: 0.16, epic: 0.045, legendary: 0.006 };
+    const rarityWeight = { common: 1, uncommon: 0.5, rare: 0.16, epic: 0.045, legendary: 0.0036 };
     const populateBands = (pool, density, weight, spawn) => {
       const limit = Math.min(activeMaxDepth, 3000);
       for (let start = 0; start < limit; start += 50) {
@@ -560,8 +560,8 @@ export class OceanWorld {
     // Overall ~15% reduction across all realms; Realm 5 further thinned in REALM_ECOLOGY
     populateBands(fishPool, depth => (5 / (1 + depth / 1800)) * 0.98 * ecology.fish * earlyRealmSpawnMult,
       (species, depth) => (rarityWeight[species.rarity] || 0.01)
-        * ({ common: 1 / (1 + depth / 350), uncommon: 1 / (1 + depth / 700), rare: 1 + depth / 300, epic: 1 + depth / 180, legendary: 1 + depth / 120 }[species.rarity] || 1)
-        * (['rare', 'epic', 'legendary'].includes(species.rarity) ? rareBoost * 1.5 * ecology.rarity : 1)
+        * ({ common: 1 / (1 + depth / 350), uncommon: 1 / (1 + depth / 700), rare: 1 + depth / 300, epic: 1 + depth / 180, legendary: 1 + depth / 185 }[species.rarity] || 1)
+        * (species.rarity === 'legendary' ? rareBoost * 1.15 * ecology.rarity : (['rare', 'epic'].includes(species.rarity) ? rareBoost * 1.5 * ecology.rarity : 1))
         * (species.conditions ? 2.2 : 1)
         * (species.zone === this.currentSeaId ? 1 : 0.03),
       (species, x, y) => this.entities.fish.push(new Fish(species, x, y, fishOptions)));
@@ -685,7 +685,8 @@ export class OceanWorld {
     FISH_SPECIES.filter(species => species.isSpecialDeep && belongsToRealm(species, this.currentSeaId)).forEach(species => {
       const end = Math.min(activeMaxDepth, species.maxDepth);
       if (species.isGodTier && (species.zone !== this.currentSeaId || activeMaxDepth < species.minDepth + 20)) return;
-      if (end <= species.minDepth || (species.conditions && !isConditionMet(species.conditions, environment)) || Math.random() >= (species.spawnChance ?? 0.85)) return;
+      const deepChance = (species.spawnChance ?? 0.85) * (species.rarity === 'legendary' ? 0.72 : 1);
+      if (end <= species.minDepth || (species.conditions && !isConditionMet(species.conditions, environment)) || Math.random() >= deepChance) return;
       const y = this.surfaceY + (species.minDepth + Math.random() * (end - species.minDepth)) * this.pixelsPerMeter;
       this.entities.fish.push(new Fish(species, 70 + Math.random() * (this.worldWidth - 140), y, fishOptions));
     });
@@ -858,13 +859,15 @@ export class OceanWorld {
 
     // Realm 1 has natural coastal hazards only (no human swimmers).
 
-    // Deep-Sea Submarine Hazards (Abyssal Depths Only: minDepth >= 1350m, 4 distinct hull varieties)
-    if ([1, 2, 3, 4, 7].includes(this.currentSeaId) && activeMaxDepth >= 1400 && Math.random() < 0.045) {
+    // Deep-Sea Submarine Hazards (Abyssal Depths in marine/void realms: minDepth >= 1350m, 6 distinct hull varieties & colors)
+    if (EXPEDITION_HAZARDS[1].seas.includes(this.currentSeaId) && activeMaxDepth >= 1400 && Math.random() < 0.075) {
       const subVarieties = [
         { subVariant: 0, name: 'Deep Abyssal Research Submarine', color: '#334155', glow: '#38bdf8', moveSpeed: 16 },
         { subVariant: 1, name: 'Golden Abyss Bathyscaphe', color: '#ca8a04', glow: '#fde047', moveSpeed: 13 },
         { subVariant: 2, name: 'Obsidian Trench Interceptor', color: '#0f172a', glow: '#ef4444', moveSpeed: 22 },
         { subVariant: 3, name: 'Clockwork Nautilus Submersible', color: '#b45309', glow: '#2dd4bf', moveSpeed: 18 },
+        { subVariant: 4, name: 'Cryo-Glacier Research Sub', color: '#1e3a8a', glow: '#7dd3fc', moveSpeed: 15 },
+        { subVariant: 5, name: 'Bio-Lume Deep Drifter', color: '#4c1d95', glow: '#e879f9', moveSpeed: 19 },
       ];
       const chosen = subVarieties[Math.floor(Math.random() * subVarieties.length)];
       const minSub = 1350;
@@ -1082,9 +1085,10 @@ export class OceanWorld {
   }
 
   renderSky(ctx, cameraY = 0) {
-    if (cameraY > this.surfaceY + 100) return;
+    if (cameraY >= this.surfaceY + 40) return;
 
-    const skyHeight = this.surfaceY - cameraY;
+    const skyHeight = Math.max(0, this.surfaceY - cameraY);
+    if (skyHeight <= 0) return;
     const sky = worldCycle.getSkyColors();
     const sea = getSeaById(this.currentSeaId) || FANTASY_SEAS[0];
 
@@ -1104,7 +1108,7 @@ export class OceanWorld {
     } catch (e) {
       ctx.fillStyle = sea.skyTop || sky.top;
     }
-    ctx.fillRect(0, 0, this.worldWidth, skyHeight);
+    ctx.fillRect(-48, -48, this.worldWidth + 96, skyHeight + 52);
 
     // Sun / Moon Orb
     const orbY = 70 - cameraY * 0.4;
@@ -2371,6 +2375,8 @@ export class OceanWorld {
 
   renderWaterSurface(ctx, cameraY = 0) {
     const drawSurfaceY = this.surfaceY - cameraY;
+    const maxViewportH = (this.canvas?.clientHeight > 100 ? this.canvas.clientHeight : (this.worldHeight || 1000)) + 120;
+    if (drawSurfaceY < -80 || drawSurfaceY > maxViewportH) return;
     const sea = getSeaById(this.currentSeaId) || FANTASY_SEAS[0];
 
     ctx.save();
@@ -2711,7 +2717,7 @@ export class OceanWorld {
       ctx.fillStyle = '#0284c7';
     }
 
-    ctx.fillRect(0, topY, this.worldWidth, bottomY - topY);
+    ctx.fillRect(-48, topY - 2, this.worldWidth + 96, bottomY - topY + 64);
 
     // Subtle atmospheric depth shading as depth increases
     try {
@@ -2720,7 +2726,7 @@ export class OceanWorld {
       depthWash.addColorStop(0, `rgba(2, 6, 23, ${(0.04 + midDepthRatio * 0.14).toFixed(3)})`);
       depthWash.addColorStop(1, `rgba(2, 6, 23, ${(0.16 + midDepthRatio * 0.24).toFixed(3)})`);
       ctx.fillStyle = depthWash;
-      ctx.fillRect(0, topY, this.worldWidth, bottomY - topY);
+      ctx.fillRect(-48, topY - 2, this.worldWidth + 96, bottomY - topY + 64);
     } catch (e) {}
 
     // Undulating rainbow water wash for Sea 7 (Eldritch Chrono Void)
@@ -2734,7 +2740,7 @@ export class OceanWorld {
         waterRainbow.addColorStop(0.66, `hsla(${(rainbowShift + 140) % 360}, 85%, 58%, 0.14)`);
         waterRainbow.addColorStop(1, `hsla(${(rainbowShift + 220) % 360}, 85%, 55%, 0.16)`);
         ctx.fillStyle = waterRainbow;
-        ctx.fillRect(0, topY, this.worldWidth, bottomY - topY);
+        ctx.fillRect(-48, topY - 2, this.worldWidth + 96, bottomY - topY + 64);
       } catch (e) {}
     }
 
@@ -3869,22 +3875,26 @@ export class OceanWorld {
 
     ctx.save();
     try {
+      const hookX = Number.isFinite(hook?.x) ? hook.x : (this.worldWidth || 1200) * 0.5;
+      const safeHookY = Number.isFinite(hookDrawY) ? hookDrawY : screenHeight * 0.5;
       const lanternRadius = Math.max(160, (hook.lanternRadius || 80) * 1.8);
       const grad = ctx.createRadialGradient(
-        hook.x,
-        hookDrawY,
+        hookX,
+        safeHookY,
         lanternRadius * 0.15,
-        hook.x,
-        hookDrawY,
+        hookX,
+        safeHookY,
         lanternRadius
       );
+      const outerTint = this.currentSeaId === 6 ? `rgba(24, 6, 10, ${darknessAlpha})` : `rgba(4, 10, 30, ${darknessAlpha})`;
+      const midTint = this.currentSeaId === 6 ? `rgba(32, 10, 14, ${darknessAlpha * 0.4})` : `rgba(6, 14, 38, ${darknessAlpha * 0.4})`;
       grad.addColorStop(0, 'rgba(0, 0, 0, 0)');
       grad.addColorStop(0.55, 'rgba(0, 0, 0, 0)');
-      grad.addColorStop(0.85, `rgba(6, 14, 38, ${darknessAlpha * 0.4})`);
-      grad.addColorStop(1, `rgba(4, 10, 30, ${darknessAlpha})`);
+      grad.addColorStop(0.85, midTint);
+      grad.addColorStop(1, outerTint);
 
       ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, this.worldWidth, screenHeight);
+      ctx.fillRect(-48, -48, this.worldWidth + 96, screenHeight + 96);
 
       // Punch warm/cool crystalline light pools around glowing cavern crystals
       ctx.globalCompositeOperation = 'lighter';

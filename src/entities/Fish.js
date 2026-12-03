@@ -1096,19 +1096,129 @@ export class Fish {
     const isRainbow = s.isRainbow;
     const isEpic = s.rarity === 'epic';
     const isRare = s.rarity === 'rare';
-    const isLegendary = this.isLegendary || s.rarity === 'legendary' || this.rarity === 'legendary' || !!s.isLegendary || !!this.isMythic || !!s.isMythic || !!this.isGodTier || !!s.isLeviathan;
+    const isMythicFish = Boolean(this.isMythic || s.isMythic);
+    const isGodFish = Boolean(this.isGodTier || s.isGodTier);
+    const isLegendary = this.isLegendary || s.rarity === 'legendary' || this.rarity === 'legendary' || !!s.isLegendary || isMythicFish || isGodFish || !!s.isLeviathan;
     const isVoidFish = this.isVoidRealm || s.zone === 7 || this.zone === 7 || s.realmId === 7 || (s.id && s.id.startsWith('realm_7_'));
-    const isRareOrHigher = isRare || isEpic || isLegendary || isRainbow || !!this.isMythic;
+    const isRareOrHigher = isRare || isEpic || isLegendary || isRainbow || isMythicFish;
 
-    if (!isHooked && !isLegendary && (!isVoidFish ? (s.rarity !== 'common' || isRainbow || this.isMythic || this.isSpecialDeep || s.glowColor) : isRareOrHigher)) {
+    if (!isHooked && !isLegendary && (!isVoidFish ? (s.rarity !== 'common' || isRainbow || isMythicFish || this.isSpecialDeep || s.glowColor) : isRareOrHigher)) {
       const color = RARITY_CONFIG[s.rarity]?.color || '#a78bfa';
       const auraRadius = s.isLeviathan ? (isLegendary ? 115 : 77) : (isLegendary ? 90 : 60);
       drawAura(ctx, this.auraTime, isLegendary ? '#facc15' : color, auraRadius, 0.64);
     }
 
-    // A warm, cached legendary backdrop is independent of optional rainbow FX.
+    // Tiered background auras: standard legendaries keep warm gold; Mythic gets astral prism nebula; God Tier gets celestial solar sanctuary halo.
     const hideRainbow = Boolean(this.options?.disableRainbowLights ?? globalThis.__starlightSettings?.disableLegendaryRainbowLights);
-    if(isLegendary && !isHooked)drawAura(ctx,this.auraTime,'#e8bb60',this.isGodTier?64:52,.68,'#fff0be');
+    if (isLegendary && !isHooked) {
+      const t = this.auraTime;
+      if (isGodFish) {
+        drawAura(ctx, t, '#fcd34d', 74, 0.78, '#fff7d6');
+        ctx.save();
+        ctx.scale(1, 0.64);
+        const godGrad = ctx.createRadialGradient(0, 0, 4, 0, 0, 68);
+        godGrad.addColorStop(0, 'rgba(255, 251, 235, 0.42)');
+        godGrad.addColorStop(0.42, 'rgba(251, 191, 36, 0.24)');
+        godGrad.addColorStop(0.75, 'rgba(244, 114, 182, 0.14)');
+        godGrad.addColorStop(1, 'rgba(251, 191, 36, 0)');
+        ctx.fillStyle = godGrad;
+        ctx.beginPath();
+        ctx.arc(0, 0, 68, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        if (!hideRainbow) {
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          // Delicate celestial sun-petals behind sprite
+          for (let i = 0; i < 10; i++) {
+            const rayAngle = (i * Math.PI * 2) / 10 + t * 0.16;
+            const innerR = i % 2 === 0 ? 22 : 28;
+            const outerR = i % 2 === 0 ? 60 : 48;
+            const grad = ctx.createLinearGradient(
+              Math.cos(rayAngle) * innerR,
+              Math.sin(rayAngle) * innerR * 0.64,
+              Math.cos(rayAngle) * outerR,
+              Math.sin(rayAngle) * outerR * 0.64
+            );
+            grad.addColorStop(0, i % 2 === 0 ? 'rgba(254, 249, 195, 0.34)' : 'rgba(251, 207, 232, 0.28)');
+            grad.addColorStop(1, 'rgba(254, 240, 138, 0)');
+            ctx.strokeStyle = grad;
+            ctx.lineWidth = i % 2 === 0 ? 3.2 : 2.1;
+            ctx.beginPath();
+            ctx.moveTo(Math.cos(rayAngle) * innerR, Math.sin(rayAngle) * innerR * 0.64);
+            ctx.lineTo(Math.cos(rayAngle) * outerR, Math.sin(rayAngle) * outerR * 0.64);
+            ctx.stroke();
+          }
+          // Twin luminous sanctuary halo ellipses + orbiting pearl motes
+          ctx.save();
+          ctx.scale(1, 0.62);
+          ctx.strokeStyle = 'rgba(253, 224, 71, 0.36)';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.arc(0, 0, 56, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.strokeStyle = 'rgba(249, 168, 212, 0.32)';
+          ctx.lineWidth = 1.1;
+          ctx.beginPath();
+          ctx.arc(0, 0, 44, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+          for (let i = 0; i < 8; i++) {
+            const pAngle = i * (Math.PI / 4) - t * 0.32;
+            const rx = i % 2 === 0 ? 56 : 44;
+            const ry = rx * 0.62;
+            const px = Math.cos(pAngle) * rx;
+            const py = Math.sin(pAngle) * ry;
+            ctx.fillStyle = i % 2 === 0 ? 'rgba(255, 251, 235, 0.85)' : 'rgba(251, 207, 232, 0.8)';
+            ctx.beginPath();
+            ctx.arc(px, py, i % 2 === 0 ? 2.1 : 1.6, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+      } else if (isMythicFish) {
+        drawAura(ctx, t, '#a855f7', 64, 0.74, '#cffafe');
+        ctx.save();
+        ctx.scale(1, 0.62);
+        const hueShift = (t * 24) % 360;
+        const mythGrad = ctx.createRadialGradient(0, 0, 3, 0, 0, 58);
+        mythGrad.addColorStop(0, 'rgba(236, 254, 255, 0.36)');
+        mythGrad.addColorStop(0.38, `hsla(${(192 + hueShift * 0.25) % 360}, 92%, 72%, 0.22)`);
+        mythGrad.addColorStop(0.72, `hsla(${(282 + hueShift * 0.25) % 360}, 86%, 68%, 0.14)`);
+        mythGrad.addColorStop(1, 'rgba(139, 92, 246, 0)');
+        ctx.fillStyle = mythGrad;
+        ctx.beginPath();
+        ctx.arc(0, 0, 58, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        if (!hideRainbow) {
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          for (let ring = 0; ring < 2; ring++) {
+            ctx.save();
+            ctx.rotate(ring === 0 ? 0.2 : -0.22);
+            ctx.scale(1, 0.56);
+            ctx.strokeStyle = ring === 0 ? 'rgba(103, 232, 249, 0.36)' : 'rgba(232, 121, 249, 0.32)';
+            ctx.lineWidth = 1.3;
+            ctx.beginPath();
+            ctx.arc(0, 0, ring === 0 ? 49 : 41, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          }
+          for (let i = 0; i < 6; i++) {
+            const angle = i * (Math.PI / 3) + t * 0.26;
+            const px = Math.cos(angle) * 46;
+            const py = Math.sin(angle) * 26;
+            drawRainbowStarSparkle(ctx, px, py, i % 2 === 0 ? 2.1 : 1.55, t * 0.8 + i, 185 + i * 28, 0.68);
+          }
+          ctx.restore();
+        }
+      } else {
+        drawAura(ctx, t, '#e8bb60', 52, 0.68, '#fff0be');
+      }
+    }
     if (isLegendary && !isHooked && !this.isAquarium && !this._inTank) {
       ctx.save();
       if (!hideRainbow) for (let i = 0; i < 3; i++) {

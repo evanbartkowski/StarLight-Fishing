@@ -91,7 +91,7 @@ const compactHudNumber = new Intl.NumberFormat('en-US', { notation: 'compact', m
 const formatHudNumber = value => value >= 100000 ? compactHudNumber.format(value) : value.toLocaleString('en-US');
 const cleanHudLabel = label => String(label).replace(/^[^\p{L}\p{N}]+/u, '');
 const timeArtwork = { DAWN: 'dawn', DAY: 'sun', DUSK: 'sunset', NIGHT: 'moon' };
-const weatherArtwork = { CLEAR: 'sun', FOG: 'fog', RAIN: 'rain' };
+const weatherArtwork = { CLEAR: 'clear', FOG: 'fog', RAIN: 'rain' };
 const fishingHints = {
   SURFACE_IDLE: 'Click or tap the water to aim and cast your line.',
   DESCENDING: 'Move the mouse or drag to steer. Click again, press Space, or use Reel Up to return.',
@@ -209,7 +209,7 @@ export class UIManager {
         const mute=document.getElementById('btn-mute');
         const rect=mute?.getBoundingClientRect?.(),anchor=rect?.width?rect:null;
         panel.style.top=`${(anchor?.bottom||hud.getBoundingClientRect().bottom)+6}px`;
-        panel.style.right=`${anchor?.width?Math.max(8,(globalThis.innerWidth||0)-anchor.right+(anchor.width-44)/2):12}px`;
+        panel.style.right=`${anchor?.width?Math.max(8,(globalThis.innerWidth||0)-anchor.right+(anchor.width-34)/2):12}px`;
       }else{panel.style.top=`${hud.getBoundingClientRect().bottom+6}px`;panel.style.right='12px';}
     };
     this.positionFleet=positionFleet;
@@ -6264,8 +6264,9 @@ export class UIManager {
         iconHtml = `<canvas class="merchant-hat-canvas" data-merchant-hat="${offer.itemId}" width="72" height="64"></canvas>`;
       }
 
-      const quote=merchantPrice(offer.type,offer.itemId)||{currency:'coins',price:offer.price};
-      const canAfford=(quote.currency==='gems'?save.getGemBalance():(save.data.coins||0))>=quote.price;
+      const canonical = merchantPrice(offer.type, offer.itemId);
+      const quote = canonical?.currency === 'gems' ? canonical : { currency: offer.currency || 'coins', price: offer.price ?? canonical?.price ?? 0 };
+      const canAfford = (quote.currency === 'gems' ? save.getGemBalance() : (save.data.coins || 0)) >= quote.price;
       const isSold = Boolean(offer.soldOut);
       return `
         <div class="merchant-offer-card ${isSold ? 'is-sold' : ''}">
@@ -6362,7 +6363,8 @@ export class UIManager {
         document.querySelectorAll('[data-merchant-buy]').forEach(button=>button.disabled=true);
         let res;
         try{
-          const quote=merchantPrice(offer.type,offer.itemId);
+          const canonical = merchantPrice(offer.type, offer.itemId);
+          const quote = canonical?.currency === 'gems' ? canonical : { currency: offer.currency || 'coins', price: offer.price ?? canonical?.price ?? 0 };
           if(quote?.currency==='gems'&&save.gemShop){
             const applied=await save.gemShop.purchase('merchant',{type:offer.type,id:offer.itemId},()=>{res=purchaseMerchantOffer(offer,save,worldCycle.timeOfDay);return res.success;});
             if(!applied&&!res)res={success:false,reason:'Purchase did not complete. Your item remains available.'};

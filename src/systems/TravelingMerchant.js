@@ -100,22 +100,36 @@ function pickFrom(list, count = 1, rng = Math.random) {
   return out;
 }
 
+export function getMerchantLevelMultiplier(level = 1) {
+  const lvl = Math.max(1, Number(level) || 1);
+  return Math.max(0.45, Math.min(1.6, 0.4 + lvl * 0.06));
+}
+
+export function scaleMerchantCoinPrice(basePrice, level = 1) {
+  if (!Number.isFinite(basePrice) || basePrice <= 0) return 0;
+  return Math.max(75, Math.round(basePrice * getMerchantLevelMultiplier(level)));
+}
+
 export function generateMerchantStock(seaId = 1, save = null, rng = Math.random) {
   const offers = [];
+  const playerLevel = Math.max(1, Number(save?.data?.level) || 1);
 
-  // 1. Special Boat Hull (prioritize unowned; usable at ANY ship upgrade level!)
+  // 1. Special Boat Hull matched to angler progression bracket (usable at ANY ship upgrade level!)
   const hullPool = Object.values(EXOTIC_BOAT_HULLS).filter(h => h.id !== 'standard');
   const unownedHulls = hullPool.filter(h => !save?.hasBoatHull?.(h.id));
-  const pickedHull = pickFrom(unownedHulls.length ? unownedHulls : hullPool, 1, rng)[0];
+  const hullBase = unownedHulls.length ? unownedHulls : hullPool;
+  const maxHullCostForLevel = playerLevel <= 5 ? 50000 : playerLevel <= 11 ? 90000 : Infinity;
+  const leveledHulls = hullBase.filter(h => (h.cost || 0) <= maxHullCostForLevel);
+  const pickedHull = pickFrom(leveledHulls.length ? leveledHulls : hullBase, 1, rng)[0];
   if (pickedHull) {
     offers.push({
       offerId: `hull:${pickedHull.id}`,
       type: 'hull',
       itemId: pickedHull.id,
       title: pickedHull.label,
-      subtitle: 'Special Boat Hull · Any Vessel Level',
+      subtitle: `Special Boat Hull · Lv.${playerLevel} Rate`,
       desc: pickedHull.desc,
-      price: pickedHull.cost,
+      price: scaleMerchantCoinPrice(pickedHull.cost, playerLevel),
       soldOut: Boolean(save?.hasBoatHull?.(pickedHull.id)),
     });
   }
@@ -139,10 +153,13 @@ export function generateMerchantStock(seaId = 1, save = null, rng = Math.random)
     });
   }
 
-  // 3. Deck trinket; canonical Gem costs survive the merchant route.
+  // 3. Deck trinket; canonical Gem costs survive the merchant route, coin trinkets scale with level.
   const trinketPool = Object.values(BOAT_TRINKETS).filter(t => t.id !== 'none');
   const unownedTrinkets = trinketPool.filter(t => !save?.hasBoatTrinket?.(t.id));
-  const pickedTrinket = pickFrom(unownedTrinkets.length ? unownedTrinkets : trinketPool, 1, rng)[0];
+  const trinketBase = unownedTrinkets.length ? unownedTrinkets : trinketPool;
+  const maxCoinTrinket = playerLevel <= 6 ? 15000 : Infinity;
+  const leveledTrinkets = trinketBase.filter(t => t.cost > 0 || (t.coinCost || 0) <= maxCoinTrinket);
+  const pickedTrinket = pickFrom(leveledTrinkets.length ? leveledTrinkets : trinketBase, 1, rng)[0];
   if (pickedTrinket) {
     offers.push({
       offerId: `trinket:${pickedTrinket.id}`,
@@ -151,15 +168,18 @@ export function generateMerchantStock(seaId = 1, save = null, rng = Math.random)
       title: pickedTrinket.label,
       subtitle: pickedTrinket.merchantOnly ? 'Merchant Exclusive Trinket' : 'Deck Trinket',
       desc: pickedTrinket.desc,
-      price: pickedTrinket.coinCost || 8500,
+      price: pickedTrinket.cost > 0 ? pickedTrinket.cost : scaleMerchantCoinPrice(pickedTrinket.coinCost || 8500, playerLevel),
       soldOut: Boolean(save?.hasBoatTrinket?.(pickedTrinket.id)),
     });
   }
 
-  // 4. Ship finish, with coin-only merchant exclusives and existing Gem styles.
+  // 4. Ship finish, with coin-only merchant exclusives scaled by level and existing Gem styles.
   const skinPool = Object.values(BOAT_SKIN_OPTIONS).filter(s => s.id !== 'default');
   const unownedSkins = skinPool.filter(s => !save?.hasBoatSkin?.(s.id));
-  const pickedSkin = pickFrom(unownedSkins.length ? unownedSkins : skinPool, 1, rng)[0];
+  const skinBase = unownedSkins.length ? unownedSkins : skinPool;
+  const maxCoinSkin = playerLevel <= 6 ? 28000 : Infinity;
+  const leveledSkins = skinBase.filter(s => s.cost > 0 || (s.coinCost || 0) <= maxCoinSkin);
+  const pickedSkin = pickFrom(leveledSkins.length ? leveledSkins : skinBase, 1, rng)[0];
   if (pickedSkin) {
     offers.push({
       offerId: `skin:${pickedSkin.id}`,
@@ -168,15 +188,18 @@ export function generateMerchantStock(seaId = 1, save = null, rng = Math.random)
       title: pickedSkin.label,
       subtitle: pickedSkin.merchantOnly ? 'Merchant Exclusive Finish' : 'Ship Finish',
       desc: pickedSkin.desc,
-      price: pickedSkin.coinCost || 14000,
+      price: pickedSkin.cost > 0 ? pickedSkin.cost : scaleMerchantCoinPrice(pickedSkin.coinCost || 14000, playerLevel),
       soldOut: Boolean(save?.hasBoatSkin?.(pickedSkin.id)),
     });
   }
 
-  // 4.5 Fishing Rod Skin (merchant exclusive cosmetic blank & reel)
+  // 4.5 Fishing Rod Skin (merchant exclusive cosmetic blank & reel, coin options filtered/scaled by level)
   const rodPool = Object.values(ROD_SKINS).filter(r => r.id !== 'classic');
   const unownedRods = rodPool.filter(r => !save?.hasRodSkin?.(r.id));
-  const pickedRod = pickFrom(unownedRods.length ? unownedRods : rodPool, 1, rng)[0];
+  const rodBase = unownedRods.length ? unownedRods : rodPool;
+  const maxRodCoin = playerLevel <= 5 ? 10000 : playerLevel <= 10 ? 22000 : Infinity;
+  const leveledRods = rodBase.filter(r => (r.coinCost || 0) <= maxRodCoin);
+  const pickedRod = pickFrom(leveledRods.length ? leveledRods : rodBase, 1, rng)[0];
   if (pickedRod) {
     offers.push({
       offerId: `rod:${pickedRod.id}`,
@@ -185,25 +208,34 @@ export function generateMerchantStock(seaId = 1, save = null, rng = Math.random)
       title: pickedRod.label,
       subtitle: 'Exclusive Fishing Rod Skin',
       desc: pickedRod.desc,
-      price: pickedRod.coinCost || 8000,
+      price: scaleMerchantCoinPrice(pickedRod.coinCost || 8000, playerLevel),
       soldOut: Boolean(save?.hasRodSkin?.(pickedRod.id)),
     });
   }
 
-  // 5. One exotic or rare native specimen.
-  const realmFish = FISH_SPECIES.filter(f =>
+  // 5. One native specimen matched in rarity tier & price to the angler's level.
+  const allowedRarities = playerLevel <= 3
+    ? ['common', 'uncommon']
+    : playerLevel <= 7
+      ? ['uncommon', 'rare']
+      : playerLevel <= 12
+        ? ['uncommon', 'rare', 'epic']
+        : ['uncommon', 'rare', 'epic', 'legendary'];
+  const realmFishBase = FISH_SPECIES.filter(f =>
     f.zone === seaId &&
     !isSalvageSpecies(f) &&
-    !f.secretEncounter && !f.caveExclusive && !f.caveExclusive &&
-    !f.isLeviathan &&
-    ['uncommon', 'rare', 'epic', 'legendary'].includes(f.rarity)
+    !f.secretEncounter && !f.caveExclusive &&
+    !f.isLeviathan
   );
+  const leveledFish = realmFishBase.filter(f => allowedRarities.includes(f.rarity));
+  const realmFish = leveledFish.length ? leveledFish : realmFishBase.filter(f => ['uncommon', 'rare', 'epic', 'legendary'].includes(f.rarity));
   const uncaughtFish = realmFish.filter(f => !save?.data?.journal?.[f.id]);
   const fishCandidates = uncaughtFish.length >= 2 ? uncaughtFish : realmFish;
   const pickedFish = pickFrom(fishCandidates, 1, rng);
   for (const sp of pickedFish) {
-    const mult = sp.rarity === 'legendary' ? 24 : sp.rarity === 'epic' ? 14 : sp.rarity === 'rare' ? 10 : 7;
-    const price = Math.max(90, Math.round((sp.baseValue || 20) * mult));
+    const mult = sp.rarity === 'legendary' ? 24 : sp.rarity === 'epic' ? 14 : sp.rarity === 'rare' ? 10 : sp.rarity === 'uncommon' ? 7 : 5;
+    const baseFishPrice = Math.max(90, Math.round((sp.baseValue || 20) * mult));
+    const price = scaleMerchantCoinPrice(baseFishPrice, playerLevel);
     offers.push({
       offerId: `fish:${sp.id}:${Math.floor(rng() * 100000)}`,
       type: 'fish',
@@ -217,7 +249,16 @@ export function generateMerchantStock(seaId = 1, save = null, rng = Math.random)
     });
   }
 
-  return offers.map(offer => offer.type==='fish' ? {...offer,currency:'coins'} : {...offer,...merchantPrice(offer.type,offer.itemId)});
+  return offers.map((offer) => {
+    if (offer.type === 'fish') return { ...offer, currency: 'coins' };
+    const canonical = merchantPrice(offer.type, offer.itemId);
+    if (!canonical || canonical.currency === 'gems') return { ...offer, ...canonical };
+    return {
+      ...offer,
+      currency: 'coins',
+      price: canonical.price > 0 ? scaleMerchantCoinPrice(canonical.price, playerLevel) : 0,
+    };
+  });
 }
 
 export function purchaseMerchantOffer(offer, save, worldTime = 600) {
@@ -225,7 +266,7 @@ export function purchaseMerchantOffer(offer, save, worldTime = 600) {
   if (offer.soldOut) return { success: false, reason: 'Already sold out!' };
 
   if (offer.type === 'hull') {
-    const res = save.purchaseBoatHull(offer.itemId, { fromMerchant: true });
+    const res = save.purchaseBoatHull(offer.itemId, { fromMerchant: true, coinPrice: offer.price });
     if (res.success) {
       offer.soldOut = true;
       return { success: true, message: `⛵ Purchased & equipped hull: ${offer.title}!` };

@@ -3654,11 +3654,35 @@ html, body {
 #fleet-form button { background: #38bdf8; border: 0; border-radius: 5px; padding: 6px 10px; cursor: pointer; }
 
 .fleet-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-#fleet-toggle { width: 30px; height: 30px; border: 1px solid #64748b; border-radius: 6px; background: #1e293b; color: #e2e8f0; font-size: 20px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
-#fleet-toggle svg { width: 22px; height: 22px; display: block; }
+#fleet-toggle { width: 30px; height: 30px; border: 1px solid #64748b; border-radius: 6px; background: #1e293b; color: #e2e8f0; font-size: 20px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1); }
+#fleet-toggle svg { width: 18px; height: 18px; display: block; }
 #fleet-toggle:focus-visible { outline: 2px solid #38bdf8; outline-offset: 2px; }
-#fleet-radio.fleet-minimized { width: 44px; padding: 0; }
-#fleet-radio.fleet-minimized #fleet-toggle {width:44px;height:44px;border-radius:10px;}
+#fleet-radio.fleet-minimized { width: 34px; padding: 0; border: 0; background: transparent; box-shadow: none; }
+#fleet-radio.fleet-minimized #fleet-toggle {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, rgba(30, 41, 59, 0.88) 0%, rgba(15, 23, 42, 0.94) 100%);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-top-color: rgba(255, 255, 255, 0.28);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  color: #82d4d2;
+}
+#fleet-radio.fleet-minimized #fleet-toggle svg {
+  color: #82d4d2;
+  filter: drop-shadow(0 0 4px #41b7c866);
+  stroke-width: 1.65;
+}
+#fleet-radio.fleet-minimized #fleet-toggle:hover {
+  background: linear-gradient(180deg, rgba(51, 65, 85, 0.95) 0%, rgba(30, 41, 59, 0.98) 100%);
+  border-color: rgba(56, 189, 248, 0.65);
+  border-top-color: rgba(125, 211, 252, 0.85);
+}
+#fleet-radio.fleet-minimized #fleet-toggle:hover svg {
+  color: #f5d58c;
+  filter: drop-shadow(0 0 5px #e4be7466);
+}
 .fleet-minimized .fleet-header strong { display: none; }
 #fleet-content[hidden] { display: none; }
 

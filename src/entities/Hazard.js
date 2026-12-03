@@ -527,11 +527,9 @@ export class Hazard {
           ctx.stroke();
         }
 
-        // Glowing magma fissures spilling down volcanic flanks
-        ctx.strokeStyle = '#ef4444';
-        ctx.shadowColor = '#f97316';
-        ctx.shadowBlur = 10;
-        ctx.lineWidth = 2.8;
+        // Glowing magma fissures spilling down volcanic flanks (layered halo without shadowBlur)
+        ctx.strokeStyle = 'rgba(249, 115, 22, 0.32)';
+        ctx.lineWidth = 7;
         ctx.beginPath();
         ctx.moveTo(-coneTopW * 0.6, -r * 0.55);
         ctx.lineTo(-r * 0.35, -r * 0.1);
@@ -541,24 +539,28 @@ export class Hazard {
         ctx.lineTo(r * 0.42, r * 0.5);
         ctx.stroke();
 
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 2.8;
+        ctx.stroke();
+
         ctx.strokeStyle = '#fef08a';
         ctx.lineWidth = 1.2;
         ctx.stroke();
-        ctx.shadowBlur = 0;
 
         // Boiling molten sulfur/magma caldera lake inside summit crater
+        ctx.fillStyle = 'rgba(245, 158, 11, 0.26)';
+        ctx.beginPath();
+        ctx.ellipse(0, -r * 0.6, coneTopW * 1.25, r * 0.26, 0, 0, Math.PI * 2);
+        ctx.fill();
         const craterGrad = ctx.createRadialGradient(0, -r * 0.6, 2, 0, -r * 0.6, coneTopW);
         craterGrad.addColorStop(0, '#ffffff');
         craterGrad.addColorStop(0.3, '#fef08a');
         craterGrad.addColorStop(0.65, '#ea580c');
         craterGrad.addColorStop(1, '#7f1d1d');
         ctx.fillStyle = craterGrad;
-        ctx.shadowColor = '#f59e0b';
-        ctx.shadowBlur = 16;
         ctx.beginPath();
         ctx.ellipse(0, -r * 0.6, coneTopW, r * 0.18, 0, 0, Math.PI * 2);
         ctx.fill();
-        ctx.shadowBlur = 0;
 
         // Billowing translucent sulfur steam plumes & volcanic cavitation gas bubbles
         for (let b = 0; b < 6; b++) {
@@ -620,19 +622,19 @@ export class Hazard {
           ctx.fill();
 
           // Molten magma artery in column crevice
-          ctx.strokeStyle = '#ef4444';
-          ctx.shadowColor = '#f97316';
-          ctx.shadowBlur = 8;
-          ctx.lineWidth = 2.2;
+          ctx.strokeStyle = 'rgba(249, 115, 22, 0.32)';
+          ctx.lineWidth = 5.5;
           ctx.beginPath();
           ctx.moveTo(cx - colWidth * 0.1, topY + colWidth * 0.1);
           ctx.lineTo(cx, topY + colHeight * 0.5);
           ctx.lineTo(cx - colWidth * 0.15, botY);
           ctx.stroke();
+          ctx.strokeStyle = '#ef4444';
+          ctx.lineWidth = 2.2;
+          ctx.stroke();
           ctx.strokeStyle = '#fef08a';
           ctx.lineWidth = 0.9;
           ctx.stroke();
-          ctx.shadowBlur = 0;
 
           // Searing needle apex spark
           ctx.fillStyle = '#fde047';
@@ -1821,10 +1823,8 @@ export class Hazard {
         const t = this.timer || 0;
         const pulse = 0.5 + 0.5 * Math.sin(t * 3.5);
 
-        // Ambient incandescent heat glow
+        // Ambient incandescent heat glow (no heavy shadowBlur box on giant caldera obstacles)
         ctx.save();
-        ctx.shadowColor = '#ea580c';
-        ctx.shadowBlur = 18;
         const heatGrad = ctx.createRadialGradient(0, 0, 10, 0, 0, 48);
         heatGrad.addColorStop(0, 'rgba(234, 88, 12, 0.45)');
         heatGrad.addColorStop(1, 'rgba(234, 88, 12, 0)');
@@ -1865,10 +1865,8 @@ export class Hazard {
         }
 
         // Deep glowing incandescent magma flutes cutting down the stone
-        ctx.strokeStyle = '#ef4444';
-        ctx.shadowColor = '#f97316';
-        ctx.shadowBlur = 10;
-        ctx.lineWidth = 3.2;
+        ctx.strokeStyle = 'rgba(249, 115, 22, 0.34)';
+        ctx.lineWidth = 8.5;
         ctx.beginPath();
         ctx.moveTo(-8, -36);
         ctx.lineTo(-14, -12);
@@ -1878,6 +1876,10 @@ export class Hazard {
         ctx.lineTo(14, -6);
         ctx.lineTo(6, 16);
         ctx.lineTo(14, 34);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 3.2;
         ctx.stroke();
 
         ctx.strokeStyle = '#fef08a';

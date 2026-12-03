@@ -1495,13 +1495,13 @@ const render = () => {
   ctx.save();
   ctx.scale(dpr, dpr);
 
+  // Clear full viewport before applying camera shake so edges never expose un-cleared stripes
+  ctx.clearRect(0, 0, screenWidth, screenHeight);
+
   // Apply screen shake
   const shakeX = Number.isFinite(particles.shakeOffsetX) ? particles.shakeOffsetX : 0;
   const shakeY = Number.isFinite(particles.shakeOffsetY) ? particles.shakeOffsetY : 0;
   ctx.translate(shakeX, shakeY);
-
-  // Clear canvas
-  ctx.clearRect(0, 0, screenWidth, screenHeight);
 
   // 1. Sky & Sun
   try {

@@ -1522,8 +1522,12 @@ export class SaveSystem {
       this.save();
       return { success: true, alreadyOwned: true };
     }
-    const payment = merchantPrice('rod',skinId);
-    const cost = payment.price;
+    const payment = merchantPrice('rod', skinId);
+    const cost = payment.currency === 'gems'
+      ? payment.price
+      : (Number.isFinite(coinPrice) && coinPrice > 0
+        ? Math.max(Math.round(payment.price * 0.4), Math.min(Math.round(payment.price * 2), Math.round(coinPrice)))
+        : payment.price);
     if (!(payment.currency === 'gems' ? this.spendGems(cost) : this.spendCoins(cost))) {
       return { success: false, reason: `Need ${cost.toLocaleString()} ${payment.currency} for this item.` };
     }
@@ -1574,8 +1578,12 @@ export class SaveSystem {
       this.save();
       return { success: true, alreadyOwned: true };
     }
-    const payment = merchantPrice('trinket',trinketId);
-    const cost = payment.price;
+    const payment = merchantPrice('trinket', trinketId);
+    const cost = payment.currency === 'gems'
+      ? payment.price
+      : (Number.isFinite(coinPrice) && coinPrice > 0
+        ? Math.max(Math.round(payment.price * 0.4), Math.min(Math.round(payment.price * 2), Math.round(coinPrice)))
+        : payment.price);
     if (!(payment.currency === 'gems' ? this.spendGems(cost) : this.spendCoins(cost))) {
       return { success: false, reason: `Need ${cost.toLocaleString()} ${payment.currency} for this item.` };
     }
@@ -1630,8 +1638,12 @@ export class SaveSystem {
       this.save();
       return { success: true, alreadyOwned: true };
     }
-    const payment = merchantPrice('skin',skinId);
-    const cost = payment.price;
+    const payment = merchantPrice('skin', skinId);
+    const cost = payment.currency === 'gems'
+      ? payment.price
+      : (Number.isFinite(coinPrice) && coinPrice > 0
+        ? Math.max(Math.round(payment.price * 0.4), Math.min(Math.round(payment.price * 2), Math.round(coinPrice)))
+        : payment.price);
     if (!(payment.currency === 'gems' ? this.spendGems(cost) : this.spendCoins(cost))) {
       return { success: false, reason: `Need ${cost.toLocaleString()} ${payment.currency} for this item.` };
     }
@@ -1676,7 +1688,7 @@ export class SaveSystem {
     return EXOTIC_BOAT_HULLS[hullId].cost;
   }
 
-  purchaseBoatHull(hullId, { fromMerchant = false } = {}) {
+  purchaseBoatHull(hullId, { fromMerchant = false, coinPrice = null } = {}) {
     const hull = EXOTIC_BOAT_HULLS[hullId];
     if (!hull) return { success: false, reason: 'Unknown hull design.' };
     if (hullId === 'standard') {
@@ -1692,8 +1704,11 @@ export class SaveSystem {
     if (!fromMerchant) {
       return { success: false, reason: hull.caveUnlocked ? 'Unlocked exclusively via Cave Mastery!' : 'Special boat hulls can only be bought from the rare Traveling Merchant!' };
     }
-    if (!this.spendCoins(hull.cost)) {
-      return { success: false, reason: `Need $${hull.cost.toLocaleString()} coins to commission ${hull.label}.` };
+    const resolvedCost = hull.cost > 0 && Number.isFinite(coinPrice) && coinPrice > 0
+      ? Math.max(Math.round(hull.cost * 0.4), Math.min(Math.round(hull.cost * 2), Math.round(coinPrice)))
+      : hull.cost;
+    if (!this.spendCoins(resolvedCost)) {
+      return { success: false, reason: `Need $${resolvedCost.toLocaleString()} coins to commission ${hull.label}.` };
     }
     this.data.ownedBoatHulls ||= ['standard'];
     if (!this.data.ownedBoatHulls.includes(hullId)) {

@@ -4,6 +4,7 @@ const cloud='<path d="M8 24C1 24 2 14 9 15 8 5 23 5 24 15c8-1 9 9 1 9Z" fill="#d
 const eye='<path d="M13 16h.01m6 0h.01" stroke="#655450" stroke-width="2" stroke-linecap="round"/><path d="M14 20q2 2 4 0" fill="none" stroke="#9b6d66" stroke-linecap="round"/>';
 const motifs={
  sun:sun+eye,
+ clear:'<path d="m11 6 1.5 3.6L16 11l-3.5 1.4L11 16l-1.5-3.6L6 11l3.5-1.4Z" fill="#a5f3fc" stroke="#67e8f9" stroke-width=".8"/><path d="m22 10 1.1 2.4 2.4 1.1-2.4 1.1L22 17l-1.1-2.4-2.4-1.1 2.4-1.1Z" fill="#fef08a"/><path d="M5 22q5-3 10 0t12 0" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round"/><path d="M8 27q4-2 8 0t8 0" fill="none" stroke="#bae6fd" stroke-width="1.7" stroke-linecap="round"/>',
  dawn:'<circle cx="16" cy="17" r="8" fill="#f3b68a"/><path d="M5 20h22M8 25h16M16 3v3M5 9l3 2m16 0 3-2" stroke="#f9d3a3" stroke-width="2" stroke-linecap="round"/>',
  sunset:'<circle cx="16" cy="17" r="8" fill="#e9a0a8"/><path d="M5 20h22M8 25h16M16 4v3M5 10l3 2m16 0 3-2" stroke="#f7c6b3" stroke-width="2" stroke-linecap="round"/>',
  moon:'<path d="M23 5C8 10 12 24 26 24 8 38-7 12 11 4q5-2 12 1Z" fill="#d9d0ef" stroke="#aaa3cf"/><path d="m25 9 1 3 3 1-3 1-1 3-1-3-3-1 3-1Z" fill="#f9df99"/>',

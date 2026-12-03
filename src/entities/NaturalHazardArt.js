@@ -335,16 +335,16 @@ export function drawNaturalHazard(ctx, kind, r, time, variant = 0) {
     ctx.fillStyle = '#f59e0b';
     ctx.fillRect(r * 0.45, -r * 0.08, r * 0.2, r * 0.14);
   } else if (kind === 'submarine') {
-    const subStyle = Math.abs(Math.round(variant || 0)) % 4;
-    const beamCol = subStyle === 2 ? '#fca5a5' : subStyle === 3 ? '#5eead4' : '#fef08a';
+    const subStyle = Math.abs(Math.round(variant || 0)) % 6;
+    const beamCol = subStyle === 2 ? '#fca5a5' : subStyle === 3 ? '#5eead4' : subStyle === 4 ? '#bae6fd' : subStyle === 5 ? '#f5d0fe' : '#fef08a';
     const light = ctx.createLinearGradient(r * .5, 0, r * 4.5, 0);
     light.addColorStop(0, `${beamCol}99`); light.addColorStop(1, `${beamCol}00`);
     ctx.fillStyle = light; ctx.beginPath(); ctx.moveTo(r * .5, 0); ctx.lineTo(r * 4.5, -r * 1.15); ctx.lineTo(r * 4.5, r * 1.15); ctx.closePath(); ctx.fill();
 
-    const hullFill = ['#334155', '#ca8a04', '#0f172a', '#9a3412'][subStyle];
-    const hullStroke = ['#64748b', '#fef08a', '#dc2626', '#fbbf24'][subStyle];
-    const trimFill = ['#1e293b', '#854d0e', '#7f1d1d', '#0f766e'][subStyle];
-    const glowFill = ['#38bdf8', '#fef08a', '#ef4444', '#2dd4bf'][subStyle];
+    const hullFill = ['#334155', '#ca8a04', '#0f172a', '#9a3412', '#1e3a8a', '#4c1d95'][subStyle];
+    const hullStroke = ['#64748b', '#fef08a', '#dc2626', '#fbbf24', '#7dd3fc', '#e879f9'][subStyle];
+    const trimFill = ['#1e293b', '#854d0e', '#7f1d1d', '#0f766e', '#bae6fd', '#86198f'][subStyle];
+    const glowFill = ['#38bdf8', '#fef08a', '#ef4444', '#2dd4bf', '#e0f2fe', '#f0abfc'][subStyle];
 
     if (subStyle === 1) {
       // Variety 1: Golden Bathyscaphe Explorer (compact pressurized sphere-capsule + ballast skids + guard cage)
@@ -388,6 +388,32 @@ export function drawNaturalHazard(ctx, kind, r, time, variant = 0) {
         ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(i * r * 0.26, r * 0.02, r * 0.08, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = '#5eead4'; ctx.beginPath(); ctx.arc(i * r * 0.26, r * 0.02, r * 0.05, 0, Math.PI * 2); ctx.fill();
       }
+    } else if (subStyle === 4) {
+      // Variety 4: Cryo-Glacier Research Sub (sapphire hull + ice-white upper fairing + dive planes)
+      ctx.fillStyle = hullFill; ctx.strokeStyle = hullStroke; ctx.lineWidth = 2.3;
+      ctx.beginPath(); ctx.ellipse(0, 0, r * 0.98, r * 0.46, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = trimFill;
+      ctx.beginPath(); ctx.ellipse(0, -r * 0.14, r * 0.8, r * 0.24, 0, Math.PI, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#0284c7';
+      ctx.fillRect(-r * 0.26, -r * 0.68, r * 0.48, r * 0.28);
+      ctx.fillRect(-r * 0.42, r * 0.22, r * 0.72, r * 0.12);
+      ctx.fillStyle = '#e0f2fe';
+      ctx.beginPath(); ctx.arc(r * 0.58, -r * 0.02, r * 0.24, 0, Math.PI * 2); ctx.fill();
+      for (let i = -2; i <= 1; i++) {
+        ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(i * r * 0.25, r * 0.08, r * 0.075, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = glowFill; ctx.beginPath(); ctx.arc(i * r * 0.25, r * 0.08, r * 0.045, 0, Math.PI * 2); ctx.fill();
+      }
+    } else if (subStyle === 5) {
+      // Variety 5: Bio-Lume Deep Drifter (amethyst hull + twin glass research domes + neon magenta fins)
+      ctx.fillStyle = hullFill; ctx.strokeStyle = hullStroke; ctx.lineWidth = 2.3;
+      ctx.beginPath(); ctx.ellipse(0, r * 0.04, r * 0.94, r * 0.45, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = trimFill;
+      ctx.beginPath(); ctx.ellipse(-r * 0.25, -r * 0.4, r * 0.24, r * 0.2, 0, Math.PI, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(r * 0.25, -r * 0.4, r * 0.2, r * 0.18, 0, Math.PI, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = glowFill;
+      ctx.beginPath(); ctx.arc(r * 0.56, r * 0.02, r * 0.22, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = hullStroke; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(-r * 0.65, r * 0.04); ctx.lineTo(r * 0.35, r * 0.04); ctx.stroke();
     } else {
       // Variety 0: Abyssal Survey Submarine (slate hull + twin sonar domes + blue viewports)
       ctx.fillStyle = hullFill;
