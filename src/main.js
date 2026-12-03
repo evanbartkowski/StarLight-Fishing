@@ -186,7 +186,13 @@ save.gemShop = new GemShop(save, uiManager);
 chatManager = new ChatManager(save);
 chatManager.onCaveCommand = () => oceanWorld.caverns.spawnInMap();
 uiManager.setChatManager(chatManager);
-const syncEventClock = () => serverOffset().then(offset => { worldCycle.serverOffset = offset; }).catch(() => {});
+let lastClockSyncAt = 0;
+const syncEventClock = () => {
+  const now = Date.now();
+  if (now - lastClockSyncAt < 60000) return;
+  lastClockSyncAt = now;
+  serverOffset().then(offset => { worldCycle.serverOffset = offset; }).catch(() => {});
+};
 const scheduleIdleTask = (fn, timeout = 2500) => {
   if (typeof window !== 'undefined' && typeof window.requestIdleCallback === 'function') {
     window.requestIdleCallback(() => fn(), { timeout });
@@ -280,11 +286,11 @@ uiManager.onUpgradePurchased = () => {
   uiManager.updateHUD(hook, gameState);
 };
 
-uiManager.onModalClosed = () => {
+uiManager.onModalClosed = (meta = {}) => {
   isMouseDown = false;
   if (gameState === 'AIMING') {
     gameState = 'SURFACE_IDLE';
-  } else if (gameState === 'CATCH_SUMMARY') {
+  } else if (gameState === 'CATCH_SUMMARY' && !meta.skipDiveReset) {
     startDive();
   }
 };
@@ -1022,7 +1028,7 @@ const update = (rawDt) => {
             particles.addTrauma(0.3);
           }
 
-          if (hit.isSunkenSafe && hook.caughtItems.length < hook.capacity) {
+          if (hit.isSunkenSafe && hook.caughtItems.length < hook.capacity + (hook.capacityBoost || 0)) {
             const safeItem = {
               id: 'sunken_safe_' + Date.now(),
               speciesId: 'sunken_safe',
@@ -1247,11 +1253,15 @@ const update = (rawDt) => {
       const afterSafe = () => {
         if (oceanWorld._pendingGhostCaptain) {
           oceanWorld._pendingGhostCaptain = false;
-          uiManager.showNPCModal(createGhostCaptainEncounter(), (opt) => {
-            const res = opt.action ? opt.action(save) : { success: true, message: '👻 The spectral captain vanishes into moonlit mist.' };
-            uiManager.showToast(res.message);
-            showSummary();
-          });
+          uiManager.showNPCModal(
+            createGhostCaptainEncounter(),
+            (opt) => {
+              const res = opt.action ? opt.action(save) : { success: true, message: '👻 The spectral captain vanishes into moonlit mist.' };
+              uiManager.showToast(res.message);
+              showSummary();
+            },
+            showSummary
+          );
         } else {
           showSummary();
         }
@@ -1306,7 +1316,7 @@ const update = (rawDt) => {
               notifyRareCatch(fish);
             }
           }
-          if (hook.caughtItems.length >= hook.capacity) break;
+          if (hook.caughtItems.length >= hook.capacity + (hook.capacityBoost || 0)) break;
         }
       }
 
@@ -1330,7 +1340,7 @@ const update = (rawDt) => {
             oceanWorld.entities.treasures.splice(i, 1);
 
           }
-          if (hook.caughtItems.length >= hook.capacity) break;
+          if (hook.caughtItems.length >= hook.capacity + (hook.capacityBoost || 0)) break;
         }
       }
 
@@ -1353,7 +1363,7 @@ const update = (rawDt) => {
               soundManager.playTreasure();
               oceanWorld.entities.relics.splice(i, 1);
             }
-            if (hook.caughtItems.length >= hook.capacity) break;
+            if (hook.caughtItems.length >= hook.capacity + (hook.capacityBoost || 0)) break;
           }
         }
       }

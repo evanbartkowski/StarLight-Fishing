@@ -127,9 +127,11 @@ export class InteractiveFlora {
         const pulse = 1 + Math.sin(this.timer * 2 + i) * 0.18;
         ctx.scale(pulse, pulse);
 
-        // Soft outer glow halo
-        ctx.shadowColor = '#a78bfa';
-        ctx.shadowBlur = 14;
+        // Soft outer glow halo (cheaper than shadowBlur)
+        ctx.fillStyle = 'rgba(167, 139, 250, 0.28)';
+        ctx.beginPath();
+        ctx.arc(0, -1, 10.5, 0, Math.PI * 2);
+        ctx.fill();
 
         // Diamond-faceted crystal tip
         const crystalGrad = ctx.createRadialGradient(0, 0, 1, 0, 0, 10);
@@ -159,14 +161,16 @@ export class InteractiveFlora {
       }
 
       // Floating stardust pollen motes drifting around the crystal bloom
-      ctx.shadowBlur = 8;
-      ctx.shadowColor = '#c084fc';
-      ctx.fillStyle = '#f8fafc';
       for (let m = 0; m < 5; m++) {
         const angle = (m / 5) * Math.PI * 2 + this.timer * 0.7;
         const dist = 18 + Math.sin(this.timer * 1.5 + m) * 9;
         const mx = Math.cos(angle) * dist + sway * 0.3;
         const my = -r * 0.7 + Math.sin(angle) * (dist * 0.7);
+        ctx.fillStyle = 'rgba(192, 132, 252, 0.3)';
+        ctx.beginPath();
+        ctx.arc(mx, my, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#f8fafc';
         ctx.beginPath();
         ctx.arc(mx, my, 1.3, 0, Math.PI * 2);
         ctx.fill();
@@ -205,10 +209,17 @@ export class InteractiveFlora {
         ctx.moveTo(bx, r * 0.8); ctx.quadraticCurveTo(bx * 0.66 + sway * 0.3, 0, tx + sway, ty * r);
       }
       ctx.stroke();
-      ctx.fillStyle = this.color; ctx.shadowColor = this.tipColor; ctx.shadowBlur = 10;
       for (let j = 0; j < 6; j++) {
         const a = (j / 6) * Math.PI * 2 + this.timer * 0.5, d = 14 + Math.sin(this.timer + j) * 4;
-        ctx.beginPath(); ctx.arc(sway * 0.5 + Math.cos(a) * d, -r * 0.3 + Math.sin(a) * d, 4.5, 0, Math.PI * 2); ctx.fill();
+        const ax = sway * 0.5 + Math.cos(a) * d;
+        const ay = -r * 0.3 + Math.sin(a) * d;
+        ctx.save();
+        ctx.globalAlpha = 0.25;
+        ctx.fillStyle = this.tipColor;
+        ctx.beginPath(); ctx.arc(ax, ay, 7.2, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+        ctx.fillStyle = this.color;
+        ctx.beginPath(); ctx.arc(ax, ay, 4.5, 0, Math.PI * 2); ctx.fill();
       }
     }
     ctx.restore();

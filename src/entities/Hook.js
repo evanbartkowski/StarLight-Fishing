@@ -39,6 +39,8 @@ export class Hook {
     this.bubbleTimer = 0;
 
     // Tension & Durability mechanics
+    this.tension = 0;
+    this.maxTension = 100;
 
     // Instant bite readiness - can hook fish immediately going downwards or reeling
     this.initialBiteWait = 0;
@@ -104,6 +106,8 @@ export class Hook {
     this.diveCombo = 0;
     this._seenNewSpeciesThisDive = null;
     this.tookDamage = false;
+    this.tension = 0;
+    this.maxTension = 100;
     this.shields = this.initialShields;
     this.tiltAngle = 0;
     this.sonarPulseRadius = 0;
@@ -145,6 +149,8 @@ export class Hook {
     this.diveCombo = 0;
     this._seenNewSpeciesThisDive = null;
     this.tookDamage = false;
+    this.tension = 0;
+    this.maxTension = 100;
     this.shields = this.initialShields;
     this.maxDepthReachedThisDive = 0;
     this.rhythmTimer = 0;
@@ -422,7 +428,16 @@ export class Hook {
       }
 
       const stingReelMult = this.stingSlowTimer > 0 ? (this.stingSlowTimer = Math.max(0, this.stingSlowTimer - deltaSec), this.stingSlowMultiplier || 0.48) : 1.0;
-      const targetReelSpeed = baseAutoReelSpeed * speedMult * stingReelMult;
+      const snagMult = zoneManager?.isSnagged ? 0.15 : 1.0;
+      const surgeMult = zoneManager?.isSurging ? 0.72 : 1.0;
+      if (zoneManager && Number.isFinite(this.tension) && this.tension >= (this.maxTension || 100)) {
+        this.tension = Math.round((this.maxTension || 100) * 0.35);
+        this.kelpSlowTimer = Math.max(this.kelpSlowTimer || 0, 1.2);
+        this.kelpSlowMultiplier = 0.55;
+      } else if (Number.isFinite(this.tension)) {
+        this.tension = Math.max(0, this.tension - 8 * deltaSec);
+      }
+      const targetReelSpeed = baseAutoReelSpeed * speedMult * stingReelMult * snagMult * surgeMult;
 
       this.vy += (targetReelSpeed - this.vy) * 8 * deltaSec;
 

@@ -5,6 +5,7 @@ import { chromium } from '@playwright/test';
 
 const template = await readFile('public/sw.js', 'utf8');
 const install = await readFile('src/ui/InstallGame.js', 'utf8');
+const itchHost = await readFile('src/platform/itchHost.js', 'utf8');
 let release = 'one';
 const server = createServer((request, response) => {
   const url = new URL(request.url, 'http://localhost');
@@ -15,6 +16,8 @@ const server = createServer((request, response) => {
       .replace('/* CORE_ASSETS */ []', JSON.stringify(['/index.html','/install.js',`/assets/${release}.js`])));
   } else if (url.pathname === '/install.js') {
     response.setHeader('Content-Type', 'text/javascript'); response.end(install);
+  } else if (url.pathname === '/platform/itchHost.js') {
+    response.setHeader('Content-Type', 'text/javascript'); response.end(itchHost);
   } else if (url.pathname.startsWith('/assets/')) {
     response.setHeader('Content-Type', 'text/javascript'); response.end(`window.loaded=${JSON.stringify(url.pathname)};`);
   } else {

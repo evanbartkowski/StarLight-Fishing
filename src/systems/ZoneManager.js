@@ -100,6 +100,8 @@ export class ZoneManager {
 
     if (gameState !== 'REELING') {
       this.isSnagged = false;
+      this.isSurging = false;
+      this.surgeActiveTimer = 0;
       this.lineHeat = Math.max(0, this.lineHeat - 40 * deltaSec);
       return;
     }
@@ -133,14 +135,20 @@ export class ZoneManager {
 
     // Zone 3: Abyssal Rift — Pressure Surge tension spikes
     if (this.activeZoneId === 'abyssal_rift') {
+      if (this.isSurging) {
+        this.surgeActiveTimer = Math.max(0, (this.surgeActiveTimer || 0) - deltaSec);
+        if (this.surgeActiveTimer <= 0) this.isSurging = false;
+      }
       this.surgeTimer += deltaSec;
       if (this.surgeTimer > 5.5) {
         this.surgeTimer = 0;
         const dampener = this.saveSystem.hasZonePerk('pressure_stabilizer') ? 0.6 : 1.0;
         const spike = 18 * dampener;
-        hook.tension = Math.min(hook.maxTension, hook.tension + spike);
+        const maxT = Number.isFinite(hook.maxTension) ? hook.maxTension : 100;
+        const curT = Number.isFinite(hook.tension) ? hook.tension : 0;
+        hook.tension = Math.min(maxT, curT + spike);
         this.isSurging = true;
-        setTimeout(() => { this.isSurging = false; }, 800);
+        this.surgeActiveTimer = 0.8;
       }
     }
 

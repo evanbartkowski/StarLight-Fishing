@@ -349,7 +349,6 @@ export class Fish {
       ring.life -= deltaSec;
       if (ring.life <= 0) this._warpRings.splice(i, 1);
     }
-    if (this.teleportFlash > 0) this.teleportFlash -= deltaSec;
 
     if (this.isDashing) {
       this.dashTimer -= deltaSec;

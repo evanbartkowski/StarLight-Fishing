@@ -138,9 +138,14 @@ export function drawAttack(ctx, enemy, cameraY, height = 2000) {
   }
   for (const shot of enemy.shots || []) {
     const y = shot.y - cameraY; if (y < -15 || y > height + 15) continue;
-    ctx.fillStyle = enemy.glow || '#67e8f9'; ctx.shadowColor = enemy.glow || '#67e8f9'; ctx.shadowBlur = 10;
+    ctx.save();
+    ctx.globalAlpha = 0.28;
+    ctx.fillStyle = enemy.glow || '#67e8f9';
+    ctx.beginPath(); ctx.arc(shot.x, y, 10, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = enemy.glow || '#67e8f9';
     ctx.beginPath(); ctx.arc(shot.x, y, 6, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#ecfeff'; ctx.shadowBlur = 0;
+    ctx.fillStyle = '#ecfeff';
     ctx.beginPath(); ctx.arc(shot.x - 1, y - 1, 2.5, 0, Math.PI * 2); ctx.fill();
   }
   ctx.restore();

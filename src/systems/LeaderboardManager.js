@@ -160,21 +160,25 @@ export class LeaderboardManager {
     const isVisible=options.isVisible || (()=>typeof document==='undefined'||!document.hidden);
     const events=options.events === undefined ? (typeof window==='undefined'?null:window) : options.events;
     const visibility=typeof document==='undefined'?null:document;
-    let disposed=false,busy=false,timer=null;
-    const queue=()=>{if(!disposed)timer=schedule(refresh,options.intervalMs || 15000);};
-    const stop=()=>{if(disposed)return;disposed=true;cancel(timer);events?.removeEventListener('focus',refresh);events?.removeEventListener('online',refresh);visibility?.removeEventListener?.('visibilitychange',refresh);};
-    const refresh=async()=>{
+    let disposed=false,busy=false,timer=null,lastEventRefresh=0;
+    const queue=()=>{if(!disposed)timer=schedule(()=>refresh(false),options.intervalMs || 15000);};
+    const stop=()=>{if(disposed)return;disposed=true;cancel(timer);events?.removeEventListener('focus',onEvent);events?.removeEventListener('online',onEvent);visibility?.removeEventListener?.('visibilitychange',onEvent);};
+    const refresh=async(fromEvent=false)=>{
       if(disposed||busy)return;
       if(!isActive()){stop();return;}
+      const now=Date.now();
+      if(fromEvent && now-lastEventRefresh<8000)return;
       cancel(timer);
       if(!isVisible()){queue();return;}
       busy=true;
+      lastEventRefresh=now;
       try{const board=await this.getBoard(saveSystem,mode,{...options.queryOptions?.(),fresh:true});if(!disposed&&isActive())await onBoard(board);}
       catch(error){if(!disposed)options.onError?.(error);}
       finally{busy=false;if(!isActive())stop();else queue();}
     };
-    events?.addEventListener('focus',refresh);events?.addEventListener('online',refresh);
-    visibility?.addEventListener?.('visibilitychange',refresh);queue();
+    const onEvent=()=>refresh(true);
+    events?.addEventListener('focus',onEvent);events?.addEventListener('online',onEvent);
+    visibility?.addEventListener?.('visibilitychange',onEvent);queue();
     return stop;
   }
 }

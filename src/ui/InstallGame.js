@@ -1,6 +1,6 @@
 import { ITCH_BUILD, OFFICIAL_SITE } from '../platform/itchHost.js';
 
-export function initializeInstallGame({ production = import.meta.env.PROD } = {}) {
+export function initializeInstallGame({ production = import.meta.env?.PROD } = {}) {
   const button = document.getElementById('btn-install-game'), dialog = document.getElementById('install-dialog');
   if (!button || !dialog) return;
   const status = document.getElementById('offline-status'), guidance = document.getElementById('install-guidance');

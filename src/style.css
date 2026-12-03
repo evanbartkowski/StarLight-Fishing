@@ -57,6 +57,7 @@ html, body {
   left: 0;
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   z-index: 1;
 }
 
@@ -96,6 +97,7 @@ html, body {
   left: 0;
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   background: radial-gradient(circle at center, #0c4a6e 0%, #030712 100%);
   display: flex;
   justify-content: center;
@@ -187,6 +189,7 @@ html, body {
   left: 0;
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   background: rgba(3, 7, 18, 0.85);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
@@ -1259,6 +1262,7 @@ html, body {
   inset: 0;
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   background: rgba(3, 7, 18, 0.72);
   backdrop-filter: blur(10px);
   z-index: 100000;
@@ -6942,6 +6946,12 @@ canvas.journal-fish-preview { width: 240px; height: 100px; max-width: 100%; obje
 @keyframes idle-tip-fade-in {
   from { opacity: 0; transform: translate(-50%, 8px); }
   to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+@media (max-width: 520px) {
+  .minimap-subzones-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+  }
 }
 @media (max-width: 600px) {
   .idle-tip-banner { border-radius: 14px; padding: 9px 12px; gap: 8px; }

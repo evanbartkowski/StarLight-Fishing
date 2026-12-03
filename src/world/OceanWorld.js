@@ -499,7 +499,7 @@ export class OceanWorld {
     this.entities.flora = [];
     this.entities.powerups = [];
 
-    const activeWidth = (typeof screenWidth === 'number' && screenWidth > 200) ? screenWidth : (this.canvas?.clientWidth || this.worldWidth || 1200);
+    const activeWidth = (this.canvas?.clientWidth > 200) ? this.canvas.clientWidth : (this.worldWidth || 1200);
     this.boat.x = activeWidth * .5;
     this.boat.y = this.surfaceY - 14;
     this.boat.bobOffset = 0;
@@ -966,7 +966,7 @@ export class OceanWorld {
     });
 
     // Boat wave physics
-    const activeWidth = (typeof screenWidth === 'number' && screenWidth > 200) ? screenWidth : (this.canvas?.clientWidth || this.worldWidth || 1200);
+    const activeWidth = (this.canvas?.clientWidth > 200) ? this.canvas.clientWidth : (this.worldWidth || 1200);
     if (!Number.isFinite(this.boat.x) || this.boat.x <= 40 || this.boat.x >= activeWidth - 40) {
       this.boat.x = activeWidth * 0.5;
     }
@@ -2483,7 +2483,7 @@ export class OceanWorld {
     const b = this.boat;
     b.width = Number.isFinite(b.width) && b.width > 0 ? b.width : 140;
     b.height = Number.isFinite(b.height) && b.height > 0 ? b.height : 40;
-    const currentScreenWidth = (typeof screenWidth === 'number' && screenWidth > 200) ? screenWidth : (this.canvas?.clientWidth || this.worldWidth || 1200);
+    const currentScreenWidth = (this.canvas?.clientWidth > 200) ? this.canvas.clientWidth : (this.worldWidth || 1200);
     if (!Number.isFinite(b.x) || b.x <= 40 || b.x >= currentScreenWidth - 40) {
       b.x = currentScreenWidth * 0.5;
     }

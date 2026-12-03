@@ -184,14 +184,19 @@ export class TrapSystem {
 
       // Buoy Body (Clean spherical float with quest-like radiance when full, no lines or flags)
       if (isFull) {
-        ctx.shadowColor = '#2dd4bf';
-        ctx.shadowBlur = 12 + Math.sin(b.bobTimer * 3) * 4;
+        const pulse = 3 + Math.sin(b.bobTimer * 3) * 1.5;
+        ctx.save();
+        ctx.globalAlpha = 0.28;
+        ctx.fillStyle = '#2dd4bf';
+        ctx.beginPath();
+        ctx.ellipse(bx, by - 4, 10 + pulse, 13 + pulse, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
       }
       ctx.fillStyle = i === 0 ? '#ea580c' : i === 1 ? '#eab308' : '#0284c7';
       ctx.beginPath();
       ctx.ellipse(bx, by - 4, 10, 13, 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.shadowBlur = 0;
 
       // White reflective center band
       ctx.fillStyle = '#ffffff';

@@ -137,6 +137,7 @@ export class AccountManager {
     const hash = await this.hashPassword(password);
     let cloudUser;
     try {
+      await this._pendingLogout;
       cloudUser = await (await this.loadCloud()).authenticate(trimmed, password, true);
     } catch (error) {
       return { success: false, message: this.cloudError(error) };
@@ -180,6 +181,7 @@ export class AccountManager {
     }
 
     try {
+      await this._pendingLogout;
       const cloud = await this.loadCloud();
       let user;
       try { user = await cloud.authenticate(trimmed, password); }
@@ -218,6 +220,7 @@ export class AccountManager {
     this.cloudSession = null;
     const key = this.getSaveKeyForUser(account.username);
     try {
+      await this._pendingLogout;
       const cloud = await this.loadCloud();
       const remote = await cloud.readCloudSave(account.cloudUid);
       const local = localStorage.getItem(key);
@@ -266,7 +269,7 @@ export class AccountManager {
   }
 
   continueAsGuest() {
-    if (this.activeUser) this.loadCloud().then(cloud => cloud.logoutCloud()).catch(() => {});
+    if (this.activeUser) this._pendingLogout = this.loadCloud().then(cloud => cloud.logoutCloud()).catch(() => {});
     this.cloudSession = null;
     this.activeUser = null;
     this.saveActiveSession(null);
@@ -275,7 +278,7 @@ export class AccountManager {
 
   logout() {
     this.cloudSession = null;
-    this.loadCloud().then(cloud => cloud.logoutCloud()).catch(() => {});
+    this._pendingLogout = this.loadCloud().then(cloud => cloud.logoutCloud()).catch(() => {});
     this.activeUser = null;
     this.saveActiveSession(null);
     return { success: true };

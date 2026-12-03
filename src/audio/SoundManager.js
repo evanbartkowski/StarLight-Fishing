@@ -31,7 +31,7 @@ export class SoundManager {
     let savedMuted = false;
     try {
       if (typeof localStorage !== 'undefined') {
-        const rawSave = localStorage.getItem('starlight_fishing_save');
+        const rawSave = localStorage.getItem('seven_seas_fishing_save_v2') || localStorage.getItem('starlight_fishing_save');
         if (rawSave) {
           const parsed = JSON.parse(rawSave);
           if (parsed?.settings && typeof parsed.settings.isMuted === 'boolean') {

@@ -68,7 +68,7 @@ export class MinimapUI {
             <span style="color:#cbd5e1; font-weight:600;">🌊 Current Depth Layer: <strong style="color:${currentSubZone.color};">${currentSubZone.icon} ${currentSubZone.name}</strong> (${currentDepthMeters.toFixed(1)}m)</span>
             <span style="color:#94a3b8; font-size:0.75rem;">Depth range: 0m - 3050m</span>
           </div>
-          <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:6px; margin-top:4px;">
+          <div class="minimap-subzones-grid" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap:6px; margin-top:4px;">
             ${getRealmDepthZones(currentSea.id).map(sz => {
               const isActive = currentSubZone.id === sz.id;
               const minM = sz.minDepth;

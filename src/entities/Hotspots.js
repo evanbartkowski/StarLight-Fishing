@@ -78,18 +78,21 @@ export class HotspotManager {
 			const radiusY = 4 + phase * 16;
 			const ringAlpha = (1 - phase) * (0.55 + pulse * 0.25) * windowAlpha;
 
-			ctx.strokeStyle = `rgba(186, 230, 253, ${ringAlpha})`;
-			ctx.lineWidth = 1.8 - phase * 0.9;
-			ctx.shadowColor = '#38bdf8';
-			ctx.shadowBlur = 8;
 			ctx.beginPath();
 			ctx.ellipse(spot.x, y + 3, radiusX, radiusY, 0, 0, Math.PI * 2);
+			ctx.strokeStyle = `rgba(56, 189, 248, ${ringAlpha * 0.28})`;
+			ctx.lineWidth = 4.6 - phase * 1.4;
+			ctx.stroke();
+			ctx.strokeStyle = `rgba(186, 230, 253, ${ringAlpha})`;
+			ctx.lineWidth = 1.8 - phase * 0.9;
 			ctx.stroke();
 		}
 
 		// 3. Central light-blue water beacon crystal / shimmer orb
-		ctx.shadowColor = '#7dd3fc';
-		ctx.shadowBlur = 14;
+		ctx.fillStyle = `rgba(125, 211, 252, ${0.28 * windowAlpha})`;
+		ctx.beginPath();
+		ctx.arc(spot.x, y - 2, 7.5 + pulse * 1.8, 0, Math.PI * 2);
+		ctx.fill();
 		ctx.fillStyle = `rgba(255, 255, 255, ${0.9 * windowAlpha})`;
 		ctx.beginPath();
 		ctx.arc(spot.x, y - 2, 3.2 + pulse * 1.2, 0, Math.PI * 2);
@@ -101,8 +104,11 @@ export class HotspotManager {
 			const mx = spot.x + Math.sin(this.timer * 1.5 + i * 2) * (18 + i * 6);
 			const my = y - 4 - motePhase * 28;
 			const moteAlpha = Math.sin(motePhase * Math.PI) * 0.85 * windowAlpha;
+			ctx.fillStyle = `rgba(56, 189, 248, ${moteAlpha * 0.25})`;
+			ctx.beginPath();
+			ctx.arc(mx, my, 3.4, 0, Math.PI * 2);
+			ctx.fill();
 			ctx.fillStyle = `rgba(186, 230, 253, ${moteAlpha})`;
-			ctx.shadowBlur = 6;
 			ctx.beginPath();
 			ctx.arc(mx, my, 1.8, 0, Math.PI * 2);
 			ctx.fill();

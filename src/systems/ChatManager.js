@@ -89,6 +89,7 @@ export class ChatManager {
     if (typeof text !== 'string' || !text.trim() || this.sending) return false;
     this.sending = true;
     try {
+      await this.connect();
       await (await this.loadBackend()).send(text.trim().slice(0, 180), String(sender || '[Global]').slice(0, 40));
       return true;
     } catch (error) { this.lastError = error.code || error.message; return false; }

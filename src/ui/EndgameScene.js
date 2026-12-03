@@ -21,6 +21,9 @@ export class EndgameScene {
     this.auroraTime = 0;
     this.bubbleTime = 0;
     this.timers = [];
+    this._closeTimer = null;
+    this._escapeHandler = null;
+    this._returnFocusEl = null;
     this.onCompleteCallback = null;
     this.isClosing = false;
     this.inTransition = true;
@@ -28,9 +31,27 @@ export class EndgameScene {
   }
 
   show(onComplete) {
-    if (this.container) {
-      this.close();
+    if (this._closeTimer) {
+      clearTimeout(this._closeTimer);
+      this._closeTimer = null;
     }
+    if (this.container) {
+      for (const t of this.timers) clearTimeout(t);
+      this.timers = [];
+      if (this.animFrameId) {
+        cancelAnimationFrame(this.animFrameId);
+        this.animFrameId = null;
+      }
+      if (this._escapeHandler && typeof document !== 'undefined' && typeof document.removeEventListener === 'function') {
+        document.removeEventListener('keydown', this._escapeHandler);
+        this._escapeHandler = null;
+      }
+      try {
+        if (typeof this.container.remove === 'function') this.container.remove();
+      } catch (_) {}
+      this.container = null;
+    }
+    this._returnFocusEl = (typeof document !== 'undefined' && document.activeElement) ? document.activeElement : null;
     this.onCompleteCallback = onComplete;
     this.isClosing = false;
     this.inTransition = true;
@@ -129,6 +150,10 @@ export class EndgameScene {
     this.container = document.createElement('div');
     this.container.id = 'endgame-scene-overlay';
     this.container.className = 'endgame-scene-overlay';
+    this.container.setAttribute?.('role', 'dialog');
+    this.container.setAttribute?.('aria-modal', 'true');
+    this.container.setAttribute?.('aria-label', 'Abyss Epilogue and End Credits');
+    this.container.tabIndex = -1;
 
     const initialTop3 = this.getFallbackTopPlayers();
 
@@ -270,6 +295,21 @@ export class EndgameScene {
     const poemView = this.container.querySelector('#endgame-poem-view');
     poemView?.addEventListener('click', () => {
       this.advancePoemPacing();
+    });
+
+    if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+      this._escapeHandler = (e) => {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          this.close();
+        }
+      };
+      document.addEventListener('keydown', this._escapeHandler);
+    }
+    requestAnimationFrame(() => {
+      try {
+        (skipBtn || this.container)?.focus?.({ preventScroll: true });
+      } catch (_) {}
     });
   }
 
@@ -455,23 +495,15 @@ export class EndgameScene {
       const hue = (b.hue + t * 40) % 360;
       ctx.save();
 
-      // Translucent rainbow sphere body
-      try {
-        const bGrad = ctx.createRadialGradient(
-          b.x - b.radius * 0.35, b.y - b.radius * 0.35, b.radius * 0.08,
-          b.x, b.y, b.radius
-        );
-        bGrad.addColorStop(0, `hsla(${hue}, 100%, 95%, 0.75)`);
-        bGrad.addColorStop(0.35, `hsla(${(hue + 55) % 360}, 95%, 80%, 0.32)`);
-        bGrad.addColorStop(0.72, `hsla(${(hue + 130) % 360}, 90%, 72%, 0.45)`);
-        bGrad.addColorStop(1, `hsla(${(hue + 210) % 360}, 100%, 85%, 0.85)`);
-        ctx.fillStyle = bGrad;
-      } catch (_) {
-        ctx.fillStyle = `hsla(${hue}, 90%, 80%, 0.6)`;
-      }
-
+      // Translucent layered rainbow sphere body (avoids per-frame radial gradient allocations)
+      ctx.fillStyle = `hsla(${(hue + 170) % 360}, 95%, 78%, 0.42)`;
       ctx.beginPath();
       ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = `hsla(${(hue + 55) % 360}, 95%, 86%, 0.28)`;
+      ctx.beginPath();
+      ctx.arc(b.x - b.radius * 0.22, b.y - b.radius * 0.22, b.radius * 0.65, 0, Math.PI * 2);
       ctx.fill();
 
       // Glowing rainbow contour rim
@@ -699,6 +731,18 @@ export class EndgameScene {
       this._windowResizeHandler = null;
     }
 
+    if (this._escapeHandler && typeof document !== 'undefined' && typeof document.removeEventListener === 'function') {
+      document.removeEventListener('keydown', this._escapeHandler);
+      this._escapeHandler = null;
+    }
+
+    if (this._returnFocusEl && this._returnFocusEl.isConnected && typeof this._returnFocusEl.focus === 'function') {
+      try {
+        this._returnFocusEl.focus({ preventScroll: true });
+      } catch (_) {}
+    }
+    this._returnFocusEl = null;
+
     // Stop special music
     soundManager.stopEndgameMusic();
 
@@ -708,21 +752,25 @@ export class EndgameScene {
     }
 
     if (this.container) {
-      this.container?.classList?.remove?.('visible');
-      const closeTimer = setTimeout(() => {
+      const closingContainer = this.container;
+      closingContainer?.classList?.remove?.('visible');
+      this._closeTimer = setTimeout(() => {
+        this._closeTimer = null;
         try {
-          if (typeof this.container?.remove === 'function') {
-            this.container.remove();
+          if (typeof closingContainer?.remove === 'function') {
+            closingContainer.remove();
           }
         } catch (_) {}
-        this.container = null;
+        if (this.container === closingContainer) {
+          this.container = null;
+        }
         if (typeof this.onCompleteCallback === 'function') {
           const cb = this.onCompleteCallback;
           this.onCompleteCallback = null;
           cb();
         }
       }, 800);
-      this.timers.push(closeTimer);
+      this.timers.push(this._closeTimer);
     } else {
       if (typeof this.onCompleteCallback === 'function') {
         const cb = this.onCompleteCallback;

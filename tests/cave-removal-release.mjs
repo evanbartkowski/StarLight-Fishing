@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
+import { mkdir } from 'node:fs/promises';
 import {chromium} from '@playwright/test';
 
+await mkdir('.qa', { recursive: true });
 const base=process.env.GAME_TEST_URL||'http://127.0.0.1:5180/';
 const browser=await chromium.launch({channel:'msedge',headless:true});
 try{

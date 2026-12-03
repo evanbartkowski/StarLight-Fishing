@@ -30,13 +30,19 @@ export async function publishScore(accountKey, score, cloudUid = null) {
     await auth.authStateReady();
     if (auth.currentUser?.uid !== cloudUid) throw new Error('Please sign in to update your rank.');
     await setDoc(doc(db, 'leaderboard', cloudUid), { ...score, updatedAt: serverTimestamp() });
-    if (!migrated.has(accountKey)) {
+    const migratedKey = `sl_lb_migrated_${accountKey}`;
+    let alreadyMigrated = migrated.has(accountKey);
+    if (!alreadyMigrated) {
+      try { alreadyMigrated = globalThis.localStorage?.getItem?.(migratedKey) === '1'; } catch {}
+    }
+    if (!alreadyMigrated) {
       const legacy = client(`captain:${accountKey}`);
       await legacy.auth.authStateReady();
       if (legacy.auth.currentUser) {
         try { await deleteDoc(doc(legacy.db, 'leaderboard', legacy.auth.currentUser.uid)); } catch {}
       }
       migrated.add(accountKey);
+      try { globalThis.localStorage?.setItem?.(migratedKey, '1'); } catch {}
     }
     return cloudUid;
   }

@@ -244,10 +244,10 @@ export const NPC_DEFINITIONS = [
         baseCoins: 450,
         baseXp: 180,
         label: 'Challenge Corsair to a Reel Struggle (High Stakes)',
-        desc: 'Wager line skill: 70% chance to claim his Cursed Doubloon Cache (+$450), 30% chance to lose 1 caught fish.',
+        desc: 'Wager line skill: 70% chance to claim his Cursed Doubloon Cache (+$450), 30% chance to lose $120 & suffer Barnacle Drag.',
         cost: 0,
         makeLabel: (coins, xp) => `Challenge Corsair to a Reel Struggle (High Stakes: +$${coins.toLocaleString()}, +${xp} XP)`,
-        makeDesc: (coins, xp, mult, tag) => `Wager line skill: 70% chance to claim his Cursed Doubloon Cache (+$${coins.toLocaleString()}, +${xp} XP), 30% chance to lose 1 caught fish.${tag}`,
+        makeDesc: (coins, xp, mult, tag) => `Wager line skill: 70% chance to claim his Cursed Doubloon Cache (+$${coins.toLocaleString()}, +${xp} XP), 30% chance to lose $120 & suffer Barnacle Drag.${tag}`,
         makeAction: (coins, xp) => (saveSystem) => {
           const win = Math.random() < 0.7;
           if (win) {

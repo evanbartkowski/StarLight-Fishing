@@ -446,10 +446,10 @@ export class UIManager {
     modalOverlay.id = 'modal-overlay';
     modalOverlay.className = 'modal-overlay-hidden';
     modalOverlay.innerHTML = `
-      <div class="modal-card" id="modal-container">
+      <div class="modal-card" id="modal-container" role="dialog" aria-modal="true" aria-labelledby="modal-title" tabindex="-1">
         <div class="modal-header">
           <h2 id="modal-title">Title</h2>
-          <button class="modal-close-btn" id="modal-close">&times;</button>
+          <button type="button" class="modal-close-btn" id="modal-close" aria-label="Close modal">&times;</button>
         </div>
         <div class="modal-body" id="modal-content"></div>
       </div>
@@ -548,21 +548,18 @@ export class UIManager {
         if (lvlEl) lvlEl.textContent = 'Lv. 0';
         if (coinsEl) coinsEl.textContent = '$0';
         if (speciesEl) speciesEl.textContent = `0 / ${FISH_SPECIES.length + LEGENDARY_SPECIES.length}`;
-        if (speciesEl) speciesEl.textContent = '0 / 66';
         return;
       }
       if (usernameOrGuest === '__not_found__') {
         if (lvlEl) lvlEl.textContent = 'Lv. —';
         if (coinsEl) coinsEl.textContent = '$—';
         if (speciesEl) speciesEl.textContent = `— / ${FISH_SPECIES.length + LEGENDARY_SPECIES.length}`;
-        if (speciesEl) speciesEl.textContent = '— / 66';
         return;
       }
       const data = this.saveSystem.getSaveDataForUser(usernameOrGuest);
       if (lvlEl) lvlEl.textContent = `Lv. ${data.level ?? 0}`;
       if (coinsEl) coinsEl.textContent = `$${(data.coins || 0).toLocaleString()}`;
       if (speciesEl) speciesEl.textContent = `${data.speciesCount || 0} / ${FISH_SPECIES.length + LEGENDARY_SPECIES.length}`;
-      if (speciesEl) speciesEl.textContent = `${data.speciesCount || 0} / 66`;
     };
 
     const loggedInView = document.getElementById('auth-logged-in-view');
@@ -723,7 +720,6 @@ export class UIManager {
         updatePreviewStats('__not_found__');
         if (loginFeedback) {
           loginFeedback.textContent = `Enter your password to look up this captain online.`;
-          loginFeedback.textContent = `No account found for "${val}".`;
           loginFeedback.className = 'auth-feedback auth-muted';
         }
       }
@@ -763,15 +759,22 @@ export class UIManager {
       switchTab('login');
     }
 
-    document.getElementById('btn-welcome-start')?.addEventListener('click', async () => {
-      const username = accountManager.getCurrentUser();
-      const account = accountManager.accounts[accountManager.normalizeUsername(username)];
-      if (account?.cloudUid) {
-        const notice = await accountManager.restoreCloudSave(account, true);
-        this.saveSystem.switchToAccount(username);
-        if (notice) this.showToast(notice);
+    const welcomeStartBtn = document.getElementById('btn-welcome-start');
+    welcomeStartBtn?.addEventListener('click', async () => {
+      if (welcomeStartBtn.disabled) return;
+      welcomeStartBtn.disabled = true;
+      try {
+        const username = accountManager.getCurrentUser();
+        const account = accountManager.accounts[accountManager.normalizeUsername(username)];
+        if (account?.cloudUid) {
+          const notice = await accountManager.restoreCloudSave(account, true);
+          this.saveSystem.switchToAccount(username);
+          if (notice) this.showToast(notice);
+        }
+        await launchGame();
+      } finally {
+        welcomeStartBtn.disabled = false;
       }
-      void launchGame();
     });
 
     const startAsGuest = () => {
@@ -934,9 +937,32 @@ export class UIManager {
       if (this.introPlaying) return;
       if (e.key === 'Escape') {
         this.closeMobileMenu();
-        if (this.activeModal) {
+        if (this.activeModal && !this.aquariumOpen) {
           e.preventDefault();
           this.closeModal();
+        }
+        return;
+      }
+      if (e.key === 'Tab' && this.activeModal && !this.aquariumOpen) {
+        const container = document.getElementById('modal-container');
+        if (!container) return;
+        const focusables = [...container.querySelectorAll('button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')]
+          .filter(el => el.offsetParent !== null || el === document.activeElement);
+        if (focusables.length === 0) {
+          e.preventDefault();
+          container.focus?.();
+          return;
+        }
+        const first = focusables[0], last = focusables[focusables.length - 1];
+        if (!container.contains(document.activeElement)) {
+          e.preventDefault();
+          (e.shiftKey ? last : first).focus?.();
+        } else if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus?.();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus?.();
         }
       }
     });
@@ -1426,13 +1452,20 @@ export class UIManager {
       this._activeModalCleanup = null;
       cleanup(true);
     }
+    const container = this._getEl('modal-container');
+    const prevFocus = typeof document !== 'undefined' ? document.activeElement : null;
+    if (prevFocus && container && !container.contains?.(prevFocus)) {
+      this._modalReturnFocus = prevFocus;
+    }
     soundManager.playButtonClick();
     document.getElementById('modal-title').textContent = title;
     document.getElementById('modal-content').innerHTML = contentHtml;
-    this._getEl('modal-container')?.classList.toggle('catch-summary-modal', layout === 'catch-summary');
-    this._getEl('modal-container')?.classList.toggle('bottle-letter-modal', layout === 'bottle-letter');
+    container?.classList.toggle('catch-summary-modal', layout === 'catch-summary');
+    container?.classList.toggle('bottle-letter-modal', layout === 'bottle-letter');
     document.getElementById('modal-overlay').className = 'modal-overlay-visible';
     if (this.voyageObjective) this.voyageObjective.root.hidden = true;
+    const focusTarget = container?.querySelector?.('#modal-close') || container;
+    focusTarget?.focus?.({ preventScroll: true });
   }
 
   closeModal() {
@@ -1464,16 +1497,25 @@ export class UIManager {
       this._returnToCatchSummary = null;
     }
 
+    const suppressReset = Boolean(this._suppressNextDiveReset);
+    this._suppressNextDiveReset = false;
+
     document.getElementById('modal-overlay').className = 'modal-overlay-hidden';
     this.activeModal = null;
     if (typeof cleanup === 'function') {
       cleanup(false);
     }
-    // Restoration cleanup can reopen the catch summary. Keep its haul and
-    // animation active instead of notifying the game to start another dive.
+    // Restoration or chained transition reopened a modal; preserve the haul.
     if (this.activeModal) return;
+    if (this._modalReturnFocus?.isConnected) {
+      this._modalReturnFocus.focus?.({ preventScroll: true });
+    }
+    this._modalReturnFocus = null;
+    const hasExplicitFollowup = Boolean(wasCatchSummary && catchContinue)
+      || Boolean(wasCrateModal && crateCtx?.hook)
+      || Boolean(isInventoryFlowModal && typeof returnToSummary === 'function');
     if (typeof this.onModalClosed === 'function') {
-      this.onModalClosed();
+      this.onModalClosed({ skipDiveReset: suppressReset || hasExplicitFollowup });
     }
     if (wasCrateModal && crateCtx) {
       if (crateCtx.hook) this.openCatchSummary(crateCtx.hook, crateCtx.onContinue);
@@ -1485,8 +1527,9 @@ export class UIManager {
     }
   }
 
-  showNPCModal(npc, onOptionChosen) {
+  showNPCModal(npc, onOptionChosen, onDismiss = null) {
     this.activeModal = 'npc_encounter';
+    let resolved = false;
 
     let optionsHtml = '';
     npc.options.forEach((opt, idx) => {
@@ -1529,16 +1572,24 @@ export class UIManager {
     `;
 
     this.openModal(`Harbor Encounter: ${npc.name}`, contentHtml);
+    this._activeModalCleanup = (isReplacing) => {
+      if (!isReplacing && !resolved && typeof onDismiss === 'function') {
+        resolved = true;
+        onDismiss();
+      }
+    };
 
     const cards = document.querySelectorAll('.npc-option-card');
     cards.forEach((card) => {
       const handleSelect = (e) => {
         e.preventDefault();
         e.stopPropagation();
+        if (resolved) return;
         const target = e.currentTarget || e.target.closest('.npc-option-card');
         const idx = parseInt(target?.dataset?.idx ?? '-1', 10);
         const chosenOpt = npc.options[idx];
         if (chosenOpt && onOptionChosen) {
+          resolved = true;
           onOptionChosen(chosenOpt);
         }
       };
@@ -1716,13 +1767,7 @@ export class UIManager {
 
         button.disabled = true;
         if (await premiumPurchase(this, { kind: 'upgrade', key: upgId, cost: gemCost })) {
-          if (upgId === 'maritimeRadio' && currentLvl === 0) {
-            const captainName = accountManager.getCurrentUser() || 'A new captain';
-            this.chatManager?.sendBroadcast('[Fleet Radio]', `${captainName} has acquired a radio and joined the frequency!`);
-            this.showAccountChat();
-          }
           soundManager.playUpgrade();
-          this.onUpgradePurchased?.();
           this.openShop();
         } else {
           button.disabled = false;
@@ -1903,7 +1948,15 @@ export class UIManager {
 
     listHtml += '</div>';
 
-    const unboxedCrates = hook.caughtItems.filter(i => (i.isCrate || i.category === 'crate') && !i.unboxed);
+    const liveInv = this.saveSystem.getInventory();
+    const unboxedCrates = hook.caughtItems.filter(i => {
+      if (!(i.isCrate || i.category === 'crate') || i.unboxed) return false;
+      if (i.inventoryRef?.instanceId && (i.inventoryRef.unboxed || !liveInv.some(inv => inv.instanceId === i.inventoryRef.instanceId))) {
+        i.unboxed = true;
+        return false;
+      }
+      return true;
+    });
     const hasBottles = hook.caughtItems.some(i => i.isBottle || i.id === 'bottle');
     let remainingGold = subtotal;
     let remainingGems = subtotalGems;
@@ -2199,16 +2252,19 @@ export class UIManager {
             soldGold = res.gold;
             soldGems = res.gems || 0;
             soldItemName = res.item.name;
+          } else {
+            const liveItem = this.saveSystem.getInventory().find(inv => inv.instanceId === item.inventoryRef.instanceId);
+            this.showToast(liveItem?.isLocked ? '🔒 This catch is locked and cannot be sold.' : 'That catch is no longer in your tackle box.');
           }
-        }
-        if (soldGold === 0 && soldGems === 0 && item) {
+        } else if (item) {
           const itemGems = this.saveSystem.getItemGemValue ? this.saveSystem.getItemGemValue(item) : 0;
           if (itemGems > 0) {
             soldGems = itemGems;
             this.saveSystem.addGems(soldGems);
           } else {
             const baseVal = Number.isFinite(item.value) ? item.value : (item.loot && Number.isFinite(item.loot.coins) ? item.loot.coins : 350);
-            soldGold = Math.max(1, Math.round(baseVal * sellMultiplier));
+            const bonusMult = this.saveSystem.getCoinBonusMultiplier ? this.saveSystem.getCoinBonusMultiplier() : 1;
+            soldGold = Math.max(1, Math.round(baseVal * sellMultiplier * bonusMult));
             this.saveSystem.addCoins(soldGold);
           }
         }
@@ -2251,7 +2307,8 @@ export class UIManager {
           } else {
             // Cannot fit into full tackle box, auto-sell so haul is not permanently lost
             const baseVal = Number.isFinite(item.value) ? item.value : (item.loot && Number.isFinite(item.loot.coins) ? item.loot.coins : 350);
-            const gold = Math.max(1, Math.round(baseVal * sellMultiplier));
+            const bonusMult = this.saveSystem.getCoinBonusMultiplier ? this.saveSystem.getCoinBonusMultiplier() : 1;
+            const gold = Math.max(1, Math.round(baseVal * sellMultiplier * bonusMult));
             this.saveSystem.addCoins(gold);
             soldIds.add(instId);
             item._isSold = true;
@@ -2291,15 +2348,15 @@ export class UIManager {
             gold = res.gold;
             gems = res.gems || 0;
           }
-        }
-        if (gold === 0 && gems === 0) {
+        } else {
           const itemGems = this.saveSystem.getItemGemValue ? this.saveSystem.getItemGemValue(item) : 0;
           if (itemGems > 0) {
             gems = itemGems;
             this.saveSystem.addGems(gems);
           } else {
             const baseVal = Number.isFinite(item.value) ? item.value : (item.loot && Number.isFinite(item.loot.coins) ? item.loot.coins : 350);
-            gold = Math.max(1, Math.round(baseVal * sellMultiplier));
+            const bonusMult = this.saveSystem.getCoinBonusMultiplier ? this.saveSystem.getCoinBonusMultiplier() : 1;
+            gold = Math.max(1, Math.round(baseVal * sellMultiplier * bonusMult));
             this.saveSystem.addCoins(gold);
           }
         }
@@ -2334,6 +2391,7 @@ export class UIManager {
     document.getElementById('btn-summary-inventory')?.addEventListener('click', () => {
       const returnFn = () => this.openCatchSummary(hook, onContinue, Boolean(storageOverflow));
       this._onCatchSummaryContinue = null;
+      this._suppressNextDiveReset = true;
       this.closeModal();
       this._returnToCatchSummary = returnFn;
       this.openInventory();

@@ -71,7 +71,6 @@ export class Powerup {
       ctx.fillStyle = grad;
       ctx.beginPath(); ctx.arc(0, 0, this.radius + 9, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#073042';
-      ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 2.5; ctx.shadowColor = this.glow; ctx.shadowBlur = 16;
       ctx.beginPath();
       for (let point = 0; point < 8; point++) {
         const angle = point * Math.PI / 4 - Math.PI / 2;
@@ -79,8 +78,17 @@ export class Powerup {
         const x = Math.cos(angle) * radius, y = Math.sin(angle) * radius;
         if (point === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
       }
-      ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.shadowBlur = 0; ctx.font = 'bold 19px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.closePath();
+      ctx.fill();
+      ctx.save();
+      ctx.globalAlpha = 0.35;
+      ctx.strokeStyle = this.glow;
+      ctx.lineWidth = 6;
+      ctx.stroke();
+      ctx.restore();
+      ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 2.5;
+      ctx.stroke();
+      ctx.font = 'bold 19px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(this.icon, 0, 1);
     });
   }

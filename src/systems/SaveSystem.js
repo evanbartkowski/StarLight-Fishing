@@ -56,7 +56,6 @@ export class SaveSystem {
       boatTrinket: 'none',
       ownedBoatTrinkets: ['none'],
       rodSkin: 'classic',
-      rodSkin: 'classic',
       ownedRodSkins: ['classic'],
       playerTitle: 'none',
       unlockedTitles: ['none'],
@@ -344,7 +343,6 @@ export class SaveSystem {
         ownedRodSkins: Array.isArray(parsed.ownedRodSkins) ? [...new Set(['classic', ...parsed.ownedRodSkins])] : ['classic'],
         playerTitle: PLAYER_TITLES[parsed.playerTitle] ? parsed.playerTitle : 'none',
         unlockedTitles: Array.isArray(parsed.unlockedTitles) ? [...new Set(['none', ...parsed.unlockedTitles])] : ['none'],
-        ownedRodSkins: Array.isArray(parsed.ownedRodSkins) ? [...new Set(['classic', ...parsed.ownedRodSkins])] : ['classic'],
         xp: Math.max(0, parsed.xp || 0),
         coins: Math.max(0, parsed.coins || 0),
         upgrades: { ...def.upgrades, ...(parsed.upgrades || {}) },
@@ -1385,8 +1383,9 @@ export class SaveSystem {
   }
 
   spendGems(amount) {
-    if (amount <= 0) return true;
-    if (this.data.gems >= amount) {
+    if (!Number.isSafeInteger(amount) || amount < 0) return false;
+    if (amount === 0) return true;
+    if ((this.data.gems || 0) >= amount) {
       this.data.gems -= amount;
       this.save();
       return true;

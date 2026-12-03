@@ -106,10 +106,11 @@ export class GemShop {
       const result = await (await this.backend).spendWallet(uid, items, this.save.data.gems);
       if (!this.matchesUser(uid)) return false;
       this.balance = result.gems;
-      this.save.data.gems -= result.earnedSpent;
+      this.save.data.gems = Math.max(0, (this.save.data.gems || 0) - result.earnedSpent);
       this.mergeOwnership(result.cosmetics);
       const applied = apply();
       this.save.save();
+      accountManager.syncCloudSave().catch(() => {});
       return applied;
     } catch (error) { this.ui.showToast(error.message || 'Unable to purchase this style.'); return false; }
     finally { this.busy = false; }
