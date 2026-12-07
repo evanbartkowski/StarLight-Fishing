@@ -1,4 +1,5 @@
 import { VoyageObjective } from './VoyageObjective.js';
+import { leaveWelcome } from './WelcomeTransition.js';
 import { renderDailyCalendar } from './DailyCalendar.js';
 import { renderProgressionShop, bindShopBrowse } from './ShopProgression.js';
 import { openSanctuary } from './SanctuaryPage.js';
@@ -616,15 +617,9 @@ export class UIManager {
       }
 
       try {
-        this.updateHUD();
-      } catch (e) {
-        console.warn('HUD update error:', e);
-      }
-
-      try {
         if (this.onAccountSwitched) {
           this.onAccountSwitched();
-        }
+        } else this.updateHUD();
       } catch (e) {
         console.warn('Account switched callback error:', e);
       }
@@ -635,10 +630,7 @@ export class UIManager {
 
       this._focusedCaptain = null;
 
-      welcomePopup.classList.add('welcome-overlay-hidden');
-      setTimeout(() => {
-        welcomePopup.style.display = 'none';
-      }, 400);
+      await leaveWelcome(welcomePopup, { reducedMotion:!!globalThis.__starlightSettings?.reducedMotion });
 
       const showGuide=()=>this.voyageObjective.start();
       if (opening) {
@@ -766,6 +758,10 @@ export class UIManager {
     welcomeStartBtn?.addEventListener('click', async () => {
       if (welcomeStartBtn.disabled) return;
       welcomeStartBtn.disabled = true;
+      welcomeStartBtn.setAttribute('aria-busy', 'true');
+      const label = welcomeStartBtn.querySelector('span');
+      const originalLabel = label?.textContent;
+      if (label) label.textContent = 'Preparing…';
       try {
         const username = accountManager.getCurrentUser();
         const account = accountManager.accounts[accountManager.normalizeUsername(username)];
@@ -777,10 +773,13 @@ export class UIManager {
         await launchGame();
       } finally {
         welcomeStartBtn.disabled = false;
+        welcomeStartBtn.removeAttribute('aria-busy');
+        if (label) label.textContent = originalLabel;
       }
     });
 
     const startAsGuest = () => {
+      if (this._launchingGame) return;
       this.saveSystem.switchToAccount(null);
       if (this.saveSystem.data.level <= 1 && this.saveSystem.data.xp === 0 && (!this.saveSystem.data.stats?.totalFishCaught || this.saveSystem.data.stats.totalFishCaught === 0)) {
         this.saveSystem.data.level = 0;
@@ -831,7 +830,7 @@ export class UIManager {
       }
       this.saveSystem.switchToAccount(res.username);
       this.showToast(res.notice || `⚓ Welcome aboard, Captain ${res.username}!`);
-      setTimeout(() => launchGame(), 300);
+      await launchGame();
     };
 
     document.getElementById('btn-auth-login')?.addEventListener('click', handleLogin);
@@ -866,7 +865,7 @@ export class UIManager {
       }
       this.saveSystem.switchToAccount(res.username);
       this.showToast(res.notice || `🎉 Account Created! Welcome, Captain ${res.username}!`);
-      setTimeout(() => launchGame({newCaptain:true}), 350);
+      await launchGame({newCaptain:true});
     };
 
     document.getElementById('btn-auth-register')?.addEventListener('click', handleRegister);
@@ -4276,6 +4275,8 @@ export class UIManager {
       this.closeModal();
       const welcome = document.getElementById('welcome-popup');
       if (welcome) {
+        welcome.inert = false;
+        welcome.removeAttribute('aria-hidden');
         welcome.classList.remove('welcome-overlay-hidden');
         welcome.style.display = 'flex';
       }

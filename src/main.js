@@ -271,7 +271,6 @@ uiManager.onAccountSwitched = () => {
   }
   hook.applyUpgrades(save);
   oceanWorld.setSaveSystem(save);
-  oceanWorld.setCurrentSea(save.getCurrentSea ? save.getCurrentSea() : 1);
   oceanWorld.populateWorld(save);
   zoneManager.setZone(save.data.currentZone || 'sunken_shallows');
   soundManager.setSeaTrack(save.getCurrentSea());
@@ -1789,7 +1788,7 @@ requestAnimationFrame(() => {
 
 // Start game loop
 const welcomeScreen = document.getElementById('welcome-popup');
-const gameLoop = new GameLoop(update, render, () => (uiManager.activeModal || welcomeScreen?.style.display !== 'none') ? 1000 / 15 : 0);
+const gameLoop = new GameLoop(update, render, () => (uiManager.activeModal || (welcomeScreen?.style.display !== 'none' && !welcomeScreen?.classList.contains('welcome-overlay-hidden'))) ? 1000 / 15 : 0);
 gameLoop.start();
 
 // Global audio gesture unlock: ensure music starts seamlessly on any user interaction or window focus

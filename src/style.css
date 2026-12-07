@@ -198,14 +198,20 @@ html, body {
   align-items: center;
   z-index: 200;
   padding: 20px;
-  transition: opacity 0.4s ease, visibility 0.4s ease;
+  transition: opacity 0.16s ease-out, visibility 0.16s ease-out;
 }
 
 .welcome-overlay-hidden {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
+
+/* Freeze the covered start-screen decoration while the sea takes over. */
+.welcome-overlay-hidden *,.welcome-overlay-hidden *::before,.welcome-overlay-hidden *::after { animation-play-state: paused !important; }
+@media (prefers-reduced-motion: reduce) { .welcome-overlay { transition: none; } }
 
 .welcome-card {
   position: relative;
@@ -1843,20 +1849,21 @@ html, body {
   background: transparent;
   border: 1px solid transparent;
   color: #94a3b8;
-  padding: 12px 10px 10px;
+  padding: 8px 12px;
   border-radius: 12px;
   font-family: inherit;
   font-weight: 800;
   font-size: 0.95rem;
   cursor: pointer;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   align-items: center;
   justify-content: flex-start;
-  gap: 6px;
-  text-align: center;
-  min-height: 84px;
+  gap: 10px;
+  text-align: left;
+  min-height: 52px;
+  min-width: 0;
 }
 
 .primary-tab-btn:hover {
@@ -1906,7 +1913,7 @@ html, body {
 .journal-wrapper {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 9px;
 }
 
 .journal-tabs {
@@ -1921,12 +1928,14 @@ html, body {
 .journal-nav-collections { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 
 .journal-nav-btn {
-  min-height: 78px;
+  min-height: 52px;
+  min-width: 0;
 }
+.journal-nav-primary { width:min(100%,760px); padding:5px; gap:6px; margin-bottom:10px; }
 
 .journal-nav-art {
-  width: 34px;
-  height: 34px;
+  width: 30px;
+  height: 30px;
   border-radius: 8px;
   overflow: hidden;
   flex-shrink: 0;
@@ -1940,7 +1949,9 @@ html, body {
 .journal-nav-copy {
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-start;
+  min-width: 0;
+  text-align: left;
   gap: 2px;
   line-height: 1.15;
 }
@@ -1963,15 +1974,19 @@ html, body {
 
 .journal-tabs .tab-btn {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   align-items: center;
   justify-content: flex-start;
-  text-align: center;
-  gap: 6px;
-  padding: 8px 8px 6px;
+  text-align: left;
+  gap: 9px;
+  padding: 8px 10px;
   border-radius: 10px;
-  min-height: 78px;
+  min-height: 52px;
+  transition: background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
 }
+
+.journal-tabs .tab-btn:not(.active):hover { color:#e8eff5; background:#25394b; border-color:#6ca3b76b; box-shadow:inset 2px 0 #83c8d7; }
+.journal-nav-btn:focus-visible { outline:2px solid #9fdae8; outline-offset:2px; }
 
 .tab-btn.active {
   background: #0284c7;
@@ -3951,12 +3966,14 @@ canvas.journal-fish-preview { width: 240px; height: 100px; max-width: 100%; obje
 }
 @media (max-width: 600px) {
   .primary-menu-tabs { padding: 6px; gap: 6px; width: 100%; }
-  .primary-tab-btn { font-size: .78rem; padding: 8px 6px; min-height: 72px; }
+  .primary-tab-btn { font-size: .78rem; padding: 8px; min-height: 52px; gap:8px; }
   .journal-nav-featured, .journal-nav-collections, .almanac-zone-pills { grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
   .journal-nav-featured .tab-btn:last-child { grid-column: 1 / -1; }
   .journal-tabs { gap: 6px; }
-  .journal-tabs .tab-btn { font-size: .73rem; padding: 8px; min-height: 72px; }
-  .journal-nav-art { width: 28px; height: 28px; }
+  .journal-tabs .tab-btn { font-size: .73rem; padding: 8px; min-height: 52px; gap:8px; }
+  .journal-nav-art { width: 26px; height: 26px; }
+  .journal-nav-copy strong { font-size:.77rem; line-height:1.25; }
+  .journal-nav-copy small { font-size:.65rem; }
   .minimap-header-bar { flex-direction: column; align-items: start; gap: 10px; padding: 12px; }
   .minimap-weather-current { font-size: .8rem; }
 }

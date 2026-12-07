@@ -8,7 +8,7 @@ import { GROWTH_NAMES } from '../../functions/shared/CompanionLife.js';
 const escape = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 const starfield = () => `<div class="bond-atmosphere" aria-hidden="true">${Array.from({length:18},(_,i)=>`<i style="--i:${i};--x:${(i*37+11)%100}%;--y:${(i*23+7)%100}%"></i>`).join('')}</div>`;
 const eggText = 'Inside the sealed box rests a mysterious egg. Its origins are unknown, but something within seems to be stirring. Perhaps it will hatch soon...';
-export const rarityBadge = rarity => { const r = COMPANION_RARITIES[rarity]; return `<span class="bond-rarity" style="--bond-rarity:${r.color}"><i>${r.mark}</i>${r.name}</span>`; };
+export const rarityBadge = rarity => { const r = COMPANION_RARITIES[rarity]; return `<span class="bond-rarity" style="--bond-rarity:${r.color}">${r.name}</span>`; };
 
 export class MysteryCompanion {
   constructor(service, ui, world, sound) {
@@ -239,8 +239,23 @@ export class MysteryCompanion {
   crewHTML() {
     const state = this.service.state, v = companionVariant(state?.variantId), pet = v && COMPANION_SPECIES[v.speciesId];
     const level = this.service.save.data.level;
-    return `<section class="bond-crew" aria-label="Lifelong companion">${this.previewNotice()}<p class="bond-eyebrow">THE MYSTERY EGG · YOUR LIFELONG COMPANION</p>${v ? `<div class="bond-crew-main" style="--bond-rarity:${COMPANION_RARITIES[v.rarity].color}"><div class="bond-crew-art">${companionSVG(v.id, true, 'full', state)}</div><div>${rarityBadge(v.rarity)}<h3>${escape(state.name || pet.name)}</h3><p>${pet.name} · ${v.name}</p><p>${pet.description}</p><div class="bond-ability"><strong>${pet.ability}</strong><span>${companionBenefit(state)}</span><small>${this.service.verified ? 'Permanent passive active' : 'Connect to verify your bond'} · visibility never changes benefits</small></div></div></div>${this.life.crewHTML(state)}<form id="bond-name-form"><label for="bond-name">Companion name</label><div class="bond-name-row"><input id="bond-name" value="${escape(state.name || pet.name)}" maxlength="48" required autocomplete="off"><button class="btn btn-secondary" type="submit">Save name</button></div><small>Up to 24 characters.</small></form><button type="button" class="btn btn-secondary" id="bond-visibility" aria-pressed="${state.visible}">${state.visible ? 'Hide companion' : 'Show companion'}</button>${!state.revealed ? '<button type="button" class="btn btn-primary" id="bond-inspect">Meet your companion</button>' : ''}` : `<div class="bond-crew-unhatched"><div class="bond-crew-art">${this.service.phase === 'box' ? mysteryBoxSVG() : mysteryEggSVG()}</div><div><h3>${this.service.phase === 'locked' ? 'A mystery on the horizon' : this.service.phase === 'box' ? 'A sealed box has found you' : 'Your egg is stirring'}</h3><p>Discover a floating box at Level 25. At Level 35, its egg will reveal one of 10 magical companions in 30 appearances.</p><p>One permanent companion. No purchases, swaps or rerolls.</p>${level >= 25 ? '<button type="button" class="btn btn-primary" id="bond-inspect">Inspect your mystery</button>' : `<span class="bond-milestone">Reach Level 25 · ${25 - level} levels to go</span>`}</div></div>`}<p class="bond-error" id="bond-preference-status" role="status">${escape(this.service.error)}</p><details class="bond-odds"><summary>Companion field guide & drop rates</summary>${this.catalogHTML()}</details></section>`;
+    const rarity = v?.rarity || 'sealed';
+    const magic = ['epic', 'legendary', 'mythical'].includes(rarity);
+    const portrait = v ? companionSVG(v.id, true, 'full', state) : this.service.phase === 'box' ? mysteryBoxSVG() : mysteryEggSVG();
+    return `<section class="bond-crew" data-rarity="${rarity}" data-shiny="${!!state?.shiny}" aria-label="Companion Beast">
+      ${magic ? '<div class="bond-crew-aura" aria-hidden="true"><i></i><i></i><i></i><i></i></div>' : ''}
+      <header class="bond-crew-heading"><div><h2>Companion Beast</h2><small>Your lifelong friend</small></div>${v ? rarityBadge(rarity) : '<span class="bond-awaiting">Awaiting first light</span>'}</header>
+      ${this.previewNotice()}
+      <div class="${v ? 'bond-crew-main' : 'bond-crew-unhatched'}"><div class="bond-crew-art">${portrait}</div><div class="bond-crew-identity">
+        <h3>${v ? escape(state.name || pet.name) : this.service.phase === 'locked' ? 'A friend on the horizon' : this.service.phase === 'box' ? 'A sealed gift from the sea' : 'Something is stirring'}</h3>
+        ${v ? `<p class="bond-crew-species">${pet.name} &middot; ${v.name}</p><p>${pet.description}</p>` : '<p>A floating box finds you at Level 25. Its egg hatches at Level 35, revealing one permanent magical companion.</p><p class="bond-fine">One lifelong bond. No swaps or rerolls.</p>'}
+      </div></div>
+      ${v ? `<div class="bond-ability"><strong>${pet.ability}</strong><span>${companionBenefit(state)}</span><small>${this.service.verified ? 'Always active, including when hidden.' : 'Connect to verify your bond.'}</small></div>
+        <div class="bond-crew-controls"><form id="bond-name-form"><label for="bond-name">Companion name <small>24 characters max</small></label><div class="bond-name-row"><input id="bond-name" value="${escape(state.name || pet.name)}" maxlength="48" required autocomplete="off"><button class="btn btn-secondary" type="submit">Save name</button></div></form><button type="button" class="btn btn-secondary" id="bond-visibility" aria-pressed="${state.visible}">${state.visible ? 'Hide companion' : 'Show companion'}</button><button class="btn btn-secondary" id="bond-affection" ${!state.visible ? 'disabled' : ''}>Give affection</button></div>
+        ${!state.revealed ? '<button type="button" class="btn btn-primary" id="bond-inspect">Meet your companion</button>' : ''}${this.life.crewHTML(state)}` : level >= 25 ? '<button type="button" class="btn btn-primary" id="bond-inspect">Inspect your mystery</button>' : `<span class="bond-milestone">Reach Level 25 &middot; ${25 - level} levels to go</span>`}
+      <p class="bond-error" id="bond-preference-status" role="status">${escape(this.service.error)}</p><details class="bond-odds"><summary>Companion field guide &amp; drop rates</summary>${this.catalogHTML()}</details></section>`;
   }
+
   bindCrew() {
     this.life.bindCrew();
     document.getElementById('bond-inspect')?.addEventListener('click', () => this.open());
