@@ -779,7 +779,7 @@ export class UIManager {
 
     const startAsGuest = () => {
       this.saveSystem.switchToAccount(null);
-      if (this.saveSystem.data.xp === 0 && (!this.saveSystem.data.stats?.totalFishCaught || this.saveSystem.data.stats.totalFishCaught === 0)) {
+      if (this.saveSystem.data.level <= 1 && this.saveSystem.data.xp === 0 && (!this.saveSystem.data.stats?.totalFishCaught || this.saveSystem.data.stats.totalFishCaught === 0)) {
         this.saveSystem.data.level = 0;
         this.saveSystem.save();
       }
@@ -3669,6 +3669,7 @@ export class UIManager {
     };
 
     const renderCrewTab = () => `<div class="crew-panel">
+      ${this.mysteryCompanion?.crewHTML() || ''}
       <p class="skeleton-header-tip">Your vessel companions. Bring a friend aboard, or choose a new skin for your next voyage. Purchased skins are yours to reuse.</p>
       <div class="crew-grid">${Object.values(PET_DEFINITIONS).map(pet => {
         const unlocked = save.hasPet(pet.id), aboard = save.isPetEquipped(pet.id), skinId = save.getPetSkin(pet.id);
@@ -3763,6 +3764,7 @@ export class UIManager {
     });
 
     const bindCrewEvents = () => {
+      this.mysteryCompanion?.bindCrew();
       document.querySelectorAll('[data-equip-pet]').forEach(button => button.addEventListener('click', () => {
         const id = button.dataset.equipPet;
         save.setPetEquipped(id, !save.isPetEquipped(id));

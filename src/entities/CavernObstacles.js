@@ -53,8 +53,25 @@ export class CavernLivingObstacle {
     // Crab patrol & lunge
     this.alert = 0;
     this.cooldown = 0;
-    // Carnivore snap animation
+    // Carnivore Mario-style launching vine head + snap animation + seed projectiles
     this.biteProgress = 0;
+    this.headX = this.homeX + (this.side === 'right' ? -10 : 10);
+    this.headY = this.homeY;
+    this.vinePhase = 'idle'; // 'idle' | 'windup' | 'shoot' | 'chomp' | 'retract'
+    this.vineTimer = 0;
+    this.strikeX = this.headX;
+    this.strikeY = this.headY;
+    this.strikeStartX = this.headX;
+    this.strikeStartY = this.headY;
+    this.strikeAngle = this.side === 'right' ? Math.PI : 0;
+    this.carnivoreVariant = (Math.round(Math.abs(this.homeY)) % 3 === 0)
+      ? 'spore_volley'
+      : (this.phase > 3.14 ? 'double_snap' : 'vine_shoot');
+    this.projectiles = [];
+    if (this.kind === 'carnivore') {
+      this.x = this.headX;
+      this.y = this.headY;
+    }
     this.hasStingTrail = this.kind === 'jellyfish' && (cfg.hasStingTrail !== undefined ? Boolean(cfg.hasStingTrail) : (Math.round(Math.abs(this.homeX) + Math.abs(this.homeY)) % 2 === 0));
     this.stingTrail = [];
     this._stingTimer = 0.25;
@@ -133,8 +150,106 @@ export class CavernLivingObstacle {
         if (this.crabAmbushTimer <= 0) this.crabAmbushPhase = 'crouch';
       }
     } else if (this.kind === 'carnivore') {
-      const dist = hook ? Math.hypot(hook.x - this.x, hook.y - this.y) : 999;
-      this.alert = dist < 95 ? Math.min(1, this.alert + sec * 4) : Math.max(0, this.alert - sec * 2);
+      const dir = this.side === 'right' ? -1 : 1;
+      const idleX = this.homeX + dir * 10;
+      const idleY = this.homeY + Math.sin(this.timer * 1.8) * 3;
+      const hookActive = hook && ['DESCENDING', 'REELING'].includes(hook.state);
+      const distToBase = hook ? Math.hypot(hook.x - this.homeX, hook.y - this.homeY) : 999;
+
+      // Update any launched venus seed projectiles
+      for (let i = this.projectiles.length - 1; i >= 0; i--) {
+        const pr = this.projectiles[i];
+        pr.x += pr.vx * sec;
+        pr.y += pr.vy * sec;
+        pr.rot += sec * 9;
+        pr.life -= sec;
+        if (pr.life <= 0) this.projectiles.splice(i, 1);
+      }
+
+      this.vineTimer = Math.max(0, this.vineTimer - sec);
+      if (this.vinePhase === 'idle') {
+        this.alert = distToBase < 165 ? Math.min(1, this.alert + sec * 3.5) : Math.max(0, this.alert - sec * 2);
+        this.headX += (idleX - this.headX) * Math.min(1, sec * 7);
+        this.headY += (idleY - this.headY) * Math.min(1, sec * 7);
+        const baseAngle = this.side === 'right' ? Math.PI : 0;
+        this.strikeAngle = hook && distToBase < 185 ? Math.atan2(hook.y - this.headY, hook.x - this.headX) : baseAngle;
+        if (hookActive && this.cooldown <= 0 && distToBase < 132) {
+          const dx = hook.x - this.homeX;
+          const dy = hook.y - this.homeY;
+          const len = Math.max(1, Math.hypot(dx, dy));
+          const reach = clamp(len + 14, 58, 94);
+          this.strikeAngle = Math.atan2(dy, dx);
+          this.strikeX = this.homeX + (dx / len) * reach;
+          this.strikeY = this.homeY + (dy / len) * reach;
+          this.strikeStartX = this.headX;
+          this.strikeStartY = this.headY;
+          this.vinePhase = 'windup';
+          this.vineTimer = 0.50;
+        }
+      } else if (this.vinePhase === 'windup') {
+        this.alert = 1;
+        // Coil head back toward the cliff wall as an unmistakable telegraph before shooting out
+        const p = 1 - this.vineTimer / 0.50;
+        this.headX = this.homeX + dir * (10 - p * 8) + Math.sin(this.timer * 55) * 1.1;
+        this.headY = this.homeY + Math.cos(this.timer * 48) * 1.1;
+        if (this.vineTimer <= 0) {
+          this.strikeStartX = this.headX;
+          this.strikeStartY = this.headY;
+          this.vinePhase = 'shoot';
+          this.vineTimer = 0.22;
+        }
+      } else if (this.vinePhase === 'shoot') {
+        this.alert = 1;
+        const raw = clamp(1 - this.vineTimer / 0.22, 0, 1);
+        const ease = 1 - Math.pow(1 - raw, 3);
+        this.headX = this.strikeStartX + (this.strikeX - this.strikeStartX) * ease;
+        this.headY = this.strikeStartY + (this.strikeY - this.strikeStartY) * ease;
+        if (this.vineTimer <= 0) {
+          this.headX = this.strikeX;
+          this.headY = this.strikeY;
+          this.biteProgress = 1;
+          this.vinePhase = 'chomp';
+          this.vineTimer = this.carnivoreVariant === 'double_snap' ? 0.42 : 0.28;
+          if (this.carnivoreVariant === 'spore_volley') {
+            const ang = this.strikeAngle;
+            for (const spread of [0, -0.24]) {
+              const a = ang + spread;
+              this.projectiles.push({
+                x: this.headX + Math.cos(a) * 12,
+                y: this.headY + Math.sin(a) * 12,
+                vx: Math.cos(a) * 155,
+                vy: Math.sin(a) * 155,
+                rot: 0,
+                life: 1.4,
+                radius: 9,
+              });
+            }
+          }
+        }
+      } else if (this.vinePhase === 'chomp') {
+        this.alert = 1;
+        if (this.carnivoreVariant === 'double_snap' && this.vineTimer < 0.22 && this.biteProgress < 0.35) {
+          this.biteProgress = 0.95;
+        }
+        if (this.vineTimer <= 0) {
+          this.strikeStartX = this.headX;
+          this.strikeStartY = this.headY;
+          this.vinePhase = 'retract';
+          this.vineTimer = 0.55;
+        }
+      } else {
+        this.alert = Math.max(0, this.alert - sec * 2);
+        const raw = clamp(1 - this.vineTimer / 0.55, 0, 1);
+        const ease = raw * raw * (3 - 2 * raw);
+        this.headX = this.strikeStartX + (idleX - this.strikeStartX) * ease;
+        this.headY = this.strikeStartY + (idleY - this.strikeStartY) * ease;
+        if (this.vineTimer <= 0) {
+          this.vinePhase = 'idle';
+          this.cooldown = 1.95;
+        }
+      }
+      this.x = this.headX;
+      this.y = this.headY;
     } else if (this.kind === 'lurker') {
       const dist = hook ? Math.hypot(hook.x - this.x, hook.y - this.y) : 999;
       this.y = this.homeY + Math.sin(this.timer * 1.2) * 8;
@@ -177,6 +292,21 @@ export class CavernLivingObstacle {
           this.stingTrail.splice(i, 1);
           hook.applyStingSlow?.(2.4, 0.48, particles);
           return { type: 'jelly_sting_slow' };
+        }
+      }
+    }
+    // Check launched venus-flytrap seed projectiles even if main plant body is away from hook
+    if (this.kind === 'carnivore' && this.projectiles?.length && !(hook.hazardCooldown > 0)) {
+      for (let i = this.projectiles.length - 1; i >= 0; i--) {
+        const pr = this.projectiles[i];
+        if (Math.hypot(hook.x - pr.x, hook.y - pr.y) < (pr.radius || 9) + 12) {
+          this.projectiles.splice(i, 1);
+          hook.kelpSlowTimer = Math.max(hook.kelpSlowTimer || 0, 1.3);
+          hook.kelpSlowMultiplier = 0.65;
+          hook.takeHazardHit?.(this, particles);
+          soundManager?.playClamSnap?.();
+          particles?.addFloatingText?.('🌿 VENUS SEED SNAP!', hook.x, hook.y - 24, '#fda4af', 15);
+          return { type: 'carnivore_seed_hit' };
         }
       }
     }
@@ -343,36 +473,117 @@ export class CavernLivingObstacle {
       c.fillStyle = '#fde047';
       c.beginPath(); c.arc(-6, -9, 2.5, 0, TAU); c.arc(6, -9, 2.5, 0, TAU); c.fill();
     } else if (this.kind === 'carnivore') {
-      const jawGap = this.biteProgress > 0.2 ? 0.1 : (0.55 + 0.2 * Math.sin(t * 2.2));
       const facing = this.side === 'right' ? -1 : 1;
+      const headDx = (this.headX ?? this.x) - this.x;
+      const headDy = (this.headY ?? this.y) - this.y;
+      const rootOffsetX = this.homeX - this.x;
+      const rootOffsetY = this.homeY - this.y;
+
+      // Translucent telegraph sightline during windup so players can dodge the shot
+      if (this.vinePhase === 'windup') {
+        c.save();
+        c.strokeStyle = 'rgba(251, 113, 133, 0.52)';
+        c.lineWidth = 2;
+        if (typeof c.setLineDash === 'function') c.setLineDash([5, 5]);
+        c.beginPath();
+        c.moveTo(0, 0);
+        c.lineTo(this.strikeX - this.x, this.strikeY - this.y);
+        c.stroke();
+        if (typeof c.setLineDash === 'function') c.setLineDash([]);
+        c.restore();
+      }
+
+      // Root socket anchored deep in cave wall + stretchy thorny vine connecting wall root to flying jaw head
+      c.save();
+      c.translate(rootOffsetX, rootOffsetY);
+      c.save();
       c.scale(facing, 1);
-      // Stone fissure bulb anchoring carnivore root deep in the cave wall
       c.fillStyle = '#1e293b';
-      c.beginPath(); c.ellipse(-16, 11, 12, 8, 0, 0, TAU); c.fill();
-      // Leafy thorny stem growing out of wall crack
-      c.strokeStyle = '#15803d'; c.lineWidth = 4.2;
-      c.beginPath(); c.moveTo(-22, 12); c.quadraticCurveTo(-8, 2, 0, -2); c.stroke();
-      // Bait lure dewdrop glowing at tip
-      c.fillStyle = `${this.accent}55`;
-      c.beginPath(); c.arc(14, -18 + Math.sin(t * 3) * 2, 11, 0, TAU); c.fill();
+      c.beginPath(); c.ellipse(-14, 6, 13, 9, 0, 0, TAU); c.fill();
+      c.fillStyle = '#14532d';
+      c.beginPath(); c.ellipse(-4, 2, 7.5, 6.5, 0, 0, TAU); c.fill();
+      c.restore();
+
+      const vineSpanX = -rootOffsetX + headDx;
+      const vineSpanY = -rootOffsetY + headDy;
+      const vineLen = Math.hypot(vineSpanX, vineSpanY);
+      const bend = Math.sin(t * 5) * Math.min(8, vineLen * 0.14);
+      const nx = vineLen > 1 ? -vineSpanY / vineLen : 0;
+      const ny = vineLen > 1 ? vineSpanX / vineLen : -1;
+      const ctrlX = vineSpanX * 0.5 + nx * bend;
+      const ctrlY = vineSpanY * 0.5 + ny * bend;
+
+      c.strokeStyle = '#15803d'; c.lineWidth = 5.4;
+      c.beginPath(); c.moveTo(-facing * 4, 0); c.quadraticCurveTo(ctrlX, ctrlY, vineSpanX, vineSpanY); c.stroke();
+      c.strokeStyle = '#4ade80'; c.lineWidth = 1.6;
+      c.beginPath(); c.moveTo(-facing * 4, -1); c.quadraticCurveTo(ctrlX, ctrlY - 1, vineSpanX, vineSpanY); c.stroke();
+
+      // Thorns & tiny leaves spaced along extended Mario vine stem
+      const segments = Math.max(2, Math.min(7, Math.floor(vineLen / 18)));
+      for (let i = 1; i < segments; i++) {
+        const u = i / segments;
+        const px = (1 - u) * (1 - u) * (-facing * 4) + 2 * (1 - u) * u * ctrlX + u * u * vineSpanX;
+        const py = 2 * (1 - u) * u * ctrlY + u * u * vineSpanY;
+        const thornSide = i % 2 === 0 ? 1 : -1;
+        c.fillStyle = '#22c55e';
+        c.beginPath();
+        c.moveTo(px, py);
+        c.lineTo(px + nx * thornSide * 7, py + ny * thornSide * 7 - 2);
+        c.lineTo(px + nx * thornSide * 2, py + ny * thornSide * 2 + 4);
+        c.closePath(); c.fill();
+      }
+      c.restore();
+
+      // Drawn snapping Venus flytrap projectiles
+      for (const pr of this.projectiles || []) {
+        c.save();
+        c.translate(pr.x - this.x, pr.y - this.y);
+        c.rotate(pr.rot);
+        c.fillStyle = '#e11d48'; c.strokeStyle = '#fef08a'; c.lineWidth = 1.4;
+        c.beginPath(); c.arc(0, 0, pr.radius || 9, 0, TAU); c.fill(); c.stroke();
+        c.fillStyle = '#ffffff';
+        for (let a = 0; a < 4; a++) {
+          const ang = a * Math.PI * 0.5;
+          c.beginPath();
+          c.moveTo(Math.cos(ang - 0.25) * 6, Math.sin(ang - 0.25) * 6);
+          c.lineTo(Math.cos(ang) * 12, Math.sin(ang) * 12);
+          c.lineTo(Math.cos(ang + 0.25) * 6, Math.sin(ang + 0.25) * 6);
+          c.closePath(); c.fill();
+        }
+        c.restore();
+      }
+
+      // Snap head oriented directly along strike angle
+      const jawGap = this.vinePhase === 'shoot'
+        ? 0.85
+        : (this.biteProgress > 0.25 ? 0.08 : (this.vinePhase === 'windup' ? 0.92 : 0.52 + 0.18 * Math.sin(t * 2.6)));
+      c.save();
+      c.translate(headDx, headDy);
+      c.rotate(this.strikeAngle || 0);
+      // Glowing bait nectar core inside jaws
+      c.fillStyle = `${this.accent}66`;
+      c.beginPath(); c.arc(8, 0, this.vinePhase === 'windup' ? 14 : 10, 0, TAU); c.fill();
       c.fillStyle = '#fef08a';
-      c.beginPath(); c.arc(14, -18 + Math.sin(t * 3) * 2, 3.2, 0, TAU); c.fill();
-      // Two serrated toothed trap-leaves
-      c.fillStyle = '#9f1239'; c.strokeStyle = '#fda4af'; c.lineWidth = 1.4;
+      c.beginPath(); c.arc(8, 0, 3.3, 0, TAU); c.fill();
+      // Polka-spotted Mario Piranha/Flytrap jaw petals + interlocking white fangs
       for (const s of [-1, 1]) {
         c.save();
         c.rotate(s * jawGap);
+        c.fillStyle = '#9f1239'; c.strokeStyle = '#fda4af'; c.lineWidth = 1.5;
         c.beginPath();
-        c.ellipse(9, 0, 14, 7.5, 0, 0, TAU);
+        c.ellipse(10, 0, 14.5, 8, 0, 0, TAU);
         c.fill(); c.stroke();
+        c.fillStyle = '#ffe4e6';
+        c.beginPath(); c.arc(6, s * 2, 1.9, 0, TAU); c.arc(13, s * 1.4, 1.5, 0, TAU); c.fill();
         c.fillStyle = '#fef9c3';
-        for (let tx = 0; tx <= 18; tx += 5) {
+        for (let tx = 1; tx <= 19; tx += 4.5) {
           c.beginPath();
-          c.moveTo(tx - 2, -s * 4); c.lineTo(tx, -s * 9); c.lineTo(tx + 2, -s * 4);
+          c.moveTo(tx - 2, -s * 4); c.lineTo(tx, -s * 9.5); c.lineTo(tx + 2, -s * 4);
           c.fill();
         }
         c.restore();
       }
+      c.restore();
     } else if (this.kind === 'clam') {
       const open = this.openAmount;
       const quiver = (open >= 0.34 && open < 0.58) ? Math.sin(t * 32) * 1.6 : 0;

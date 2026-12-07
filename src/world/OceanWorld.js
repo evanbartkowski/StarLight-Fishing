@@ -514,7 +514,7 @@ export class OceanWorld {
       * (saveSystem.hasActiveBuff?.('cartographerMark') ? 1.25 : 1.0);
     const rareBoost = luckTier.rareBoost * weatherApexMult * buffRareMult;
     const surveyTreasureMult = saveSystem.hasActiveBuff?.('cartographerMark') ? 1.35 : 1.0;
-    const shinyChance = luckTier.shinyChance;
+    const shinyChance = Math.min(1, luckTier.shinyChance * (1 + (saveSystem.getCompanionBonus?.('shiny') || 0)));
 
     const fossilLevel = saveSystem.getUpgradeLevel('fossilRadar') || 0;
     const fossilBonus = UPGRADE_DEFINITIONS.fossilRadar.tiers[fossilLevel]?.fossilBonus || 1.0;
@@ -561,7 +561,7 @@ export class OceanWorld {
     populateBands(fishPool, depth => (5 / (1 + depth / 1800)) * 0.98 * ecology.fish * earlyRealmSpawnMult,
       (species, depth) => (rarityWeight[species.rarity] || 0.01)
         * ({ common: 1 / (1 + depth / 350), uncommon: 1 / (1 + depth / 700), rare: 1 + depth / 300, epic: 1 + depth / 180, legendary: 1 + depth / 185 }[species.rarity] || 1)
-        * (species.rarity === 'legendary' ? rareBoost * 1.15 * ecology.rarity : (['rare', 'epic'].includes(species.rarity) ? rareBoost * 1.5 * ecology.rarity : 1))
+        * (species.rarity === 'legendary' ? rareBoost * 1.15 * ecology.rarity * (1 + (saveSystem.getCompanionBonus?.('legendary') || 0)) : (['rare', 'epic'].includes(species.rarity) ? rareBoost * 1.5 * ecology.rarity * (1 + (saveSystem.getCompanionBonus?.('luck') || 0)) : 1))
         * (species.conditions ? 2.2 : 1)
         * (species.zone === this.currentSeaId ? 1 : 0.03),
       (species, x, y) => this.entities.fish.push(new Fish(species, x, y, fishOptions)));
@@ -774,7 +774,7 @@ export class OceanWorld {
     }
 
     populateBands(TREASURE_ITEMS.filter(item => item.category !== 'fossil' && belongsToRealm(item, this.currentSeaId)),
-      depth => (0.06 + 0.45 * depthProgress(depth)) * (realmProfile.treasureChance * surveyTreasureMult) / 0.2 * ecology.treasure,
+      depth => (0.06 + 0.45 * depthProgress(depth)) * (realmProfile.treasureChance * surveyTreasureMult) / 0.2 * ecology.treasure * (1 + (saveSystem.getCompanionBonus?.('treasure') || 0)),
       item => (rarityWeight[item.rarity] || 0.01) * (item.category === 'fossil' ? fossilBonus : item.isCrate ? .3 * worldCycle.getCrateDropMultiplier() : (item.id === 'bottle' ? 0.09 : 1)),
       (item, x, y) => this.entities.treasures.push(new Treasure(item, x, y)));
 

@@ -244,11 +244,11 @@ export function generateCavern(seed, { width = 1280, surfaceY = 220, lineDepth =
     cave.crystals.push({ x: pt.x, y: pt.y, side: 'left', size: 22, radius: 155, color: style.crystal || style.light, phase: 0 });
   }
 
-  // Unique Living Cavern Enemies & Obstacles: Jellies, Crabs, Carnivores, Crystal Lurkers, Geode Urchins, Fissure Wyrms & Sideways Clams
+  // Unique Living Cavern Enemies & Obstacles: Jellies, Crabs, Launching Flytrap Carnivores, Crystal Lurkers, Geode Urchins, Fissure Wyrms & Sideways Clams
   const obsCount = clamp(Math.floor(height / 520), 2, 6);
   const kinds = ['jellyfish', 'crab', 'carnivore', 'lurker', 'urchin_mine', 'stalker_worm'];
   for (let i = 0; i < obsCount; i++) {
-    const kind = i === obsCount - 1 ? 'clam' : kinds[(i + Math.floor(rng() * kinds.length)) % kinds.length];
+    const kind = i === obsCount - 1 ? 'clam' : (i === 0 ? 'carnivore' : kinds[(i + Math.floor(rng() * kinds.length)) % kinds.length]);
     const side = i % 2 ? 'right' : 'left';
     let y = cave.topY + height * (0.18 + ((i + 0.4) / obsCount) * 0.68);
     // Avoid overlapping wall-mounted flora vertically so flora & wall creatures stay distinct and cleanly reachable

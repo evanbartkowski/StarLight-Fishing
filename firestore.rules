@@ -10,6 +10,8 @@ service cloud.firestore {
     match /aquariums/{uid} { allow read, write: if false; }
     match /premiumReceipts/{id} { allow read, write: if false; }
     match /catchAnnouncements/{id} { allow read, write: if false; }
+    // Includes the egg's hidden outcome. Only the authenticated callable may read or mutate it.
+    match /companionBonds/{uid} { allow read, write: if false; }
     match /stripeReceipts/{id} { allow read, write: if false; }
     match /gemCheckouts/{id} { allow read, write: if false; }
     // Purchased gems: only verified Stripe fulfillment can create/increase credit.

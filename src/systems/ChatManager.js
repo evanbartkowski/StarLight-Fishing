@@ -31,6 +31,18 @@ export class ChatManager {
   async sendMessage(text) {
     if (typeof text === 'string') {
       const clean = text.trim().toLowerCase();
+      if (clean === '/lvl25' || clean === '/lvl35') {
+        const level = clean === '/lvl25' ? 25 : 35;
+        const save = this.saveSystem;
+        save.data.level = level;
+        save.data.xp = 0;
+        if (level >= 36) save.data.pets.shark = true;
+        save.save();
+        save.onLevelUp?.(level);
+        save.companion?.refresh(true);
+        return { secret: true, command: clean.slice(1), success: true,
+          message: `Angler Level ${level}. ${level === 25 ? 'Look for the sealed box on the surface.' : 'Your mystery egg is ready to hatch.'} Your permanent companion cannot be rerolled.` };
+      }
       if (clean === '/cave') {
         const success = !!this.onCaveCommand?.();
         return { secret: true, command: 'cave', success, message: success

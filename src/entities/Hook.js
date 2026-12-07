@@ -66,9 +66,10 @@ export class Hook {
 
     const reelTier = UPGRADE_DEFINITIONS.reelPower?.tiers?.[getLvl('reelPower')] || { multiplier: 1.0 };
     const barnacleMult = saveSystem.hasActiveBuff?.('cursedBarnacles') ? 0.85 : 1.0;
-    this.reelSpeed = (reelTier.multiplier || 1.0) * barnacleMult;
+    this.reelSpeed = (reelTier.multiplier || 1.0) * barnacleMult * (1 + (saveSystem.getCompanionBonus?.('reel') || 0));
 
-    this.knockbackResistance = Math.min(0.4, (getLvl('highTensionLine') || 0) * 0.05);
+    const baseResistance = Math.min(0.4, (getLvl('highTensionLine') || 0) * 0.05);
+    this.knockbackResistance = 1 - (1 - baseResistance) * (1 - (saveSystem.getCompanionBonus?.('resistance') || 0));
 
     const luckLvl = getLvl('lureLuck') || 0;
     this.lureLuckLevel = luckLvl;
@@ -76,11 +77,11 @@ export class Hook {
     this.initialBiteWait = Math.max(1.5, 7.5 - luckLvl * 1.0 - reelLvl * 0.5);
 
     const agilTier = UPGRADE_DEFINITIONS.hookAgility?.tiers?.[getLvl('hookAgility')] || { speedMult: 1.0 };
-    this.agility = agilTier.speedMult || 1.0;
+    this.agility = (agilTier.speedMult || 1.0) * (1 + (saveSystem.getCompanionBonus?.('agility') || 0));
 
     const lanternTier = UPGRADE_DEFINITIONS.abyssalLantern?.tiers?.[getLvl('abyssalLantern')] || { radius: 100 };
     const fogLensMult = saveSystem.hasActiveBuff?.('foggedLens') ? 0.72 : 1.0;
-    this.lanternRadius = Math.round((lanternTier.radius || 100) * fogLensMult);
+    this.lanternRadius = Math.round((lanternTier.radius || 100) * fogLensMult * (1 + (saveSystem.getCompanionBonus?.('lantern') || 0)));
 
     const sonarTier = UPGRADE_DEFINITIONS.treasureSonar?.tiers?.[getLvl('treasureSonar')] || { levelName: 'None' };
     this.sonarLevel = sonarTier.levelName || 'None';

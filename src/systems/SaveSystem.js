@@ -175,7 +175,7 @@ export class SaveSystem {
 
   addXp(amount) {
     if (!Number.isFinite(amount) || amount <= 0) return;
-    const xpMult = this.hasActiveBuff('xpSurge') ? 2 : 1;
+    const xpMult = this.getXpBonusMultiplier();
     this.data.xp += Math.round(amount * xpMult);
 
     let xpReq = this.getXpRequired(this.data.level);
@@ -1015,12 +1015,14 @@ export class SaveSystem {
   }
 
   getCoinBonusMultiplier() {
-    return this.hasActiveBuff('goldSurge') ? 2 : 1;
+    return (this.hasActiveBuff('goldSurge') ? 2 : 1) * (1 + this.getCompanionBonus('gold'));
   }
 
   getXpBonusMultiplier() {
-    return this.hasActiveBuff('xpSurge') ? 2 : 1;
+    return (this.hasActiveBuff('xpSurge') ? 2 : 1) * (1 + this.getCompanionBonus('xp'));
   }
+
+  getCompanionBonus(stat) { return this.companion?.getBonus(stat) || 0; }
 
   addBuff(buffId, durationMs) {
     if (!this.data.buffs) this.data.buffs = {};

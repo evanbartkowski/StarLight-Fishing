@@ -39,63 +39,77 @@ function star5(c, cx, cy, r, fill, stroke = null) {
 }
 
 function drawBackHair(c, d, hair, p) {
-  const h = p.hair, h2 = p.hairSec, style = d.style;
+  const h = p.hair * 1.15, h2 = p.hairSec * 1.15, style = d.style;
   const tipTint = d.fin || '#7c3aed';
-  const outline = '#3b245288';
+  const midGlow = d.light || '#fce7f3';
+  const outline = '#3b245285';
 
-  // Long undulating main hair waterfall trailing sideways as she swims
-  const len = style === 'roseveil' ? -41 : style === 'royal' ? -36 : style === 'chrono' ? -38 : -32;
+  // Long silky multi-wave hair ribbon cascading gracefully behind her swim
+  const len = style === 'roseveil' ? -49 : style === 'royal' ? -45 : style === 'chrono' ? -47 : -41;
   shape(c, q => {
-    q.moveTo(31, -20 + p.head);
-    q.bezierCurveTo(22, -33 + p.head * 0.5, 8, -32 + p.head, -2, -26 + h * 0.3);
-    q.bezierCurveTo(-13, -24 + h * 0.65, len + 9, -29 + h, len, -20 + h);
-    q.quadraticCurveTo(len + 6, -13 + h, len + 12, -15 + h2);
-    q.bezierCurveTo(len + 2, -9 + h2, len + 3, -5 + h, len + 10, -4 + h);
-    q.bezierCurveTo(len + 18, -2 + h2, -6, -9 + h * 0.4, 2, -3 + h2 * 0.5);
-    q.bezierCurveTo(-2, 1 + h2, 7, 3 + h2 * 0.5, 13, -3);
-    q.quadraticCurveTo(22, -6, 28, -5 + p.head);
+    q.moveTo(31, -20.5 + p.head);
+    q.bezierCurveTo(22, -35 + p.head * 0.5, 6, -34 + p.head, -5, -26.5 + h * 0.3);
+    q.bezierCurveTo(-18, -22 + h * 0.6, len + 13, -32 + h, len, -21 + h);
+    q.quadraticCurveTo(len + 8, -17.5 + h, len + 16, -18.5 + h2);
+    q.bezierCurveTo(len + 5, -14 + h2, len + 1, -11.5 + h, len + 9, -10.5 + h);
+    q.quadraticCurveTo(len + 17, -9 + h2, len + 22, -10.5 + h2 * 0.8);
+    q.bezierCurveTo(len + 10, -5.5 + h2, len + 7, -2 + h * 0.8, len + 16, -2.5 + h);
+    q.bezierCurveTo(-6, -3.5 + h * 0.45, -2, 0.5 + h2 * 0.6, 5, -1.5 + h2 * 0.4);
+    q.bezierCurveTo(9, 2.5 + h2 * 0.4, 17, 1.5 + h2 * 0.2, 27.5, -5.5 + p.head);
     q.closePath();
-  }, linear(c, 22, -31, len, -2, hair, tipTint), outline, 0.72);
+  }, linear(c, 22, -31, len, -3, hair, tipTint), outline, 0.68);
 
-  // Secondary lower billowing hair curl layer for lush volume
+  // Flowing secondary billowing silk curl ribbon for lush multi-dimensional movement
   shape(c, q => {
-    q.moveTo(22, -19 + p.head);
-    q.bezierCurveTo(8, -24, -6, -17 + h2, -19, -18 + h);
-    q.quadraticCurveTo(-28, -17 + h, -24, -10 + h2);
-    q.quadraticCurveTo(-11, -7 + h2, 6, -10);
+    q.moveTo(23, -20 + p.head);
+    q.bezierCurveTo(9, -27, -7, -15 + h2, -23, -20 + h);
+    q.bezierCurveTo(-34, -22 + h, len + 11, -14 + h2, len + 16, -9 + h2);
+    q.quadraticCurveTo(-15, -6.5 + h2, 7, -9.5);
     q.closePath();
-  }, linear(c, 16, -22, -24, -10, hair, d.light || tipTint), null);
+  }, linear(c, 16, -24, len + 14, -9, hair, midGlow), null);
 
-  // Silky specular highlight waves gliding down locks
-  for (let i = 0; i < 4; i++) {
+  // Delicate tapering underside tendrils trailing along her waist & hip
+  shape(c, q => {
+    q.moveTo(19, -11 + p.head);
+    q.bezierCurveTo(6, -12, -8, -5 + h2, -26, -5.5 + h);
+    q.quadraticCurveTo(-32, -4 + h, -25, -1.5 + h2);
+    q.quadraticCurveTo(-8, -1.5 + h2 * 0.5, 11, -5.5);
+    q.closePath();
+  }, linear(c, 16, -11, -28, -2, hair, tipTint), outline, 0.45);
+
+  // Flowing S-curve gloss strands catching underwater light
+  for (let i = 0; i < 6; i++) {
+    const startY = -25.5 + i * 2.5 + p.head * 0.55;
+    const endX = len + 12 + (i % 3) * 5;
+    const endY = -19.5 + i * 2.9 + h * (0.8 + (i % 2) * 0.25);
     line(c, q => {
-      q.moveTo(22 - i * 2.5, -24 + i * 1.4 + p.head * 0.6);
-      q.bezierCurveTo(8 - i * 2, -29 + i * 1.8, -6, -16 + i * 1.5 + h * 0.7, len + 12 + i * 3, -17 + i * 2.2 + h);
-    }, i % 2 === 0 ? '#ffffff7a' : '#fef9c34a', 0.85);
+      q.moveTo(22.5 - i * 2.1, startY);
+      q.bezierCurveTo(8 - i * 1.8, startY - 6 + Math.sin(i) * 2.5, -9, startY + 7 + h * 0.65, endX, endY);
+    }, i % 2 === 0 ? '#ffffff88' : '#fef9c355', i === 0 ? 1.05 : 0.72);
   }
 
   // Distinct crown / silhouette ornaments per mermaid style
   if (style === 'royal') {
     // High regal chignon bun with pearl wrap & fluttering ribbons
-    oval(c, 15, -30 + p.head, 7.2, 6.2, linear(c, 10, -36, 20, -24, hair, tipTint), outline, 0.7);
+    oval(c, 15, -30 + p.head, 7.0, 6.0, linear(c, 10, -36, 20, -24, hair, tipTint), outline, 0.68);
     line(c, q => { q.moveTo(10, -31 + p.head); q.quadraticCurveTo(15, -36 + p.head, 20, -30 + p.head); }, '#ffffff88', 0.85);
     line(c, q => { q.moveTo(10, -25 + p.head); q.quadraticCurveTo(15, -27.5 + p.head, 20, -25 + p.head); }, '#fbbf24', 1.8);
-    line(c, q => { q.moveTo(9, -26 + p.head); q.quadraticCurveTo(-2, -31 + h, -12, -28 + h); }, d.fin || '#f472b6', 1.5);
+    line(c, q => { q.moveTo(9, -26 + p.head); q.bezierCurveTo(-4, -33 + h, -14, -27 + h2, -24, -30 + h); }, d.fin || '#f472b6', 1.4);
   } else if (style === 'song') {
     // Sweeping billowing high crest lock with tiny glowing music pearl
     shape(c, q => {
       q.moveTo(17, -23 + p.head);
-      q.bezierCurveTo(6, -37 + p.head, -8, -32 + h, -15, -24 + h);
-      q.quadraticCurveTo(-8, -16 + h, 3, -21 + p.head * 0.5);
+      q.bezierCurveTo(6, -37 + p.head, -9, -33 + h, -19, -25 + h);
+      q.quadraticCurveTo(-10, -17 + h, 3, -21 + p.head * 0.5);
       q.closePath();
-    }, linear(c, -12, -32, 14, -20, '#fce7f3', hair), outline, 0.6);
+    }, linear(c, -14, -33, 14, -20, '#fce7f3', hair), outline, 0.58);
   } else if (style === 'chrono') {
     // Celestial floating star-streamer halo behind head
     line(c, q => {
       q.moveTo(18, -28 + p.head);
-      q.bezierCurveTo(4, -37 + h * 0.5, -15, -34 + h, -28, -26 + h);
-    }, '#e0e7ffaa', 1.25);
-    star5(c, -28, -26 + h, 2.8, '#fef08a');
+      q.bezierCurveTo(3, -38 + h * 0.5, -18, -35 + h, -34, -26 + h);
+    }, '#e0e7ffbb', 1.25);
+    star5(c, -34, -26 + h, 2.8, '#fef08a');
   }
 }
 
@@ -416,59 +430,79 @@ function drawAccessory(c, d, hx, hy) {
 
 function drawFace(c, d, hair, p) {
   const hx = 28, hy = -14.5 + p.head;
-  // Soft rounded 3/4 oval face without harsh chin spike
+  const h = p.hair * 0.55;
+  // Sculpted angular model 3/4 face: tapered brow & temple, high cheekbone, clean sculpted jaw, delicate poised chin
   const outline = q => {
-    q.moveTo(hx - 7.2, hy - 3.4);
-    q.bezierCurveTo(hx - 6.4, hy - 11.6, hx + 2.6, hy - 13.0, hx + 6.9, hy - 7.8);
-    q.bezierCurveTo(hx + 8.6, hy - 4.6, hx + 8.7, -0.4 + hy, hx + 8.2, hy + 2.2);
-    q.bezierCurveTo(hx + 7.7, hy + 5.2, hx + 5.6, hy + 7.6, hx + 2.4, hy + 8.2);
-    q.bezierCurveTo(hx + 0.2, hy + 8.6, hx - 2.0, hy + 7.6, hx - 3.6, hy + 6.0);
-    q.bezierCurveTo(hx - 5.8, hy + 3.8, hx - 7.4, hy + 0.5, hx - 7.2, hy - 3.4);
+    q.moveTo(hx - 6.8, hy - 3.6);
+    q.bezierCurveTo(hx - 6.0, hy - 11.4, hx + 2.2, hy - 12.6, hx + 6.7, hy - 7.6);
+    q.lineTo(hx + 7.7, hy - 3.5);
+    q.quadraticCurveTo(hx + 8.65, hy - 0.6, hx + 8.35, hy + 1.1);
+    q.lineTo(hx + 7.1, hy + 3.4);
+    q.quadraticCurveTo(hx + 6.0, hy + 6.9, hx + 3.7, hy + 8.55);
+    q.lineTo(hx + 1.1, hy + 7.55);
+    q.quadraticCurveTo(hx - 2.6, hy + 5.7, hx - 5.1, hy + 2.4);
+    q.quadraticCurveTo(hx - 6.9, hy - 0.4, hx - 6.8, hy - 3.6);
   };
-  shape(c, outline, linear(c, hx - 3.5, hy - 7.5, hx + 4.5, hy + 8, '#fff4ea', d.skin), '#ad727c', 0.45);
+  shape(c, outline, linear(c, hx - 3.2, hy - 7.5, hx + 4.8, hy + 8.2, '#fff5ec', d.skin), '#a66b78', 0.45);
 
-  // Rosy cheek blush
-  oval(c, hx + 1.8, hy + 3.2, 2.3, 1.2, '#ff77a34a');
-  oval(c, hx + 6.5, hy + 2.4, 1.2, 0.8, '#ff77a338');
+  // Subtle cheekbone glow highlight + angled rose-peach editorial blush contour
+  c.save();
+  c.translate(hx + 1.6, hy + 2.8);
+  c.rotate(-0.34);
+  oval(c, 0, 0, 2.6, 0.9, '#ff6e9c46');
+  oval(c, 0.4, -1.0, 1.8, 0.42, '#fff9f266');
+  c.restore();
+  oval(c, hx + 6.7, hy + 1.9, 1.1, 0.65, '#ff6e9c38');
+  // Delicate jaw shadow plane definition
+  line(c, q => { q.moveTo(hx - 4.0, hy + 3.2); q.quadraticCurveTo(hx + 0.6, hy + 6.8, hx + 3.8, hy + 8.1); }, '#b97c8a55', 0.65);
 
-  // Harmonious paired expressive eyes (both legible and balanced at swim size & card size)
-  drawPrettyEye(c, hx + 5.6, hy - 0.1, 0.84, 0.96, d.eye);
-  drawPrettyEye(c, hx + 0.8, hy + 0.05, 1.02, 1.02, d.eye);
+  // Sleek expressive almond siren eyes with lifted outer lash wing
+  drawPrettyEye(c, hx + 5.75, hy - 0.35, 0.82, 0.92, d.eye);
+  drawPrettyEye(c, hx + 0.9, hy - 0.2, 0.98, 0.96, d.eye);
 
-  // Gentle brows & tiny nose accent
-  line(c, q => { q.moveTo(hx - 1.5, hy - 3.3); q.quadraticCurveTo(hx + 0.8, hy - 4.4, hx + 3.0, hy - 3.3); }, '#7c4c63', 0.48);
-  line(c, q => { q.moveTo(hx + 4.6, hy - 3.3); q.quadraticCurveTo(hx + 5.7, hy - 3.8, hx + 6.8, hy - 3.1); }, '#7c4c63aa', 0.4);
-  oval(c, hx + 4.6, hy + 1.9, 0.45, 0.32, '#c57e8688');
+  // Sculpted high-arch eyebrows & refined nose highlight
+  line(c, q => { q.moveTo(hx - 1.6, hy - 3.2); q.quadraticCurveTo(hx + 1.1, hy - 4.85, hx + 3.2, hy - 3.4); }, '#6e3f57', 0.52);
+  line(c, q => { q.moveTo(hx + 4.7, hy - 3.4); q.quadraticCurveTo(hx + 6.0, hy - 4.2, hx + 7.2, hy - 3.1); }, '#6e3f57cc', 0.42);
+  line(c, q => { q.moveTo(hx + 4.8, hy + 0.1); q.lineTo(hx + 5.3, hy + 2.0); q.lineTo(hx + 4.6, hy + 2.35); }, '#bf7c88aa', 0.52);
 
-  // Sweet rosy smile with subtle pearl lip shine
+  // Sculpted cupid's-bow lips with glossy highlight
   shape(c, q => {
-    q.moveTo(hx + 3.1, hy + 4.6);
-    q.quadraticCurveTo(hx + 4.8, hy + 4.1, hx + 6.3, hy + 4.5);
-    q.quadraticCurveTo(hx + 4.8, hy + 6.1, hx + 3.1, hy + 4.6);
+    q.moveTo(hx + 2.9, hy + 4.7);
+    q.quadraticCurveTo(hx + 4.2, hy + 3.85, hx + 4.9, hy + 4.2);
+    q.quadraticCurveTo(hx + 5.7, hy + 3.85, hx + 6.45, hy + 4.6);
+    q.quadraticCurveTo(hx + 4.85, hy + 6.2, hx + 2.9, hy + 4.7);
     q.closePath();
-  }, '#f47296');
-  line(c, q => { q.moveTo(hx + 3.2, hy + 4.55); q.quadraticCurveTo(hx + 4.8, hy + 5.2, hx + 6.25, hy + 4.5); }, '#9f3d62', 0.4);
-  oval(c, hx + 4.7, hy + 5.2, 0.6, 0.25, '#ffffffcc');
+  }, '#eb628c');
+  line(c, q => { q.moveTo(hx + 3.05, hy + 4.65); q.quadraticCurveTo(hx + 4.8, hy + 5.25, hx + 6.35, hy + 4.55); }, '#99365b', 0.42);
+  oval(c, hx + 4.8, hy + 5.2, 0.65, 0.25, '#ffffffdd');
 
-  // Side-parted glossy bangs curving neatly over crown and cheek (Ref 1/2/3 parted waves)
+  // Swept curtain bangs with silky flowing cheek-framing waves
   const hairTip = d.fin || '#7c3aed';
   shape(c, q => {
-    q.moveTo(hx - 7.1, hy + 1.4);
-    q.bezierCurveTo(hx - 12.6, hy - 6.8, hx - 7.5, hy - 16.2, hx + 1.6, hy - 14.0);
-    q.quadraticCurveTo(hx + 10.4, hy - 13.0, hx + 7.2, hy - 6.2);
-    q.quadraticCurveTo(hx + 2.8, hy - 10.5, hx - 2.6, hy - 7.0);
-    q.quadraticCurveTo(hx - 3.8, hy - 2.2, hx - 7.1, hy + 1.4);
-  }, linear(c, hx, hy - 13.5, hx - 8, hy + 2, hair, hairTip), '#3b245266', 0.52);
+    q.moveTo(hx - 7.4, hy + 2.0);
+    q.bezierCurveTo(hx - 13.4, hy - 6.6, hx - 7.8, hy - 16.8, hx + 1.6, hy - 14.3);
+    q.quadraticCurveTo(hx + 10.6, hy - 13.0, hx + 7.4, hy - 5.9);
+    q.bezierCurveTo(hx + 3.4, hy - 10.2, hx - 2.2, hy - 8.2, hx - 3.2, hy - 3.0);
+    q.quadraticCurveTo(hx - 4.4, hy + 0.8, hx - 7.4, hy + 2.0);
+  }, linear(c, hx + 1, hy - 13.5, hx - 9, hy + 2.5, hair, hairTip), '#3b245266', 0.5);
 
-  // Glossy hair shine halo & soft cheek curl wisps
-  line(c, q => { q.moveTo(hx - 7.6, hy - 2.2); q.quadraticCurveTo(hx - 8.5, hy - 11.4, hx + 1.8, hy - 11.4); }, '#ffffff8c', 0.85);
-  for (const [x, len] of [[hx - 6.8, d.style === 'roseveil' ? 14 : 10], [hx - 9.6, d.style === 'roseveil' ? 11 : 7.5]]) {
-    line(c, q => { q.moveTo(x, hy - 2.6); q.bezierCurveTo(x - 4.4, hy + 2, x + 0.8, hy + len - 2.5, x - 4.2, hy + len); }, '#3b245266', 2.2);
-    line(c, q => { q.moveTo(x, hy - 2.6); q.bezierCurveTo(x - 4.4, hy + 2, x + 0.8, hy + len - 2.5, x - 4.2, hy + len); }, hair, 1.65);
+  // Far-side airy temple wave sweep
+  shape(c, q => {
+    q.moveTo(hx + 5.6, hy - 9.2);
+    q.bezierCurveTo(hx + 9.4, hy - 7.2, hx + 10.8, hy - 2.0, hx + 8.6, hy + 3.2 + h * 0.25);
+    q.quadraticCurveTo(hx + 9.8, hy - 2.8, hx + 6.8, hy - 7.4);
+    q.closePath();
+  }, hair, null);
+
+  // Glossy hair shine halo & graceful long S-wave face-framing wisps
+  line(c, q => { q.moveTo(hx - 8.0, hy - 2.2); q.quadraticCurveTo(hx - 8.6, hy - 11.8, hx + 2.2, hy - 11.4); }, '#ffffff9c', 0.9);
+  for (const [x, len, curve] of [[hx - 6.6, d.style === 'roseveil' ? 16 : 12.5, 4.8], [hx - 9.8, d.style === 'roseveil' ? 13 : 9.5, 3.6]]) {
+    line(c, q => { q.moveTo(x, hy - 2.6); q.bezierCurveTo(x - curve, hy + 2.8, x + 1.6, hy + len - 3.0, x - curve * 1.1, hy + len + h * 0.4); }, '#3b24525a', 2.2);
+    line(c, q => { q.moveTo(x, hy - 2.6); q.bezierCurveTo(x - curve, hy + 2.8, x + 1.6, hy + len - 3.0, x - curve * 1.1, hy + len + h * 0.4); }, hair, 1.6);
   }
 
   // Soft ear + pearl stud earring
-  oval(c, hx - 5.9, hy + 2.4, 1.2, 1.7, d.skin, '#ad727c88', 0.3);
+  oval(c, hx - 5.9, hy + 2.4, 1.15, 1.65, d.skin, '#a66b7888', 0.3);
   oval(c, hx - 5.9, hy + 4.4, 0.72, 0.95, '#fffbeb', '#c99780', 0.35);
 
   drawAccessory(c, d, hx, hy);

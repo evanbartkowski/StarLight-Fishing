@@ -133,3 +133,105 @@ test('God Tier and Mythic fish render distinct background auras and Evan bird sk
     assert.ok(svg.includes('<svg'), `pelican portrait SVG missing for ${skin}`);
   }
 });
+
+test('fossilized cave tooth, cavern opal/pearl, and hollow treasures have unique vector art for water & dive summary', async () => {
+  const { treasureSvg } = await import('../src/rendering/TreasureArtwork.js');
+  const { getTreasureArt } = await import('../src/ui/CustomVectorArt.js');
+  const { Treasure } = await import('../src/entities/Treasure.js');
+
+  const ids = [
+    ['cavern_fossil_tooth', 'Fossilized Cave Tooth'],
+    ['cavern_pearl', 'Cavern Moon Pearl'],
+    ['cavern_opal', 'Tide-Washed Opal'],
+    ['lava_geode', 'Lava Geode'],
+    ['hollow_treasure_0', 'Ancient tide coins'],
+    ['hollow_treasure_2', 'Moonstone pendant'],
+    ['hollow_treasure_5', 'Celestial fragment'],
+  ];
+
+  const svgs = new Set();
+  const ctx = makeMockCtx();
+  for (const [id, name] of ids) {
+    const svg = treasureSvg({ id, name });
+    assert.ok(svg && svg.includes(`data-treasure="${id}"`), `${name} missing treasureSvg art`);
+    assert.equal(getTreasureArt({ id, name }), svg, `${name} fell back to generic art`);
+    svgs.add(svg);
+    const tr = new Treasure({ id, name, rarity: 'rare', value: 180 }, 160, 420);
+    tr.render(ctx, 100);
+    assert.equal(ctx._stackDepth(), 0, `${name} leaked canvas state`);
+  }
+  assert.equal(svgs.size, ids.length, 'Every sunken treasure variant must produce unique art');
+  // Name recovery for saved legacy cavern tooth catches
+  assert.equal(treasureSvg({ id: 'legacy_tooth', name: 'Fossilized Cave Tooth' }), treasureSvg({ id: 'cavern_fossil_tooth', name: 'Fossilized Cave Tooth' }));
+});
+
+test('cave venus flytrap carnivores telegraph, shoot head out on extending vine, fire seeds, and hit hook', async () => {
+  const { CavernLivingObstacle } = await import('../src/entities/CavernObstacles.js');
+  const trap = new CavernLivingObstacle({ kind: 'carnivore', x: 60, y: 510, side: 'left', seaId: 2, phase: 0.4 });
+  const hook = {
+    x: 135,
+    y: 510,
+    state: 'DESCENDING',
+    hazardCooldown: 0,
+    kelpSlowTimer: 0,
+    hits: 0,
+    takeHazardHit() { this.hits++; this.hazardCooldown = 1.2; },
+  };
+  const ctx = makeMockCtx();
+
+  // Trigger windup telegraph when hook enters attack range
+  trap.update(50, hook);
+  assert.equal(trap.vinePhase, 'windup');
+  trap.render(ctx, 0);
+  assert.equal(ctx._stackDepth(), 0);
+
+  // Advance through windup -> shoot (extends head toward hook!)
+  for (let i = 0; i < 12; i++) trap.update(50, hook);
+  assert.ok(['shoot', 'chomp'].includes(trap.vinePhase), `Unexpected phase ${trap.vinePhase}`);
+  assert.ok(trap.headX > trap.homeX + 35, `Expected head to shoot outward from wall (homeX=${trap.homeX}, headX=${trap.headX})`);
+
+  // Move hook directly to launched head -> chomp hits hook
+  hook.x = trap.headX;
+  hook.y = trap.headY;
+  const hit = trap.checkHookInteraction(hook, null, null);
+  assert.equal(hit?.type, 'carnivore_hit');
+  assert.equal(hook.hits, 1);
+
+  trap.render(ctx, 0);
+  assert.equal(ctx._stackDepth(), 0);
+});
+
+test('20 fake decoy companions have distinct art, never roll as outcomes, and all 10 companions have distinct motions', async () => {
+  const { COMPANION_DECOYS, COMPANION_SPECIES, COMPANION_VARIANTS, companionVariant, companionBonuses, rollCompanion } = await import('../functions/shared/CompanionCatalog.js');
+  const { companionDecoySVG, companionPose } = await import('../src/rendering/MysteryCompanionArt.js');
+
+  assert.equal(COMPANION_DECOYS.length, 20);
+  const decoySvgs = new Set();
+  for (const d of COMPANION_DECOYS) {
+    assert.equal(companionVariant(d.id), null, `Decoy ${d.id} must not be resolvable as a real variant`);
+    assert.deepEqual(companionBonuses(d.id), {}, `Decoy ${d.id} must grant no bonuses`);
+    const svg = companionDecoySVG(d.id);
+    assert.ok(svg.includes('<svg') && !/undefined|NaN/.test(svg), `Decoy ${d.id} SVG invalid`);
+    decoySvgs.add(svg);
+  }
+  assert.equal(decoySvgs.size, 20, 'Each of the 20 fake decoy pets must have unique artwork');
+
+  // Verify rollCompanion across uniform buckets never yields a decoy ID
+  for (let i = 0; i < 200; i++) {
+    const rolled = rollCompanion(i / 200);
+    assert.equal(Boolean(rolled?.isDecoy), false);
+    assert.ok(companionVariant(rolled.id));
+  }
+
+  // Verify all 10 species have distinct motion names and produce distinct poses
+  const speciesMotions = new Set(Object.values(COMPANION_SPECIES).map(s => s.motion));
+  assert.equal(speciesMotions.size, 10);
+  const coords = new Set(
+    Object.keys(COMPANION_SPECIES).map(sp => {
+      const vId = COMPANION_VARIANTS.find(v => v.speciesId === sp).id;
+      const p = companionPose(vId, 2.1, { x: 640, y: 210, angle: 0 }, { halfWidth: 130 }, 1280, 1);
+      return `${Math.round(p.x)}:${Math.round(p.y)}`;
+    })
+  );
+  assert.ok(coords.size >= 8);
+});

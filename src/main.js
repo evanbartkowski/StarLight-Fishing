@@ -11,6 +11,7 @@ import './ui/OpeningVoyage.css';
 import './ui/BottleLetters.css';
 import './ui/AquariumSocial.css';
 import './ui/CrewSkins.css';
+import './ui/MysteryCompanion.css';
 import './ui/BrowserLayout.css';
 import './ui/VoyageProgression.css';
 import './ui/HarborRefinement.css';
@@ -34,6 +35,8 @@ import { MinimapUI } from './ui/MinimapUI.js';
 import { ZoneManager } from './systems/ZoneManager.js';
 import { worldCycle } from './systems/WorldCycle.js';
 import { ChatManager } from './systems/ChatManager.js';
+import { CompanionSystem } from './systems/CompanionSystem.js';
+import { MysteryCompanion } from './ui/MysteryCompanion.js';
 import { leaderboardManager } from './systems/LeaderboardManager.js';
 import { accountManager } from './systems/AccountManager.js';
 import { recordDerbyDive } from './systems/WeeklyDerby.js';
@@ -177,6 +180,10 @@ oceanWorld.setSaveSystem(save);
 handleResize();
 
 uiManager = new UIManager(save, triggerCast, startDive, trapSystem, questSystem);
+const companionSystem = new CompanionSystem(save, { preview: import.meta.env.DEV });
+save.companion = companionSystem;
+const mysteryCompanion = new MysteryCompanion(companionSystem, uiManager, oceanWorld, soundManager);
+uiManager.mysteryCompanion = mysteryCompanion;
 oceanWorld.skyEncounters.onArrival = () => uiManager.showToast('A star trader is hovering nearby. Click the saucer to trade.');
 oceanWorld.onMerchantSpawn = () => {
   soundManager.playRareChime?.();
@@ -248,6 +255,9 @@ uiManager.setZoneManager(zoneManager);
 const minimapUI = new MinimapUI(save, soundManager, uiManager, oceanWorld, zoneManager);
 uiManager.setMinimapUI(minimapUI);
 uiManager.onAccountSwitched = () => {
+  companionSystem.ensureIdentity();
+  companionSystem.refresh(true);
+  mysteryCompanion.postponed = false;
   save.save();
   accountManager.syncCloudSave();
   leaderboardReady=true;
@@ -403,6 +413,11 @@ function handlePointerDown(e) {
   isMouseDown = true;
 
   if (gameState === 'SURFACE_IDLE') {
+    if (mysteryCompanion.hitTest(mousePos.x, mousePos.y)) {
+      isMouseDown = false; pointerDownState = null;
+      mysteryCompanion.open();
+      return;
+    }
     // Screen activity tracking resets the shared idle clock before this handler.
     if (oceanWorld) oceanWorld.isAnglerKnitting = false;
 
@@ -799,6 +814,7 @@ const update = (rawDt) => {
   if (typeof document !== 'undefined' && document.hidden) return;
   const dt = Math.min(50, Math.max(0, Number.isFinite(rawDt) ? rawDt : 16));
   const deltaSec = dt / 1000;
+  mysteryCompanion.update(dt, gameState === 'SURFACE_IDLE' && !uiManager.activeModal && welcomeScreen?.style.display === 'none');
 
   // Pause simulation completely after 30 minutes of AFK and ask if player is still there
   const afkStatus = afkManager.tick(deltaSec);
@@ -1642,6 +1658,7 @@ const render = () => {
     ctx.globalCompositeOperation = 'source-over';
     const isSurface = gameState === 'SURFACE_IDLE' || gameState === 'AIMING' || gameState === 'CATCH_SUMMARY' || (hook && hook.state === 'SURFACE_IDLE');
     oceanWorld.renderBoatAndFisherman(ctx, cameraY, isSurface);
+    mysteryCompanion.render(ctx, cameraY, screenWidth, screenHeight);
   } catch (boatErr) {
     console.error('Fatal boat and fisherman render error:', boatErr);
   }

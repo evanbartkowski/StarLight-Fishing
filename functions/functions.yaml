@@ -1,6 +1,21 @@
 {
   "specVersion": "v1alpha1",
   "endpoints": {
+    "companionAction": {
+      "availableMemoryMb": null,
+      "timeoutSeconds": null,
+      "minInstances": null,
+      "maxInstances": 3,
+      "ingressSettings": null,
+      "concurrency": null,
+      "serviceAccountEmail": null,
+      "vpc": null,
+      "platform": "gcfv2",
+      "region": ["us-central1"],
+      "labels": {},
+      "callableTrigger": {},
+      "entryPoint": "companionAction"
+    },
     "announceCatch": {
       "availableMemoryMb": null,
       "timeoutSeconds": null,

@@ -1,0 +1,88 @@
+.bond-panel{max-width:780px;margin:auto;text-align:center;color:#e7e8f5;padding:12px 8px 20px;isolation:isolate}
+.bond-panel h2{font-family:Georgia,serif;font-weight:500;font-size:clamp(25px,4vw,35px);color:#fff1d3;margin:12px 0}
+.bond-eyebrow{font-size:10px!important;letter-spacing:.19em;color:#d5c29b!important;margin:8px 0 12px!important;line-height:1.6}
+.bond-story{max-width:480px;margin:16px auto!important;font-size:15px;line-height:1.85;color:#d2d2e8}
+.bond-fine{font-size:12px!important;line-height:1.7;color:#a5adc7!important;max-width:470px;margin:14px auto!important}
+.bond-preview{padding:8px 12px;background:#9c7fd018;border:1px solid #baa2ed36;border-radius:8px;color:#c8b9e5;font-size:11px!important;line-height:1.6}
+.bond-egg-scene,.bond-hatch-stage{position:relative;height:240px;display:grid;place-items:center;overflow:hidden}
+.bond-egg-scene:before,.bond-hatch-stage:before{content:'';position:absolute;inset:5%;background:radial-gradient(ellipse,#c0a8f02b,transparent 65%);pointer-events:none}
+.bond-egg-art{width:155px;margin:auto;position:relative;animation:bond-levitate 4s ease-in-out infinite}
+.bond-egg-art svg{width:100%;height:auto;display:block}
+.bond-orbit{position:absolute;left:50%;top:51%;width:205px;height:205px;border:1px solid #d5c6f82a;border-radius:50%;transform:translate(-50%,-50%) rotate(-20deg);box-shadow:0 0 0 12px #c6bcff04,0 0 0 30px #c6bcff04}
+.bond-orbit:before,.bond-orbit:after{content:'✦';position:absolute;color:#eed8a6;font-size:15px;top:16%;left:12%;text-shadow:0 0 12px #d5b7ff}
+.bond-orbit:after{top:auto;left:auto;right:7%;bottom:20%;font-size:10px;color:#bccdff}
+.bond-milestone{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 20px;padding:11px 14px;border-top:1px solid #cebdf427;border-bottom:1px solid #cebdf427;color:#d3c4e8;font-size:12px;line-height:1.6;margin:18px 0}
+.bond-panel .btn{min-height:44px;max-width:100%;white-space:normal}
+.bond-odds{margin-top:24px;text-align:left;border-top:1px solid #c7c8ed22;padding:16px 0 0}
+.bond-odds summary{cursor:pointer;font-size:13px;line-height:1.6;color:#c4c9e3;min-height:44px;display:list-item;align-content:center}
+.bond-odds-rates{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;padding:12px 0;font-size:11px}
+.bond-odds-rates span{display:flex;justify-content:space-between;gap:5px;background:#060d1a55;padding:8px;border-radius:5px}
+.bond-rarity{display:inline-flex;align-items:center;gap:6px;font-size:10px!important;color:var(--bond-rarity)!important;text-transform:uppercase;letter-spacing:.1em;line-height:1.5;max-width:100%}
+.bond-rarity i{font-family:Georgia,serif;font-size:10px;font-style:normal;border:1px solid currentColor;border-radius:50%;width:20px;height:20px;display:inline-grid;place-items:center;letter-spacing:0;opacity:.85}
+.bond-catalog{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.bond-catalog article{display:flex;flex-direction:column;align-items:center;text-align:center;background:#070e1e55;padding:8px 5px 10px;border-radius:9px;gap:6px}
+.bond-catalog svg{width:100%;max-width:95px;display:block}
+.bond-catalog strong{font-size:11px;font-weight:500;color:#e5e5ef;line-height:1.5}
+.bond-catalog small{font-size:10px;color:#b1bbd1;line-height:1.6}
+.bond-catalog article>span:last-child{display:flex;gap:5px}
+.bond-catalog article>span:last-child i{display:block;width:9px;height:9px;border-radius:50%;border:1px solid #ffffff30}
+.bond-hatching-egg{width:170px;position:relative;animation:bond-hatch 2.2s ease-in forwards}
+.bond-hatch-light{position:absolute;inset:0;background:radial-gradient(ellipse at center,#fff3d9cc,transparent 65%);opacity:0;animation:bond-flash 2.2s ease-in forwards;pointer-events:none}
+.bond-crack{stroke-dasharray:180;stroke-dashoffset:180;animation:bond-crack 2s ease-in forwards}
+.bond-spinner-stage{padding-top:10px}
+.bond-spinner-window{overflow:hidden;position:relative;isolation:isolate;margin:24px -6px 12px;padding:14px 0 18px;contain:layout paint;background:linear-gradient(90deg,#101a2c,#1c2440,#101a2c);border-block:1px solid #ccb4ee4d;mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+.bond-spinner-pointer{position:absolute;left:50%;top:0;bottom:0;width:2px;transform:translateX(-50%);background:#ffe6a6;box-shadow:0 0 15px #e8c5ff;z-index:2;pointer-events:none}
+.bond-spinner-pointer:before{content:'';position:absolute;left:-6px;top:0;border-left:7px solid transparent;border-right:7px solid transparent;border-top:10px solid #ffe5a7}
+.bond-spinner-strip{position:relative;display:flex;width:max-content;gap:12px;will-change:transform}
+.bond-spinner-card{width:124px;flex:0 0 124px;padding:7px 6px 13px;box-sizing:border-box;background:linear-gradient(180deg,#151e34,#0e1526);border-radius:10px;border:1px solid color-mix(in srgb,var(--bond-rarity) 28%,transparent);border-bottom:3px solid var(--bond-rarity);box-shadow:inset 0 1px 0 #ffffff12;display:flex;flex-direction:column;align-items:center;gap:5px}
+.bond-spinner-card svg{display:block;width:110px;height:110px}
+.bond-spinner-card strong{font-size:11px;font-weight:600;line-height:1.45;color:#eef2ff}
+.bond-spinner-card small{color:#a5afca;font-size:10px}
+.bond-result-art{position:relative;width:215px;margin:6px auto -3px;filter:drop-shadow(0 0 20px color-mix(in srgb,var(--bond-rarity) 35%,transparent));animation:bond-arrive .9s ease-out both}
+.bond-result-art:before{content:'';position:absolute;inset:12%;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--bond-rarity) 24%,transparent),transparent 70%);z-index:-1}
+.bond-result h2{margin-bottom:5px}
+.bond-variant{font-size:12px;color:#afb7d0;letter-spacing:.08em;margin:5px}
+.bond-ability{display:flex;flex-direction:column;gap:7px;padding:17px;background:linear-gradient(120deg,#c4acff12,#8eb8d30b);border:1px solid #b9aff02b;border-radius:10px;margin:17px auto;max-width:450px;text-align:center}
+.bond-ability strong{color:#f5dfac;font-size:13px;font-weight:500;letter-spacing:.05em}
+.bond-ability span{color:#e2e3f3;font-size:13px;line-height:1.6}
+.bond-ability small{color:#aab6cc;font-size:11px;line-height:1.6}
+.bond-skip{background:none;color:#b8c0d5;border:0;text-decoration:underline;font:inherit;font-size:12px;cursor:pointer;min-height:44px;margin:12px}
+.bond-error{color:#f0baae;font-size:12px;line-height:1.7;margin-top:8px;overflow-wrap:anywhere}
+.bond-error:empty{display:none}
+.bond-crew{padding:22px;border:1px solid #bfa2e733;border-radius:14px;background:radial-gradient(ellipse at 0 0,#7773b81a,transparent 70%),#0a1421aa;margin-bottom:24px;color:#d5dced}
+.bond-crew h3{font-family:Georgia,serif;font-size:25px;font-weight:500;color:#f5e6c4;margin:10px 0;overflow-wrap:anywhere}
+.bond-crew p{line-height:1.8;font-size:13px;color:#acb8cc;margin:9px 0}
+.bond-crew-main,.bond-crew-unhatched{display:grid;grid-template-columns:170px minmax(0,1fr);gap:20px;align-items:center}
+.bond-crew-art svg{width:100%;height:auto;display:block}
+.bond-crew .bond-ability{max-width:none;text-align:left;padding:12px;margin:14px 0}
+.bond-crew form{max-width:450px;margin:18px 0 12px}
+.bond-crew label{display:block;color:#c5cee1;font-size:12px;margin-bottom:7px}
+.bond-crew form>small{color:#9caac2;font-size:11px}
+.bond-name-row{display:flex;gap:10px;margin-bottom:6px}
+.bond-name-row input{width:100%;min-width:0;border:1px solid #b5b2e34d;border-radius:7px;background:#0d172a;color:#f3e9d7;padding:10px;font:inherit;font-size:14px;min-height:44px;box-sizing:border-box}
+.bond-name-row .btn{flex-shrink:0}
+.bond-crew button{min-height:44px;white-space:normal;margin-right:5px}
+.bond-surface-target{position:fixed;width:56px;height:56px;border:0;background:transparent;padding:0;cursor:pointer;z-index:8;border-radius:50%;touch-action:manipulation}
+.bond-surface-target:focus-visible{outline:2px solid #efdcaa;outline-offset:2px;background:#c0b2ff18}
+.bond-panel [hidden],.bond-surface-target[hidden]{display:none!important}
+.bond-animated .bond-body{transform-origin:80px 95px;animation:bond-breathe 3s ease-in-out infinite}
+.bond-animated .bond-wing{animation:bond-wing .9s ease-in-out infinite alternate}
+.bond-moth.bond-animated .bond-wing{animation-duration:.45s}
+.bond-phoenix.bond-animated .bond-wing{animation-duration:1.4s}
+.bond-animated .bond-tail{transform-origin:96px 110px;animation:bond-tail 3s ease-in-out infinite}
+.bond-animated .bond-ears{transform-origin:78px 65px;animation:bond-ears 6s ease-in-out infinite}
+.bond-animated .bond-flame{transform-origin:80px 130px;animation:bond-flame 2s ease-in-out infinite}
+.bond-animated .bond-sparks{animation:bond-spark 2.8s ease-in-out infinite alternate}
+@keyframes bond-levitate{50%{transform:translateY(-7px) rotate(2deg)}}
+@keyframes bond-breathe{50%{transform:scale(1.02,.99) translateY(-2px)}}
+@keyframes bond-wing{to{transform:scaleX(.86) translateY(-2px)}}
+@keyframes bond-tail{50%{transform:rotate(5deg)}}
+@keyframes bond-ears{80%,90%{transform:rotate(0deg)}85%{transform:rotate(-5deg)}}
+@keyframes bond-flame{50%{transform:scale(.95,1.04)}}
+@keyframes bond-spark{to{opacity:.35;transform:translateY(-3px)}}
+@keyframes bond-hatch{0%{transform:rotate(0)}35%{transform:rotate(-4deg)}45%{transform:rotate(5deg)}55%{transform:rotate(-6deg)}65%{transform:rotate(7deg)}80%{transform:scale(1.06)}100%{transform:scale(1.2);opacity:0}}
+@keyframes bond-flash{70%{opacity:0}88%{opacity:1}100%{opacity:0}}
+@keyframes bond-crack{to{stroke-dashoffset:0}}
+@keyframes bond-arrive{from{opacity:0;transform:translateY(10px) scale(.9)}to{opacity:1;transform:none}}
+@media(max-width:600px){.bond-crew{padding:15px}.bond-crew-main,.bond-crew-unhatched{grid-template-columns:110px minmax(0,1fr);gap:10px}.bond-crew-main{grid-template-columns:1fr}.bond-crew-main .bond-crew-art{width:155px;margin:auto}.bond-catalog{grid-template-columns:repeat(3,minmax(0,1fr))}.bond-odds-rates{grid-template-columns:repeat(2,minmax(0,1fr))}.bond-name-row{flex-wrap:wrap}.bond-name-row input{flex-basis:100%}.bond-egg-scene,.bond-hatch-stage{height:200px}.bond-orbit{width:175px;height:175px}.bond-story{font-size:14px}.bond-result-art{width:175px}.bond-crew-unhatched{grid-template-columns:1fr}.bond-crew-unhatched .bond-crew-art{width:110px;margin:auto}.bond-crew h3{font-size:23px}.bond-panel{padding-inline:0}}
+@media(prefers-reduced-motion:reduce){.bond-panel *,.bond-animated *{animation:none!important;transition:none!important}.bond-crack{stroke-dashoffset:0}.bond-hatching-egg{opacity:1}}

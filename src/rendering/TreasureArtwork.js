@@ -7,8 +7,19 @@ catalog.set('sunken_safe',{id:'sunken_safe',name:'Sunken Iron Safe',color:'#657c
 ['Ancient tide coins','Amethyst cluster','Moonstone pendant','Petrified star coral','Explorer’s silver compass','Celestial fragment','A drowned astronomer’s tablet','Pearl-inlaid bracelet'].forEach((name,i)=>catalog.set(`hollow_treasure_${i}`,{id:`hollow_treasure_${i}`,name,color:['#c9b57c','#b49be0','#b4d7e8'][i%3],glow:'#d6eaf3'}));
 catalog.set('hollow_lantern_trinket',{id:'hollow_lantern_trinket',name:'A Lantern for the Lost',color:'#8bd9d1',glow:'#c8f3eb'});
 catalog.set('hollow_wishing_pearl',{id:'hollow_wishing_pearl',name:'The Quiet Wish',color:'#d4d8ec',glow:'#fff0d0'});
-const artworkId = item => catalog.has(item?.id) ? item.id : catalog.has(item?.speciesId) ? item.speciesId :
-  (item?.isSunkenSafe || String(item?.id || '').startsWith('sunken_safe_')) ? 'sunken_safe' : null;
+catalog.set('cavern_fossil_tooth',{id:'cavern_fossil_tooth',name:'Fossilized Cave Tooth',category:'treasure',color:'#e7dec8',glow:'#5eead4'});
+catalog.set('cavern_pearl',{id:'cavern_pearl',name:'Cavern Moon Pearl',category:'treasure',color:'#cffafe',glow:'#67e8f9'});
+catalog.set('cavern_opal',{id:'cavern_opal',name:'Tide-Washed Opal',category:'treasure',color:'#a5f3fc',glow:'#f0abfc'});
+const artworkId = item => {
+  if (catalog.has(item?.id)) return item.id;
+  if (catalog.has(item?.speciesId)) return item.speciesId;
+  if (item?.isSunkenSafe || String(item?.id || '').startsWith('sunken_safe_')) return 'sunken_safe';
+  const lowName = String(item?.name || '').toLowerCase();
+  if (lowName === 'fossilized cave tooth') return 'cavern_fossil_tooth';
+  if (lowName === 'cavern moon pearl') return 'cavern_pearl';
+  if (lowName === 'tide-washed opal') return 'cavern_opal';
+  return null;
+};
 const drawings = new Map(), svgCache = new Map(), paths = new WeakMap(), sprites = new Map();
 const gold = '#e9bc68', ink = '#493b57', light = '#fff0c2';
 const p = (d, fill = 'none', stroke = ink, width = 1.5, opacity = 1) => ({ d, fill, stroke, width, opacity });
@@ -320,6 +331,95 @@ function design(item) {
     else if (/crab/.test(n)) a.push(p('M-21 8Q0-29 21 8L13 3Q0-9-13 3Z','#d9c7a8'), lines('M0 8V28M-16 6L-21 16M16 6L21 16',gold,2));
     else if (/shell/.test(n) && !/ammonite/.test(n)) a.push(...[-16,-8,0,8,16].map(x=>lines(`M0 18L${x}-15`,g,1.8)),ellipse(2,6,8,8,'#fff3ed'));
     else a.push(p('M16 6C23-15-2-25-14-8C-25 12 5 23 12 6C18-6-1-14-6-4C-11 6 6 10 5 1Q3-4 0 0','none',g,3));
+  } else if (item.id === 'cavern_fossil_tooth') {
+    // Fossilized Cave Tooth: serrated curved fang anchored in cavern limestone + glowing crystal sliver
+    a = [
+      p('M-24 10L-19-16L4-24L23-12L21 15L-6 23Z', '#3b4858', '#64748b', 1.4),
+      p('M4-20L17-12L10-3Z', '#4c5f73', 'none'),
+      p('M-14-14Q2-23 14-10L11-2Q0-8-12-3Z', '#7d705e', '#453b31', 1.3),
+      p('M-11-4Q0-10 11-2Q9 12-5 24Q-13 11-11-4Z', '#f4ebd4', '#9c8f77', 1.5),
+      p('M-6-4Q-4 9-4 20L1 10L4-2Z', '#ffffff66', 'none'),
+      lines('M-7-2Q-7 8-5 19M4-1Q4 7-3 18M-9 5L-11 8M-8 10L-10 13M8 3L9 6', '#8d7f68', 1.0),
+      p('M14-14L19-21L23-12L17-8Z', '#2dd4bf', '#99f6e4', 1.1),
+    ];
+  } else if (item.id === 'cavern_pearl') {
+    // Cavern Moon Pearl: dark mineral clam cradle holding an iridescent crescent-lit moon pearl
+    a = [
+      p('M-24 6Q-22-17 0-20Q22-17 24 6Q13 21 0 21Q-13 21-24 6Z', '#1e3a52', '#5eead4', 1.5),
+      lines('M-14-12L-6 4M0-17V2M14-12L6 4', '#38bdf866', 1.2),
+      ellipse(0, 6, 17, 10, '#0f2537', '#67e8f9', 1.2),
+      ellipse(0, 2, 12.5, 12.5, '#cffafe', '#67e8f9', 1.5),
+      p('M-7-4Q-10 5-2 10Q-4 4-3-4Z', '#ffffffcc', 'none'),
+      ellipse(-4, -3, 3.2, 2.4, '#ffffff', 'none'),
+    ];
+  } else if (item.id === 'cavern_opal') {
+    // Tide-Washed Opal: smooth wet mineral stone cradling a prismatic fire opal cabochon
+    a = [
+      p('M-24 9C-25-9-11-22 3-21C19-20 26-5 22 11C17 23-14 25-24 9Z', '#334155', '#94a3b8', 1.5),
+      ellipse(1, 0, 14, 15, '#67e8f9', '#e0f2fe', 1.4),
+      p('M-8-5L1-12L10-2L2 10Z', '#f0abfc', 'none'),
+      p('M-3 2L7-4L11 5L0 11Z', '#34d399aa', 'none'),
+      p('M-10 3L-2-6L1 3L-5 9Z', '#fde04799', 'none'),
+      ellipse(-4, -6, 3.5, 2.2, '#ffffffcc', 'none'),
+    ];
+  } else if (item.id === 'hollow_treasure_0' || /tide coins/.test(n)) {
+    a = [
+      ellipse(-7, 9, 13, 13, '#c9b57c', gold, 1.5),
+      ellipse(-7, 9, 8.5, 8.5, 'none', '#854d0e', 1),
+      ellipse(7, -6, 14, 14, gold, ink, 1.6),
+      ellipse(7, -6, 9.5, 9.5, '#fef08a', '#92400e', 1.1),
+      lines('M1-7Q7-12 13-7M1-3Q7 2 13-3', '#92400e', 1.4),
+    ];
+  } else if (item.id === 'hollow_treasure_1' || /amethyst cluster/.test(n)) {
+    a = [
+      p('M-22 17L-14 4L14 4L23 17Z', '#3b2d4d', '#7c6f91', 1.4),
+      p('M-16 12L-19-8L-10-16L-4-4L-6 12Z', '#7e22ce', '#d8b4fe', 1.3),
+      p('M-4 13L-6-16L1-26L9-15L7 13Z', '#a855f7', '#f3e8ff', 1.5),
+      p('M7 13L11-11L19-14L20 12Z', '#9333ea', '#e9d5ff', 1.3),
+      lines('M1-26V9M-11-14L-10 6', '#ffffffaa', 1),
+    ];
+  } else if (item.id === 'hollow_treasure_2' || /moonstone pendant/.test(n)) {
+    a = [
+      lines('M-11-16Q0-29 11-16', '#cbd5e1', 2),
+      ellipse(0, 3, 16, 19, '#64748b', '#e2e8f0', 1.6),
+      ellipse(0, 3, 11, 14, '#bae6fd', '#f8fafc', 1.3),
+      p('M-5-4Q-7 5-1 11Q-2 5 0-4Z', '#ffffffcc', 'none'),
+      ellipse(0, -14, 3, 3, gold, ink, 1),
+    ];
+  } else if (item.id === 'hollow_treasure_3' || /petrified star coral/.test(n)) {
+    a = [
+      p('M-22 14L-19-12L2-22L22-10L19 16L-8 22Z', '#9a8f7b', '#6b6356', 1.5),
+      ...[[-8, -5], [8, -4], [0, 8]].map(([cx, cy]) =>
+        p(`M${cx} ${cy - 7}L${cx + 2} ${cy - 2}L${cx + 7} ${cy}L${cx + 2} ${cy + 2}L${cx} ${cy + 7}L${cx - 2} ${cy + 2}L${cx - 7} ${cy}L${cx - 2} ${cy - 2}Z`, '#d6e8f0', '#64748b', 1)),
+    ];
+  } else if (item.id === 'hollow_treasure_5' || /celestial fragment/.test(n)) {
+    a = [
+      p('M-22 8L-13-19L9-24L24-4L14 19L-11 22Z', '#312e81', '#a5b4fc', 1.6),
+      p('M-11-9L6-14L14 2L-3 12Z', '#6366f1', '#e0e7ff', 1),
+      lines('M-13-19L14 19M9-24L-11 22', '#fde047', 1.2),
+      ellipse(0, -1, 3, 3, '#fef9c3', 'none'),
+    ];
+  } else if (item.id === 'hollow_treasure_6' || /tablet/.test(n)) {
+    a = [
+      p('M-18-22H14L20-16V20H-18Z', '#475569', '#94a3b8', 1.6),
+      lines('M14-22L9-11L15-4L7 4', '#0f172a', 1.5),
+      ellipse(-1, -4, 10, 10, 'none', gold, 1.3),
+      ellipse(-1, -4, 3, 3, gold, 'none'),
+      lines('M-12 13H12M-10 17H8', '#cbd5e1', 1.2),
+    ];
+  } else if (item.id === 'hollow_treasure_7' || /bracelet/.test(n)) {
+    a = [
+      p('M-22 3C-23-16 23-16 22 3C21 17-21 17-22 3ZM-14 3C-14 10 14 10 14 3C14-6-14-6-14 3Z', gold, ink, 1.5),
+      ...[-13, -7, 0, 7, 13].map((x, idx) => ellipse(x, 8 + (idx === 2 ? 2 : 0), 3.4, 3.4, '#fffdf5', '#94a3b8', 0.9)),
+    ];
+  } else if (item.id === 'lava_geode' || /lava geode/.test(n)) {
+    a = [
+      p('M-24 14L-21-10L-3-23L21-14L24 12L5 24L-17 20Z', '#1c1917', '#78350f', 1.6),
+      p('M-17 7L-13-9L1-15L14-7L15 8L1 16Z', '#450a0a', '#ea580c', 1.3),
+      ...gem(-6, -1, 9, '#f97316'),
+      ...gem(6, 2, 8, '#fde047'),
+      lines('M-20 4L-12 2M15-10L21-5', '#fb923c', 1.3),
+    ];
   } else if (/tooth|jaw/.test(n)) {
     a = [p('M-22-17Q0-27 22-17L18-8L0 24L-18-8Z','#efe3c9','#9f988d',2),p('M-22-17Q0-27 22-17L18-8Q0-16-18-8Z','#a7a09b'),lines('M0-12L-3 15','#fff8df',2)];
     if (/jaw/.test(n)) a = [p('M-24-10Q-4 11 24-17L18 5Q0 27-24 5Z','#b6af9e',gold), ...Array.from({length:7},(_,i)=>p(`M${-20+i*6} ${-3-Math.abs(i-3)*2}l3-10l3 10Z`,'#f4e8ce'))];

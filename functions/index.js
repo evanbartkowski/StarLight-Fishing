@@ -11,12 +11,22 @@ import { pruneFleetMessages } from './chatRetention.js';
 import { tipAquarium } from './aquarium.js';
 import { sanctuaryAction, sanctuarySocial } from './sanctuary.js';
 import { purchasePremium } from './premium.js';
+import { companionAction as resolveCompanionAction } from './companion.js';
 
 initializeApp();
 const options = { region: 'us-central1', maxInstances: 3 };
 const stripeClient = () => new Stripe(process.env.STRIPE_SECRET_KEY);
 
 export const serverClock = onCall(options, () => ({ now: Date.now() }));
+
+export const companionAction = onCall(options, async request => {
+  if (!request.auth?.uid || request.auth.token.firebase?.sign_in_provider === 'anonymous') throw new HttpsError('unauthenticated', 'Sign in to a captain account to keep your lifelong companion.');
+  try { return await resolveCompanionAction(getFirestore(), request.auth.uid, request.data); }
+  catch (error) {
+    const code = ['invalid-argument', 'failed-precondition', 'unauthenticated', 'aborted'].includes(error.message) ? error.message : 'internal';
+    throw new HttpsError(code, code === 'failed-precondition' ? 'Sync your captain progress and check the egg milestone before trying again.' : 'Your companion could not sync. Your saved bond is safe; reconnect and try again.');
+  }
+});
 
 export const buyPremium = onCall(options, async request => {
   if (!request.auth?.uid || request.auth.token.firebase?.sign_in_provider === 'anonymous') throw new HttpsError('unauthenticated', 'Sign in to purchase.');
