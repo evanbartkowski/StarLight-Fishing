@@ -21,7 +21,7 @@ export const serverClock = onCall(options, () => ({ now: Date.now() }));
 
 export const companionAction = onCall(options, async request => {
   if (!request.auth?.uid || request.auth.token.firebase?.sign_in_provider === 'anonymous') throw new HttpsError('unauthenticated', 'Sign in to a captain account to keep your lifelong companion.');
-  try { return await resolveCompanionAction(getFirestore(), request.auth.uid, request.data); }
+  try { return await resolveCompanionAction(getFirestore(), request.auth.uid, request.data, undefined, { timestamp:() => FieldValue.serverTimestamp() }); }
   catch (error) {
     const code = ['invalid-argument', 'failed-precondition', 'unauthenticated', 'aborted'].includes(error.message) ? error.message : 'internal';
     throw new HttpsError(code, code === 'failed-precondition' ? 'Sync your captain progress and check the egg milestone before trying again.' : 'Your companion could not sync. Your saved bond is safe; reconnect and try again.');

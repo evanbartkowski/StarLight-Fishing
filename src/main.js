@@ -414,6 +414,12 @@ function handlePointerDown(e) {
   isMouseDown = true;
 
   if (gameState === 'SURFACE_IDLE') {
+    if (mysteryCompanion.life.hitPet(mousePos.x, mousePos.y) || mysteryCompanion.life.hitGift(mousePos.x, mousePos.y)) {
+      isMouseDown = false; pointerDownState = null;
+      if (mysteryCompanion.life.hitPet(mousePos.x, mousePos.y)) mysteryCompanion.life.interact();
+      else mysteryCompanion.life.showDiscovery();
+      return;
+    }
     if (mysteryCompanion.hitTest(mousePos.x, mousePos.y)) {
       isMouseDown = false; pointerDownState = null;
       mysteryCompanion.open();

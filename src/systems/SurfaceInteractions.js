@@ -4,6 +4,8 @@ import { getConstellationScreenCoords } from './EasterEggs.js';
 export function surfaceInteractionAt({ world, save, mystery, cycle, x, y, cameraY = 0, width, atSurface }) {
   if (!atSurface || !Number.isFinite(x) || !Number.isFinite(y)) return null;
   const worldY = y + cameraY;
+  if (mystery?.life?.hitPet(x, y)) return 'companion';
+  if (mystery?.life?.hitGift(x, y)) return 'companion-discovery';
   if (mystery?.hitTest(x, y)) return 'mystery';
   const stars = cycle?.constellationState;
   if (cycle?.getSkyColors?.()?.isNight && stars?.active && !stars.solved && !(stars.alpha <= .01) && cameraY < world.surfaceY && getConstellationScreenCoords(width, world.surfaceY, cameraY).some(p => Math.hypot(x - p.x, y - p.y) < 26)) return 'constellation';

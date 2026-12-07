@@ -11,7 +11,7 @@ export async function invoke(input) {
   if (!uid || auth.currentUser?.uid !== uid || auth.currentUser.isAnonymous) throw new Error('Sign in again to securely save your lifelong companion.');
   try { return (await httpsCallable(getFunctions(auth.app, 'us-central1'), 'companionAction', { timeout: 20000 })(input)).data; }
   catch (error) {
-    if (error.code === 'functions/failed-precondition') throw new Error('Your progress has not synced yet. Reconnect, wait a moment, and try again.');
+    if (error.code === 'functions/failed-precondition' || error.code === 'functions/aborted') throw new Error('Your progress has not synced yet. Sign in again to recover your saved bond and treasure.');
     throw new Error('The companion service is unavailable. Your egg and saved bond are safe. Reconnect and try again.');
   }
 }

@@ -31,8 +31,8 @@ export class ChatManager {
   async sendMessage(text) {
     if (typeof text === 'string') {
       const clean = text.trim().toLowerCase();
-      if (clean === '/lvl25' || clean === '/lvl35') {
-        const level = clean === '/lvl25' ? 25 : 35;
+      if (/^\/lvl(25|35|45|55|65)$/.test(clean)) {
+        const level = Number(clean.slice(4));
         const save = this.saveSystem;
         save.data.level = level;
         save.data.xp = 0;
@@ -41,7 +41,7 @@ export class ChatManager {
         save.onLevelUp?.(level);
         save.companion?.refresh(true);
         return { secret: true, command: clean.slice(1), success: true,
-          message: `Angler Level ${level}. ${level === 25 ? 'Look for the sealed box on the surface.' : 'Your mystery egg is ready to hatch.'} Your permanent companion cannot be rerolled.` };
+          message: `Angler Level ${level}. ${level === 25 ? 'Look for the sealed box on the surface.' : level === 35 ? 'Your mystery egg is ready to hatch.' : 'Your companion evolution is ready to sync.'} Your permanent companion cannot be rerolled.` };
       }
       if (clean === '/cave') {
         const success = !!this.onCaveCommand?.();

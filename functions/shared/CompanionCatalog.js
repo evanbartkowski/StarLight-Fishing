@@ -59,9 +59,10 @@ const byId = new Map(COMPANION_VARIANTS.map(v => [v.id, v]));
 const decoysById = new Map(COMPANION_DECOYS.map(d => [d.id, d]));
 export function companionVariant(id) { return byId.get(id) || null; }
 export function companionDecoy(id) { return decoysById.get(id) || null; }
-export function companionBonuses(id) {
+export function companionBonuses(id, growthStage = 0) {
   const variant = companionVariant(id), pet = variant && COMPANION_SPECIES[variant.speciesId];
-  return pet ? { [pet.stat]: pet.amount } : {};
+  const stage = Number.isInteger(growthStage) ? Math.max(0, Math.min(3, growthStage)) : 0;
+  return pet ? { [pet.stat]: Math.round(pet.amount * (1 + stage * .25) * 10000) / 10000 } : {};
 }
 export function rollCompanion(unit) {
   if (!Number.isFinite(unit) || unit < 0 || unit >= 1) throw new Error('invalid-argument');

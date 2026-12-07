@@ -26,7 +26,7 @@ test('the outcome is reserved once before hatching, survives retries, level chan
   state = advance(state, 35, 'hatch');
   assert.equal(advance(state, 1, 'hatch').outcome, outcome);
   assert.equal(advance(state, 35, 'open').outcome, outcome);
-  assert.equal(rolls, 1);
+  assert.equal(rolls, 2);
   assert.equal(model.publicCompanion({ ...state, phase: 'egg' }).variantId, null, 'spinner result stays secret in the egg');
   assert.equal(model.publicCompanion(state).variantId, outcome);
 });

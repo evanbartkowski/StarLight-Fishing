@@ -1,5 +1,6 @@
 import { advanceCompanion, publicCompanion } from '../../functions/shared/CompanionModel.js';
 import { companionBonuses, companionVariant } from '../../functions/shared/CompanionCatalog.js';
+import { settleDiscovery } from '../../functions/shared/CompanionLife.js';
 import { accountManager } from './AccountManager.js';
 
 export class CompanionSystem {
@@ -17,8 +18,9 @@ export class CompanionSystem {
   get phase() { this.ensureIdentity(); return this.state?.phase || (this.save.data.level >= 25 ? 'box' : 'locked'); }
   getBonus(stat) {
     this.ensureIdentity();
-    return this.verified && this.state?.phase === 'bonded' ? (companionBonuses(this.state.variantId)[stat] || 0) : 0;
+    return this.verified && this.state?.phase === 'bonded' ? (companionBonuses(this.state.variantId, this.state.growthStage)[stat] || 0) : 0;
   }
+  get pendingGift() { return this.storage.getItem(`${this.ensureIdentity()}_pending_companion_discovery`); }
   async act(action, values = {}) {
     const key = this.ensureIdentity();
     const generation = this.generation;
@@ -34,14 +36,37 @@ export class CompanionSystem {
         const raw = this.storage.getItem(previewKey);
         const previous = raw ? JSON.parse(raw) : null;
         const random = () => globalThis.crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296;
-        const record = advanceCompanion(previous, this.save.data.level, action, random, values);
+        const record = advanceCompanion(previous, this.save.data.level, action, random, values, { now:Date.now(), seaId:this.save.data.currentSea || 1 });
+        if (action === 'collect' && previous?.discovery?.id === values.giftId) {
+          this.save.data = settleDiscovery(this.save.data, record.lastDiscovery, companionBonuses(record.outcome, record.growthStage).xp || 0);
+          this.save.save();
+        }
         this.storage.setItem(previewKey, JSON.stringify(record));
         state = publicCompanion(record);
+        if (action === 'collect') state.collectedReward = record.lastDiscovery;
       } else {
         if (this.accounts.isGuest()) throw new Error('Sign in to a captain account to securely save your lifelong companion.');
-        this.save.save();
-        await this.accounts.syncCloudSave();
-        state = await (await this.loadBackend()).invoke({ action, ...values });
+        const outboxKey = `${key}_pending_companion_discovery`;
+        const recovery = action === 'collect' && this.storage.getItem(outboxKey);
+        if (!recovery) { this.save.save(); await this.accounts.syncCloudSave(); }
+        if (this.ensureIdentity() !== key || this.generation !== generation) return null;
+        if (action === 'collect') {
+          const session = this.accounts.cloudSession, raw = this.storage.getItem(key);
+          if (!session || session.busy || session.snapshot !== raw) throw new Error('Sync your captain account before collecting this treasure.');
+          const pending = recovery ? JSON.parse(recovery) : { giftId:values.giftId, revision:session.revision, snapshot:raw };
+          if (recovery && raw !== pending.snapshot && session.revision <= pending.revision) throw new Error('Sign in again to recover your saved treasure. Your recent local progress is kept.');
+          this.storage.setItem(outboxKey, JSON.stringify(pending));
+          session.busy = true;
+          try {
+            state = await (await this.loadBackend()).invoke({ action, giftId:pending.giftId, revision:session.revision });
+            if (this.ensureIdentity() !== key || this.generation !== generation || this.accounts.cloudSession !== session) return null;
+            if (!state?.settlement?.snapshot || !Number.isSafeInteger(state.settlement.revision)) throw new Error('Reconnect to recover your saved treasure.');
+            const result = state.settlement;
+            this.save.data = JSON.parse(result.snapshot); session.revision = result.revision; session.snapshot = result.snapshot;
+            this.save.save(); this.storage.setItem(`${key}_cloud_revision`, String(result.revision));
+            this.storage.removeItem(outboxKey); state.collectedReward = result.reward; delete state.settlement;
+          } finally { session.busy = false; }
+        } else state = await (await this.loadBackend()).invoke({ action, ...values });
       }
       if (this.ensureIdentity() !== key || this.generation !== generation) return null;
       if (!state || !['locked', 'box', 'egg', 'bonded'].includes(state.phase) || (state.phase === 'bonded' && !companionVariant(state.variantId))) throw new Error('Your companion could not be verified. Reconnect and try again.');

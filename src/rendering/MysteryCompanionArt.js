@@ -1,4 +1,5 @@
 import { companionIllustration } from './CompanionIllustrations.js';
+import { companionAppearance, evolutionIllustration } from './CompanionEvolutionArt.js';
 import { companionVariant, companionDecoy, COMPANION_SPECIES } from '../../functions/shared/CompanionCatalog.js';
 const artSerial = Symbol.for('starlight.companionArtSerial');
 const star = (x, y, r = 5, color = '#fff5d6') => `<path d="M${x} ${y-r} Q${x+1} ${y-1} ${x+r} ${y} Q${x+1} ${y+1} ${x} ${y+r} Q${x-1} ${y+1} ${x-r} ${y} Q${x-1} ${y-1} ${x} ${y-r}" fill="${color}"/>`;
@@ -6,11 +7,15 @@ const ellipse = (x, y, rx, ry, fill, rest = '') => `<ellipse cx="${x}" cy="${y}"
 
 // Original vector artwork: ten individually drawn silhouettes, thirty palettes.
 // One SVG is also raster-cached for the small world sprite; there is no per-frame SVG parsing.
-export function companionSVG(variantId, animated = true, layer = 'full') {
-  const v = companionVariant(variantId); if (!v) return '';
+export function companionSVG(variantId, animated = true, layer = 'full', appearance = {}) {
+  const original = companionVariant(variantId); if (!original) return '';
+  const v = companionAppearance(original, appearance);
   globalThis[artSerial] = (globalThis[artSerial] || 0) + 1;
   const id = `bond${globalThis[artSerial]}`, body = `url(#${id}body)`, glow = `url(#${id}glow)`, c = v.accent, l = v.light;
-  let drawing = companionIllustration(v, body);
+  const growth = evolutionIllustration(v, body);
+  let base = companionIllustration(v, body);
+  if (v.stage >= 2 && ['bunny', 'otter'].includes(v.speciesId)) base = base.replace(v.speciesId === 'bunny' ? /<g class="bond-ears"[^>]*>[\s\S]*?<\/g>/g : /<g class="bond-tail"[^>]*>[\s\S]*?<\/g>/g, '');
+  let drawing = growth.behind + base + growth.front;
   if (layer !== 'full') {
     const moving = /<g class="bond-(?:wing|tail|ears|flame)"[^>]*>[\s\S]*?<\/g>/g;
     drawing = layer === 'limbs' ? (drawing.match(moving) || []).join('') : drawing.replace(moving, '');
@@ -173,29 +178,12 @@ export function companionPose(id, time, boat, layout, width, sea = 1) {
     }
   }
 
-  // Every ~19 seconds each companion performs a signature flourish high above the ship
-  const special = (time + Object.keys(COMPANION_SPECIES).indexOf(speciesId) * .7) % 19;
-  if (special > 16) {
-    const p = (special - 16) / 3, arc = Math.sin(p * Math.PI);
-    switch (motion) {
-      case 'hop': targetY -= Math.abs(Math.sin(p * Math.PI * 3)) * 15; break;
-      case 'rest': angle += Math.sin(p * Math.PI * 2) * .2; break;
-      case 'orbit': targetX += Math.cos(p * Math.PI * 2) * 12; targetY -= arc * 14; break;
-      case 'flutter': targetX += Math.sin(p * Math.PI * 2) * 13; angle += arc * .3; break;
-      case 'prance': angle += Math.sin(p * Math.PI * 2) * .25; targetY -= arc * 10; break;
-      case 'soar': targetY -= arc * 22; angle -= Math.sin(p * Math.PI * 2) * .2; break;
-      case 'figure8': targetX += Math.sin(p * Math.PI * 2) * 12; targetY -= arc * 14; break;
-      case 'serpent': angle += Math.sin(p * Math.PI * 2) * .18; targetY -= arc * 10; break;
-      case 'trot': targetY -= arc * 12; angle -= arc * .12; break;
-      case 'rise': targetY -= arc * 26; angle += Math.sin(p * Math.PI * 2) * .12; break;
-    }
-  }
   return {
     x: Math.max(24, Math.min(width - 24, targetX)),
     y: Math.min(boat.y - 42, targetY),
     angle,
     facing,
-    special: special > 16,
+    special: false,
   };
 }
 
