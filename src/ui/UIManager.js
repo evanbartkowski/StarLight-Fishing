@@ -247,7 +247,10 @@ export class UIManager {
       }));
       list.scrollTop = list.scrollHeight;
     };
-    panel.addEventListener('keydown', event => event.stopPropagation());
+    panel.addEventListener('keydown', event => {
+      if (this.activeModal && ['Escape', 'Tab'].includes(event.key)) return;
+      event.stopPropagation();
+    });
     panel.querySelector('form').addEventListener('submit', async event => {
       event.preventDefault();
       const input = panel.querySelector('input');
@@ -1462,10 +1465,19 @@ export class UIManager {
     document.getElementById('modal-content').innerHTML = contentHtml;
     container?.classList.toggle('catch-summary-modal', layout === 'catch-summary');
     container?.classList.toggle('bottle-letter-modal', layout === 'bottle-letter');
+    container?.classList.toggle('mystery-companion-modal', this.activeModal === 'mystery-companion');
     document.getElementById('modal-overlay').className = 'modal-overlay-visible';
     if (this.voyageObjective) this.voyageObjective.root.hidden = true;
     const focusTarget = container?.querySelector?.('#modal-close') || container;
     focusTarget?.focus?.({ preventScroll: true });
+    // Automatic discoveries can open while Fleet Radio owns focus. Retry once
+    // after the overlay's visibility transition has entered its visible state.
+    const focusGeneration = this._modalFocusGeneration = (this._modalFocusGeneration || 0) + 1;
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => {
+      if (this._modalFocusGeneration === focusGeneration && this.activeModal && document.getElementById('modal-overlay')?.classList.contains('modal-overlay-visible')) {
+        focusTarget?.focus?.({ preventScroll: true });
+      }
+    });
   }
 
   closeModal() {

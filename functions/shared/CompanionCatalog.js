@@ -1,11 +1,11 @@
 // Shared immutable balance data. A colour variant never changes a passive's strength.
 export const COMPANION_RARITIES = Object.freeze({
-  common: { name: 'Common', weight: 4200, color: '#b9d3dd', mark: 'I' },
-  uncommon: { name: 'Uncommon', weight: 2800, color: '#80e6b4', mark: 'II' },
-  rare: { name: 'Rare', weight: 1800, color: '#75c7ff', mark: 'III' },
-  epic: { name: 'Epic', weight: 800, color: '#cd9aff', mark: 'IV' },
-  legendary: { name: 'Legendary', weight: 350, color: '#ffd586', mark: 'V' },
-  mythical: { name: 'Mythical', weight: 50, color: '#ff9fc9', mark: 'VI' },
+  common: { name: 'Common', weight: 2000, color: '#b9d3dd', mark: 'I' },
+  uncommon: { name: 'Uncommon', weight: 2500, color: '#80e6b4', mark: 'II' },
+  rare: { name: 'Rare', weight: 2700, color: '#75c7ff', mark: 'III' },
+  epic: { name: 'Epic', weight: 1800, color: '#cd9aff', mark: 'IV' },
+  legendary: { name: 'Legendary', weight: 800, color: '#ffd586', mark: 'V' },
+  mythical: { name: 'Mythical', weight: 200, color: '#ff9fc9', mark: 'VI' },
 });
 export const COMPANION_SPECIES = Object.freeze({
   bunny: { name: 'Moonlight Bunny', rarity: 'common', stat: 'xp', amount: .04, ability: 'Moonlit Wisdom', benefit: '+4% earned XP', motion: 'hop', description: 'A tiny lunar wanderer with stardust in its ears. It listens to every story you bring back from the deep.' },

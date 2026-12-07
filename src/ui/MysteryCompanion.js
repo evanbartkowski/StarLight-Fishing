@@ -4,6 +4,7 @@ import { getVesselLayout } from '../rendering/VesselRenderer.js';
 import { playCompanionCue } from '../audio/CompanionAudio.js';
 
 const escape = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
+const starfield = () => `<div class="bond-atmosphere" aria-hidden="true">${Array.from({length:18},(_,i)=>`<i style="--i:${i};--x:${(i*37+11)%100}%;--y:${(i*23+7)%100}%"></i>`).join('')}</div>`;
 const eggText = 'Inside the sealed box rests a mysterious egg. Its origins are unknown, but something within seems to be stirring. Perhaps it will hatch soon...';
 export const rarityBadge = rarity => { const r = COMPANION_RARITIES[rarity]; return `<span class="bond-rarity" style="--bond-rarity:${r.color}"><i>${r.mark}</i>${r.name}</span>`; };
 
@@ -20,6 +21,7 @@ export class MysteryCompanion {
     if (key !== this.service.key) { this.postponed = false; this.busy = false; }
     if (this.observedLevel !== this.service.save.data.level) { this.observedLevel = this.service.save.data.level; this.service.nextSync = 0; this.poll = 1000; }
     this.time += Math.min(dt, 50) / 1000; this.poll += dt;
+    this.delta = Math.min(dt, 50) / 1000;
     if (this.poll >= 1000) { this.poll = 0; this.service.refresh(); }
     this.safe = safe;
     const phase = this.service.phase, pendingReveal = phase === 'bonded' && !this.service.state?.revealed;
@@ -73,22 +75,23 @@ export class MysteryCompanion {
     }
     if (!state.visible || !this.service.verified) return;
     const v = companionVariant(state.variantId); if (!v) return;
-    const pose = companionPose(v.id, this.reduced ? 0 : this.time, this.world.boat, this.layout(), width, this.world.currentSeaId);
+    const targetPose = companionPose(v.id, this.reduced ? 0 : this.time, this.world.boat, this.layout(), width, this.world.currentSeaId);
+    if (this.poseId !== v.id || this.reduced || !this.pose || Math.hypot(targetPose.x - this.pose.x, targetPose.y - this.pose.y) > width * .6) {
+      this.poseId = v.id; this.pose = { ...targetPose, facingScale: targetPose.facing || 1 };
+    } else {
+      const follow = 1 - Math.exp(-8 * (this.delta || .016));
+      for (const key of ['x', 'y', 'angle']) this.pose[key] += (targetPose[key] - this.pose[key]) * follow;
+      this.pose.facingScale += ((targetPose.facing || 1) - this.pose.facingScale) * follow * .65;
+      this.pose.special = targetPose.special;
+    }
+    const pose = this.pose;
     ctx.save(); ctx.translate(pose.x, pose.y - cameraY + (this.world.boat.bobOffset || 0)); ctx.rotate(pose.angle);
-    if (pose.facing < 0) ctx.scale(-1, 1);
+    ctx.scale(pose.facingScale, 1);
     const rarity = COMPANION_RARITIES[v.rarity];
-    ctx.globalAlpha = .25; ctx.strokeStyle = rarity.color; ctx.lineWidth = 1;
-    if (['epic', 'legendary', 'mythical'].includes(v.rarity)) { ctx.beginPath(); ctx.ellipse(0, 13, 24, 6, 0, 0, Math.PI * 2); ctx.stroke(); }
-    ctx.globalAlpha = 1;
     const split = !['otter', 'kirin'].includes(v.speciesId);
     const image = companionSprite(`${v.id}:body`, () => companionSVG(v.id, false, split ? 'body' : 'full'));
     const breathe = this.reduced ? 1 : 1 + Math.sin(this.time * 2.2) * .018;
     ctx.scale(breathe, breathe);
-    if (['bunny', 'fox', 'kirin', 'otter'].includes(v.speciesId)) {
-      ctx.save(); ctx.globalAlpha = .35; ctx.fillStyle = v.light;
-      for (const [x, y, r] of [[-10, 20, 7], [0, 17, 9], [10, 20, 6]]) { ctx.beginPath(); ctx.ellipse(x, y, r, r * .45, 0, 0, Math.PI * 2); ctx.fill(); }
-      ctx.restore();
-    }
     if (split) {
       const limbs = companionSprite(`${v.id}:limbs`, () => companionSVG(v.id, false, 'limbs'));
       ctx.save();
@@ -104,7 +107,10 @@ export class MysteryCompanion {
     if (pose.special && !this.reduced && ['otter', 'dragon', 'fairy', 'kirin', 'phoenix'].includes(v.speciesId)) {
       ctx.save(); ctx.fillStyle = v.accent; ctx.strokeStyle = v.light; ctx.lineWidth = .7;
       if (v.speciesId === 'otter') { ctx.beginPath(); ctx.arc(Math.sin(this.time * 3) * 8, -20 - Math.abs(Math.sin(this.time * 3)) * 8, 3, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
-      else { const r = v.speciesId === 'phoenix' ? 27 : 19; ctx.globalAlpha = .4; ctx.beginPath(); ctx.ellipse(0, -2, r, r * .6, this.time * .6, 0, Math.PI * 2); ctx.stroke(); }
+      else {
+        ctx.globalAlpha = .65;
+        for (let i = 0; i < 4; i++) { const a = this.time * .7 + i * Math.PI / 2, x = Math.cos(a) * 22, y = Math.sin(a) * 16 - 6; ctx.beginPath(); ctx.moveTo(x - 2.5, y); ctx.lineTo(x + 2.5, y); ctx.moveTo(x, y - 2.5); ctx.lineTo(x, y + 2.5); ctx.stroke(); }
+      }
       ctx.restore();
     }
     if (!this.reduced) this.drawParticles(ctx, v.accent, pose.special ? 9 : ['common', 'uncommon'].includes(v.rarity) ? 3 : 5, 23);
@@ -118,15 +124,24 @@ export class MysteryCompanion {
   previewNotice() { return this.service.preview ? '<p class="bond-preview">Local development preview · separate from your account companion</p>' : ''; }
   show(title, html) {
     this.ui.activeModal = 'mystery-companion';
-    this.ui.openModal(title, `<div class="bond-panel">${this.previewNotice()}${html}</div>`);
+    this.ui.openModal(title, `<div class="bond-panel">${starfield()}${this.previewNotice()}${html}</div>`);
   }
   async open() {
     if (this.busy) return;
     if (this.service.phase === 'bonded') { if (!this.service.state.revealed) this.showHatch(this.service.state); else this.ui.openJournal('crew'); return; }
     if (this.service.phase === 'egg') { this.showEgg(); return; }
     this.busy = true;
-    try { const state = await this.service.act('open'); if (state?.phase === 'egg') { playCompanionCue(this.sound, 'open'); this.showEgg(); } else if (state?.phase === 'bonded') this.showHatch(state); }
-    catch (error) { this.showError(error, () => this.open()); }
+    this.show('Unsealing the mystery', `<div id="bond-opening-wait"><div class="bond-egg-scene"><div class="bond-egg-art">${mysteryBoxSVG()}</div></div><h2>The seal begins to shimmer…</h2><p class="bond-fine" role="status">Keeping your discovery safe. One moment…</p></div>`);
+    const waiting = document.getElementById('bond-opening-wait');
+    this.ui._activeModalCleanup = () => { this.postponed = true; };
+    const stillOpen = () => waiting.isConnected && this.ui.activeModal === 'mystery-companion';
+    try {
+      const state = await this.service.act('open');
+      if (!stillOpen()) return;
+      if (state?.phase === 'egg') { playCompanionCue(this.sound, 'open'); this.showEgg(); }
+      else if (state?.phase === 'bonded') this.showHatch(state);
+    }
+    catch (error) { if (stillOpen()) this.showError(error, () => this.open()); }
     finally { this.busy = false; }
   }
   showError(error, retry) {
@@ -136,14 +151,18 @@ export class MysteryCompanion {
   showEgg() {
     const ready = this.service.save.data.level >= 35;
     this.show('A mysterious discovery', `<p class="bond-eyebrow">A GIFT FROM AN UNKNOWN SHORE</p><div class="bond-egg-scene"><div class="bond-orbit"></div><div class="bond-egg-art">${mysteryEggSVG()}</div></div><h2>Something is stirring.</h2><p class="bond-story">${eggText}</p><div class="bond-milestone"><span>Discovered at Level 25</span><span>${ready ? 'Ready to hatch' : `Hatches at Level 35 · ${Math.max(0, 35 - this.service.save.data.level)} levels to go`}</span></div><p class="bond-fine">One egg. One lifelong friend. Your companion is permanent and cannot be rerolled.</p><button class="btn btn-primary" id="bond-egg-continue">${ready ? 'Meet your companion' : 'Keep it safe'}</button><details class="bond-odds"><summary>Discover the possible companions & odds</summary>${this.catalogHTML()}</details>`);
+    this.postponed = false;
     document.getElementById('bond-egg-continue').onclick = () => ready ? this.hatch() : this.ui.closeModal();
   }
   async hatch() {
     if (this.busy) return;
     this.busy = true;
-    document.getElementById('bond-egg-continue')?.setAttribute('disabled', '');
-    try { const state = await this.service.act('hatch'); if (state) this.showHatch(state); }
-    catch (error) { this.postponed = true; this.showError(error, () => { this.postponed = false; this.hatch(); }); }
+    this.show('Something is stirring', `<div id="bond-hatch-wait"><div class="bond-egg-scene"><div class="bond-orbit"></div><div class="bond-egg-art">${mysteryEggSVG()}</div></div><h2>A heartbeat beneath the shell…</h2><p class="bond-fine" role="status">Your lifelong bond is being saved. One moment…</p></div>`);
+    const waiting = document.getElementById('bond-hatch-wait');
+    this.ui._activeModalCleanup = () => { this.postponed = true; };
+    const stillOpen = () => waiting.isConnected && this.ui.activeModal === 'mystery-companion';
+    try { const state = await this.service.act('hatch'); if (state && stillOpen()) this.showHatch(state); }
+    catch (error) { this.postponed = true; if (stillOpen()) this.showError(error, () => { this.postponed = false; this.hatch(); }); }
     finally { this.busy = false; }
   }
   showHatch(state) {
@@ -151,11 +170,11 @@ export class MysteryCompanion {
     this.cinematic = true; this.postponed = true;
     const v = companionVariant(state.variantId); if (!v) { this.cinematic = false; return; }
     const pet = COMPANION_SPECIES[v.speciesId], rarity = COMPANION_RARITIES[v.rarity];
-    const targetIndex = 47;
+    const targetIndex = 77;
     // Build spinner strip containing all 20 rare unobtainable decoy illusions + real variants, landing strictly on the committed winner
     const decoyQueue = COMPANION_DECOYS.map((d, idx) => COMPANION_DECOYS[(idx * 7 + 3) % COMPANION_DECOYS.length]);
     let decoyPtr = 0;
-    const cards = Array.from({ length: 55 }, (_, i) => {
+    const cards = Array.from({ length: 85 }, (_, i) => {
       if (i === targetIndex) return { isDecoy: false, card: v, title: pet.name, sub: v.name, rarity: v.rarity, svg: companionSVG(v.id, false) };
       const nearWinner = i >= targetIndex - 2 && i <= targetIndex + 2;
       if ((nearWinner || i % 2 === 0) && decoyPtr < decoyQueue.length) {
@@ -169,7 +188,7 @@ export class MysteryCompanion {
       const rVar = COMPANION_VARIANTS[(i * 17 + 7) % COMPANION_VARIANTS.length];
       return { isDecoy: false, card: rVar, title: COMPANION_SPECIES[rVar.speciesId].name, sub: rVar.name, rarity: rVar.rarity, svg: companionSVG(rVar.id, false) };
     });
-    this.show('Written in the stars', `<div id="bond-cinema" style="--bond-rarity:${rarity.color}"><p class="bond-eyebrow" id="bond-stage-label">YOUR EGG IS AWAKENING</p><div class="bond-hatch-stage"><div class="bond-orbit"></div><div class="bond-hatching-egg">${mysteryEggSVG(true)}</div><div class="bond-hatch-light"></div></div><div class="bond-spinner-stage" hidden><h2>A lifelong friend awaits…</h2><div class="bond-spinner-window"><div class="bond-spinner-pointer"></div><div class="bond-spinner-strip">${cards.map(c => `<div class="bond-spinner-card${c.isDecoy ? ' bond-spinner-decoy' : ''}" data-card-id="${escape(c.card.id)}" style="--bond-rarity:${COMPANION_RARITIES[c.rarity].color}">${c.svg}<strong>${escape(c.title)}</strong><small>${escape(c.sub)}</small>${rarityBadge(c.rarity)}</div>`).join('')}</div></div><p class="bond-fine">The stars have chosen. This bond is yours forever.</p></div><div class="bond-result" hidden><p class="bond-eyebrow">OF ALL THE SEAS, IT CHOSE YOU</p><div class="bond-result-art">${companionSVG(v.id)}</div>${rarityBadge(v.rarity)}<h2>${pet.name}</h2><p class="bond-variant">${v.name} variant</p><p class="bond-story">${pet.description}</p><div class="bond-ability"><strong>${pet.ability}</strong><span>${pet.benefit}</span><small>Always active, even when your companion is hidden.</small></div><button class="btn btn-primary" id="bond-accept">Sail together</button></div><button class="bond-skip" id="bond-skip">Skip animation</button><p class="bond-error" id="bond-cinema-error" role="status"></p></div>`);
+    this.show('Written in the stars', `<div id="bond-cinema" style="--bond-rarity:${rarity.color}"><p class="bond-eyebrow" id="bond-stage-label">YOUR EGG IS AWAKENING</p><div class="bond-hatch-stage"><div class="bond-orbit"></div><div class="bond-hatching-egg">${mysteryEggSVG(true)}</div><div class="bond-hatch-light"></div></div><div class="bond-spinner-stage" hidden><h2 id="bond-suspense-copy">Somewhere among the stars…</h2><div class="bond-spinner-window"><div class="bond-spinner-shimmer" aria-hidden="true"></div><div class="bond-spinner-pointer"></div><div class="bond-spinner-strip">${cards.map(c => `<div class="bond-spinner-card${c.isDecoy ? ' bond-spinner-decoy' : ''}" data-card-id="${escape(c.card.id)}" style="--bond-rarity:${COMPANION_RARITIES[c.rarity].color}">${c.svg}<strong>${escape(c.title)}</strong><small>${escape(c.sub)}</small>${c.isDecoy ? '<span class="bond-illusion-label">Decorative illusion</span>' : rarityBadge(c.rarity)}</div>`).join('')}</div></div><div class="bond-spinner-constellation" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><p class="bond-fine" id="bond-spinner-whisper">A thousand journeys. One forever friend.</p><p class="bond-fine">Star illusions are decorative. Only the 30 field-guide appearances can be awarded.</p></div><div class="bond-result" hidden><p class="bond-eyebrow">OF ALL THE SEAS, IT CHOSE YOU</p><div class="bond-reveal-burst" aria-hidden="true">${Array.from({length:20},(_,i)=>`<i style="--i:${i}"></i>`).join('')}</div><div class="bond-result-art"><div class="bond-portrait-radiance" aria-hidden="true"></div>${companionSVG(v.id)}</div>${rarityBadge(v.rarity)}<h2 class="bond-companion-title">${pet.name}</h2><p class="bond-variant">${v.name} variant</p><p class="bond-story">${pet.description}</p><div class="bond-ability"><strong>${pet.ability}</strong><span>${pet.benefit}</span><small>Always active, even when your companion is hidden.</small></div><button class="btn btn-primary" id="bond-accept">Sail together</button></div><button class="bond-skip" id="bond-skip">Skip animation</button><p class="bond-error" id="bond-cinema-error" role="status"></p></div>`);
     const root = document.getElementById('bond-cinema'), timers = [], sounds = [], animations = [];
     let ended = false, cleaned = false;
     const finish = () => {
@@ -177,7 +196,9 @@ export class MysteryCompanion {
       timers.forEach(clearTimeout); animations.forEach(a => a.cancel());
       root.querySelector('.bond-hatch-stage').hidden = true; root.querySelector('.bond-spinner-stage').hidden = true;
       root.querySelector('.bond-result').hidden = false; root.querySelector('#bond-stage-label').hidden = true; root.querySelector('#bond-skip').hidden = true;
+      root.classList.add('is-revealed');
       sounds.push(playCompanionCue(this.sound, 'reveal'));
+      document.getElementById('modal-container')?.classList.add('bond-reveal-modal');
       root.querySelector('#bond-accept').focus({ preventScroll: true });
     };
     const spin = () => {
@@ -186,11 +207,18 @@ export class MysteryCompanion {
       root.querySelector('#bond-stage-label').textContent = 'FOLLOW YOUR CONSTELLATION';
       const strip = root.querySelector('.bond-spinner-strip'), windowEl = root.querySelector('.bond-spinner-window'), winner = strip.children[targetIndex];
       const distance = winner.offsetLeft + winner.offsetWidth / 2 - windowEl.clientWidth / 2;
-      const animation = strip.animate([{ transform: 'translateX(0)' }, { transform: `translateX(${-distance}px)` }], { duration: 4900, easing: 'cubic-bezier(.08,.64,.12,1)', fill: 'forwards' });
-      animations.push(animation); animation.onfinish = finish;
-      [70, 180, 320, 490, 700, 980, 1300, 1710, 2220, 2850, 3610, 4480].forEach(delay => timers.push(setTimeout(() => sounds.push(playCompanionCue(this.sound, 'tick')), delay)));
+      const animation = strip.animate([{ transform: 'translateX(0)' }, { transform: `translateX(${-distance}px)` }], { duration: 13200, easing: 'cubic-bezier(.09,.54,.13,1)', fill: 'forwards' });
+      animations.push(animation); animation.onfinish = () => {
+        winner.classList.add('is-winner'); root.classList.add('is-settled');
+        root.querySelector('#bond-suspense-copy').textContent = 'Your stars have aligned.';
+        root.querySelector('#bond-spinner-whisper').textContent = 'It was always meant to be you.';
+        sounds.push(playCompanionCue(this.sound, 'open'));
+        timers.push(setTimeout(finish, 1200));
+      };
+      [[3300,'Following a distant heartbeat…'],[8100,'A little closer to home…'],[11600,'One last shimmering star…']].forEach(([delay,copy])=>timers.push(setTimeout(()=>{ if(!ended&&!cleaned) root.querySelector('#bond-suspense-copy').textContent=copy; },delay)));
+      [60,150,250,370,510,660,830,1020,1240,1490,1770,2090,2450,2860,3320,3840,4420,5070,5800,6620,7540,8570,9710,10960,12340].forEach(delay => timers.push(setTimeout(() => sounds.push(playCompanionCue(this.sound, 'tick')), delay)));
     };
-    this.ui._activeModalCleanup = () => { cleaned = true; timers.forEach(clearTimeout); animations.forEach(a => a.cancel()); sounds.forEach(stop => stop()); this.cinematic = false; this.postponed = true; };
+    this.ui._activeModalCleanup = () => { cleaned = true; timers.forEach(clearTimeout); animations.forEach(a => a.cancel()); sounds.forEach(stop => stop()); this.cinematic = false; this.postponed = true; document.getElementById('modal-container')?.classList.remove('bond-reveal-modal'); };
     root.querySelector('#bond-skip').onclick = finish;
     root.querySelector('#bond-accept').onclick = async event => {
       const button = event.currentTarget; button.disabled = true;
@@ -198,7 +226,7 @@ export class MysteryCompanion {
       catch (error) { root.querySelector('#bond-cinema-error').textContent = error.message; button.disabled = false; }
     };
     if (this.reduced) finish();
-    else { sounds.push(playCompanionCue(this.sound, 'hatch')); timers.push(setTimeout(spin, 2200)); }
+    else { sounds.push(playCompanionCue(this.sound, 'hatch')); timers.push(setTimeout(spin, 2800)); }
   }
   catalogHTML() {
     return `<div class="bond-odds-rates">${Object.values(COMPANION_RARITIES).map(r => `<span style="color:${r.color}">${r.name} <b>${r.weight / 100}%</b></span>`).join('')}</div><p class="bond-fine">Each appearance within a rarity is equally likely. All 30 appearances can become your companion. Variants share their species' passive.</p><div class="bond-catalog">${Object.entries(COMPANION_SPECIES).map(([id, pet]) => `<article>${companionSVG(COMPANION_VARIANTS.find(v => v.speciesId === id).id, false)}<strong>${pet.name}</strong>${rarityBadge(pet.rarity)}<small>${pet.benefit}</small><span>${COMPANION_VARIANTS.filter(v => v.speciesId === id).map(v => `<i title="${escape(v.name)}" style="background:${v.body}"></i>`).join('')}</span></article>`).join('')}</div>`;
@@ -211,9 +239,10 @@ export class MysteryCompanion {
   bindCrew() {
     document.getElementById('bond-inspect')?.addEventListener('click', () => this.open());
     const savePreferences = async (values, button) => {
+      const panel = button.closest('.bond-crew');
       button.disabled = true;
-      try { await this.service.act('preferences', values); this.ui.openJournal('crew'); }
-      catch (error) { document.getElementById('bond-preference-status').textContent = error.message; button.disabled = false; }
+      try { const state = await this.service.act('preferences', values); if (state && panel.isConnected && ['journal', 'journalLogbook'].includes(this.ui.activeModal)) this.ui.openJournal('crew'); }
+      catch (error) { const status = panel.querySelector('#bond-preference-status'); if (status) status.textContent = error.message; button.disabled = false; }
     };
     document.getElementById('bond-name-form')?.addEventListener('submit', event => { event.preventDefault(); savePreferences({ name: document.getElementById('bond-name').value }, event.currentTarget.querySelector('button')); });
     document.getElementById('bond-visibility')?.addEventListener('click', event => savePreferences({ visible: !this.service.state.visible }, event.currentTarget));

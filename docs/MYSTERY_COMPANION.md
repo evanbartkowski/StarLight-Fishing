@@ -16,14 +16,16 @@ Implemented in the nested `StarLight-Fishing-sync` checkout. This document descr
 
 There are 10 species, each with one base appearance and two additional color variants. All 30 are obtainable; variants have identical passive strength within their species. Every appearance within a rarity is equally likely.
 
+The shared workspace also contains 20 decorative spinner creatures. Their cards are explicitly labeled "Decorative illusion" and excluded from the reward pool; the spinner explains that only the 30 field-guide appearances can be awarded. These do not change ownership, rarity odds or passives.
+
 | Rarity | Total probability | Species and passive |
 | --- | ---: | --- |
-| Common | 42% | Moonlight Bunny: +4% earned XP; Pearl Otter: +4% catch sale gold |
-| Uncommon | 28% | Lantern Wisp: +8% lantern radius; Dreamwing Moth: +6% treasure discovery |
-| Rare | 18% | Spirit Fox: +4% rare/epic encounter weights; Pocket Griffin: +4% reeling speed |
-| Epic | 8% | Celestial Fairy: +5% relative shiny chance; Elemental Dragon: 6% less obstacle knockback |
-| Legendary | 3.5% | Tideglass Kirin: +5% legendary encounter weight |
-| Mythical | 0.5% | Dawn Phoenix: +5% steering agility |
+| Common | 20% | Moonlight Bunny: +4% earned XP; Pearl Otter: +4% catch sale gold |
+| Uncommon | 25% | Lantern Wisp: +8% lantern radius; Dreamwing Moth: +6% treasure discovery |
+| Rare | 27% | Spirit Fox: +4% rare/epic encounter weights; Pocket Griffin: +4% reeling speed |
+| Epic | 18% | Celestial Fairy: +5% relative shiny chance; Elemental Dragon: 6% less obstacle knockback |
+| Legendary | 8% | Tideglass Kirin: +5% legendary encounter weight |
+| Mythical | 2% | Dawn Phoenix: +5% steering agility |
 
 Encounter and shiny benefits multiply their existing weights/chances; they do not add percentage points. Treasure applies to the normal underwater treasure distribution. Gold applies through the existing catch-sale multiplier, not arbitrary currency grants. Resistance multiplies remaining knockback after line upgrades. XP and gold compose with existing temporary buffs once. There is one passive per companion, with no rarity strength escalation, stacking or paid reroll.
 
@@ -31,7 +33,7 @@ Encounter and shiny benefits multiply their existing weights/chances; they do no
 
 `companionAction` is an authenticated callable using Admin SDK transactions. `companionBonds/{uid}` holds a versioned private state machine, hidden outcome, revision, name, visibility and reveal acknowledgement. Clients cannot read, create, replace or delete that document, including their own. The callable returns the selected variant only after hatching and derives all bonuses from the shared canonical catalog. Local gameplay JSON never grants ownership. A cloud-save edit, game reset, duplicate request, concurrent device, repeated level command or changed animation cannot replace a committed outcome.
 
-The callable reads milestone eligibility from the captain's existing cloud save, validates its level type/range and ignores no posted level: posted level/outcome/bonus parameters are explicitly rejected. **The existing game still lets a captain upload client-reported gameplay progression.** This implementation cannot prove that XP or levels in those existing snapshots were legitimately earned, and the requested level commands deliberately bypass normal leveling. Complete progression anti-cheat would require migrating catches, XP and rewards to an authoritative server simulation/ledger. The companion record and random choice are authoritative; the broader legacy progression is not. This limitation must not be described as complete server-validated progression.
+The callable reads milestone eligibility from the captain's existing cloud save, validates its level type/range, and explicitly rejects posted level/outcome/bonus parameters. **The existing game still lets a captain upload client-reported gameplay progression.** This implementation cannot prove that XP or levels in those existing snapshots were legitimately earned, and the requested level commands deliberately bypass normal leveling. Complete progression anti-cheat would require migrating catches, XP and rewards to an authoritative server simulation/ledger. The companion record and random choice are authoritative; the broader legacy progression is not. This limitation must not be described as complete server-validated progression.
 
 Deployment, when requested, must include the new callable, rules and frontend together:
 
@@ -42,9 +44,9 @@ firebase deploy --only "functions:companionAction,firestore:rules,hosting" --pro
 
 ## Art, motion and performance
 
-All art is original code-authored SVG in `MysteryCompanionArt.js`, using the game's existing illustrated 2D style: soft pastel materials, small expressive faces, gold celestial details and restrained glow. No external images or licenses are required. The box and egg have their own artwork. Creature silhouettes, palettes and vectors are shared by the world, spinner, reveal and field guide.
+All art is original code-authored SVG in `CompanionIllustrations.js` and `MysteryCompanionArt.js`, using the game's existing illustrated 2D style: soft pastel materials, small expressive faces, gold celestial details and restrained glow. No external images or licenses are required. The box and egg have their own artwork. Creature silhouettes, palettes and vectors are shared by the world, spinner, reveal and field guide.
 
-Only one creature is drawn in the world. Cached body/limb bitmaps animate wings, ears, tails or flame independently; species-specific paths hop, rest, orbit, flutter, prance, soar, trace a figure-eight, undulate, trot or rise. Periodic flourishes include a pearl toss, hops, a soaring arc and magic rings. A boat-layout anchor adapts to hull/tier, boat motion, viewport and realm; cloud perches keep grounded creatures clear of the captain. Rendering culls away from the surface, respects visibility and reduced motion, and uses at most nine tiny analytic particles. The spinner runs a compositor transform with scoped cleanup; procedural bell sounds respect mute/SFX settings and disconnect after use.
+Only one creature is drawn in the world. Cached body/limb bitmaps animate wings, ears, tails or flame independently; species-specific paths hop, rest, orbit, flutter, prance, soar, trace a figure-eight, undulate, trot or rise. Periodic flourishes include a pearl toss, hops, a soaring arc and small starbursts. A boat-layout anchor adapts to hull/tier, boat motion, viewport and realm; a clear overhead lane keeps creatures away from the captain. Rendering culls away from the surface, respects visibility and reduced motion, and uses at most nine tiny analytic particles. The spinner uses 85 cards and a 13.2-second compositor animation, following 2.8 seconds of hatching and ending with a 1.2-second winner pause. It has scoped cleanup; procedural bell sounds respect mute/SFX settings and disconnect after use.
 
 ## Verification
 

@@ -35,6 +35,7 @@ import { MinimapUI } from './ui/MinimapUI.js';
 import { ZoneManager } from './systems/ZoneManager.js';
 import { worldCycle } from './systems/WorldCycle.js';
 import { ChatManager } from './systems/ChatManager.js';
+import { surfaceInteractionAt } from './systems/SurfaceInteractions.js';
 import { CompanionSystem } from './systems/CompanionSystem.js';
 import { MysteryCompanion } from './ui/MysteryCompanion.js';
 import { leaderboardManager } from './systems/LeaderboardManager.js';
@@ -593,10 +594,7 @@ function handlePointerMove(e) {
     }
 
     if (canvas) {
-      const hoveringIsland = oceanWorld.hitTestGamblerIsland?.(mousePos.x, mousePos.y + cameraY);
-      const hoveringUfo = oceanWorld.skyEncounters.hitTestUfo(mousePos.x, mousePos.y + cameraY, screenWidth, oceanWorld.surfaceY);
-      const hoveringMerchant = oceanWorld.hitTestTravelingMerchant?.(mousePos.x, mousePos.y + cameraY);
-      canvas.style.cursor = (hoveringIsland || hoveringMerchant || hoveringUfo || oceanWorld.hoveredCompanion) ? 'pointer' : 'crosshair';
+      refreshSurfaceCursor();
     }
 
     // Dynamically update fisherman orientation (left or right side of boat) with hysteresis
@@ -610,6 +608,12 @@ function handlePointerMove(e) {
     if (Math.abs(mousePos.x - hook.x) > 6) uiManager.voyageObjective.action('steer');
     hook.setTargetX(mousePos.x, screenWidth);
   }
+}
+
+function refreshSurfaceCursor() {
+  const target = surfaceInteractionAt({ world: oceanWorld, save, mystery: mysteryCompanion, cycle: worldCycle, x: mousePos.x, y: mousePos.y, cameraY, width: screenWidth, atSurface: gameState === 'SURFACE_IDLE' && !uiManager.activeModal && welcomeScreen?.style.display === 'none' });
+  const cursor = target ? 'pointer' : 'crosshair';
+  if (canvas.style.cursor !== cursor) canvas.style.cursor = cursor;
 }
 
 function handlePointerUp(e) {
@@ -639,6 +643,7 @@ window.addEventListener('mouseup', handlePointerUp);
 
 // Clean up hover states on pointer leave
 const clearPetHover = () => {
+  canvas.style.cursor = 'crosshair';
   if (oceanWorld) {
     if (oceanWorld.shark) oceanWorld.shark.isHovered = false;
     oceanWorld.hoveredCompanion = null;
@@ -1494,6 +1499,7 @@ const update = (rawDt) => {
   // Physics/rendering stay at full speed; DOM counters only need 15 updates/sec.
   hudElapsed += dt;
   if (hudElapsed >= 1000 / 15 || gameState !== lastHudState) {
+    refreshSurfaceCursor();
     uiManager.updateHUD(hook, gameState);
     hudElapsed = 0;
     lastHudState = gameState;

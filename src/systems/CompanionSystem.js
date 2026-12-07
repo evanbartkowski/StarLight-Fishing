@@ -58,8 +58,10 @@ export class CompanionSystem {
   }
   async refresh(force = false) {
     this.ensureIdentity();
-    if (this.pending) return force ? this.act('status') : this.pending;
     if (!force && Date.now() < this.nextSync) return this.state;
-    try { return await this.act('status'); } catch { return null; }
+    try {
+      if (this.pending) return await (force ? this.act('status') : this.pending);
+      return await this.act('status');
+    } catch { return null; }
   }
 }

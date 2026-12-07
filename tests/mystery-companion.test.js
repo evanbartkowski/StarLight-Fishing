@@ -165,3 +165,11 @@ test('art loaded by separate UI surfaces cannot collide with another SVG gradien
   const used = ids(first.companionSVG('bunny_moon'));
   assert.ok(ids(second.companionSVG('bunny_moon')).every(id => !used.includes(id)));
 });
+
+test('concurrent background refresh failures stay contained during account entry', async () => {
+  const { CompanionSystem } = await import('../src/systems/CompanionSystem.js');
+  const save = { data: { level: 25 }, getActiveStorageKey: () => 'offline-captain', save() {} };
+  const service = new CompanionSystem(save, { accounts: { isGuest: () => false, syncCloudSave: async () => {} }, loadBackend: async () => ({ invoke: async () => { throw Error('offline'); } }) });
+  assert.deepEqual(await Promise.all([service.refresh(true), service.refresh(true)]), [null, null]);
+  assert.equal(service.verified, false);
+});

@@ -786,6 +786,7 @@ export class OceanWorld {
       ...ownedInventory.filter(owned => owned.category === 'fossil' || owned.type === 'fossil').map(owned => owned.id),
     ]);
     const fossilPool = TREASURE_ITEMS.filter(item => item.category === 'fossil'
+      && unlockedSeas.includes(this.currentSeaId)
       && belongsToRealm(item, this.currentSeaId)
       && unlockedSeas.includes(item.zone || (item.seas?.[0] || 1))
       && item.minDepth < activeMaxDepth

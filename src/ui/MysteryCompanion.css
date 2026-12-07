@@ -26,9 +26,9 @@
 .bond-catalog small{font-size:10px;color:#b1bbd1;line-height:1.6}
 .bond-catalog article>span:last-child{display:flex;gap:5px}
 .bond-catalog article>span:last-child i{display:block;width:9px;height:9px;border-radius:50%;border:1px solid #ffffff30}
-.bond-hatching-egg{width:170px;position:relative;animation:bond-hatch 2.2s ease-in forwards}
-.bond-hatch-light{position:absolute;inset:0;background:radial-gradient(ellipse at center,#fff3d9cc,transparent 65%);opacity:0;animation:bond-flash 2.2s ease-in forwards;pointer-events:none}
-.bond-crack{stroke-dasharray:180;stroke-dashoffset:180;animation:bond-crack 2s ease-in forwards}
+.bond-hatching-egg{width:170px;position:relative;animation:bond-hatch 2.8s ease-in forwards}
+.bond-hatch-light{position:absolute;inset:0;background:radial-gradient(ellipse at center,#fff3d9cc,transparent 65%);opacity:0;animation:bond-flash 2.8s ease-in forwards;pointer-events:none}
+.bond-crack{stroke-dasharray:180;stroke-dashoffset:180;animation:bond-crack 2.6s ease-in forwards}
 .bond-spinner-stage{padding-top:10px}
 .bond-spinner-window{overflow:hidden;position:relative;isolation:isolate;margin:24px -6px 12px;padding:14px 0 18px;contain:layout paint;background:linear-gradient(90deg,#101a2c,#1c2440,#101a2c);border-block:1px solid #ccb4ee4d;mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
 .bond-spinner-pointer{position:absolute;left:50%;top:0;bottom:0;width:2px;transform:translateX(-50%);background:#ffe6a6;box-shadow:0 0 15px #e8c5ff;z-index:2;pointer-events:none}
@@ -38,6 +38,7 @@
 .bond-spinner-card svg{display:block;width:110px;height:110px}
 .bond-spinner-card strong{font-size:11px;font-weight:600;line-height:1.45;color:#eef2ff}
 .bond-spinner-card small{color:#a5afca;font-size:10px}
+.bond-illusion-label{font-size:9px;color:#b6bed1;line-height:20px;letter-spacing:.02em}
 .bond-result-art{position:relative;width:215px;margin:6px auto -3px;filter:drop-shadow(0 0 20px color-mix(in srgb,var(--bond-rarity) 35%,transparent));animation:bond-arrive .9s ease-out both}
 .bond-result-art:before{content:'';position:absolute;inset:12%;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--bond-rarity) 24%,transparent),transparent 70%);z-index:-1}
 .bond-result h2{margin-bottom:5px}
@@ -86,3 +87,50 @@
 @keyframes bond-arrive{from{opacity:0;transform:translateY(10px) scale(.9)}to{opacity:1;transform:none}}
 @media(max-width:600px){.bond-crew{padding:15px}.bond-crew-main,.bond-crew-unhatched{grid-template-columns:110px minmax(0,1fr);gap:10px}.bond-crew-main{grid-template-columns:1fr}.bond-crew-main .bond-crew-art{width:155px;margin:auto}.bond-catalog{grid-template-columns:repeat(3,minmax(0,1fr))}.bond-odds-rates{grid-template-columns:repeat(2,minmax(0,1fr))}.bond-name-row{flex-wrap:wrap}.bond-name-row input{flex-basis:100%}.bond-egg-scene,.bond-hatch-stage{height:200px}.bond-orbit{width:175px;height:175px}.bond-story{font-size:14px}.bond-result-art{width:175px}.bond-crew-unhatched{grid-template-columns:1fr}.bond-crew-unhatched .bond-crew-art{width:110px;margin:auto}.bond-crew h3{font-size:23px}.bond-panel{padding-inline:0}}
 @media(prefers-reduced-motion:reduce){.bond-panel *,.bond-animated *{animation:none!important;transition:none!important}.bond-crack{stroke-dashoffset:0}.bond-hatching-egg{opacity:1}}
+
+/* A small celestial theatre, shared by the discovery, hatching and reveal. */
+.mystery-companion-modal{border-color:#baacff80!important;background:radial-gradient(ellipse at 15% 0,#57519855,transparent 55%),radial-gradient(ellipse at 100% 85%,#14797e44,transparent 60%),#0b162b!important;box-shadow:0 22px 90px #020712b3,0 0 60px #8874db30!important}
+.mystery-companion-modal .modal-header{background:linear-gradient(90deg,#8293d51a,#53c6d40d);border-color:#cdbcf137}
+.mystery-companion-modal .modal-header h2{font-family:Georgia,serif;font-weight:500;letter-spacing:.025em;color:#f7e4b9;font-size:clamp(20px,3.2vw,27px)}
+.mystery-companion-modal .modal-body{position:relative;isolation:isolate}
+.bond-panel{position:relative;padding-top:6px}.bond-panel>*:not(.bond-atmosphere){position:relative;z-index:1}
+.bond-atmosphere{position:absolute;inset:-20px;overflow:hidden;pointer-events:none;z-index:0;opacity:.65}
+.bond-atmosphere:before{content:'';position:absolute;inset:-30%;background:conic-gradient(from 20deg at 50% 40%,transparent,#bca8ff0c,transparent,#65e3df0c,transparent);animation:bond-nebula 44s linear infinite}
+.bond-atmosphere i{position:absolute;left:var(--x);top:var(--y);width:3px;height:3px;background:#e8d6ff;border-radius:50%;box-shadow:0 0 9px #bca8ff;animation:bond-drift calc(7s + var(--i)*.22s) ease-in-out infinite;animation-delay:calc(var(--i)*-.7s)}
+.bond-atmosphere i:nth-child(3n){width:2px;height:8px;clip-path:polygon(50% 0,65% 40%,100% 50%,65% 60%,50% 100%,35% 60%,0 50%,35% 40%);background:#ffe2a0}
+.bond-panel h2{background:linear-gradient(110deg,#fff1ce 10%,#c7d8ff 50%,#abf5e8 90%);background-clip:text;-webkit-text-fill-color:transparent;text-shadow:0 2px 30px #b69aff1a;line-height:1.22}
+.bond-panel .bond-story{color:#d9daee;text-wrap:pretty}.bond-eyebrow{color:#c9b9ff!important;text-shadow:0 0 18px #ae88ed55;font-size:11px!important}
+.bond-milestone{border-color:#dbd0ff32;background:linear-gradient(90deg,transparent,#d5c2ff12,transparent);border-radius:9px;color:#c5e8f2}
+.bond-milestone span:last-child{color:#ffe3a4}.bond-panel .bond-fine{color:#aebbd7!important}
+.bond-panel .btn-primary{background:linear-gradient(115deg,#5b55bb,#2c91a4)!important;border:1px solid #b0d6fa77;box-shadow:0 4px 22px #8073db3a,inset 0 1px #ffffff26;color:#fff2d6!important;letter-spacing:.03em}
+.bond-panel .btn-primary:hover{filter:brightness(1.16);box-shadow:0 4px 30px #b599f74d}
+.bond-egg-scene .bond-orbit,.bond-hatch-stage .bond-orbit{border-style:dashed;animation:bond-orbit-turn 34s linear infinite;box-shadow:0 0 30px #b899f21a,0 0 0 18px #ba9dff06,0 0 0 38px #ba9dff04}
+.bond-egg-art{filter:drop-shadow(0 0 18px #c3aeff50)}.bond-egg-scene{height:250px}
+.bond-spinner-window{padding:21px 0 24px;border-block-color:#e8c7ff7a;background:radial-gradient(ellipse at center,#38326888,transparent 70%),linear-gradient(90deg,#151a38,#182747,#151a38);box-shadow:0 0 30px #929aff26,inset 0 0 32px #09132f;margin-top:26px}
+.bond-spinner-window:after{content:'';position:absolute;inset:5px 0;border-block:1px solid #7ee8e82a;pointer-events:none}
+.bond-spinner-card{width:136px;flex-basis:136px;position:relative;overflow:hidden;padding:5px 7px 14px;background:radial-gradient(ellipse at 50% 30%,color-mix(in srgb,var(--bond-rarity) 17%,transparent),transparent 70%),#101b32;border:1px solid color-mix(in srgb,var(--bond-rarity) 30%,transparent);border-bottom:3px solid var(--bond-rarity);box-shadow:0 3px 12px #0004,inset 0 0 20px color-mix(in srgb,var(--bond-rarity) 8%,transparent);border-radius:12px}
+.bond-spinner-card svg{width:122px;height:128px;filter:drop-shadow(0 0 8px color-mix(in srgb,var(--bond-rarity) 28%,transparent))}
+.bond-spinner-card strong{color:#f2e8fa;font-size:12px}.bond-spinner-card small{color:#bfcae1}
+.bond-spinner-pointer{width:2px;background:linear-gradient(#fff4d7,#ffe8b244,#ffe8b2);box-shadow:0 0 16px #ffdd9b,0 0 36px #bc9dff;z-index:4}
+.bond-spinner-pointer:before{border-top-color:#fff0c1;filter:drop-shadow(0 0 5px #ffe3a0)}
+.bond-spinner-shimmer{position:absolute;z-index:3;pointer-events:none;left:50%;top:0;bottom:0;width:140px;transform:translateX(-50%);background:linear-gradient(90deg,transparent,#eed6ff0a,transparent);border-inline:1px solid #edccff44;box-shadow:0 0 27px #b6a7ff18}
+.bond-spinner-card.is-winner{border-color:#fff0cc;box-shadow:inset 0 0 35px color-mix(in srgb,var(--bond-rarity) 35%,transparent),0 0 30px var(--bond-rarity);animation:bond-winning-card 1.2s ease-out both}
+.bond-spinner-constellation{display:flex;gap:17px;align-items:center;justify-content:center;margin:21px auto 15px}
+.bond-spinner-constellation i{width:5px;height:5px;background:#bfc1ff;transform:rotate(45deg);box-shadow:0 0 11px #bcb4ff;animation:bond-star-pulse 2.8s ease-in-out infinite}.bond-spinner-constellation i:nth-child(2n){animation-delay:.65s}.bond-spinner-constellation i:nth-child(3){width:9px;height:9px;background:#ffddb0;animation-delay:1.3s}
+.bond-result{position:relative;isolation:isolate;overflow:hidden;padding-bottom:5px}.bond-result-art{width:230px;filter:drop-shadow(0 0 14px color-mix(in srgb,var(--bond-rarity) 25%,transparent));margin-top:14px;position:relative;isolation:isolate}.bond-result-art>svg{position:relative;z-index:1}
+.bond-portrait-radiance{position:absolute;inset:-40px;background:repeating-conic-gradient(from 0deg,transparent 0deg 12deg,color-mix(in srgb,var(--bond-rarity) 12%,transparent) 14deg 16deg,transparent 18deg 30deg);mask-image:radial-gradient(ellipse,#000 12%,transparent 70%);animation:bond-nebula 48s linear infinite;z-index:-1}
+.bond-reveal-modal{border-color:#ffe2a59c!important;box-shadow:0 20px 80px #020712b3,0 0 48px #b197f04d,0 0 80px #71dce51a!important}
+.bond-result .bond-companion-title{font-size:clamp(29px,5vw,42px);letter-spacing:-.02em;margin:13px 0 5px}.bond-result .bond-variant{color:#d4c6f0;font-size:13px}
+.bond-result .bond-rarity{padding:7px 13px;border:1px solid color-mix(in srgb,var(--bond-rarity) 45%,transparent);background:color-mix(in srgb,var(--bond-rarity) 10%,transparent);border-radius:30px;box-shadow:0 0 22px color-mix(in srgb,var(--bond-rarity) 15%,transparent);font-weight:600}
+.bond-result .bond-ability{background:linear-gradient(115deg,color-mix(in srgb,var(--bond-rarity) 13%,transparent),#71e4d40c);border-color:color-mix(in srgb,var(--bond-rarity) 35%,transparent)}
+.bond-reveal-burst{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:-1}.bond-reveal-burst i{position:absolute;width:4px;height:7px;top:26%;left:50%;background:var(--bond-rarity);opacity:0;box-shadow:0 0 8px currentColor;animation:bond-reveal-confetti 2.4s calc(var(--i)*.025s) ease-out both;--angle:calc(var(--i)*18deg)}
+.bond-animated .bond-eye{transform-box:fill-box;transform-origin:center;animation:bond-blink 6.8s ease-in-out infinite}.bond-fox.bond-animated .bond-eye{animation-delay:1.6s}.bond-fairy.bond-animated .bond-eye{animation-delay:.8s}
+@keyframes bond-blink{0%,42%,46%,100%{transform:scaleY(1)}44%{transform:scaleY(.08)}}
+@keyframes bond-nebula{to{transform:rotate(360deg)}}
+@keyframes bond-drift{0%,100%{opacity:.2;transform:translate3d(0,3px,0)}50%{opacity:.9;transform:translate3d(6px,-12px,0)}}
+@keyframes bond-orbit-turn{from{transform:translate(-50%,-50%) rotate(-20deg)}to{transform:translate(-50%,-50%) rotate(340deg)}}
+@keyframes bond-star-pulse{50%{opacity:.3;box-shadow:0 0 3px #bcb4ff}}
+@keyframes bond-winning-card{50%{filter:brightness(1.4);transform:translateY(-4px)}}
+@keyframes bond-reveal-confetti{10%{opacity:.9}to{opacity:0;transform:rotate(var(--angle)) translateY(-210px) rotate(80deg)}}
+@media(max-width:600px){.bond-result-art{width:180px}.bond-egg-scene{height:205px}.bond-spinner-card{width:124px;flex-basis:124px}.bond-spinner-card svg{width:110px;height:118px}.bond-result .bond-story{line-height:1.7}.mystery-companion-modal .modal-body{padding:16px 14px}.bond-spinner-stage h2{font-size:25px}.bond-atmosphere{inset:0}}
+@media(prefers-reduced-motion:reduce){.bond-panel *,.bond-animated *{animation:none!important;transition:none!important}.bond-reveal-burst{display:none}.bond-atmosphere i{opacity:.4}}

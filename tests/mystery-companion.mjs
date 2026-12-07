@@ -19,10 +19,15 @@ try {
       await page.click('#btn-guest-start');
       await page.waitForFunction(() => document.getElementById('welcome-popup').style.display === 'none');
       await page.evaluate(() => { const g = window.bondTest; g.gameLoop.stop(); g.uiManager.closeModal(); g.npcSystem.encounterCooldown = 1e9; });
+      if (await page.locator('#voyage-objective-dismiss').isVisible()) await page.locator('#voyage-objective-dismiss').click();
+      if (await page.locator('#fleet-radio:not(.fleet-minimized)').isVisible()) await page.locator('#fleet-toggle').click();
     };
     const tick = () => page.evaluate(async () => { const g = window.bondTest; g.update(50); g.update(50); g.render(); await new Promise(requestAnimationFrame); g.render(); await new Promise(requestAnimationFrame); g.render(); });
     await enter();
-    await page.evaluate(async () => { await window.bondTest.chatManager.sendMessage('/lvl25'); await window.bondTest.companionSystem.refresh(true); });
+    await page.evaluate(() => { const g = window.bondTest; g.save.data.upgrades.maritimeRadio = 1; g.uiManager.updateHUD(g.hook, 'SURFACE_IDLE'); });
+    await page.locator('#fleet-input').fill('/lvl25'); await page.locator('#fleet-form button[type="submit"]').click();
+    await page.evaluate(async () => { await window.bondTest.companionSystem.refresh(true); });
+    await page.locator('#fleet-toggle').click();
     await tick(); await page.locator('#companion-surface-button').waitFor({ state: 'visible' });
     await page.screenshot({ path: `.qa/companion-box-${width}.png` });
     await enter();
@@ -41,8 +46,9 @@ try {
       await page.locator('.bond-spinner-stage').waitFor({ state: 'visible' });
       const decoyCount = await page.locator('.bond-spinner-decoy').count();
       assert.ok(decoyCount >= 20, `Expected at least 20 fake decoy cards on the spinner, got ${decoyCount}`);
+      assert.equal(await page.locator('.bond-spinner-decoy .bond-illusion-label').count(), decoyCount);
       await page.screenshot({ path: '.qa/companion-spinner.png' });
-      await page.locator('#bond-accept').waitFor({ state: 'visible', timeout: 12000 });
+      await page.locator('#bond-accept').waitFor({ state: 'visible', timeout: 19000 });
     } else if (width !== 320) await page.click('#bond-skip');
     await page.locator('#bond-accept').waitFor({ state: 'visible' });
     await page.evaluate(async () => { await Promise.all(document.querySelector('.bond-result-art').getAnimations().map(a => a.finished)); });
@@ -82,8 +88,11 @@ try {
       });
       // A committed claim remains the same when its reveal is closed and reopened.
       await page.evaluate(() => { const g = window.bondTest; g.mysteryCompanion.postponed = false; g.companionSystem.state.revealed = false; g.update(16); });
-      await page.locator('#bond-cinema').waitFor(); await page.keyboard.press('Escape');
-      await tick(); assert.equal(await page.locator('#modal-overlay').getAttribute('class'), 'modal-overlay-hidden');
+      await page.locator('#bond-cinema').waitFor();
+      const beforeEscape = await page.evaluate(() => ({active:bondTest.uiManager.activeModal,focus:document.activeElement.id,postponed:bondTest.mysteryCompanion.postponed,cleanup:String(bondTest.uiManager._activeModalCleanup)}));
+      await page.keyboard.press('Escape');
+      const afterEscape = await page.evaluate(() => ({active:bondTest.uiManager.activeModal,focus:document.activeElement.id,postponed:bondTest.mysteryCompanion.postponed,cleanup:String(bondTest.uiManager._activeModalCleanup)}));
+      await tick(); assert.equal(await page.locator('#modal-overlay').getAttribute('class'), 'modal-overlay-hidden', JSON.stringify({beforeEscape,afterEscape,afterTick:await page.evaluate(() => ({ active: window.bondTest.uiManager.activeModal, title: document.getElementById('modal-title').textContent, focus: document.activeElement?.id, postponed: window.bondTest.mysteryCompanion.postponed, cinema: window.bondTest.mysteryCompanion.cinematic, phase: window.bondTest.companionSystem.phase, observed: window.bondTest.mysteryCompanion.observedLevel, level: window.bondTest.save.data.level }))}));
       await page.evaluate(() => window.bondTest.mysteryCompanion.open()); await page.click('#bond-skip');
       assert.equal(await page.evaluate(() => window.bondTest.companionSystem.state.variantId), winner);
       await page.click('#bond-accept');
@@ -121,6 +130,8 @@ try {
       await page.evaluate(async () => { document.getElementById('bond-roster-qa').remove(); window.scrollTo(0, 0); await new Promise(requestAnimationFrame); window.bondTest.render(); });
       await page.screenshot({ path: '.qa/companion-world.png' });
     }
+    await page.locator('#game-canvas').click({ position: { x: width * .75, y: 340 } });
+    assert.equal(await page.evaluate(() => window.bondTest.hook.state), 'CASTING', 'owning a companion must preserve the real cast controls');
     assert.deepEqual(errors, []);
     console.log(`PASS ${width}px: box reload, egg, hatch, spinner, permanent outcome, rename, hidden passive, reload, level-command replay, layout and page errors`);
     await context.close();

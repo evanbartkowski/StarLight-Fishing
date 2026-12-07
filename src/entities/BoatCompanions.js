@@ -171,19 +171,6 @@ export class ShipsCat {
 
     ctx.save();
     try {
-      // Cushion stays on the vessel deck
-      ctx.save();
-      ctx.translate(pos.x, pos.y);
-      ctx.scale(scale, scale);
-      ctx.fillStyle = '#0f766e';
-      ctx.beginPath();
-      ctx.ellipse(0, 6, 17, 5, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = '#2dd4bf';
-      ctx.lineWidth = 1.2;
-      ctx.stroke();
-      ctx.restore();
-
       ctx.translate(pose.x, pose.y);
       ctx.rotate(pose.rotation);
       ctx.scale(scale * pose.facing, scale);
@@ -192,19 +179,14 @@ export class ShipsCat {
         ctx.strokeStyle = 'rgba(186, 230, 253, 0.75)';
         ctx.lineWidth = 1.4;
         ctx.beginPath();
-        ctx.ellipse(0, 5, 16 + Math.sin(this.tailTimer * 4) * 3, 4, 0, 0, Math.PI * 2);
+        ctx.moveTo(-22, 5); ctx.quadraticCurveTo(-17, 3, -12, 5);
+        ctx.moveTo(12, 5); ctx.quadraticCurveTo(17, 3, 22, 5);
         ctx.stroke();
       }
 
     // Warm cat body (calico ginger-orange curled ball)
     const purrScale = this.isPurring ? 1.0 + Math.sin(this.tailTimer * 6) * 0.05 : 1.0;
     ctx.scale(purrScale * 1.15, purrScale * 1.15);
-
-    // Drop shadow
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
-    ctx.beginPath();
-    ctx.ellipse(0, 4, 12, 5, 0, 0, Math.PI * 2);
-    ctx.fill();
 
     // Body with warm gradient
     const catGrad = ctx.createRadialGradient(-2, -2, 2, 0, 0, 11);

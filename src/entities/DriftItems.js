@@ -245,4 +245,10 @@ export class DriftItemManager {
     }
     return null;
   }
+
+  hoveredItem(worldX, worldY) {
+    if (!Number.isFinite(worldX) || !Number.isFinite(worldY)) return null;
+    for (let i = this.items.length - 1; i >= 0; i--) if (this.items[i].hitTest(worldX, worldY)) return this.items[i];
+    return null;
+  }
 }
