@@ -26,3 +26,23 @@ test('recovery never exposes whether an email or captain exists and skips intern
   assert.equal(sent.length,1);
   assert.equal(JSON.parse(sent[0][1].body).email,'real@example.com');
 });
+
+test('four-character credentials use a versioned Firebase password and retain native and legacy login compatibility',async()=>{
+ const attempts=[];
+ const fetcher=async(_url,options)=>{const {password}=JSON.parse(options.body);attempts.push(password);return {ok:password==='starlight-v3:tiny',json:async()=>password==='starlight-v3:tiny'?{localId:'owner'}:{error:{message:'INVALID_LOGIN_CREDENTIALS'}}};};
+ const result=await api.verifyCaptainPassword('captain@example.com','tiny',fetcher,false,true,3);
+ assert.equal(result.uid,'owner');assert.equal(result.passwordVersion,3);assert.equal(attempts[0],'starlight-v3:tiny');
+ await assert.rejects(api.verifyCaptainPassword('captain@example.com','wrong',fetcher,false,true,3));
+ await assert.rejects(api.verifyCaptainPassword('captain@example.com','tiny',fetcher,false,true,2),'native accounts must not silently unwrap a version-three prefix');
+});
+
+test('password reset consumes a verified Firebase email code, applies the 4-42 limit and rejects reuse',async()=>{
+ assert.equal(typeof api.resetCaptainPassword,'function');
+ const claims=[];let used=false;
+ const auth={getUserByEmail:async email=>({uid:'owner',email,customClaims:{existing:true}}),setCustomUserClaims:async(uid,value)=>claims.push({uid,value})};
+ const fetcher=async(_url,options)=>{const data=JSON.parse(options.body);if(used)return {ok:false,json:async()=>({error:{message:'INVALID_OOB_CODE'}})};if(data.newPassword){assert.equal(data.newPassword,'starlight-v3:tiny');used=true;}return {ok:true,json:async()=>({email:'captain@example.com',requestType:'PASSWORD_RESET'})};};
+ for(const password of ['abc','x'.repeat(43)])await assert.rejects(api.resetCaptainPassword(auth,'valid-reset-code',password,fetcher));
+ assert.deepEqual(await api.resetCaptainPassword(auth,'valid-reset-code','tiny',fetcher),{reset:true});
+ assert.deepEqual(claims,[{uid:'owner',value:{existing:true,passwordVersion:3}}]);
+ await assert.rejects(api.resetCaptainPassword(auth,'valid-reset-code','tiny',fetcher));
+});

@@ -66,7 +66,7 @@ test('exceptional bonds announce only after reveal, and concurrent acknowledgeme
     assert.equal([...records.keys()].filter(k=>k.startsWith('fleetMessages/')).length,0);
     await Promise.all(Array.from({length:12},()=>companionAction(db,uid,{action:'acknowledge'})));
     const announcements=[...records].filter(([k])=>k.startsWith('fleetMessages/'));
-    assert.equal(announcements.length,1);assert.match(announcements[0][1].text,new RegExp(shiny?'Shiny Spirit Fox':'Mythical Dawn Phoenix'));
+    assert.equal(announcements.length,1);assert.match(announcements[0][1].text,new RegExp(shiny?'Shiny Starborne Kitsune':'Mythical Yin-Yang Phoenix of Creation'));
     assert.equal(records.get(`companionBonds/${uid}`).announced,true);
   }
 });

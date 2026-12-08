@@ -12,7 +12,7 @@ import { tipAquarium } from './aquarium.js';
 import { sanctuaryAction, sanctuarySocial } from './sanctuary.js';
 import { purchasePremium } from './premium.js';
 import { companionAction as resolveCompanionAction } from './companion.js';
-import {claimCaptainName, loginCaptain, recoverCaptain, limitCaptainAttempts} from './captainAccounts.js';
+import {claimCaptainName, loginCaptain, recoverCaptain, resetCaptainPassword, limitCaptainAttempts} from './captainAccounts.js';
 
 initializeApp();
 const options = { region: 'us-central1', maxInstances: 3 };
@@ -21,12 +21,17 @@ const stripeClient = () => new Stripe(process.env.STRIPE_SECRET_KEY);
 export const serverClock = onCall(options, () => ({ now: Date.now() }));
 
 export const captainAccount = onCall({...options, timeoutSeconds:60}, async request => {
-  const {action,username,identifier,password,legacy} = request.data || {};
+  const {action,username,identifier,password,legacy,passwordVersion,code} = request.data || {};
   const db=getFirestore(),auth=getAuth();
   try {
     if (action==='claim') {
       if (!request.auth?.uid) throw Object.assign(Error(),{code:'unauthenticated'});
-      return await claimCaptainName(db,auth,request.auth.uid,username,legacy===true);
+      return await claimCaptainName(db,auth,request.auth.uid,username,legacy===true,passwordVersion);
+    }
+    if(action==='reset'){
+      if(typeof code!=='string'||code.length>2048)throw Object.assign(Error(),{code:'invalid-argument'});
+      await limitCaptainAttempts(db,request.rawRequest.ip||'unknown',code,'reset');
+      return await resetCaptainPassword(auth,code,password);
     }
     if (!['login','recover'].includes(action) || typeof identifier!=='string' || !identifier.trim() || identifier.length>254) throw Object.assign(Error(),{code:'invalid-argument'});
     await limitCaptainAttempts(db,request.rawRequest.ip || 'unknown',identifier.trim().toLowerCase(),action);

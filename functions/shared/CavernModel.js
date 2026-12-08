@@ -19,6 +19,7 @@ export function normalizeCavernState(raw, seed = 1) {
     seed: Number(raw?.seed) >>> 0 || Number(seed) >>> 0 || 1,
     serial: bounded(raw?.serial),
     visits: bounded(raw?.visits),
+    ...(Number.isFinite(raw?.lastNaturalSerial)?{lastNaturalSerial:bounded(raw.lastNaturalSerial)}:{}),
   };
   if (!hasRichFields) return base;
   return {
@@ -84,7 +85,7 @@ export function constrainCavernHook(cave, hook) {
   hook.targetX = clamp(hook.targetX, left + 10, right - 10);
 }
 
-export function generateCavern(seed, { width = 1280, surfaceY = 220, lineDepth = 60, seaId = 1 } = {}) {
+export function generateCavern(seed, { width = 1280, surfaceY = 220, lineDepth = 60, seaId = 1, minTopMeters = 7 } = {}) {
   const rng = cavernRandom(seed);
   const depth = clamp(lineDepth, 30, 3000);
   const safeSeaId = clamp(Math.floor(seaId || 1), 1, 7);
@@ -93,7 +94,7 @@ export function generateCavern(seed, { width = 1280, surfaceY = 220, lineDepth =
 
   // Random cave lengths with a generous minimum floor so caves are never tiny, scaling up to super-big abyssal megacaverns (1350m)
   const maxAllowedEnd = Math.min(depth - 2, Math.max(28, depth - 3));
-  const minPossibleTop = Math.max(7, Math.min(18, depth * 0.05));
+  const minPossibleTop = Math.max(7, Math.min(depth-27,minTopMeters), Math.min(18, depth * 0.05));
   const totalAvail = Math.max(18, maxAllowedEnd - minPossibleTop);
   const floorMeters = depth <= 75
     ? Math.min(totalAvail, Math.max(26, Math.round(depth * 0.48)))

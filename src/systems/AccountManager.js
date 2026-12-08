@@ -131,8 +131,8 @@ export class AccountManager {
     if (!/^[a-zA-Z0-9_\- ]+$/.test(trimmed)) {
       return { success: false, message: 'Username can only contain letters, numbers, spaces, and hyphens.' };
     }
-    if (!password || password.length < (legacy ? 4 : 12) || password.length > 128) {
-      return { success: false, message: 'Use a password of 12 to 128 characters. A long, unique passphrase works well.' };
+    if (typeof password!=='string' || password.length < 4 || password.length > 42) {
+      return { success: false, message: 'Use a password of 4 to 42 characters.' };
     }
     email = email.trim().toLowerCase();
     if (email && (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254 || email.endsWith('.invalid'))) return { success:false, message:'Enter a valid email address, or leave email blank.' };
@@ -225,7 +225,7 @@ export class AccountManager {
     if (error.code === 'auth/too-many-requests') return 'Too many sign-in attempts. Please wait a moment and try again.';
     if (error.code === 'functions/resource-exhausted') return 'Too many attempts. Please wait before trying again.';
     if (error.code === 'functions/already-exists') return 'This captain name is already registered. Choose another name or log in.';
-    if (error.code === 'auth/weak-password') return 'Choose a longer, unique password of at least 12 characters.';
+    if (error.code === 'auth/weak-password') return 'Use a password of 4 to 42 characters.';
     if (error.code === 'functions/unauthenticated') return 'Username, email or password was not recognized.';
     return 'Unable to reach online accounts. Check your connection and try again; your local saves are safe.';
   }

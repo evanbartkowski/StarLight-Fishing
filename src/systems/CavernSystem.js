@@ -55,13 +55,18 @@ export class CavernSystem {
     save.data.caverns = state;
     this.seed = (state.seed + Math.imul(++state.serial, 0x9e3779b1)) >>> 0;
 
+    // The opening dives and starter line belong to open water. Discoveries are
+    // spaced apart, and natural entrances stay well below the start of a cast.
+    if (lineDepth < 120 || state.serial <= 2 || state.serial-(state.lastNaturalSerial||-2) < 2) return;
+
     // ~25% natural cave spawn chance per dive (and 100% when forced via /cave spawnInMap)
     let h = (this.seed ^ 0x45d9f3b) >>> 0;
     h = Math.imul(h ^ (h >>> 16), 0x45d9f3b) >>> 0;
     h = Math.imul(h ^ (h >>> 16), 0x45d9f3b) >>> 0;
     const roll = ((h ^ (h >>> 16)) >>> 0) / 4294967296;
     if (roll < 0.25) {
-      this.install();
+      state.lastNaturalSerial=state.serial;
+      this.install(true);
     }
   }
 
@@ -72,7 +77,7 @@ export class CavernSystem {
     return true;
   }
 
-  install() {
+  install(natural = false) {
     const w = this.world;
     const seaId = w.currentSeaId || 1;
     this.region = generateCavern(this.seed, {
@@ -80,6 +85,7 @@ export class CavernSystem {
       surfaceY: w.surfaceY,
       lineDepth: this.lineDepth,
       seaId,
+      minTopMeters:natural?55:7,
     });
     this.art = new CavernArtwork(this.region);
     this.flora = [];

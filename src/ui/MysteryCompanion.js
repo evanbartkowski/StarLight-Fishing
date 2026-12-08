@@ -4,6 +4,8 @@ import { getVesselLayout } from '../rendering/VesselRenderer.js';
 import { playCompanionCue } from '../audio/CompanionAudio.js';
 import { CompanionLifeUI, companionBenefit } from './CompanionLifeUI.js';
 import { GROWTH_NAMES } from '../../functions/shared/CompanionLife.js';
+import {companionAppearance} from '../rendering/CompanionEvolutionArt.js';
+import {simpleIcon} from './SimpleIcons.js';
 
 const escape = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 const starfield = () => `<div class="bond-atmosphere" aria-hidden="true">${Array.from({length:18},(_,i)=>`<i style="--i:${i};--x:${(i*37+11)%100}%;--y:${(i*23+7)%100}%"></i>`).join('')}</div>`;
@@ -192,14 +194,14 @@ export class MysteryCompanion {
       const rVar = COMPANION_VARIANTS[(i * 17 + 7) % COMPANION_VARIANTS.length];
       return { isDecoy: false, card: rVar, title: COMPANION_SPECIES[rVar.speciesId].name, sub: rVar.name, rarity: rVar.rarity, svg: companionSVG(rVar.id, false) };
     });
-    this.show('Written in the stars', `<div id="bond-cinema" style="--bond-rarity:${rarity.color}"><p class="bond-eyebrow" id="bond-stage-label">YOUR EGG IS AWAKENING</p><div class="bond-hatch-stage"><div class="bond-orbit"></div><div class="bond-hatching-egg">${mysteryEggSVG(true)}</div><div class="bond-hatch-light"></div></div><div class="bond-spinner-stage" hidden><h2 id="bond-suspense-copy">Somewhere among the stars…</h2><div class="bond-spinner-window"><div class="bond-spinner-shimmer" aria-hidden="true"></div><div class="bond-spinner-pointer"></div><div class="bond-spinner-strip">${cards.map(c => `<div class="bond-spinner-card${c.isDecoy ? ' bond-spinner-decoy' : ''}" data-card-id="${escape(c.card.id)}" style="--bond-rarity:${COMPANION_RARITIES[c.rarity].color}">${c.svg}<strong>${escape(c.title)}</strong><small>${escape(c.sub)}</small>${c.isDecoy ? '<span class="bond-illusion-label">Decorative illusion</span>' : rarityBadge(c.rarity)}</div>`).join('')}</div></div><div class="bond-spinner-constellation" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><p class="bond-fine" id="bond-spinner-whisper">A thousand journeys. One forever friend.</p><p class="bond-fine">Star illusions are decorative. Only the 30 field-guide appearances can be awarded.</p></div><div class="bond-result" hidden><p class="bond-eyebrow">OF ALL THE SEAS, IT CHOSE YOU</p><div class="bond-reveal-burst" aria-hidden="true">${Array.from({length:20},(_,i)=>`<i style="--i:${i}"></i>`).join('')}</div><div class="bond-result-art"><div class="bond-portrait-radiance" aria-hidden="true"></div>${companionSVG(v.id, true, 'full', state)}</div>${state.shiny ? '<p class="bond-shiny">&#10022; SHINY DISCOVERY &middot; 1 IN 512</p>' : ''}${state.growthStage ? `<p class="bond-growth-badge">${GROWTH_NAMES[state.growthStage]} form</p>` : ''}${rarityBadge(v.rarity)}<h2 class="bond-companion-title">${pet.name}</h2><p class="bond-variant">${v.name} variant</p><p class="bond-story">${pet.description}</p><div class="bond-ability"><strong>${pet.ability}</strong><span>${companionBenefit(state)}</span><small>Always active, even when your companion is hidden.</small></div><button class="btn btn-primary" id="bond-accept">Sail together</button></div><button class="bond-skip" id="bond-skip">Skip animation</button><p class="bond-error" id="bond-cinema-error" role="status"></p></div>`);
+    this.show('Written in the stars', `<div id="bond-cinema" style="--bond-rarity:${rarity.color}"><p class="bond-eyebrow" id="bond-stage-label">YOUR EGG IS AWAKENING</p><div class="bond-hatch-stage"><div class="bond-orbit"></div><div class="bond-hatching-egg">${mysteryEggSVG(true)}</div><div class="bond-hatch-light"></div></div><div class="bond-spinner-stage" hidden><h2 id="bond-suspense-copy">Somewhere among the stars…</h2><div class="bond-spinner-window"><div class="bond-spinner-shimmer" aria-hidden="true"></div><div class="bond-spinner-pointer"></div><div class="bond-spinner-strip">${cards.map(c => `<div class="bond-spinner-card${c.isDecoy ? ' bond-spinner-decoy' : ''}" data-card-id="${escape(c.card.id)}" style="--bond-rarity:${COMPANION_RARITIES[c.rarity].color}">${c.svg}<strong>${escape(c.title)}</strong><small>${escape(c.sub)}</small>${c.isDecoy ? '<span class="bond-illusion-label">Decorative illusion</span>' : rarityBadge(c.rarity)}</div>`).join('')}</div></div><div class="bond-spinner-constellation" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><p class="bond-fine" id="bond-spinner-whisper">A thousand journeys. One forever friend.</p><p class="bond-fine">Star illusions are decorative. Only the 30 field-guide appearances can be awarded.</p></div><div class="bond-result" hidden><p class="bond-eyebrow">OF ALL THE SEAS, IT CHOSE YOU</p><div class="bond-reveal-burst" aria-hidden="true">${Array.from({length:20},(_,i)=>`<i style="--i:${i}"></i>`).join('')}</div><div class="bond-result-art"><div class="bond-portrait-radiance" aria-hidden="true"></div>${companionSVG(v.id, true, 'full', state)}</div>${state.shiny ? '<p class="bond-shiny">&#10022; SHINY DISCOVERY &middot; 1 IN 512</p>' : ''}${state.growthStage ? `<p class="bond-growth-badge">${GROWTH_NAMES[state.growthStage]} form</p>` : ''}${rarityBadge(v.rarity)}<h2 class="bond-companion-title">${pet.name}</h2><p class="bond-variant">${v.name} variant</p><p class="bond-story">${pet.description}</p><div class="bond-ability"><strong>${pet.ability}</strong><span>${companionBenefit(state)}</span><small>Always active, even when your companion is hidden.</small></div><button class="btn btn-primary" id="bond-accept">Sail together</button></div><p class="bond-error" id="bond-cinema-error" role="status"></p></div>`);
     const root = document.getElementById('bond-cinema'), timers = [], sounds = [], animations = [];
     let ended = false, cleaned = false;
     const finish = () => {
       if (ended || cleaned) return; ended = true;
       timers.forEach(clearTimeout); animations.forEach(a => a.cancel());
       root.querySelector('.bond-hatch-stage').hidden = true; root.querySelector('.bond-spinner-stage').hidden = true;
-      root.querySelector('.bond-result').hidden = false; root.querySelector('#bond-stage-label').hidden = true; root.querySelector('#bond-skip').hidden = true;
+      root.querySelector('.bond-result').hidden = false; root.querySelector('#bond-stage-label').hidden = true;
       root.classList.add('is-revealed');
       sounds.push(playCompanionCue(this.sound, 'reveal'));
       document.getElementById('modal-container')?.classList.add('bond-reveal-modal');
@@ -223,7 +225,6 @@ export class MysteryCompanion {
       [60,150,250,370,510,660,830,1020,1240,1490,1770,2090,2450,2860,3320,3840,4420,5070,5800,6620,7540,8570,9710,10960,12340].forEach(delay => timers.push(setTimeout(() => sounds.push(playCompanionCue(this.sound, 'tick')), delay)));
     };
     this.ui._activeModalCleanup = () => { cleaned = true; timers.forEach(clearTimeout); animations.forEach(a => a.cancel()); sounds.forEach(stop => stop()); this.cinematic = false; this.postponed = true; document.getElementById('modal-container')?.classList.remove('bond-reveal-modal'); };
-    root.querySelector('#bond-skip').onclick = finish;
     root.querySelector('#bond-accept').onclick = async event => {
       const button = event.currentTarget; button.disabled = true;
       try { await this.service.act('acknowledge'); this.ui.closeModal(); this.ui.showToast(`${pet.name} is now your lifelong companion. Find your friend in Vessel Crew.`); }
@@ -235,28 +236,37 @@ export class MysteryCompanion {
   catalogHTML() {
     return `<div class="bond-odds-rates">${Object.values(COMPANION_RARITIES).map(r => `<span style="color:${r.color}">${r.name} <b>${r.weight / 100}%</b></span>`).join('')}</div><p class="bond-fine">Each appearance within a rarity is equally likely. All 30 appearances can become your companion. Variants share their species' passive. Every new egg also has an independent 1 in 512 chance of a permanent Shiny appearance.</p><div class="bond-catalog">${Object.entries(COMPANION_SPECIES).map(([id, pet]) => `<article>${companionSVG(COMPANION_VARIANTS.find(v => v.speciesId === id).id, false)}<strong>${pet.name}</strong>${rarityBadge(pet.rarity)}<small>${pet.benefit}</small><span>${COMPANION_VARIANTS.filter(v => v.speciesId === id).map(v => `<i title="${escape(v.name)}" style="background:${v.body}"></i>`).join('')}</span></article>`).join('')}</div>`;
   }
+  crewTheme(){
+    const state=this.service.state,v=companionVariant(state?.variantId);
+    const look=v?companionAppearance(v,state):{body:'#7497b5',accent:'#a298c4'};
+    return `--bond-primary:${look.body};--bond-secondary:${look.accent}`;
+  }
   crewHTML() {
     const state = this.service.state, v = companionVariant(state?.variantId), pet = v && COMPANION_SPECIES[v.speciesId];
     const level = this.service.save.data.level;
     const rarity = v?.rarity || 'sealed';
     const magic = ['epic', 'legendary', 'mythical'].includes(rarity);
     const portrait = v ? companionSVG(v.id, true, 'full', state) : this.service.phase === 'box' ? mysteryBoxSVG() : mysteryEggSVG();
-    return `<section class="bond-crew" data-rarity="${rarity}" data-shiny="${!!state?.shiny}" aria-label="Companion Beast">
+    return `<section class="bond-crew" style="${this.crewTheme()}" data-stage="${state?.growthStage||0}" data-rarity="${rarity}" data-shiny="${!!state?.shiny}" aria-label="Companion Beast">
       ${magic ? '<div class="bond-crew-aura" aria-hidden="true"><i></i><i></i><i></i><i></i></div>' : ''}
       <header class="bond-crew-heading"><div><h2>Companion Beast</h2><small>Your lifelong friend</small></div>${v ? rarityBadge(rarity) : '<span class="bond-awaiting">Awaiting first light</span>'}</header>
       ${this.previewNotice()}
       <div class="${v ? 'bond-crew-main' : 'bond-crew-unhatched'}"><div class="bond-crew-art">${portrait}</div><div class="bond-crew-identity">
-        <h3>${v ? escape(state.name || pet.name) : this.service.phase === 'locked' ? 'A friend on the horizon' : this.service.phase === 'box' ? 'A sealed gift from the sea' : 'Something is stirring'}</h3>
+        <div class="bond-name-heading"><h3>${v ? escape(state.name || pet.name) : this.service.phase === 'locked' ? 'A friend on the horizon' : this.service.phase === 'box' ? 'A sealed gift from the sea' : 'Something is stirring'}</h3>${v?`<button type="button" id="bond-edit-name" aria-label="Edit companion name" title="Edit companion name" aria-expanded="false" aria-controls="bond-name-form">${simpleIcon('pencil')}</button>`:''}</div>
         ${v ? `<p class="bond-crew-species">${pet.name} &middot; ${v.name}</p><p>${pet.description}</p>` : '<p>A floating box finds you at Level 25. Its egg hatches at Level 35, revealing one permanent magical companion.</p><p class="bond-fine">One lifelong bond. No swaps or rerolls.</p>'}
       </div></div>
       ${v ? `<div class="bond-ability"><strong>${pet.ability}</strong><span>${companionBenefit(state)}</span><small>${this.service.verified ? 'Always active, including when hidden.' : 'Connect to verify your bond.'}</small></div>
-        <div class="bond-crew-controls"><form id="bond-name-form"><label for="bond-name">Companion name <small>24 characters max</small></label><div class="bond-name-row"><input id="bond-name" value="${escape(state.name || pet.name)}" maxlength="48" required autocomplete="off"><button class="btn btn-secondary" type="submit">Save name</button></div></form><button type="button" class="btn btn-secondary" id="bond-visibility" aria-pressed="${state.visible}">${state.visible ? 'Hide companion' : 'Show companion'}</button></div>
+        <div class="bond-crew-controls"><form id="bond-name-form" hidden><label for="bond-name">Companion name <small>24 characters max</small></label><div class="bond-name-row"><input id="bond-name" value="${escape(state.name||'')}" placeholder="Choose a name" maxlength="48" required autocomplete="off"><button class="btn btn-secondary" type="submit">Save name</button><button class="btn btn-secondary" type="button" id="bond-name-cancel">Cancel</button></div></form><button type="button" class="btn btn-secondary" id="bond-visibility" aria-pressed="${state.visible}">${state.visible ? 'Hide companion' : 'Show companion'}</button></div>
         ${!state.revealed ? '<button type="button" class="btn btn-primary" id="bond-inspect">Meet your companion</button>' : ''}${this.life.crewHTML(state)}` : level >= 25 ? '<button type="button" class="btn btn-primary" id="bond-inspect">Inspect your mystery</button>' : `<span class="bond-milestone">Reach Level 25 &middot; ${25 - level} levels to go</span>`}
       <p class="bond-error" id="bond-preference-status" role="status">${escape(this.service.error)}</p><details class="bond-odds"><summary>Companion field guide &amp; drop rates</summary>${this.catalogHTML()}</details></section>`;
   }
 
   bindCrew() {
     this.life.bindCrew();
+    const editor=document.getElementById('bond-name-form'),pencil=document.getElementById('bond-edit-name');
+    const editName=open=>{if(!editor||!pencil)return;editor.hidden=!open;pencil.setAttribute('aria-expanded',String(open));if(open)document.getElementById('bond-name').focus();else pencil.focus();};
+    pencil?.addEventListener('click',()=>editName(editor.hidden));
+    document.getElementById('bond-name-cancel')?.addEventListener('click',()=>editName(false));
     document.getElementById('bond-inspect')?.addEventListener('click', () => this.open());
     const savePreferences = async (values, button) => {
       const panel = button.closest('.bond-crew');

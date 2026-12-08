@@ -22,10 +22,10 @@ The shared workspace also contains 20 decorative spinner creatures. Their cards 
 | --- | ---: | --- |
 | Common | 20% | Moonlight Bunny: +4% earned XP; Pearl Otter: +4% catch sale gold |
 | Uncommon | 25% | Lantern Wisp: +8% lantern radius; Dreamwing Moth: +6% treasure discovery |
-| Rare | 27% | Spirit Fox: +4% rare/epic encounter weights; Pocket Griffin: +4% reeling speed |
-| Epic | 18% | Celestial Fairy: +5% relative shiny chance; Elemental Dragon: 6% less obstacle knockback |
+| Rare | 27% | Starborne Kitsune: +4% rare/epic encounter weights; Starlight Griffin: +4% reeling speed |
+| Epic | 18% | Astral Seraph: +5% relative shiny chance; Primordial Dragon: 6% less obstacle knockback |
 | Legendary | 8% | Tideglass Kirin: +5% legendary encounter weight |
-| Mythical | 2% | Dawn Phoenix: +5% steering agility |
+| Mythical | 2% | Yin-Yang Phoenix of Creation: +5% steering agility |
 
 Encounter and shiny benefits multiply their existing weights/chances; they do not add percentage points. Treasure applies to the normal underwater treasure distribution. Gold applies through the existing catch-sale multiplier, not arbitrary currency grants. Resistance multiplies remaining knockback after line upgrades. XP and gold compose with existing temporary buffs once. There is one passive per companion, with no rarity strength escalation, stacking or paid reroll.
 

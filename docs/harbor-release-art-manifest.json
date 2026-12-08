@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "provenance": "Original editable SVG and Canvas artwork in the established project style. No external images or generated raster assets.",
+  "license": "Original project artwork",
+  "assets": [
+    {"family":"Kirin and Yin-Yang Phoenix of Creation; seraph wing anatomy","source":"src/rendering/PrimordialCompanionArt.js","portraitSize":[160,160],"alpha":true,"technical_checks_passed":true,"review":"All skins and four growth stages, normal and Shiny, at portrait and native size"},
+    {"family":"Starborne Kitsune, Starlight Griffin and Primordial Dragon","source":"src/rendering/ReferenceCompanionArt.js","portraitSize":[160,160],"alpha":true,"technical_checks_passed":true,"review":"Articulated hind legs, pointed beak, stellar markings and ancient scale runes"},
+    {"family":"Four distinct growth palettes","source":"src/rendering/CompanionEvolutionArt.js","formsChecked":240,"technical_checks_passed":true,"review":"All 30 appearances at four stages, normal and Shiny; alpha, dimensions and clipping checked"},
+    {"family":"Seven drifting casino pavilions","source":"src/rendering/DriftingCasinoArt.js","nativeBounds":[-66,-103,66,18],"alpha":true,"technical_checks_passed":true,"review":"Seven realm palettes with layered island rock, silk roofs, mooring lights, rails and landing stairs"},
+    {"family":"Companion name pencil","source":"src/ui/SimpleIcons.js","viewBox":"0 0 32 32","alpha":true,"technical_checks_passed":true,"review":"Used in a 44px phone touch target beside the companion name"}
+  ]
+}

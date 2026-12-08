@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import {captainCredential,validCaptainPassword} from './shared/CaptainCredentials.js';
 
 const API_KEY = 'AIzaSyAshP_PJhPYe_8Ug6eDRV_gUDw0LdEQ8bU';
 const endpoint = action => `${process.env.FIREBASE_AUTH_EMULATOR_HOST ? `http://${process.env.FIREBASE_AUTH_EMULATOR_HOST}/identitytoolkit.googleapis.com` : 'https://identitytoolkit.googleapis.com'}/v1/accounts:${action}?key=${API_KEY}`;
@@ -18,16 +19,34 @@ export async function resolveCaptain(db, auth, identifier) {
   } catch (error) { if (isMissing(error)) return null; throw error; }
 }
 
-export async function verifyCaptainPassword(email, password, fetcher = fetch, allowLegacy = true, details = false) {
+export async function verifyCaptainPassword(email, password, fetcher = fetch, allowLegacy = true, details = false, version = 2) {
   if (typeof password !== 'string' || !password || password.length > 128) throw invalid();
-  for (const credential of allowLegacy ? [password, `starlight-v1:${password}`] : [password]) {
+  const modern=validCaptainPassword(password)?[{credential:captainCredential(password),passwordVersion:3}]:[];
+  const native=[{credential:password,passwordVersion:2},...(allowLegacy?[{credential:captainCredential(password,1),passwordVersion:1}]:[])];
+  for (const {credential,passwordVersion} of version===3?modern:native) {
     const response = await fetcher(endpoint('signInWithPassword'), {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password:credential,returnSecureToken:false}),signal:AbortSignal.timeout(15000)});
     const result = await response.json();
-    if (response.ok && result.localId) return details ? {uid:result.localId,legacy:credential!==password} : result.localId;
+    if (response.ok && result.localId) return details ? {uid:result.localId,legacy:passwordVersion===1,passwordVersion} : result.localId;
     if (/TOO_MANY_ATTEMPTS|QUOTA_EXCEEDED/.test(result.error?.message || '')) throw Object.assign(Error('Too many attempts'),{code:'resource-exhausted'});
     if (response.status >= 500) throw Object.assign(Error('Authentication unavailable'),{code:'unavailable'});
   }
   throw invalid();
+}
+
+export async function resetCaptainPassword(auth,code,password,fetcher=fetch){
+  if(typeof code!=='string'||!/^[\w-]{8,2048}$/.test(code)||!validCaptainPassword(password))throw Object.assign(Error('Invalid reset request'),{code:'invalid-argument'});
+  const post=async data=>{
+    const response=await fetcher(endpoint('resetPassword'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(15000)});
+    const result=await response.json();
+    if(!response.ok||result.requestType!=='PASSWORD_RESET'||!result.email)throw Object.assign(Error('This recovery link has expired or has already been used.'),{code:'invalid-argument'});
+    return result;
+  };
+  const verified=await post({oobCode:code});
+  const user=await auth.getUserByEmail(verified.email);
+  if(user.disabled)throw invalid();
+  await post({oobCode:code,newPassword:captainCredential(password)});
+  await auth.setCustomUserClaims(user.uid,{...user.customClaims,passwordVersion:3});
+  return {reset:true};
 }
 
 export async function recoverCaptain(db, auth, identifier, fetcher = fetch) {
@@ -53,7 +72,7 @@ export async function limitCaptainAttempts(db, ip, identifier, action, now = Dat
   });
 }
 
-export async function claimCaptainName(db,auth,uid,username,legacy = false) {
+export async function claimCaptainName(db,auth,uid,username,legacy = false,passwordVersion = 2) {
   if (typeof username!=='string' || !/^[a-zA-Z0-9_ -]{3,20}$/.test(username) || username!==username.trim()) throw Object.assign(Error('Invalid captain name'),{code:'invalid-argument'});
   const user = await auth.getUser(uid);
   if (user.displayName!==username || user.providerData?.every(p=>p.providerId!=='password')) throw invalid();
@@ -65,16 +84,17 @@ export async function claimCaptainName(db,auth,uid,username,legacy = false) {
     tx.set(ref,{uid,username});
   });
   // Legacy migration uses the prefixed credential only for existing local users.
-  if (!legacy) await auth.setCustomUserClaims(uid,{...user.customClaims,passwordVersion:2});
+  if (!legacy) await auth.setCustomUserClaims(uid,{...user.customClaims,passwordVersion:passwordVersion===3?3:2});
   return {username};
 }
 
 export async function loginCaptain(db,auth,identifier,password) {
   const user=await resolveCaptain(db,auth,identifier);
   if (!user || user.disabled) throw invalid();
-  const verified=await verifyCaptainPassword(user.email,password,fetch,user.customClaims?.passwordVersion!==2,true);
+  const version=user.customClaims?.passwordVersion||1;
+  const verified=await verifyCaptainPassword(user.email,password,fetch,version===1,true,version);
   if (verified.uid!==user.uid) throw invalid();
   // Reveal the sign-in address only after the caller proves the password.
   // The browser then establishes a normal Firebase password session itself.
-  return {email:user.email,legacy:verified.legacy,username:user.displayName};
+  return {email:user.email,legacy:verified.legacy,passwordVersion:verified.passwordVersion,username:user.displayName};
 }

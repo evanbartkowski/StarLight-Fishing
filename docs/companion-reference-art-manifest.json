@@ -12,11 +12,12 @@
   "animation": "Existing separate wings, tail, ears, and body layers; all four growth stages and Shiny forms retained.",
   "validation": {
     "technical_checks_passed": true,
-    "rasterVariantsChecked": 168,
+    "rasterVariantsChecked": 240,
     "expectedSize": "160x160",
     "requireAlpha": true,
     "nonemptyPixels": true,
-    "noSignificantEdgeClipping": true
+    "noSignificantEdgeClipping": true,
+    "scope": "All 30 appearances, four growth stages, normal and Shiny"
   },
   "assets": [
     {
@@ -141,7 +142,8 @@
           "light": "#ddc3f4",
           "accent": "#82d3ec"
         }
-      ]
+      ],
+      "supportingSource": "src/rendering/PrimordialCompanionArt.js"
     },
     {
       "speciesId": "dragon",
@@ -203,7 +205,8 @@
           "light": "#fff0b9",
           "accent": "#e7c76a"
         }
-      ]
+      ],
+      "supportingSource": "src/rendering/PrimordialCompanionArt.js"
     },
     {
       "speciesId": "phoenix",
@@ -216,25 +219,36 @@
         {
           "id": "phoenix_dawn",
           "name": "Dawn",
-          "body": "#dc6438",
-          "light": "#ffe39b",
-          "accent": "#ff9a3d"
+          "body": "#332c46",
+          "light": "#fff1c8",
+          "accent": "#f3ba70"
         },
         {
           "id": "phoenix_astral",
           "name": "Astral",
-          "body": "#554b9d",
-          "light": "#d6d6ff",
-          "accent": "#7ee1ed"
+          "body": "#34345f",
+          "light": "#d3f5ff",
+          "accent": "#8acadd"
         },
         {
           "id": "phoenix_prism",
           "name": "Prismatic",
-          "body": "#e8d6e6",
-          "light": "#fffbef",
-          "accent": "#8bd7d5"
+          "body": "#594669",
+          "light": "#fff1fc",
+          "accent": "#d9b8e5"
         }
-      ]
+      ],
+      "supportingSource": "src/rendering/PrimordialCompanionArt.js"
     }
+  ],
+  "supportingSources": [
+    "src/rendering/PrimordialCompanionArt.js",
+    "src/rendering/CompanionEvolutionArt.js"
+  ],
+  "growthColors": [
+    "First Light: original variant",
+    "Awakened: moonlit blue",
+    "Starbound: aurora jade",
+    "Eternal: celestial lilac and warm gold"
   ]
 }

@@ -286,7 +286,7 @@ export function unlockSanctuaryMilestones(snapshot, state) {
     if (item.source !== 'earned') continue;
     const isCompleted = item.unlock ? conditions[item.unlock]
       : item.skeletonId ? (snapshot.skeletons?.[item.skeletonId] || 0) >= 4
-      : Array.isArray(item.fossilIds) ? item.fossilIds.every(fid => (snapshot.fossils?.[fid]?.count || 0) > 0)
+      : Array.isArray(item.fossilIds) ? !!snapshot.fossilCollectionsRewarded?.[item.fossilCollectionId] || item.fossilIds.every(fid => (snapshot.fossils?.[fid]?.count || 0) > 0)
       : item.relicId ? Boolean(snapshot.relics?.[item.relicId])
       : false;
     if (isCompleted && !state.milestones.includes(item.id)) {

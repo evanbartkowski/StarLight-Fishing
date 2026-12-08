@@ -131,7 +131,7 @@ export class QuestSystem {
         isComplete,
         claimed: state.claimed,
       };
-    });
+    }).sort((a,b)=>Number(b.isComplete&&!b.claimed)-Number(a.isComplete&&!a.claimed));
   }
 
   hasUnclaimedRewards() {

@@ -1,3 +1,4 @@
+import {kirinIllustration,creationPhoenix,seraphWings} from './PrimordialCompanionArt.js';
 // Original layered characters inspired by the user's seven silhouette references.
 // Moving groups contain no nested groups: the world renderer separates them.
 const p=(d,fill,extra='')=>`<path d="${d}" fill="${fill}" ${extra}/>`;
@@ -50,19 +51,19 @@ function bunny(v,body){
 
 function fox(v,body){
  const l=v.light,a=v.accent,d=shade(v.body,.64);
- return `<g class="bond-tail" style="transform-origin:109px 99px">${p('M105 93Q123 89 128 72Q131 52 144 40Q143 64 149 79Q150 103 126 116L105 111Z',body)}${p('M144 40Q143 68 149 79Q150 97 134 108L136 92 127 97 130 81 123 87Q128 58 144 40Z',l)}${marking(v,133,84,10)}</g>`+
+ return `<g class="bond-tail" style="transform-origin:109px 99px">${p('M107 102Q132 119 148 98Q157 122 132 129L109 116Z',body)}${p('M148 98Q157 117 140 125L136 119 141 116 134 115Z',l)}${p('M105 93Q123 89 128 72Q131 52 144 40Q143 64 149 79Q150 103 126 116L105 111Z',body)}${p('M144 40Q143 68 149 79Q150 97 134 108L136 92 127 97 130 81 123 87Q128 58 144 40Z',l)}${marking(v,133,84,10)}</g>`+
  p('M64 96Q70 97 69 109L60 127Q59 130 62 131Q66 132 64 136H49Q45 134 49 130L53 126 58 106Z',d)+
- p('M97 101Q111 103 109 114L105 123Q106 126 113 128Q118 130 115 135H103Q98 132 97 127L91 113Z',d)+
+ p('M96 101Q108 102 108 113L99 122 107 128Q109 133 103 137H88Q85 134 90 132L97 131 98 128 90 120Q86 111 92 104Z',d)+
  p('M57 88Q74 70 95 83Q114 90 114 107L105 117 68 116Q52 109 57 88Z',body)+
  p('M69 99Q79 99 80 108L75 131Q75 134 79 135Q83 141 75 141H63Q58 140 61 135L65 130 65 111Z',body)+
- p('M98 98Q115 99 115 112Q114 120 111 123Q113 127 122 130Q128 133 126 138Q124 141 119 140H109Q104 137 103 132L96 122Q90 115 94 108Z',body)+
- p('M64 132Q69 134 76 132L75 135Q84 141 75 141H63Q58 140 61 135ZM112 128Q115 131 122 130Q128 133 126 138Q124 141 119 140H109L106 134Z',l,'stroke="none"')+
- line('M66 137v3m5-3v3m45-5 1 4m4-4 1 4',d,.7)+line('M105 105q7 2 5 9',l,1.4)+
+ p('M101 99Q115 100 115 111Q114 119 104 123L112 130Q114 134 108 140Q104 143 96 142H90Q86 140 90 136L99 135 102 131 94 123Q87 115 94 105Z',body)+
+ p('M64 132Q69 134 76 132L75 135Q84 141 75 141H63Q58 140 61 135ZM101 132L109 135Q111 139 106 142H90Q86 140 90 136L99 135Z',l,'stroke="none"')+
+ line('M66 137v3m5-3v3m22 0v2m5-3v3',d,.7)+line('M106 105q6 4 1 11',l,1.4)+
  p('M56 81L62 93 72 96 67 103 77 110 65 117 59 108 50 111 53 99 44 96Z',l)+
  p('M35 76L32 34 47 49 53 53 68 37 67 77Q61 90 47 94L26 88 23 81Z',body)+
  p('M35 43L45 58 37 65ZM62 47L59 65 51 62Z',a)+p('M28 80L43 84 57 78 53 89 46 94 28 87Z',l)+
  p('M25 80l7 1-3 4-6-1Z','#263347')+eye(44,73,a,.86)+line('M48 90l-7 1',d,.85)+
- p('M57 58l5-5-1 11 6 3-7 3M70 84l8-7 1 8 8-5-1 10',l)+marking(v,85,99,8)+line('M42 53l-1 7m20-7-2 8',l,1.2);
+ p('M57 58l5-5-1 11 6 3-7 3M70 84l8-7 1 8 8-5-1 10',l)+marking(v,85,99,8)+star(49,61,3.2,l)+line('M42 53l-1 7m20-7-2 8',l,1.2);
 }
 
 function dragon(v,body){
@@ -77,7 +78,7 @@ function dragon(v,body){
  p('M45 67L33 49 38 42 48 55 57 50 72 55 78 67 68 78 43 82 26 79 23 71 36 69Z',body)+
  p('M54 53L65 35 70 36 65 56M40 54L43 39 48 38 48 54',d)+p('M26 73L44 75 62 73 60 81 37 85 24 80Z',l)+
  eye(54,67,'#ffe480',.95)+e(29,73,1.8,1.3,d,'stroke="none"')+line('M27 80l22 1 9-3',d,1)+
- p('M69 57l8 0-5 9 8 3-9 6',a)+marking(v,92,99,7);
+ p('M69 57l8 0-5 9 8 3-9 6',a)+marking(v,92,99,7)+line('M61 57l-3 6 5 3-4 5M82 95l4 5-4 5m8-13 3 5-3 4',l,1.1)+scales(44,56,2,2,v,4);
 }
 
 function griffin(v,body){
@@ -88,18 +89,20 @@ function griffin(v,body){
   return `<g class="bond-wing" style="transform-origin:88px 88px">${p(base,body)}${Array.from({length:6},(_,i)=>near?p(`M${76-i*2} ${88-i*4}Q${36-i*2} ${77-i*7} ${23-i} ${32+i*6}L${37+i} ${43+i*8}Q${53+i} ${53+i*5} ${84-i} ${78-i*2}Z`,featherColor(i)):p(`M${96+i} ${82-i*4}Q${119-i} ${67-i*5} ${109+i*.6} ${25+i*6}L${103+i} ${39+i*4}Z`,featherColor(i))).join('')}${line(near?'M23 24Q53 44 82 82':'M105 22Q116 52 102 78',a,1.8)}</g>`;
  };
  return wing(false)+`<g class="bond-tail" style="transform-origin:63px 108px">${line('M65 108Q35 135 27 112Q21 99 29 93',b,5)}${p('M29 93Q17 89 20 80Q35 80 35 91Z',a)}</g>`+
- p('M66 107L56 131 48 134 48 139 64 139 77 112M93 111L96 131 110 135 114 130 105 106Z',d)+
- e(82,104,30,17,body)+p('M67 108L68 132 61 137 62 142 78 141 83 111M101 105L110 125 120 129 119 136 108 136 95 113Z',body)+
- p('M110 125l10 1 5 8h-17ZM62 137h15l-2 5H60Z',gold)+line('M113 130l1 5m5-5 1 5M65 138v4m6-4v4',d,.8)+
+ p('M64 104Q74 108 73 117L61 126 65 133 74 135Q78 139 73 140H58L53 127Q51 123 57 118Z',d)+
+ p('M93 111L96 131 110 135 114 130 105 106Z',d)+e(82,104,30,17,body)+
+ p('M66 101Q79 104 79 115Q77 123 67 127L71 134 81 136Q86 141 80 143H66Q63 140 62 135L58 126Q56 122 61 118L62 107Z',body)+
+ p('M101 105L110 125 120 129 119 136 108 136 95 113Z',body)+
+ p('M110 125l10 1 7 8h-19ZM69 135Q75 134 81 136Q86 141 80 143H66L64 139Z',gold)+line('M114 130l3 5m3-5 3 5M74 139v3m5-3v3',d,.8)+
  p('M81 96L78 83 84 61 100 58 116 74 109 91 102 95 103 106 92 103 84 110Z',l)+
  p('M82 76L83 58 92 44 104 47 112 42 118 56 116 73 105 81 91 82Z',l)+
- p('M111 64Q124 60 134 69L128 77 124 71 115 74Z',gold)+eye(107,62,a,.83)+line('M100 56l12 0',d,1.4)+
- p('M84 74l6 3-3 8 8-3-1 10 8-4 0 9-11-3-9 3Z',shade(l,.88))+wing(true)+marking(v,82,107,6);
+ p('M112 63Q126 59 140 67L129 70 126 78 122 71 114 73Z',gold)+line('M118 65L135 67',l,.8)+eye(107,62,a,.83)+line('M100 56l12 0',d,1.4)+
+ p('M84 74l6 3-3 8 8-3-1 10 8-4 0 9-11-3-9 3Z',shade(l,.88))+wing(true)+marking(v,82,107,6)+star(99,51,3,a)+line('M43 43l8 7 8 10',l,.8)+star(43,43,2.5,l)+star(59,60,2,l);
 }
 
 function fairy(v,body){
  const b=v.body,l=v.light,a=v.accent,d=shade(b,.65),skin=/nebula/.test(v.id)?'#d5b6d7':/solstice/.test(v.id)?'#f0c5a1':'#f2d7cb',hair=/solstice/.test(v.id)?'#ae623c':/nebula/.test(v.id)?'#4b345f':'#7777b5';
- return `<g class="bond-wing" style="transform-origin:80px 77px">${p('M70 76Q31 25 19 31Q13 54 48 83L66 91Q31 75 27 95Q34 113 68 100ZM90 76Q129 25 141 31Q147 54 112 83L94 91Q129 75 133 95Q126 113 92 100Z',l,'opacity=".76"')}${p('M25 37L57 75 35 59ZM135 37L103 75 125 59ZM32 94L63 96 42 102ZM128 94L97 96 118 102Z',a,'opacity=".65"')}${line('M22 34L65 82M138 34L95 82M31 96L67 96M129 96L93 96',b,.9)}</g>`+
+ return seraphWings(v)+
  `<g class="bond-tail" style="transform-origin:79px 61px">${p('M61 53Q47 67 55 89L49 103 67 96 71 73 95 72Q89 95 113 102L104 88Q116 66 99 44Z',hair)}${line('M59 62Q52 79 61 88M102 59Q110 79 101 88',l,1.2)}</g>`+
  line('M74 109L70 130 62 137M88 109L91 130 98 137',skin,5)+
  p('M69 126l7 2-5 14-13-2 2-5 7 0ZM88 128l7-2 2 9 7 0 1 5-13 2Z',d)+
@@ -120,45 +123,7 @@ function fairy(v,body){
  line('M111 98L130 61',d,2)+star(132,57,8,a)+star(132,57,3,l);
 }
 
-function kirin(v,body){
- const l=v.light,a=v.accent,b=v.body,d=shade(b,.58),horn=/golden/.test(v.id)?'#ffeab0':a;
- return `<g class="bond-tail" style="transform-origin:68px 106px">${p('M68 108Q34 126 23 107Q10 84 32 73Q43 67 42 56Q63 82 38 91Q27 98 44 106L61 99Z',body)}${line('M41 58Q52 79 33 85Q14 97 39 115',l,2)}${p('M42 56Q28 47 25 62Q18 77 34 81L31 68 41 71Z',a)}</g>`+
- p('M73 109Q79 112 77 121L64 129Q61 131 64 135L68 139 64 144 57 140Q51 132 55 125L65 114Z',d)+
- p('M75 86Q88 78 99 87L110 102Q113 107 109 110L104 112 99 101Q95 95 87 98Z',d)+
- p('M60 43Q43 34 39 48Q31 57 36 68Q31 80 43 90Q39 102 57 112L68 108Q56 93 57 79Q51 58 64 51Z',a)+
- line('M51 45Q39 50 46 63Q37 76 48 84Q44 96 59 102',l,1.7)+
- p('M61 53Q75 52 74 67Q70 81 79 87Q91 91 98 102Q109 116 99 126Q90 135 77 129Q66 127 64 117Q54 111 56 99Q59 87 55 77Q51 62 61 53Z',body)+
- p('M67 62Q64 77 75 88Q89 98 94 108Q99 118 89 125Q101 120 98 111Q94 98 80 92Q63 82 67 62Z',l,'stroke="none"')+
- scales(60,83,4,2,v,5)+scales(74,105,3,4,v,5)+
- p('M81 116Q91 113 94 120Q95 127 88 131L96 137 104 138 105 144H92Q84 141 77 134Q72 130 76 125Z',body)+
- p('M80 94Q92 87 102 95L115 108Q118 113 117 118L114 123 108 121 107 114 96 106Q90 104 86 108Z',body)+
- p('M104 105Q109 105 111 111L113 117 110 119 106 113 99 108Z',l,'stroke="none"')+
- p('M104 107Q107 105 110 105L115 111Q112 116 106 114ZM109 118L117 119 119 126Q113 130 108 125ZM98 138L105 138 107 145H96ZM59 136L66 139 64 146 55 142Z',shade(a,.58))+
- line('M110 110l1 4m3 8v5m-12 13v4m-41-5-2 4',l,.7)+
- p('M55 51L62 38 77 34 87 43 91 52 106 57 110 65 100 71 81 66 71 73 59 65Z',body)+
- p('M82 55L107 58 110 65 101 69 82 62Z',l)+eye(79,48,a,.9)+e(103,62,1.3,1.3,d,'stroke="none"')+
- p('M57 43L49 30 49 18 39 11 42 8 55 15 56 28 65 39ZM72 37L77 24 76 10 81 7 84 25 80 37Z',horn)+
- line('M52 21L39 23M80 22L94 14M51 30L37 31',horn,2.4)+
- line('M103 68Q127 64 133 75M102 70Q122 73 123 83',l,1)+
- p('M62 37Q49 35 46 45Q56 41 53 51Q47 56 53 65Q61 56 66 59Z',a)+marking(v,75,98,6);
-}
-
-function phoenix(v,body){
- const l=v.light,a=v.accent,b=v.body,d=shade(b,.62),iridescent=/prism/.test(v.id);
- const feather=(i)=>iridescent?prism[i%prism.length]:i%3===0?l:i%3===1?b:a;
- const wing=(side)=>{
-  const x=n=>80+side*n;
-  return `<g class="bond-wing" style="transform-origin:80px 87px">${p(`M${x(5)} 94Q${x(15)} 52 ${x(57)} 19L${x(63)} 26Q${x(60)} 53 ${x(41)} 75L${x(45)} 79 ${x(25)} 95Z`,body)}${Array.from({length:7},(_,i)=>p(`M${x(10+i)} ${91-i*2}Q${x(25+i*4)} ${77-i*3} ${x(57-i*3)} ${26+i*5}L${x(54-i*2)} ${49+i*5}Q${x(37-i)} ${79+i} ${x(15+i)} ${99-i}Z`,feather(i))).join('')}${line(`M${x(8)} 93Q${x(28)} 53 ${x(55)} 27`,l,1.6)}</g>`;
- };
- return `<g class="bond-tail" style="transform-origin:80px 103px">${Array.from({length:5},(_,i)=>{const x=32+i*23;return p(`M${73+i*3} 100Q${x-8} 122 ${x} ${i%2?150:143}Q${x+13} 128 ${85+i} 105Z`,feather(i))+line(`M${80+i} 108Q${x+2} 130 ${x+1} ${i%2?146:139}`,l,.9);}).join('')}</g>`+
- wing(1)+wing(-1)+p('M75 70Q62 88 68 105Q73 121 88 118Q101 108 94 94L86 77Z',body)+
- p('M73 85Q73 107 85 114L91 104 85 84Z',l)+p('M77 81Q61 72 64 57Q66 42 82 47L91 57 84 73Z',body)+
- p('M64 58L49 63 62 69 69 66Z',a)+eye(74,57,/dawn/.test(v.id)?'#ffe986':a,.75)+
- p('M67 48L60 31 72 39 80 21 84 42 97 32 91 53Z',a)+p('M75 42L80 29 81 46Z',l)+
- line('M73 116l-6 11m18-9 7 9M64 127h8m17 0h7',d,1.8)+marking(v,82,95,6);
-}
-
 export function referenceCompanion(v,body){
- const draw={bunny,fox,dragon,griffin,fairy,kirin,phoenix}[v.speciesId];
+ const draw={bunny,fox,dragon,griffin,fairy,kirin:kirinIllustration,phoenix:creationPhoenix}[v.speciesId];
  return draw?draw(v,body):'';
 }

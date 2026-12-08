@@ -3,6 +3,7 @@ import { initializeAuth, browserLocalPersistence, createUserWithEmailAndPassword
 import { getFunctions, httpsCallable } from 'firebase/functions';
 import { getFirestore, getDoc, doc, runTransaction, serverTimestamp } from 'firebase/firestore/lite';
 import { ITCH_BUILD, requireOfficialSite } from '../platform/itchHost.js';
+import {captainCredential} from '../../functions/shared/CaptainCredentials.js';
 
 const appName = 'captain-accounts';
 let client;
@@ -30,15 +31,15 @@ export async function authenticate(username, password, create = false, {email=''
   await auth.authStateReady();
   let result;
   if (create) {
-    result = await createUserWithEmailAndPassword(auth,email || captainEmail(username),legacy ? `starlight-v1:${password}` : password);
+    result = await createUserWithEmailAndPassword(auth,email || captainEmail(username),captainCredential(password,legacy?1:3));
     try {
       await updateProfile(result.user,{displayName:username});
-      await accountAction({action:'claim',username,legacy});
+      await accountAction({action:'claim',username,legacy,passwordVersion:legacy?1:3});
     } catch(error) { await deleteUser(result.user).catch(()=>{}); throw error; }
     if (email) await sendEmailVerification(result.user).catch(()=>{});
   } else {
     const identity=await accountAction({action:'login',identifier:username,password});
-    result=await signInWithEmailAndPassword(auth,identity.email,identity.legacy ? `starlight-v1:${password}` : password);
+    result=await signInWithEmailAndPassword(auth,identity.email,captainCredential(password,identity.passwordVersion|| (identity.legacy?1:2)));
   }
   return { uid: result.user.uid, username: result.user.displayName || username, createdAt: Date.parse(result.user.metadata.creationTime) || Date.now() };
 }
@@ -46,6 +47,10 @@ export async function authenticate(username, password, create = false, {email=''
 export async function requestPasswordReset(identifier) {
   requireOfficialSite('Password recovery');
   return accountAction({action:'recover',identifier});
+}
+export async function completePasswordReset(code,password){
+  requireOfficialSite('Password recovery');
+  return accountAction({action:'reset',code,password});
 }
 
 export async function attachRecoveryEmail(email) {

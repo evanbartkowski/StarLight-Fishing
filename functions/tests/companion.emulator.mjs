@@ -47,7 +47,7 @@ test('real discovery races pay once and rare companion announcements are server-
   await db.doc(`leaderboard/${uid}`).set({username:'Test Captain'});
   const acknowledgements=await Promise.all(Array.from({length:6},()=>companionAction(db,uid,{action:'acknowledge'},()=>.5,{now:1000})));
   assert.ok(acknowledgements.every(s=>s.growthStage===3&&s.shiny));
-  assert.match((await db.doc(`fleetMessages/companion_${uid}`).get()).data().text,/Shiny Elemental Dragon/);
+  assert.match((await db.doc(`fleetMessages/companion_${uid}`).get()).data().text,/Shiny Primordial Dragon/);
   const due=(await db.doc(`companionBonds/${uid}`).get()).data().nextDiscoveryAt;
   const found=await companionAction(db,uid,{action:'status'},()=>.5,{now:due});
   const claims=await Promise.all(Array.from({length:6},()=>companionAction(db,uid,{action:'collect',giftId:found.discovery.id,revision:1},()=>.5,{now:due+100})));

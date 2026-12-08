@@ -4,7 +4,10 @@ const shinyPalettes = {
 export function companionAppearance(variant, appearance) {
   const stage = Math.max(0, Math.min(3, appearance.growthStage || 0));
   const colors = appearance.shiny && shinyPalettes[variant.speciesId];
-  return { ...variant, ...(colors ? { body:colors[0], light:colors[1], accent:colors[2] } : {}), stage };
+  const look={...variant,...(colors?{body:colors[0],light:colors[1],accent:colors[2]}:{})};
+  const blend=(a,b,t)=>'#'+a.slice(1).match(/../g).map((c,i)=>Math.round(parseInt(c,16)*(1-t)+parseInt(b.slice(1+i*2,3+i*2),16)*t).toString(16).padStart(2,'0')).join('');
+  const tint=['#a5c3d0','#99cafa','#a6e5d6','#dfc4ff'][stage];
+  return {...look,body:blend(look.body,tint,[0,.09,.15,.23][stage]),light:blend(look.light,'#fff6df',stage*.035),accent:blend(look.accent,tint,stage*.12),stage};
 }
 
 // Species-specific additions change the silhouette at every growth milestone.
@@ -65,16 +68,16 @@ export function evolutionIllustration(v, body) {
       if(s>=3) { behind += `<g class="bond-tail">${path('M107 115 Q151 148 151 111 L142 95 L158 106 Q166 143 137 154 L108 140',c)}</g>`; front+=path('M52 57 L44 69 L58 68 M109 57 L118 70 L105 67',l); }
       break;
     case 'kirin':
-      behind = line('M62 48 L55 18 L40 9 M54 22 L33 22 M62 43 L81 22 L81 9 M74 29 L96 23',c,5);
-      front = path('M78 81 Q109 93 105 116 L91 108 L84 119 L81 98Z',l);
-      if(s>=2) behind += path('M82 47 Q124 37 118 76 Q110 90 131 117 Q102 119 97 96 Q92 73 82 67Z',l)+line('M96 57 Q115 73 109 87',c,2);
-      if(s>=3) { behind+=line('M43 13 L36 3 M47 16 L55 3 M82 17 L100 5 M96 23 L107 16',l,3); front+=[60,72,85,99].map(x=>gem(x,99+(x%3)*3,5)).join(''); }
+      behind=line('M43 23L34 10M61 21L73 6M39 17L28 14M67 15L79 12',c,2.2);
+      front=path('M70 87Q88 82 108 92L104 99Q87 94 74 99Z',l)+gem(87,94,4+s);
+      if(s>=2)behind+=path('M55 47Q77 43 81 65Q76 83 87 97Q68 99 67 79Q72 61 55 56Z',l)+line('M63 51Q79 59 73 76',c,1.6);
+      if(s>=3){behind+=line('M34 10L31 3M73 6L85 3M28 14L21 8',l,1.6);front+=gem(49,48,4)+[67,106].map(x=>gem(x,126,3)).join('');}
       break;
     case 'phoenix':
-      behind = `<g class="bond-tail">${path('M66 101 Q3 140 11 157 Q36 131 75 118 M96 101 Q157 140 149 157 Q124 131 85 118',c)}${line('M63 113 Q36 134 21 146 M98 114 Q125 134 139 146',l,2)}</g>`;
-      front = path('M69 46 L52 19 L73 29 L83 3 L93 30 L115 17 L100 51Z',c)+gem(82,30,7);
-      if(s>=2) behind += `<g class="bond-wing">${path('M63 76 Q38 11 3 6 L10 28 L3 41 L22 42 L16 59 L39 61 L34 79 L59 94 M97 76 Q122 11 157 6 L150 28 L157 41 L138 42 L144 59 L121 61 L126 79 L101 94',body)}${line('M12 15 Q35 33 53 72 M148 15 Q125 33 107 72',l,2)}</g>`;
-      if(s>=3) behind+=`<g class="bond-tail">${[38,60,100,122].map(x=>path(`M80 107 Q${x} 119 ${x} 151 Q${x+14} 131 85 107`,l)+gem(x,145,5)).join('')}</g>`;
+      behind=`<g class="bond-tail">${path('M66 101Q3 140 11 157Q36 131 75 118',v.body)}${path('M96 101Q157 140 149 157Q124 131 85 118',l)}${line('M63 113Q36 134 21 146M98 114Q125 134 139 146',c,1.4)}</g>`;
+      front=path('M69 44L53 20 73 31 80 4V40Z',v.body)+path('M80 40V4L87 31 107 20 93 44Z',l)+gem(80,31,4+s);
+      if(s>=2)behind+=`<g class="bond-wing">${path('M63 76Q38 11 3 6L10 28 3 41 22 42 16 59 39 61 34 79 59 94Z',v.body)}${path('M97 76Q122 11 157 6L150 28 157 41 138 42 144 59 121 61 126 79 101 94Z',l)}${line('M12 15Q35 33 53 72M148 15Q125 33 107 72',c,1.8)}</g>`;
+      if(s>=3)behind+=`<g class="bond-tail">${[38,60,100,122].map(x=>path(`M80 107Q${x} 119 ${x} 151Q${x+14} 131 85 107`,x<80?v.body:l)+gem(x,145,4)).join('')}</g>`;
   }
   return { behind, front };
 }

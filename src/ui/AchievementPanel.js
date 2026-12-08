@@ -22,6 +22,8 @@ export function renderAchievements(save) {
   const stats=save.data.stats;
   const coin=simpleIcon('coin'),gem=simpleIcon('gem');
   const cards=visibleAchievements(save);
+  const claimable=cards.filter(a=>save.isAchievementUnlocked(a.id)&&!save.isAchievementClaimed(a.id));
+  const remaining=cards.filter(a=>!claimable.includes(a));
   const card=achievement=>{
     const unlocked=save.isAchievementUnlocked(achievement.id),paid=save.isAchievementClaimed(achievement.id),state=paid?'claimed':unlocked?'ready':'locked';
     const progress=save.getAchievementProgress(achievement),current=Number.isFinite(progress.current)?Math.max(0,progress.current):0,target=Math.max(1,progress.target||1),percent=Math.min(100,Math.round(current/target*100));
@@ -35,7 +37,8 @@ export function renderAchievements(save) {
   return `<div class="trophy-room-container"><div class="trophy-career-snapshot">${[['Angler rank',`Lv. ${save.data.level}`],['Total catches',stats.totalFishCaught||0],['Earned gold',Number(stats.totalGoldEarned||0).toLocaleString()],['Deepest dive',`${stats.maxDepthReached||0}m`],['Mythic titans',stats.mythicsCaught||0]].map(([label,value])=>`<div class="stat-pill-box"><span class="stat-lbl">${label}</span><span class="stat-val">${value}</span></div>`).join('')}</div>
     <header class="achievement-toolbar"><div><h2>Achievements</h2><p>${earned} earned · ${claimed} claimed${ready?` · <strong>${ready} ready to claim</strong>`:''}</p></div><label class="achievement-filter"><input type="checkbox" id="hide-completed-achievements" ${save.data.settings.hideCompletedAchievements?'checked':''}>Hide completed achievements<small>Unclaimed rewards stay visible.</small></label></header>
     ${ready?'<p class="achievement-ready-note">A little well-earned treasure. Click a glowing achievement to collect its rewards.</p>':''}
-    ${group('Grand achievements',cards.filter(a=>grandIds.has(a.id)),true)}${group('Seafaring achievements',cards.filter(a=>!grandIds.has(a.id)),false)}
+    ${claimable.length?`<section class="achievement-group achievement-ready-group"><h3>Ready to claim <small>${claimable.length} reward${claimable.length===1?'':'s'}</small></h3><div class="achievements-grid">${claimable.map(card).join('')}</div></section>`:''}
+    ${group('Grand achievements',remaining.filter(a=>grandIds.has(a.id)),true)}${group('Seafaring achievements',remaining.filter(a=>!grandIds.has(a.id)),false)}
     ${!cards.length?'<p class="achievement-empty">Every achievement has been claimed. Turn off the filter to revisit your collection.</p>':''}</div>`;
 }
 export function bindAchievementActions(ui,container,playClaim) {

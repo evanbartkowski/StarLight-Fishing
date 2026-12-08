@@ -542,7 +542,7 @@ export class SaveSystem {
     this.data.fossilCollectionsRewarded ||= {};
     const unlocked = [];
     for (const col of FOSSIL_COLLECTIONS) {
-      const complete = col.fossilIds.every(fid => (this.data.fossils?.[fid]?.count || 0) > 0);
+      const complete = this.data.fossilCollectionsRewarded[col.id] || col.fossilIds.every(fid => (this.data.fossils?.[fid]?.count || 0) > 0);
       if (complete) {
         this._unlockSanctuaryExhibit(col.exhibitId);
         if (!this.data.fossilCollectionsRewarded[col.id]) {
@@ -558,7 +558,7 @@ export class SaveSystem {
   getCompletedFossilCollectionsCount() {
     let count = 0;
     for (const col of FOSSIL_COLLECTIONS) {
-      if (col.fossilIds.every(fid => (this.data.fossils?.[fid]?.count || 0) > 0)) count++;
+      if (this.data.fossilCollectionsRewarded?.[col.id] || col.fossilIds.every(fid => (this.data.fossils?.[fid]?.count || 0) > 0)) count++;
     }
     for (const key of ['megalodonJaw', 'dunkleosteus', 'plesiosaur']) {
       if ((this.data.skeletons?.[key] || 0) >= 4) count++;

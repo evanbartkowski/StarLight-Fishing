@@ -21,7 +21,7 @@ const chunks = {
 
 const site = {
   plugins: [offlineBuild()],
-  build: chunks,
+  build: {...chunks,rollupOptions:{...chunks.rollupOptions,input:{main:'index.html',accountAction:'account-action.html'}}},
 };
 
 export default defineConfig(({ mode }) => {

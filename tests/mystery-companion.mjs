@@ -49,14 +49,16 @@ try {
       assert.equal(await page.locator('.bond-spinner-decoy .bond-illusion-label').count(), decoyCount);
       await page.screenshot({ path: '.qa/companion-spinner.png' });
       await page.locator('#bond-accept').waitFor({ state: 'visible', timeout: 19000 });
-    } else if (width !== 320) await page.click('#bond-skip');
-    await page.locator('#bond-accept').waitFor({ state: 'visible' });
+    }
+    assert.equal(await page.locator('#bond-skip').count(),0,'the reveal has no skip animation button');
+    await page.locator('#bond-accept').waitFor({ state: 'visible',timeout:19000 });
     await page.evaluate(async () => { await Promise.all(document.querySelector('.bond-result-art').getAnimations().map(a => a.finished)); });
     await page.screenshot({ path: `.qa/companion-reveal-${width}.png` });
     const winner = await page.evaluate(() => window.bondTest.companionSystem.state.variantId);
     await page.click('#bond-accept');
     await page.evaluate(() => window.bondTest.uiManager.openJournal('crew'));
-    await page.locator('#bond-name').fill('Moonbeam'); await page.locator('#bond-name-form button').click();
+    assert.equal(await page.locator('#bond-name-form').isVisible(),false);await page.click('#bond-edit-name');
+    await page.locator('#bond-name').fill('Moonbeam'); await page.locator('#bond-name-form button[type="submit"]').click();
     await page.waitForFunction(() => window.bondTest.companionSystem.state.name === 'Moonbeam');
     await page.click('#bond-visibility');
     await page.waitForFunction(() => window.bondTest.companionSystem.state.visible === false);
@@ -64,7 +66,7 @@ try {
     await page.screenshot({ path: `.qa/companion-crew-${width}.png` });
     const problems = await page.evaluate(() => {
       const problems = [];
-      for (const selector of ['.bond-crew', '#bond-name', '#bond-visibility']) {
+      for (const selector of ['.bond-crew', '#bond-edit-name', '#bond-visibility']) {
         const r = document.querySelector(selector).getBoundingClientRect();
         if (r.x < -1 || r.right > innerWidth + 1) problems.push(`${selector} clipped`);
       }
@@ -93,7 +95,7 @@ try {
       await page.keyboard.press('Escape');
       const afterEscape = await page.evaluate(() => ({active:bondTest.uiManager.activeModal,focus:document.activeElement.id,postponed:bondTest.mysteryCompanion.postponed,cleanup:String(bondTest.uiManager._activeModalCleanup)}));
       await tick(); assert.equal(await page.locator('#modal-overlay').getAttribute('class'), 'modal-overlay-hidden', JSON.stringify({beforeEscape,afterEscape,afterTick:await page.evaluate(() => ({ active: window.bondTest.uiManager.activeModal, title: document.getElementById('modal-title').textContent, focus: document.activeElement?.id, postponed: window.bondTest.mysteryCompanion.postponed, cinema: window.bondTest.mysteryCompanion.cinematic, phase: window.bondTest.companionSystem.phase, observed: window.bondTest.mysteryCompanion.observedLevel, level: window.bondTest.save.data.level }))}));
-      await page.evaluate(() => window.bondTest.mysteryCompanion.open()); await page.click('#bond-skip');
+      await page.evaluate(() => window.bondTest.mysteryCompanion.open()); await page.locator('#bond-accept').waitFor({state:'visible',timeout:19000});
       assert.equal(await page.evaluate(() => window.bondTest.companionSystem.state.variantId), winner);
       await page.click('#bond-accept');
       // A delayed preference save must not reopen a menu the captain has closed.
@@ -106,7 +108,7 @@ try {
         };
         window.restoreBondAction = () => { g.companionSystem.act = original; };
       });
-      await page.locator('#bond-name').fill('Moonbeam'); await page.locator('#bond-name-form button').click();
+      await page.click('#bond-edit-name');await page.locator('#bond-name').fill('Moonbeam'); await page.locator('#bond-name-form button[type="submit"]').click();
       await page.waitForFunction(() => window.releaseBondPreference); await page.keyboard.press('Escape');
       await page.evaluate(async () => { window.releaseBondPreference(); await new Promise(resolve => setTimeout(resolve, 0)); window.restoreBondAction(); });
       assert.equal(await page.locator('#modal-overlay').getAttribute('class'), 'modal-overlay-hidden');

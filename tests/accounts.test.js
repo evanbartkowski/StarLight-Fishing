@@ -22,11 +22,15 @@ function fixture(remote = null) {
   return { manager, cloud, calls };
 }
 
-test('new captains require a long password and validate optional recovery email', async () => {
+test('new captains enforce 4 to 42 password characters, 20 name characters and optional recovery email', async () => {
   const { manager, calls } = fixture();
-  assert.equal((await manager.register('Captain', 'short')).success, false);
+  assert.equal((await manager.register('Captain', 'abc')).success, false);
+  assert.equal((await manager.register('Captain', 'x'.repeat(43))).success, false);
+  assert.equal((await manager.register('x'.repeat(21), 'abcd')).success, false);
   assert.equal((await manager.register('Captain', 'a long ocean password', { email:'broken' })).success, false);
   assert.equal(calls.length, 0);
+  assert.equal((await manager.register('Captain', 'abcd')).success, true);
+  const upper=fixture();assert.equal((await upper.manager.register('x'.repeat(20),'x'.repeat(42))).success,true);
 });
 
 test('email login stores the canonical captain identity without a local password verifier', async () => {

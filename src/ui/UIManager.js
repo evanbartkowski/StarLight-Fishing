@@ -1479,6 +1479,7 @@ export class UIManager {
     container?.classList.toggle('drifting-casino-modal', this.activeModal === 'island_casino');
     container?.classList.toggle('mystery-companion-modal', this.activeModal === 'mystery-companion');
     container?.classList.toggle('journal-centered-dialog', title === "Angler's Almanac & Field Journal");
+    container?.classList.toggle('shop-centered-dialog', this.activeModal==='shop');
     document.getElementById('modal-overlay').className = 'modal-overlay-visible';
     if (this.voyageObjective) this.voyageObjective.root.hidden = true;
     const focusTarget = container?.querySelector?.('#modal-close') || container;
@@ -3025,7 +3026,7 @@ export class UIManager {
         : '';
 
       questsHtml += `
-        <div class="quest-card" style="background: ${isComplete ? 'rgba(30, 41, 59, 0.95)' : 'rgba(15, 23, 42, 0.8)'}; border: 1px solid ${isComplete ? '#f59e0b' : 'rgba(255, 255, 255, 0.08)'}; border-radius: 12px; padding: 18px 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 14px; width: 100%; box-sizing: border-box; transition: all 0.2s;">
+        <div class="quest-card" data-quest-card="${q.id}" data-claimable="${isComplete&&!q.claimed}" style="background: ${isComplete ? 'rgba(30, 41, 59, 0.95)' : 'rgba(15, 23, 42, 0.8)'}; border: 1px solid ${isComplete ? '#f59e0b' : 'rgba(255, 255, 255, 0.08)'}; border-radius: 12px; padding: 18px 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 14px; width: 100%; box-sizing: border-box; transition: all 0.2s;">
           <div style="display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; width: 100%;">
             <div class="quest-art-icon" style="background: rgba(0, 0, 0, 0.35); width: 58px; height: 58px; border-radius: 14px; display: flex; align-items: center; justify-content: center; margin: 0 auto; border: 1px solid rgba(56,189,248,0.22);">
               ${qArt}
@@ -3500,7 +3501,7 @@ export class UIManager {
       html += `
           </div>
 
-          <h4 class="collection-heading" style="margin:22px 0 10px 0;">Realm Fossil Collections (${unlockedCols.filter(col => col.fossilIds.every(fid => save.data.fossils?.[fid])).length} / ${unlockedCols.length} Completed in Charted Realms)</h4>
+          <h4 class="collection-heading" style="margin:22px 0 10px 0;">Realm Fossil Collections (${unlockedCols.filter(col => (save.data.fossilCollectionsRewarded?.[col.id] || col.fossilIds.every(fid => save.data.fossils?.[fid]))).length} / ${unlockedCols.length} Completed in Charted Realms)</h4>
           <div class="skeletons-grid">
       `;
 
@@ -3509,7 +3510,7 @@ export class UIManager {
         const foundCount = col.fossilIds.filter(fid => (save.data.fossils?.[fid]?.count || 0) > 0).length;
         const total = col.fossilIds.length;
         const pct = Math.round((foundCount / total) * 100);
-        const isComplete = foundCount >= total;
+        const isComplete = foundCount >= total || !!save.data.fossilCollectionsRewarded?.[col.id];
         const inAq = isComplete && save.isExhibitInAquarium(col.exhibitId);
 
         html += `
@@ -3678,7 +3679,7 @@ export class UIManager {
       `;
     };
 
-    const renderCrewTab = () => `<div class="crew-panel">
+    const renderCrewTab = () => `<div class="crew-panel" style="${this.mysteryCompanion?.crewTheme()||''}">
       ${this.mysteryCompanion?.crewHTML() || ''}
       <p class="skeleton-header-tip">Your vessel companions. Bring a friend aboard, or choose a new skin for your next voyage. Purchased skins are yours to reuse.</p>
       <div class="crew-grid">${Object.values(PET_DEFINITIONS).map(pet => {
@@ -4313,7 +4314,6 @@ export class UIManager {
           <div class="relic-shelf-card relic-restored rarity-border-${relic.rarity}">
             <div class="relic-pedestal">
               ${artSrc ? `<img class="relic-shelf-art" src="${artSrc}" alt="${relic.name}" width="72" height="72" style="object-fit:contain;">` : `<span class="relic-icon" style="font-size:2.4rem;">${relic.icon}</span>`}
-              <div class="relic-sparkle-dot">✨</div>
             </div>
             <div class="relic-info">
               <div class="relic-era-tag">${relic.era} • Restored Collectible</div>
@@ -4331,7 +4331,6 @@ export class UIManager {
           <div class="relic-shelf-card relic-barnacled rarity-border-${relic.rarity}">
             <div class="relic-pedestal">
               ${artSrc ? `<img class="relic-shelf-art" src="${artSrc}" alt="${relic.name}" width="72" height="72" style="object-fit:contain;filter:sepia(0.35) brightness(0.82);">` : `<span class="relic-icon" style="filter: brightness(0.6) sepia(0.6); font-size:2.4rem;">${relic.icon}</span>`}
-              <div class="relic-grime-badge">Barnacled</div>
             </div>
             <div class="relic-info">
               <div class="relic-era-tag">${relic.era} • Needs Cleaning</div>

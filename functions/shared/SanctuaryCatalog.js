@@ -1,4 +1,5 @@
 // One catalog for server prices, progression gates, the shop and original art.
+import {FOSSIL_COLLECTIONS} from './FossilCatalog.js';
 export const SANCTUARY_TIERS = [
   { tier: 0, name: 'A place for the sea', cost: 0, reqLevel: 0, capacity: 0, decorLimit: 0 },
   { tier: 1, name: 'Tidepool refuge', cost: 1200, reqLevel: 3, capacity: 4, decorLimit: 8 },
@@ -150,7 +151,10 @@ const fossilExhibits=[
   ['fossil_col_caldera_titans','Caldera Titans Talon Plinth','claws',6,'Complete the Caldera Titans fossil collection',{fossilIds:['fossil_realm_6_3','fossil_realm_6_4']}],
   ['fossil_col_before_time','Before Time Leviathan Cranium','skull',7,'Complete the Before Time fossil collection',{fossilIds:['fossil_realm_7_1','fossil_realm_7_2']}],
   ['fossil_col_eternal_archive','Eternal Archive Rib Display','ribcage',7,'Complete the Eternal Archive fossil collection',{fossilIds:['fossil_realm_7_3','fossil_realm_7_4']}],
-].map(([id,name,fossilKind,realm,hint,req],variant)=>({id,name,art:'fossil_exhibit',fossilKind,hint,realm,variant,currency:'earned',price:0,source:'earned',width:140,height:150,animation:'glow',description:hint+'. Museum centerpiece exhibit.',...req}));
+].map(([id,name,fossilKind,realm,hint,req],variant)=>{
+  const collection=FOSSIL_COLLECTIONS.find(col=>col.exhibitId===id);
+  return {id,name,art:'fossil_exhibit',fossilKind,hint,realm,variant,currency:'earned',price:0,source:'earned',width:140,height:150,animation:'glow',description:hint+'. Museum centerpiece exhibit.',...req,...(collection?{fossilIds:collection.fossilIds,fossilCollectionId:collection.id}:{})};
+});
 
 const cabinRelicExhibits=[
   ['brass_compass','Barnacled Brass Compass','compass',1],

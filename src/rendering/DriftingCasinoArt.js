@@ -17,10 +17,20 @@ export function drawDriftingCasino(c,sea,time=0,timer=600){
  const p=casinoRealm(sea),gold=p.accent,tau=Math.PI*2;
  c.lineCap='round';c.lineJoin='round';
  const stroke=(fn,color=gold,width=1)=>line(c,fn,color,width);
- oval(c,0,8,63,7,`${p.glow}14`,`${p.glow}60`,1);
- shape(c,q=>{q.moveTo(-58,1);q.quadraticCurveTo(-49,-14,-28,-16);q.lineTo(30,-16);q.quadraticCurveTo(51,-12,58,1);q.lineTo(39,13);q.lineTo(-39,13);q.closePath();},p.base,p.ink,1.4);
- oval(c,0,-3,54,11,p.top,p.accent,.8);
- for(let x=-36;x<=36;x+=12)stroke(q=>{q.moveTo(x,-7);q.lineTo(x+9,2);},`${p.ink}60`,.6);
+ oval(c,0,11,66,7,`${p.glow}12`,`${p.glow}55`,.8);
+ const cliff=c.createLinearGradient(0,-8,0,18);cliff.addColorStop(0,p.base);cliff.addColorStop(1,p.ink);
+ shape(c,q=>{q.moveTo(-61,-1);q.quadraticCurveTo(-54,-16,-28,-18);q.lineTo(31,-17);q.quadraticCurveTo(54,-11,61,0);q.lineTo(48,11);q.lineTo(29,17);q.lineTo(6,14);q.lineTo(-13,18);q.lineTo(-39,12);q.lineTo(-55,9);q.closePath();},cliff,p.ink,1.1);
+ for(const[x,y]of[[-49,5],[-29,10],[-8,12],[19,10],[41,7]])stroke(q=>{q.moveTo(x-4,y-3);q.lineTo(x+3,y+3);q.lineTo(x+8,y-1);},`${p.top}45`,.8);
+ oval(c,0,-4,56,12,p.top,p.accent,.9);
+ oval(c,0,-4,49,8,`${p.ink}35`);
+ for(let x=-42;x<=42;x+=9)stroke(q=>{q.moveTo(x,-10);q.lineTo(x+6,3);},`${p.ink}60`,.65);
+ // A silk-roofed gaming pavilion with carved columns and warm pendant lamps.
+ const silk=c.createLinearGradient(0,-72,0,-38);silk.addColorStop(0,p.accent);silk.addColorStop(.25,p.top);silk.addColorStop(1,p.felt);
+ for(const x of[-24,21]){shape(c,q=>q.roundRect(x-2,-47,4,38,1.5),p.base,gold,.7);oval(c,x,-10,4,2,gold);}
+ shape(c,q=>{q.moveTo(-34,-43);q.quadraticCurveTo(-11,-52,-2,-73);q.quadraticCurveTo(9,-53,31,-43);q.quadraticCurveTo(3,-33,-34,-43);q.closePath();},silk,gold,1.1);
+ stroke(q=>{q.moveTo(-30,-43);q.quadraticCurveTo(-8,-38,27,-43);q.moveTo(-2,-69);q.quadraticCurveTo(-12,-48,-22,-43);q.moveTo(-1,-69);q.quadraticCurveTo(8,-49,20,-43);},`${p.accent}b0`,.75);
+ oval(c,-2,-73,2,2,p.glow,gold,.6);
+ for(const x of[-20,-3,15]){stroke(q=>{q.moveTo(x,-42);q.lineTo(x,-35);},gold,.6);shape(c,q=>q.roundRect(x-2,-35,4,6,1),p.glow,gold,.6);}
  if(sea===1){
   stroke(q=>{q.moveTo(-36,-9);q.quadraticCurveTo(-46,-43,-30,-64);},'#a58d64',5);
   for(const [x,y]of[[-58,-55],[-52,-74],[-32,-83],[-8,-75],[-4,-55]])shape(c,q=>{q.moveTo(-30,-64);q.quadraticCurveTo(x,y-8,x,y);q.quadraticCurveTo(-24,-68,-30,-64);},'#7aa997',p.ink,.6);
@@ -59,6 +69,10 @@ export function drawDriftingCasino(c,sea,time=0,timer=600){
  // A velvet-clad host with a gilded lapel and a small constellation hat.
  shape(c,q=>{q.moveTo(20,-19);q.lineTo(21,-42);q.quadraticCurveTo(29,-48,36,-40);q.lineTo(40,-20);q.closePath();},p.ink,gold,.8);stroke(q=>{q.moveTo(27,-41);q.lineTo(29,-22);},gold,1.3);oval(c,29,-49,5,6,'#e6c7ac');
  shape(c,q=>q.rect(23,-64,12,11),p.ink,gold,.7);stroke(q=>{q.moveTo(20,-53);q.lineTo(39,-53);},gold,2);oval(c,29,-58,1,1,p.glow);
+ // Low brass rails, a short landing and mooring lights make the island read as a place.
+ shape(c,q=>{q.moveTo(-10,3);q.lineTo(9,3);q.lineTo(14,13);q.lineTo(-15,13);q.closePath();},p.base,gold,.7);
+ for(const y of[6,9,12])stroke(q=>{q.moveTo(-11,y);q.lineTo(11,y);},`${p.top}80`,.65);
+ for(const side of[-1,1]){stroke(q=>{q.moveTo(side*21,2);q.quadraticCurveTo(side*40,4,side*51,-1);},gold,1.2);for(const x of[24,38,49])stroke(q=>{q.moveTo(side*x,2);q.lineTo(side*x,-6);},gold,.9);oval(c,side*49,-8,2.6,3.4,p.glow,gold,.7);}
  // A handful of drifting light motes; no permanent pedestal under the pets.
  for(let i=0;i<5;i++){const a=time*.35+i*2.4,x=Math.cos(a)*52,y=-35+Math.sin(a*.8)*27;c.globalAlpha*=.65;oval(c,x,y,i%2?1:1.5,i%2?1:1.5,p.glow);c.globalAlpha/=.65;}
  const seconds=Math.max(0,Math.ceil(timer)),label=`Drifting Casino · ${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,'0')}`;

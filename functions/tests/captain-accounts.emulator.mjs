@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import {initializeApp,deleteApp} from 'firebase-admin/app';
 import {getAuth} from 'firebase-admin/auth';
 import {getFirestore} from 'firebase-admin/firestore';
-import {claimCaptainName,loginCaptain,recoverCaptain,limitCaptainAttempts,captainAlias} from '../captainAccounts.js';
+import {claimCaptainName,loginCaptain,recoverCaptain,resetCaptainPassword,limitCaptainAttempts,captainAlias} from '../captainAccounts.js';
+import {captainCredential} from '../shared/CaptainCredentials.js';
 assert.ok(process.env.FIREBASE_AUTH_EMULATOR_HOST && process.env.FIRESTORE_EMULATOR_HOST,'This test only runs against local emulators');
 const projectId='demo-starlight-fishing',app=initializeApp({projectId}),auth=getAuth(app),db=getFirestore(app);
 const origin=`http://${process.env.FIREBASE_AUTH_EMULATOR_HOST}`;
@@ -38,7 +39,22 @@ try {
   // Migrated aliases retain a private name mapping when an email is attached.
   await claimCaptainName(db,auth,legacy.uid,'Legacy Captain',true);
   assert.equal((await loginCaptain(db,auth,'Legacy Captain','old')).email,'legacy@example.test');
+  const shortName='Four Letter Captain',shortEmail='short@example.test';
+  const short=await auth.createUser({email:shortEmail,password:captainCredential('tiny'),displayName:shortName});
+  await claimCaptainName(db,auth,short.uid,shortName,false,3);
+  assert.equal((await loginCaptain(db,auth,shortName,'tiny')).passwordVersion,3);
+  assert.equal((await loginCaptain(db,auth,shortEmail,'tiny')).username,shortName);
+  await assert.rejects(loginCaptain(db,auth,shortName,'nope'));
+  await recoverCaptain(db,auth,shortName);
+  const shortCodes=await(await fetch(`${origin}/emulator/v1/projects/${projectId}/oobCodes`)).json();
+  const shortReset=shortCodes.oobCodes.find(code=>code.email===shortEmail&&code.requestType==='PASSWORD_RESET');
+  for(const bad of ['abc','x'.repeat(43)])await assert.rejects(resetCaptainPassword(auth,shortReset.oobCode,bad));
+  await resetCaptainPassword(auth,shortReset.oobCode,'new!');
+  assert.equal((await loginCaptain(db,auth,shortName,'new!')).passwordVersion,3);
+  await assert.rejects(loginCaptain(db,auth,shortName,'tiny'));
+  await assert.rejects(resetCaptainPassword(auth,shortReset.oobCode,'again'));
+  await assert.rejects(claimCaptainName(db,auth,short.uid,'x'.repeat(21),false,3));
   for(let i=0;i<12;i++)await limitCaptainAttempts(db,'local-test','test captain','login',1000);
   await assert.rejects(limitCaptainAttempts(db,'another-ip','test captain','login',1000),error=>error.code==='resource-exhausted');
-  console.log('PASS real Firebase registration, private username lookup, email login, legacy login, recovery/reset, reset replay rejection, password rejection, name collision, and rate limits');
+  console.log('PASS real Firebase registration, username/email login, legacy compatibility, four-character passwords, recovery/reset, 4-42 limits, reset replay rejection, name collision, and rate limits');
 } finally {await deleteApp(app);}
