@@ -1,5 +1,6 @@
 import { CREW_PORTRAITS } from './CrewArtwork.js';
 import { treasureSvg } from '../rendering/TreasureArtwork.js';
+import { skeletonAssemblySVG } from './FossilArtwork.js';
 // CustomVectorArt.js — Detailed, bespoke vector illustrations for shop items, realm destinations, radio stations, and journal exhibits
 
 /**
@@ -893,17 +894,7 @@ export const FOSSIL_ART = {
     <rect x="18" y="44" width="12" height="2" rx="1" fill="#eab308"/>
   `),
 
-  dunkleosteus: svgWrap(`
-    <!-- Dunkleosteus Placoderm Armor -->
-    <path d="M10 24c2-8 12-14 24-10 6 3 10 9 10 16-4 4-12 6-20 4-8-2-12-6-14-10z" fill="#475569" stroke="#94a3b8" stroke-width="1.5"/>
-    <!-- Heavy armored cranial dermal plates -->
-    <path d="M22 14c4 4 10 6 16 3M16 22c6 2 14 1 20-3M26 24v12" stroke="#cbd5e1" stroke-width="1.3" stroke-linecap="round"/>
-    <!-- Bony gnathal shearing bladed plates -->
-    <polygon points="36,26 42,27 38,32" fill="#f1f5f9"/>
-    <polygon points="35,35 41,33 39,29" fill="#f1f5f9"/>
-    <!-- Ancient eye orbit -->
-    <circle cx="32" cy="20" r="3" fill="#1e293b" stroke="#94a3b8" stroke-width="1"/>
-  `),
+  dunkleosteus: skeletonAssemblySVG('dunkleosteus',4),
 
   plesiosaur: svgWrap(`
     <!-- Plesiosaur Marine Skeleton -->

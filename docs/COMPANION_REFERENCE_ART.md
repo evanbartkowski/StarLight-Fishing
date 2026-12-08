@@ -18,6 +18,12 @@ wing membranes, Verdant's leaf scales, the kirin's sea-glass/opal/gold scales,
 and the phoenix's dawn/astral/prismatic feathers. Fairies have separate skin,
 hair, leaf clothing, and translucent wing materials.
 
+The anatomy refinement gives rabbits rounded cheeks, paired eyes, a small
+nose, and a gentle split mouth. Fairy faces use shaped eyelids, brows, irises,
+and a softly shaded jaw. Fox legs have curved thighs, hocks, and rounded paws;
+kirins have a continuous chest and torso, four bent limbs, and cloven hooves.
+These details follow every existing skin and the shared growth and Shiny layers.
+
 All variant IDs, odds, passive bonuses, growth milestones, Shiny appearances,
 and permanent companion saves remain compatible. The other three companion
 species retain their existing artwork. Growth ornaments and moving groups are

@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "pipeline": "Original editable SVG paths, rendered inline by the journal. Companion artwork uses the existing raster cache.",
+  "assets": [
+    {
+      "family": "journal and scoreboard symbols",
+      "names": ["check", "lock", "trophy", "medal", "medal_silver", "medal_bronze", "captain", "refresh", "scroll", "cavern", "timer"],
+      "source": "src/ui/SimpleIcons.js",
+      "license": "Original project artwork",
+      "viewBox": "0 0 32 32",
+      "alpha": true,
+      "technical_checks_passed": true,
+      "status": "Reviewed at native size in desktop and mobile journal panels"
+    },
+    {
+      "family": "Dunkleosteus placoderm armor",
+      "states": ["cranial shield", "orbital cheek plate", "shearing jaw plates", "thoracic armor", "assembly at zero through four collected pieces"],
+      "source": "src/ui/FossilArtwork.js",
+      "license": "Original project artwork; museum material used for anatomical reference",
+      "reference": "https://www.amnh.org/exhibitions/permanent/vertebrate-origins/dunkleosteus",
+      "viewBox": "0 0 320 190",
+      "alpha": true,
+      "technical_checks_passed": true,
+      "status": "Reviewed as a complete exhibit and matching fragment crops"
+    }
+  ],
+  "relatedCompanions": "companion-reference-art-manifest.json"
+}

@@ -831,7 +831,8 @@ export class UIManager {
         return;
       }
       if (loginFeedback) {
-        loginFeedback.textContent = `✅ Welcome back, Captain ${res.username}!`;
+        loginFeedback.innerHTML = simpleIcon('check');
+        loginFeedback.append(document.createTextNode(` Welcome back, Captain ${res.username}!`));
         loginFeedback.className = 'auth-feedback auth-success';
       }
       this.saveSystem.switchToAccount(res.username);
@@ -1477,6 +1478,7 @@ export class UIManager {
     container?.classList.toggle('bottle-letter-modal', layout === 'bottle-letter');
     container?.classList.toggle('drifting-casino-modal', this.activeModal === 'island_casino');
     container?.classList.toggle('mystery-companion-modal', this.activeModal === 'mystery-companion');
+    container?.classList.toggle('journal-centered-dialog', title === "Angler's Almanac & Field Journal");
     document.getElementById('modal-overlay').className = 'modal-overlay-visible';
     if (this.voyageObjective) this.voyageObjective.root.hidden = true;
     const focusTarget = container?.querySelector?.('#modal-close') || container;
@@ -3148,43 +3150,44 @@ export class UIManager {
           const done = mastered.includes(sea.id);
           const styles = (CAVERN_STYLES_BY_REALM[sea.id] || []).map(st => st.name).join(' / ');
           return `<div style="padding:8px 10px;border-radius:8px;border:1px solid ${done ? '#2dd4bf' : '#334155'};background:${done ? 'rgba(13,148,136,0.22)' : 'rgba(15,23,42,0.55)'};font-size:0.8rem;">
-            <div style="font-weight:700;color:${done ? '#99f6e4' : '#cbd5e1'};">${done ? '✅' : '🪨'} Sea ${sea.id}: ${sea.name}</div>
+            <div style="font-weight:700;color:${done ? '#99f6e4' : '#cbd5e1'};">${simpleIcon(done ? 'check' : 'cavern')} Sea ${sea.id}: ${sea.name}</div>
             <div style="color:#94a3b8;font-size:0.75rem;">${styles || 'Deep Cavern'}</div>
           </div>`;
         }).join('');
         const rewardsHtml = `
-          <div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:6px;font-size:0.78rem;">
-            <span style="padding:4px 8px;border-radius:6px;background:rgba(15,23,42,0.7);border:1px solid ${cav.completed ? '#2dd4bf' : '#334155'};color:${cav.completed ? '#99f6e4' : '#94a3b8'};">${cav.completed ? '✅' : '🔒'} Boat Hull: ${CAVE_MASTERY_REWARDS.boatHullLabel}</span>
-            <span style="padding:4px 8px;border-radius:6px;background:rgba(15,23,42,0.7);border:1px solid ${cav.completed ? '#2dd4bf' : '#334155'};color:${cav.completed ? '#99f6e4' : '#94a3b8'};">${cav.completed ? '✅' : '🔒'} Boat Finish: ${CAVE_MASTERY_REWARDS.boatSkinLabel}</span>
-            <span style="padding:4px 8px;border-radius:6px;background:rgba(15,23,42,0.7);border:1px solid ${cav.completed ? '#2dd4bf' : '#334155'};color:${cav.completed ? '#99f6e4' : '#94a3b8'};">${cav.completed ? '✅' : '🔒'} Fishing Rod: ${CAVE_MASTERY_REWARDS.rodSkinLabel}</span>
-            <span style="padding:4px 8px;border-radius:6px;background:rgba(15,23,42,0.7);border:1px solid ${cav.completed ? '#2dd4bf' : '#334155'};color:${cav.completed ? '#99f6e4' : '#94a3b8'};">${cav.completed ? '✅' : '🔒'} Aquarium: ${CAVE_MASTERY_REWARDS.aquariumBgLabel}</span>
-            <span style="padding:4px 8px;border-radius:6px;background:rgba(15,23,42,0.7);border:1px solid ${cav.completed ? '#2dd4bf' : '#334155'};color:${cav.completed ? '#99f6e4' : '#94a3b8'};">${cav.completed ? '✅' : '🔒'} Title: ${CAVE_MASTERY_REWARDS.titleLabel}</span>
+          <div class="cavern-rewards" style="margin-top:10px;display:flex;flex-wrap:wrap;gap:6px;font-size:0.78rem;">
+            <span style="padding:4px 8px;border-radius:6px;background:rgba(15,23,42,0.7);border:1px solid ${cav.completed ? '#2dd4bf' : '#334155'};color:${cav.completed ? '#99f6e4' : '#94a3b8'};">${simpleIcon(cav.completed ? 'check' : 'lock')} Boat Hull: ${CAVE_MASTERY_REWARDS.boatHullLabel}</span>
+            <span style="padding:4px 8px;border-radius:6px;background:rgba(15,23,42,0.7);border:1px solid ${cav.completed ? '#2dd4bf' : '#334155'};color:${cav.completed ? '#99f6e4' : '#94a3b8'};">${simpleIcon(cav.completed ? 'check' : 'lock')} Boat Finish: ${CAVE_MASTERY_REWARDS.boatSkinLabel}</span>
+            <span style="padding:4px 8px;border-radius:6px;background:rgba(15,23,42,0.7);border:1px solid ${cav.completed ? '#2dd4bf' : '#334155'};color:${cav.completed ? '#99f6e4' : '#94a3b8'};">${simpleIcon(cav.completed ? 'check' : 'lock')} Fishing Rod: ${CAVE_MASTERY_REWARDS.rodSkinLabel}</span>
+            <span style="padding:4px 8px;border-radius:6px;background:rgba(15,23,42,0.7);border:1px solid ${cav.completed ? '#2dd4bf' : '#334155'};color:${cav.completed ? '#99f6e4' : '#94a3b8'};">${simpleIcon(cav.completed ? 'check' : 'lock')} Aquarium: ${CAVE_MASTERY_REWARDS.aquariumBgLabel}</span>
+            <span style="padding:4px 8px;border-radius:6px;background:rgba(15,23,42,0.7);border:1px solid ${cav.completed ? '#2dd4bf' : '#334155'};color:${cav.completed ? '#99f6e4' : '#94a3b8'};">${simpleIcon(cav.completed ? 'check' : 'lock')} Title: ${CAVE_MASTERY_REWARDS.titleLabel}</span>
           </div>`;
         const chaptersHtml = CAVE_JOURNAL_PAGES.map(pg => {
           const found = journalPages.includes(pg.id);
-          return `<div style="padding:10px 12px;border-radius:8px;border:1px solid ${found ? '#fbbf24' : '#334155'};background:${found ? 'rgba(120,53,15,0.25)' : 'rgba(15,23,42,0.5)'};">
-            <div style="font-weight:700;color:${found ? '#fde68a' : '#64748b'};font-size:0.86rem;">${found ? `📜 ${pg.title}` : `🔒 Locked Chapter ${pg.chapter}`}</div>
+          return `<div class="cavern-chapter" style="padding:10px 12px;border-radius:8px;border:1px solid ${found ? '#fbbf24' : '#334155'};background:${found ? 'rgba(120,53,15,0.25)' : 'rgba(15,23,42,0.5)'};">
+            <div style="font-weight:700;color:${found ? '#fde68a' : '#64748b'};font-size:0.86rem;">${found ? `${simpleIcon('scroll')} ${pg.title}` : `${simpleIcon('lock')} Locked Chapter ${pg.chapter}`}</div>
             <p style="margin:4px 0 0 0;font-size:0.8rem;color:${found ? '#e2e8f0' : '#64748b'};line-height:1.45;">${found ? pg.body : 'Explore glowing cave chambers to recover the next torn page of the Forgotten Explorer.'}</p>
           </div>`;
         }).join('');
         let html = `
-          <div class="almanac-container">
+          <div class="almanac-container cavern-guide">
             ${navHtml}
             ${bestiaryMeter(ALL_CAVERN_CREATURES.filter(species => save.isSpeciesCaught(species.id)).length, ALL_CAVERN_CREATURES.length, 'Cavern bestiary')}
             <div class="almanac-header-card" style="border-left: 4px solid #2dd4bf; background: linear-gradient(135deg, rgba(13, 78, 86, 0.45), rgba(15, 23, 42, 0.9)); padding: 16px 20px; border-radius: 8px; margin-bottom: 16px;">
-              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+              <div class="cavern-intro">
                 <div>
-                  <h3 style="color:#99f6e4;margin:0 0 4px 0;">🪨 Sea Caverns, Cave Mastery & Forgotten Explorer Journals</h3>
+                  <div class="cavern-heading-art">${simpleIcon('cavern')}</div>
+                  <h3 style="color:#99f6e4;margin:0 0 4px 0;">Sea Caverns, Cave Mastery &amp; Forgotten Explorer Journals</h3>
                   <p style="color:#cbd5e1;font-size:0.85rem;margin:0;">Submerged caverns spawn beneath every realm. Harvest pearls from Giant Clams, reveal Treasure Mimics, and recover cave eggs & rare Sanctuary relics!</p>
                 </div>
-                <div style="font-size:0.88rem;color:#5eead4;font-weight:700;">Mastered Caves: ${mastered.length} / 7 · Pages: ${journalPages.length} / ${CAVE_JOURNAL_PAGES.length}</div>
+                <div class="cavern-progress" style="font-size:0.88rem;color:#5eead4;font-weight:700;">Mastered Caves: ${mastered.length} / 7 <span aria-hidden="true">·</span> Pages: ${journalPages.length} / ${CAVE_JOURNAL_PAGES.length}</div>
               </div>
               <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:8px;margin-top:12px;">${realmChips}</div>
               ${rewardsHtml}
             </div>
-            <h4 style="color:#fde68a;margin:8px 0;">📜 The Forgotten Explorer's Journal (${journalPages.length} / ${CAVE_JOURNAL_PAGES.length})</h4>
-            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin-bottom:18px;">${chaptersHtml}</div>
-            <h4 style="color:#5eead4;margin:8px 0;">🦎 Cavern Species, Cave Mythicals & Disguised Treasure Mimics</h4>
+            <h4 class="cavern-section-title" style="color:#fde68a;margin:8px 0;">${simpleIcon('scroll')} The Forgotten Explorer's Journal (${journalPages.length} / ${CAVE_JOURNAL_PAGES.length})</h4>
+            <div class="cavern-chapters">${chaptersHtml}</div>
+            <h4 class="cavern-section-title" style="color:#5eead4;margin:8px 0;">${simpleIcon('fish')} Cavern Species, Cave Mythicals &amp; Disguised Treasure Mimics</h4>
             <div class="journal-grid">
         `;
         ALL_CAVERN_CREATURES.forEach(species => {
@@ -3193,8 +3196,8 @@ export class UIManager {
           const cleanName = displaySpeciesName(species.name || species.id);
           const zoneName = FANTASY_SEAS.find(sea => sea.id === species.zone)?.name || `Realm ${species.zone}`;
           html += discovered
-            ? `<div class="journal-card journal-discovered rarity-border-${species.rarity}"><div class="journal-card-top"><span class="rarity-tag rarity-${species.rarity}">${species.isMythic ? '🌟 CAVE MYTHIC' : species.isTreasureMimic ? '👑 MIMIC' : species.rarity.toUpperCase()}</span><span class="zone-tag">Sea ${species.zone}: ${zoneName}</span></div><div class="journal-visual"><canvas class="journal-fish-preview" data-species="${species.id}" width="240" height="100"></canvas></div><div class="journal-card-info"><h4>${cleanName}</h4><p class="journal-lore">${species.lore}</p></div></div>`
-            : `<div class="journal-card journal-undiscovered"><div class="journal-card-top"><span class="rarity-tag">${species.isMythic ? '🌟 CAVE MYTHIC' : species.isTreasureMimic ? '👑 MIMIC' : '???'}</span><span class="zone-tag">Sea ${species.zone}: ${zoneName}</span></div><div class="journal-visual"><canvas class="journal-fish-preview silhouette" data-species="${species.id}" width="240" height="100"></canvas></div><div class="journal-card-info"><h4>??? Subterranean Resident</h4><p class="journal-lore">${species.isTreasureMimic ? 'Disguises itself as sunken treasure inside caves until your hook approaches!' : 'Dwells inside the illuminated cave waters of Sea ' + species.zone + '.'}</p></div></div>`;
+            ? `<div class="journal-card journal-discovered rarity-border-${species.rarity}"><div class="journal-card-top"><span class="rarity-tag rarity-${species.rarity}">${species.isMythic ? `${simpleIcon('star')} CAVE MYTHIC` : species.isTreasureMimic ? `${simpleIcon('trophy')} MIMIC` : species.rarity.toUpperCase()}</span><span class="zone-tag">Sea ${species.zone}: ${zoneName}</span></div><div class="journal-visual"><canvas class="journal-fish-preview" data-species="${species.id}" width="240" height="100"></canvas></div><div class="journal-card-info"><h4>${cleanName}</h4><p class="journal-lore">${species.lore}</p></div></div>`
+            : `<div class="journal-card journal-undiscovered"><div class="journal-card-top"><span class="rarity-tag">${species.isMythic ? `${simpleIcon('star')} CAVE MYTHIC` : species.isTreasureMimic ? `${simpleIcon('trophy')} MIMIC` : '???'}</span><span class="zone-tag">Sea ${species.zone}: ${zoneName}</span></div><div class="journal-visual"><canvas class="journal-fish-preview silhouette" data-species="${species.id}" width="240" height="100"></canvas></div><div class="journal-card-info"><h4>??? Subterranean Resident</h4><p class="journal-lore">${species.isTreasureMimic ? 'Disguises itself as sunken treasure inside caves until your hook approaches!' : 'Dwells inside the illuminated cave waters of Sea ' + species.zone + '.'}</p></div></div>`;
         });
         html += '</div></div>';
         return html;
@@ -3279,7 +3282,7 @@ export class UIManager {
 
       let perkStatusHtml = '';
       if (progress.perkUnlocked) {
-        perkStatusHtml = `<span style="background: rgba(34, 197, 94, 0.2); color: #4ade80; border: 1px solid #22c55e; padding: 4px 10px; border-radius: 4px; font-size: 0.82rem; font-weight: 700;">✅ PERK ACTIVE</span>`;
+        perkStatusHtml = `<span style="background: rgba(34, 197, 94, 0.2); color: #4ade80; border: 1px solid #22c55e; padding: 4px 10px; border-radius: 4px; font-size: 0.82rem; font-weight: 700;">${simpleIcon('check')} PERK ACTIVE</span>`;
       } else if (progress.completed) {
         perkStatusHtml = `<button class="btn btn-primary btn-claim-zone-perk" data-zone="${zoneKey}" style="padding: 4px 12px; font-size: 0.85rem;">🎁 Claim Zone Perk!</button>`;
       } else {
@@ -4024,26 +4027,25 @@ export class UIManager {
         <!-- Scoreboard Header Card -->
         <div class="scoreboard-header-card">
           <div class="scoreboard-header-left">
-            <div class="scoreboard-trophy-badge">🏆</div>
+            <div class="scoreboard-trophy-badge">${simpleIcon('trophy')}</div>
             <div>
               <h3 class="scoreboard-title">World Angler Scoreboard</h3>
               <p class="scoreboard-subtitle">
-                ${board.online ? 'Shared rankings across the Seven Seas. Refreshes automatically every 15 seconds; guests are unranked.' : 'Offline: showing accounts saved in this browser only. World rankings are currently unavailable.'}
-                Official rankings of registered captain accounts across the Seven Seas (Guest records are unranked).
+                ${board.online ? 'The finest captains across the Seven Seas. Rankings update every 15 seconds. Guest voyages remain unranked.' : 'Offline: showing captain accounts saved in this browser. World rankings will return when you reconnect.'}
               </p>
             </div>
           </div>
           <div class="scoreboard-header-actions">
-            <button class="btn btn-secondary btn-sm" id="btn-scoreboard-refresh">Refresh</button>
+            <button class="scoreboard-pill-btn scoreboard-refresh" id="btn-scoreboard-refresh">${simpleIcon('refresh')} Refresh</button>
             <div class="scoreboard-toggle-pill-group">
               <button class="scoreboard-pill-btn ${sortMode === 'level' ? 'active' : ''}" data-sort="level">
-                🎖️ Rank by Level (Top 50)
+                ${simpleIcon('medal')} Level · Top 50
               </button>
               <button class="scoreboard-pill-btn ${sortMode === 'money' ? 'active' : ''}" data-sort="money">
-                💰 Rank by Money (Top 50)
+                ${simpleIcon('coin')} Wealth · Top 50
               </button>
               <button class="scoreboard-pill-btn ${sortMode === 'derby' ? 'active' : ''}" data-sort="derby">
-                🏆 Weekly Derby
+                ${simpleIcon('trophy')} Weekly Derby
               </button>
             </div>
           </div>
@@ -4058,14 +4060,14 @@ export class UIManager {
         <div class="derby-banner">
           <div class="derby-banner-top">
             <div class="derby-title-wrap">
-              <span class="derby-icon">${derby.icon}</span>
+              <span class="derby-icon">${simpleIcon('trophy')}</span>
               <div>
                 <h4>${derby.title}</h4>
                 <p>${derby.desc}</p>
               </div>
             </div>
             <div class="derby-meta">
-              <span class="derby-timer">⏳ Resets in ${derby.remaining.days}d ${derby.remaining.hours}h ${derby.remaining.minutes}m</span>
+              <span class="derby-timer">${simpleIcon('timer')} Resets in ${derby.remaining.days}d ${derby.remaining.hours}h ${derby.remaining.minutes}m</span>
               <strong class="derby-own-score">Your Best: ${ownScore.toLocaleString()} ${derby.unit}</strong>
             </div>
           </div>
@@ -4074,14 +4076,14 @@ export class UIManager {
       if (standings.length === 0) {
         html += `
           <div class="scoreboard-empty-state">
-            <div style="font-size: 3rem; margin-bottom: 8px;">${derby.icon}</div>
+            <div class="scoreboard-empty-art">${simpleIcon('trophy')}</div>
             <h4>No Weekly Derby Entries Yet</h4>
             <p>Set sail with a registered Captain account and complete a dive to post your score for <strong>${derby.title}</strong>!</p>
           </div>
         `;
       } else {
         html += `
-          <div class="scoreboard-table-wrap">
+          <div class="scoreboard-table-wrap" tabindex="0" role="region" aria-label="Weekly Derby rankings">
             <table class="scoreboard-table">
               <thead>
                 <tr>
@@ -4094,7 +4096,7 @@ export class UIManager {
               <tbody>
                 ${standings.slice(0, 50).map((entry, idx) => `
                   <tr class="scoreboard-row ${idx === 0 ? 'row-top-1' : idx === 1 ? 'row-top-2' : idx === 2 ? 'row-top-3' : ''} ${entry.isCurrent ? 'row-current-user' : ''}">
-                    <td style="text-align:center;">${idx === 0 ? '🥇 1' : idx === 1 ? '🥈 2' : idx === 2 ? '🥉 3' : `#${idx + 1}`}</td>
+                    <td style="text-align:center;">${idx < 3 ? `<span class="rank-medal">${simpleIcon(['medal','medal_silver','medal_bronze'][idx])} ${idx + 1}</span>` : `#${idx + 1}`}</td>
                     <td style="text-align:left;"><strong>${escapeScoreboardText(entry.username)}</strong> ${entry.isCurrent ? '<span class="badge-you">YOU</span>' : ''}</td>
                     <td style="text-align:center;color:#facc15;font-weight:800;">${Number(entry.score || 0).toLocaleString()} ${derby.unit}</td>
                     <td style="text-align:right;color:#93c5fd;">${entry.bestCatchName ? escapeScoreboardText(entry.bestCatchName) : '—'}</td>
@@ -4110,7 +4112,7 @@ export class UIManager {
       container.innerHTML = html;
       this.startScoreboardUpdates(sortMode, container);
       container.querySelector('#btn-scoreboard-refresh')?.addEventListener('click', () => this.renderScoreboardTab('derby'));
-      container.querySelectorAll('.scoreboard-pill-btn').forEach((btn) => {
+      container.querySelectorAll('.scoreboard-pill-btn[data-sort]').forEach((btn) => {
         btn.addEventListener('click', (e) => {
           soundManager.playButtonClick();
           this.renderScoreboardTab(e.currentTarget.getAttribute('data-sort'));
@@ -4123,7 +4125,7 @@ export class UIManager {
     if (isGuest) {
       html += `
         <div class="scoreboard-guest-banner">
-          <div class="guest-banner-icon">⚓</div>
+          <div class="guest-banner-icon">${simpleIcon('anchor')}</div>
           <div class="guest-banner-text">
             <strong>Playing as Guest:</strong> Only created player accounts are officially ranked on the Top 50 Scoreboard. Guest catches and coins are stored locally and excluded from standings.
           </div>
@@ -4137,23 +4139,23 @@ export class UIManager {
         <div class="scoreboard-user-banner">
           <div class="user-banner-col">
             <span class="user-banner-label">Your Captain Account</span>
-            <span class="user-banner-val">👤 <strong>${escapeScoreboardText(currentUser)}</strong></span>
+            <span class="user-banner-val">${simpleIcon('captain')} <strong>${escapeScoreboardText(currentUser)}</strong></span>
           </div>
           <div class="user-banner-col">
             <span class="user-banner-label">Current Standing</span>
-            <span class="user-banner-val" style="color: #facc15;">${userRank > 0 ? `#${userRank}` : board.syncFailed ? 'Sync pending' : 'Outside Top 50'}</span>
+            <span class="user-banner-val" style="color: #facc15;">${simpleIcon('medal')} ${userRank > 0 ? `#${userRank}` : board.syncFailed ? 'Sync pending' : 'Outside Top 50'}</span>
           </div>
           <div class="user-banner-col">
             <span class="user-banner-label">Level</span>
-            <span class="user-banner-val">Lv. ${userStats.level}</span>
+            <span class="user-banner-val">${simpleIcon('star')} Lv. ${userStats.level}</span>
           </div>
           <div class="user-banner-col">
             <span class="user-banner-label">Purse Wealth</span>
-            <span class="user-banner-val" style="color: #38bdf8;">💰 ${userStats.coins.toLocaleString()}</span>
+            <span class="user-banner-val" style="color: #38bdf8;">${simpleIcon('coin')} ${userStats.coins.toLocaleString()}</span>
           </div>
           <div class="user-banner-col">
             <span class="user-banner-label">Deepest Dive</span>
-            <span class="user-banner-val">⚓ ${Math.round(userStats.maxDepthReached)}m</span>
+            <span class="user-banner-val">${simpleIcon('anchor')} ${Math.round(userStats.maxDepthReached)}m</span>
           </div>
         </div>
       `;
@@ -4162,7 +4164,7 @@ export class UIManager {
     if (top50.length === 0) {
       html += `
         <div class="scoreboard-empty-state">
-          <div style="font-size: 3.2rem; margin-bottom: 8px;">📜</div>
+          <div class="scoreboard-empty-art">${simpleIcon('scroll')}</div>
           <h4>No Ranked Captains Yet</h4>
           <p>
             ${board.online ? 'Captains appear here after playing online with a registered account.' : 'No registered captain saves were found in this browser.'}
@@ -4170,22 +4172,22 @@ export class UIManager {
             Create an account to be ranked #1 on the scoreboard!
           </p>
           <button class="btn btn-primary" id="btn-scoreboard-register-empty">
-            ⚓ Create First Captain Account
+            ${simpleIcon('captain')} Create First Captain Account
           </button>
         </div>
       `;
     } else {
       html += `
-        <div class="scoreboard-table-wrap">
+        <div class="scoreboard-table-wrap" tabindex="0" role="region" aria-label="Captain rankings">
           <table class="scoreboard-table">
             <thead>
               <tr>
                 <th style="width: 70px; text-align: center;">Rank</th>
                 <th style="text-align: left;">Captain Account</th>
-                <th style="text-align: center;">${sortMode === 'level' ? '⭐ Level' : '💰 Coins'}</th>
-                <th style="text-align: center;">${sortMode === 'level' ? '💰 Coins' : '⭐ Level'}</th>
-                <th style="text-align: center;">🐟 Fish Caught</th>
-                <th style="text-align: center;">⚓ Max Depth</th>
+                <th style="text-align: center;">${sortMode === 'level' ? `${simpleIcon('star')} Level` : `${simpleIcon('coin')} Coins`}</th>
+                <th style="text-align: center;">${sortMode === 'level' ? `${simpleIcon('coin')} Coins` : `${simpleIcon('star')} Level`}</th>
+                <th style="text-align: center;">${simpleIcon('fish')} Fish Caught</th>
+                <th style="text-align: center;">${simpleIcon('anchor')} Max Depth</th>
                 <th style="text-align: right;">Joined</th>
               </tr>
             </thead>
@@ -4198,13 +4200,13 @@ export class UIManager {
         let rowClass = 'scoreboard-row';
 
         if (rank === 1) {
-          rankBadge = `<span class="rank-medal rank-gold">🥇 1</span>`;
+          rankBadge = `<span class="rank-medal rank-gold">${simpleIcon('medal')} 1</span>`;
           rowClass += ' row-top-1';
         } else if (rank === 2) {
-          rankBadge = `<span class="rank-medal rank-silver">🥈 2</span>`;
+          rankBadge = `<span class="rank-medal rank-silver">${simpleIcon('medal_silver')} 2</span>`;
           rowClass += ' row-top-2';
         } else if (rank === 3) {
-          rankBadge = `<span class="rank-medal rank-bronze">🥉 3</span>`;
+          rankBadge = `<span class="rank-medal rank-bronze">${simpleIcon('medal_bronze')} 3</span>`;
           rowClass += ' row-top-3';
         }
 
@@ -4220,10 +4222,10 @@ export class UIManager {
 
         const primaryCol = sortMode === 'level'
           ? `<span class="level-badge-tag">Lv. ${item.level}</span>`
-          : `<span class="coin-gold-tag">💰 ${item.coins.toLocaleString()}</span>`;
+          : `<span class="coin-gold-tag">${simpleIcon('coin')} ${item.coins.toLocaleString()}</span>`;
 
         const secondaryCol = sortMode === 'level'
-          ? `<span class="coin-muted-tag">💰 ${item.coins.toLocaleString()}</span>`
+          ? `<span class="coin-muted-tag">${simpleIcon('coin')} ${item.coins.toLocaleString()}</span>`
           : `<span class="level-badge-tag">Lv. ${item.level}</span>`;
 
         html += `
@@ -4231,7 +4233,7 @@ export class UIManager {
             <td style="text-align: center;">${rankBadge}</td>
             <td style="text-align: left;">
               <div class="captain-cell">
-                <span class="captain-avatar">${item.level >= 20 ? '👑' : item.level >= 10 ? '⚓' : '⛵'}</span>
+                <span class="captain-avatar">${simpleIcon('captain')}</span>
                 <span class="captain-username">${escapeScoreboardText(item.username)}</span>${item.id ? `<button class="btn btn-secondary btn-sm" data-visit-aquarium="${escapeScoreboardText(item.id)}" data-visit-username="${escapeScoreboardText(item.username)}">Visit</button>` : ''}
                 ${item.isCurrent ? '<span class="badge-you">YOU</span>' : ''}
               </div>
@@ -4260,7 +4262,7 @@ export class UIManager {
 
     // Bind events for sorting & account buttons
     container.querySelector('#btn-scoreboard-refresh')?.addEventListener('click', () => this.renderScoreboardTab(sortMode));
-    container.querySelectorAll('.scoreboard-pill-btn').forEach((btn) => {
+    container.querySelectorAll('.scoreboard-pill-btn[data-sort]').forEach((btn) => {
       btn.addEventListener('click', (e) => {
         soundManager.playButtonClick();
         const mode = e.currentTarget.getAttribute('data-sort');
@@ -6149,7 +6151,7 @@ export class UIManager {
           </div>
           <div class="merchant-offer-actions">
             <button type="button" class="btn ${isSold ? 'btn-outline' : 'btn-primary'} btn-sm" data-merchant-buy="${idx}" ${(isSold || !canAfford) ? 'disabled' : ''}>
-              ${isSold ? '✓ Purchased' : quote.currency==='gems' ? `${quote.price.toLocaleString()} Gems` : `$${quote.price.toLocaleString()}`}
+              ${isSold ? `${simpleIcon('check')} Purchased` : quote.currency==='gems' ? `${quote.price.toLocaleString()} Gems` : `$${quote.price.toLocaleString()}`}
             </button>
           </div>
         </div>

@@ -19,6 +19,7 @@ import './ui/AquariumLiving.css';
 import './ui/JournalPolish.css';
 import './ui/CasinoPolish.css';
 import './ui/VoyageAccountPolish.css';
+import './ui/JournalRefinement.css';
 import { GameLoop } from './GameLoop.js';
 import { soundManager } from './audio/SoundManager.js';
 import { saveSystem } from './systems/SaveSystem.js';

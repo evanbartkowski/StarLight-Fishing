@@ -1,0 +1,139 @@
+/* Balanced journal headings and illustrated rankings, within the existing sea palette. */
+.journal-centered-dialog > .modal-header {
+  display:grid;
+  grid-template-columns:36px minmax(0,1fr) 36px;
+  gap:8px;
+  align-items:center;
+}
+.journal-centered-dialog #modal-title {
+  grid-column:2;
+  grid-row:1;
+  margin:0;
+  text-align:center;
+  line-height:1.35;
+  text-wrap:balance;
+}
+.journal-centered-dialog #modal-close { grid-column:3; grid-row:1; justify-self:end; }
+
+.scoreboard-container { min-width:0; }
+.scoreboard-container .simple-icon,
+.cavern-guide .simple-icon { width:20px; height:20px; flex:0 0 20px; vertical-align:middle; }
+.scoreboard-header-card {
+  padding:22px 18px 18px;
+  background:radial-gradient(ellipse at 50% 0,#a7c7be12,transparent 70%),linear-gradient(140deg,#192e3d,#102033);
+  border-color:#89aeb640;
+}
+.scoreboard-header-left { display:flex; flex-direction:column; gap:10px; text-align:center; }
+.scoreboard-trophy-badge {
+  display:grid;
+  place-items:center;
+  width:54px;
+  height:54px;
+  border:1px solid #d1b98555;
+  border-radius:16px;
+  background:linear-gradient(145deg,#c0a36920,#183447);
+  box-shadow:0 5px 18px #0002;
+}
+.scoreboard-trophy-badge .simple-icon { width:37px; height:37px; }
+.scoreboard-title { margin:0; color:#f1e3c3; font:400 25px/1.3 Georgia,serif; text-align:center; text-wrap:balance; }
+.scoreboard-subtitle { max-width:550px; margin:8px auto 0; line-height:1.65; color:#b2c7d3; text-align:center; }
+.scoreboard-header-actions { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; margin:18px auto 0; max-width:720px; }
+.scoreboard-toggle-pill-group { display:contents; }
+.scoreboard-header-actions .scoreboard-pill-btn {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  width:100%;
+  height:46px;
+  min-width:0;
+  box-sizing:border-box;
+  padding:6px 8px;
+  margin:0;
+  border-radius:10px;
+  border-color:#91acbb45;
+  color:#c7d9e0;
+  background:#152a3c;
+  font-family:inherit;
+  font-weight:600;
+  font-size:13px;
+  line-height:1.25;
+  text-align:center;
+  transition:background .15s,border-color .15s;
+}
+.scoreboard-header-actions .scoreboard-pill-btn.active { background:linear-gradient(135deg,#365965,#233d52); border-color:#b1d6d0b0; color:#f2edda; box-shadow:inset 0 1px #dcefe815; }
+.scoreboard-header-actions .scoreboard-pill-btn:hover { background:#2b485d; border-color:#b5cec4; }
+.scoreboard-header-actions .scoreboard-pill-btn:focus-visible { outline:2px solid #e3c58f; outline-offset:3px; }
+.scoreboard-refresh { order:4; }
+.scoreboard-user-banner {
+  display:grid;
+  grid-template-columns:1.45fr repeat(4,minmax(0,1fr));
+  gap:0;
+  padding:18px 10px;
+  align-items:stretch;
+  background:linear-gradient(120deg,#203a443f,#102235);
+  border-color:#8bafbb3d;
+}
+.user-banner-col { min-width:0; padding:0 8px; align-items:center; justify-content:center; gap:8px; text-align:center; }
+.user-banner-col + .user-banner-col { border-left:1px solid #a7bec526; }
+.user-banner-label { font-size:11px; line-height:1.4; letter-spacing:.025em; color:#a8c1cc; }
+.user-banner-val { display:flex; justify-content:center; align-items:center; flex-wrap:wrap; gap:5px; min-width:0; font-size:14px; line-height:1.45; color:#e0e8e5; overflow-wrap:anywhere; }
+.user-banner-val strong { min-width:0; max-width:100%; overflow-wrap:anywhere; font-weight:600; }
+.scoreboard-table th,.scoreboard-table td { text-align:center!important; }
+.scoreboard-table th { padding:12px 8px; font-size:11px; white-space:nowrap; }
+.scoreboard-table td { padding:12px 8px; font-size:12px; }
+.scoreboard-table .simple-icon { width:17px; height:17px; flex-basis:17px; }
+.scoreboard-table .captain-cell { justify-content:center; gap:6px; }
+.scoreboard-table .captain-avatar .simple-icon { width:23px; height:23px; }
+.rank-medal { display:inline-flex; align-items:center; justify-content:center; gap:4px; }
+.scoreboard-table .rank-medal .simple-icon { width:25px; height:25px; }
+.scoreboard-guest-banner { flex-direction:column; gap:10px; text-align:center; background:#142a39; }
+.guest-banner-text { max-width:580px; font-size:12px; line-height:1.7; color:#b2c7d3; }
+.guest-banner-icon .simple-icon { width:32px; height:32px; }
+.scoreboard-empty-art .simple-icon { width:48px; height:48px; margin-bottom:10px; }
+.scoreboard-empty-state p { max-width:520px; margin:10px auto 18px; line-height:1.7; }
+.scoreboard-container [role="status"] { text-align:center; font-size:12px; line-height:1.6; }
+.scoreboard-container .derby-banner-top { flex-direction:column; gap:16px; text-align:center; }
+.scoreboard-container .derby-title-wrap { flex-direction:column; gap:10px; }
+.scoreboard-container .derby-icon .simple-icon { width:42px; height:42px; }
+.scoreboard-container .derby-meta { align-items:center; text-align:center; }
+
+.cavern-guide .bestiary-meter { margin-inline:auto; text-align:center; }
+.cavern-guide .almanac-header-card { border:1px solid #79b5ac55!important; border-radius:14px!important; }
+.cavern-intro { display:grid; justify-items:center; gap:15px; text-align:center; }
+.cavern-heading-art { margin:0 auto 12px; }
+.cavern-heading-art .simple-icon { width:46px; height:46px; }
+.cavern-intro h3 { max-width:620px; margin-inline:auto!important; font:400 23px/1.4 Georgia,serif; text-align:center; text-wrap:balance; }
+.cavern-intro p { max-width:600px; margin:8px auto 0!important; line-height:1.75; }
+.cavern-progress { padding:9px 14px; border:1px solid #6ab3a940; border-radius:9px; background:#122e3680; font-size:12px!important; line-height:1.8; }
+.cavern-progress span { padding:0 6px; color:#71999b; }
+.cavern-guide .almanac-header-card > div:nth-child(2) { text-align:center; }
+.cavern-guide .almanac-header-card > div:nth-child(2) > div { padding:12px 8px!important; line-height:1.7; }
+.cavern-rewards { justify-content:center; padding-top:8px; }
+.cavern-rewards > span { text-align:center; line-height:1.8; }
+.cavern-section-title { padding:14px 0 10px; text-align:center; font:400 19px/1.5 Georgia,serif; text-wrap:balance; }
+.cavern-chapters { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); gap:12px; margin:0 0 18px; }
+.cavern-chapter { text-align:center; padding:16px!important; border-color:#b79e6d55!important; background:linear-gradient(145deg,#3c37324a,#152837)!important; }
+.cavern-chapter p { margin-top:10px!important; line-height:1.75!important; }
+.auth-feedback .simple-icon { width:20px; height:20px; vertical-align:middle; }
+
+@media(max-width:600px) {
+  .journal-centered-dialog > .modal-header { grid-template-columns:30px minmax(0,1fr) 30px; gap:4px; padding-inline:12px; }
+  .journal-centered-dialog #modal-title { font-size:18px; }
+  .scoreboard-header-card { padding:18px 12px 14px; }
+  .scoreboard-title { font-size:23px; }
+  .scoreboard-subtitle { font-size:12px; }
+  .scoreboard-header-actions { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .scoreboard-header-actions .scoreboard-pill-btn { height:50px; gap:5px; padding:6px; font-size:12px; }
+  .scoreboard-user-banner { grid-template-columns:repeat(2,minmax(0,1fr)); gap:0; padding:6px 12px; }
+  .user-banner-col { padding:14px 4px; }
+  .user-banner-col:first-child { grid-column:1/-1; padding-block:12px 16px; }
+  .user-banner-col + .user-banner-col { border-left:0; border-top:1px solid #a7bec526; }
+  .user-banner-col:nth-child(odd):not(:first-child) { border-left:1px solid #a7bec526; }
+  .scoreboard-guest-banner { padding:16px 12px; }
+  .scoreboard-guest-banner button { max-width:100%; white-space:normal; line-height:1.5; }
+  .cavern-guide .almanac-header-card { padding:18px 12px!important; }
+  .cavern-intro h3 { font-size:21px; }
+  .cavern-intro p { font-size:12px!important; }
+  .cavern-section-title { font-size:18px; }
+}
