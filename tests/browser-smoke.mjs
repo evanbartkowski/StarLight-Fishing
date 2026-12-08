@@ -196,7 +196,8 @@ try {
       const chart = new MinimapUI(ui.saveSystem, soundManager, ui, { hook: { depthMeters: 25 } });
       chart.openChartNavigation();
     });
-    await page.waitForSelector('.depth-active');
+    await page.waitForSelector('.realm-landmass');
+    assert.equal(await page.locator('.depth-active').count(),0,'the chart no longer includes the retired depth-layer controls');
     const markers = await page.locator('.realm-landmass').evaluateAll(nodes => nodes.map(node => [node.getAttribute('d'), node.getAttribute('fill')]));
     assert.equal(new Set(markers.map(([shape]) => shape)).size, 7);
     assert.equal(new Set(markers.map(([, color]) => color)).size, 7);

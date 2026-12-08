@@ -315,6 +315,15 @@ uiManager.onIntroClosed = () => {
   Object.keys(keysDown).forEach(key => { keysDown[key] = false; });
 };
 uiManager.onIntroReveal = () => { render(); };
+uiManager.onIntroPrepare = async () => {
+  // Account population completes in this turn. Warm its real render paths and
+  // buffer the first sea's music while the cinematic still covers the viewport.
+  await Promise.resolve();
+  const track = soundManager.getTrackForMode(save.getCurrentSea(), 'surface');
+  if (track) { track.preload = 'auto'; track.load?.(); }
+  uiManager.introRevealing = true;
+  try { render(); } finally { uiManager.introRevealing = false; }
+};
 
 minimapUI.onSailToSea = (sea) => {
   gameState = 'SURFACE_IDLE';

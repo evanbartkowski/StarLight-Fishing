@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
-import {chromium} from '@playwright/test';
+import {chromium,webkit} from '@playwright/test';
 const base=process.env.GAME_TEST_URL||'http://127.0.0.1:5173/';
-const browser=await chromium.launch({channel:'msedge',headless:true});
+const safari=process.env.GAME_BROWSER_ENGINE==='webkit';
+const browser=await(safari?webkit:chromium).launch({...(safari?{}:{channel:'msedge'}),headless:true});
 try {
  for(const options of [
   {width:1366},{width:390},{width:320},{width:844,height:390},
@@ -19,11 +20,17 @@ try {
   await page.evaluate(()=>firstPlay.npcSystem.encounterCooldown=1e9);
   if(offline)await context.setOffline(true);
   if(register){
-   await page.evaluate(()=>firstPlay.accountManager.loadCloud=async()=>({authenticate:async()=>({uid:'first-play-test-captain',createdAt:1}),readCloudSave:async()=>null,writeCloudSave:async()=>1,logoutCloud:async()=>{}}));
+   await page.evaluate(()=>firstPlay.accountManager.loadCloud=async()=>({authenticate:async()=>{await new Promise(r=>setTimeout(r,500));return{uid:'first-play-test-captain',createdAt:1};},readCloudSave:async()=>null,writeCloudSave:async()=>1,logoutCloud:async()=>{}}));
    await page.locator('#tab-auth-register').click();await page.locator('#auth-reg-user').fill('DirectCaptain');await page.locator('#auth-reg-pass').fill('test-local-only');await page.locator('#btn-auth-register').click();
   }else await page.locator('#btn-guest-start').click();
   await page.waitForFunction(()=>document.getElementById('welcome-popup').style.display==='none');
-  assert.equal(await page.locator('#opening-voyage').count(),0,'first play never opens the message or movie');
+  if(!pending){
+   await page.locator('#opening-voyage').waitFor();
+   assert.equal(await page.evaluate(()=>firstPlay.uiManager.introPlaying),true);
+   if(register)await page.waitForFunction(()=>Number(document.querySelector('#opening-voyage')?.dataset.time)>.15);
+   await page.locator('#voyage-skip').click();
+   await page.locator('#opening-voyage').waitFor({state:'detached'});
+  }else assert.equal(await page.locator('#opening-voyage').count(),0,'a legacy voyage does not replay an introduction');
   assert.equal(await page.locator('video').count(),0);
   assert.deepEqual(movies,[],'first play never requests opening media');
   assert.equal(await page.evaluate(()=>!!firstPlay.uiManager.introPlaying),false);
@@ -33,12 +40,16 @@ try {
   assert.equal(await page.evaluate(()=>firstPlay.getState()),'SURFACE_IDLE');
   const result=await page.evaluate(()=>({user:firstPlay.accountManager.getCurrentUser(),settings:firstPlay.save.data.settings,coins:firstPlay.save.data.coins,muted:firstPlay.soundManager.isMuted}));
   assert.equal(result.settings.hasStartedAdventure,true);assert.equal(result.settings.openingVoyagePending,false);
-  assert.equal(result.settings.hasSeenOpeningVoyage,false,'skipping automatic onboarding does not pretend the film was watched');
+  assert.equal(result.settings.hasSeenOpeningVoyage,false,'the retired film is never marked as watched');
+  assert.equal(!!result.settings.hasSeenCharacterIntroduction,!pending);
   if(register)assert.equal(result.user,'DirectCaptain');
   if(pending){assert.equal(result.coins,4321);assert.equal(result.muted,true);assert.equal(result.settings.musicVolume,.23);}
   if(!offline){await page.reload();await page.locator(register?'#btn-welcome-start':'#btn-guest-start').click();await page.waitForFunction(()=>document.getElementById('welcome-popup').style.display==='none');assert.equal(await page.locator('#opening-voyage').count(),0);assert.deepEqual(movies,[]);}
+  await page.evaluate(()=>firstPlay.uiManager.openSettings());
+  assert.equal(await page.locator('#btn-rewatch-opening').count(),0);
+  assert.doesNotMatch(await page.locator('#modal-content').textContent(),/Revisit your first voyage|Replay Opening Film/i);
   assert.deepEqual(errors,[]);
-  console.log(`PASS direct first play ${width}x${height}: ${register?'registration':pending?'legacy pending intro':offline?'offline guest':'fresh guest'}, guided cast, no handbook/message/movie/download, saved preferences and returning entry`);
+  console.log(`PASS character entry ${width}x${height}: ${register?'registration':pending?'legacy pending intro':offline?'offline guest':'fresh guest'}, one-time narrated introduction, clean settings, no retired movie, saved preferences and returning entry`);
   await context.close();
  }
 }finally{await browser.close();}

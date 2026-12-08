@@ -602,53 +602,27 @@ export class UIManager {
       this._launchingGame = true;
       const opening = shouldPlayOpeningVoyage(this.saveSystem.data, entry);
       const originalMuted = !!this.saveSystem.data.settings.isMuted;
-      if (opening) {
-        this.introPlaying = true;
-        this.activeModal = 'opening-voyage';
-        this.saveSystem.data.settings.openingVoyagePending = true;
-        soundManager.setMuted(true);
-        soundManager.setMusicMode('none');
-      }
+      // Persist departure before playback. An interrupted introduction never
+      // ambushes a returning captain, and cloud/account setup stays intact.
       this.saveSystem.data.settings.hasStartedAdventure = true;
       this.saveSystem.data.settings.openingVoyagePending = false;
       this.saveSystem.save();
       try {
         soundManager.ensureAudio();
-        soundManager.playButtonClick();
-        if (this.saveSystem?.getCurrentSea) {
-          soundManager.setSeaTrack(this.saveSystem.getCurrentSea());
-        }
-        if (!opening) soundManager.setMusicMode('surface');
-      } catch (e) {
-        console.warn('Audio start error:', e);
-      }
-
-      try {
-        if (this.onAccountSwitched) {
-          this.onAccountSwitched();
-        } else this.updateHUD();
-      } catch (e) {
-        console.warn('Account switched callback error:', e);
-      }
-
-      // Account setup restores its audio preferences. Hold game audio until the
-      // opening is finished; the video uses the captain's own volume and mute.
-      if (opening) { soundManager.setMuted(true); soundManager.setMusicMode('none'); }
-
-      this._focusedCaptain = null;
-
-      await leaveWelcome(welcomePopup, { reducedMotion:!!globalThis.__starlightSettings?.reducedMotion });
-
-      const showGuide=()=>this.voyageObjective.start();
-      if (opening) {
-        await this.watchOpeningVoyage({muted:originalMuted,musicMode:'surface',onReveal:showGuide});
-      }
-      this.showAccountChat();
-      try { showGuide();
-      } catch (e) {
-        console.warn('Tutorial/Chat open error:', e);
-      }
-      this._launchingGame = false;
+        if (!opening) soundManager.playButtonClick();
+        if (opening) { this.introPlaying = true; soundManager.setMuted(true); soundManager.setMusicMode('none'); }
+        // Mount the opaque cinematic before populating the selected account or
+        // dismissing the welcome page; there is never an exposed game frame.
+        const introduction = opening ? this.introduceNewCaptain({ muted: originalMuted, musicMode: 'surface' }) : null;
+        try { this.onAccountSwitched?.(); } catch (error) { console.warn('Account setup error:', error); }
+        if (opening) { soundManager.setMuted(true); soundManager.setMusicMode('none'); }
+        else soundManager.setMusicMode('surface');
+        this._focusedCaptain = null;
+        await leaveWelcome(welcomePopup, { reducedMotion:!!globalThis.__starlightSettings?.reducedMotion });
+        if (introduction) await introduction;
+        this.showAccountChat();
+        this.voyageObjective.start();
+      } finally { this._launchingGame = false; }
     };
 
     const switchTab = (tabName, focusInput = false) => {
@@ -846,6 +820,7 @@ export class UIManager {
 
     const handleRegister = async (e) => {
       if (e) e.preventDefault();
+      soundManager.ensureAudio(); // Unlock narration in the actual submit gesture.
       const u = regUser?.value?.trim();
       const p = regPass?.value;
       if (!u || !p) {
@@ -5770,20 +5745,20 @@ export class UIManager {
     });
   }
 
-  async watchOpeningVoyage({muted=!!this.saveSystem.data.settings.isMuted,musicMode=soundManager.currentMusicMode||'surface',onReveal=null}={}) {
-    if(this._openingFilmOpen)return;
-    this._openingFilmOpen=true;
+  async introduceNewCaptain({muted=!!this.saveSystem.data.settings.isMuted,musicMode=soundManager.currentMusicMode||'surface',onReveal=null}={}) {
+    if(this._characterIntroductionOpen)return;
+    this._characterIntroductionOpen=true;
     const previousModal=this.activeModal==='opening-voyage'?null:this.activeModal;
     this.introPlaying=true;this.introRevealing=false;this.activeModal='opening-voyage';
     soundManager.setMuted(true);soundManager.setMusicMode('none');
     let reason='unavailable';
-    try{reason=await playOpeningVoyage({muted,volume:this.saveSystem.data.settings.musicVolume??.5,onReveal:async()=>{
+    try{reason=await playOpeningVoyage({muted,musicVolume:this.saveSystem.data.settings.musicVolume??.5,voiceVolume:this.saveSystem.data.settings.sfxVolume??.7,audioContext:soundManager.audioCtx,reducedMotion:!!globalThis.__starlightSettings?.reducedMotion,prepare:()=>this.onIntroPrepare?.(),onReveal:async()=>{
       this.introRevealing=true;this.activeModal=previousModal;await onReveal?.();this.onIntroReveal?.();
     }});}
-    catch(error){console.warn('Opening film unavailable:',error);}
+    catch(error){console.warn('Character introduction unavailable:',error);}
     finally{
       completeOpeningVoyage(this.saveSystem,reason);
-      this.introPlaying=false;this.introRevealing=false;if(this.activeModal==='opening-voyage')this.activeModal=previousModal;this._openingFilmOpen=false;
+      this.introPlaying=false;this.introRevealing=false;if(this.activeModal==='opening-voyage')this.activeModal=previousModal;this._characterIntroductionOpen=false;
       soundManager.setMuted(muted);soundManager.setMusicMode(musicMode);soundManager.unlockActiveMusicOnGesture?.();this.onIntroClosed?.();
     }
     return reason;
@@ -5850,12 +5825,6 @@ export class UIManager {
           <p class="customize-note">${accountManager.isGuest() ? 'Convert this guest voyage into a captain account without starting over.' : 'Progress syncs automatically. Manual sync appears only when there is unsent progress or a connection needs attention.'}</p>
         </div>
 
-        <div class="settings-section settings-section-wide settings-epilogue-card">
-          <h3><span class="settings-sec-icon">${BOAT_UI_ART.tabSkins}</span> Opening Voyage</h3>
-          <p class="settings-subcopy">Revisit your first voyage, from the opening promise to the film. You can skip at any time.</p>
-          <button class="btn btn-primary" id="btn-rewatch-opening">Replay Opening Film</button>
-        </div>
-
         ${this.saveSystem.hasSeenEndgame() ? `
         <div class="settings-section settings-section-wide settings-epilogue-card">
           <h3><span class="settings-sec-icon">${BOAT_UI_ART.tabSkins}</span> Abyss Epilogue &amp; End Credits</h3>
@@ -5920,7 +5889,6 @@ export class UIManager {
 
     document.getElementById('btn-customize-boat')?.addEventListener('click', () => this.openBoatCustomization());
     document.getElementById('btn-customize-angler')?.addEventListener('click', () => this.openAppearance());
-    document.getElementById('btn-rewatch-opening')?.addEventListener('click',()=>{void this.watchOpeningVoyage();});
     document.getElementById('btn-rewatch-endgame')?.addEventListener('click', () => {
       this.closeModal();
       this.triggerEndgameScene(() => {

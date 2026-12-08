@@ -54,7 +54,9 @@ try {
     assert.ok(guestArtBox && guestArtBox.width > 0 && guestArtBox.height > 0, 'the sail button wave artwork must render');
     const portraits = installed.urls.filter(url => url.startsWith('/art/npcs/') && url.endsWith('.webp'));
     assert.equal(portraits.length, 9, 'every quest portrait must be included in the offline download');
-    assert.ok(!installed.urls.some(url => url.endsWith('.mp3')), 'large soundtracks require the explicit download button');
+    const introAudio=installed.urls.filter(url=>/^\/audio\/(first-voyage|voyage-pad)-.*\.mp3$/.test(url));
+    assert.equal(introAudio.length,2,'the small narration and compatibility pad belong to the playable offline core');
+    assert.ok(!installed.urls.some(url => url.endsWith('.mp3')&&!introAudio.includes(url)), 'large soundtracks require the explicit download button');
     // Exercise the real optional pack locally; production checks avoid downloading 153 MB.
     if (width === 1280 && process.env.TEST_OFFLINE_MUSIC === '1') {
       await page.click('#offline-music');
@@ -91,6 +93,12 @@ try {
       return [image.naturalWidth, image.naturalHeight];
     })), portraits);
     assert.ok(portraitStatus.every(([w, h]) => w === 320 && h === 320), 'all NPC art must decode without a network connection');
+    const narrationReady=await page.evaluate(async urls=>{
+      const context=new AudioContext();
+      try{return await Promise.all(urls.map(async url=>{const response=await fetch(url);const buffer=await context.decodeAudioData(await response.arrayBuffer());return buffer.duration;}));}
+      finally{await context.close();}
+    },introAudio);
+    assert.ok(narrationReady.every(duration=>duration>19&&duration<25),'both opening audio assets decode with the network disconnected');
     await page.click('#btn-guest-start');
     await page.waitForFunction(() => document.getElementById('welcome-popup').style.display === 'none');
     // Keep this offline-control check away from the moon's ghost-captain trigger.
