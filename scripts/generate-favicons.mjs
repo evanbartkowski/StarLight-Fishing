@@ -7,7 +7,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const rootDir = path.resolve(__dirname, '..');
 const publicDir = path.join(rootDir, 'public');
-const logoPath = path.join(publicDir, 'starlight-logo.png');
+const logoPath = path.join(publicDir, 'starlight-wave-emblem.png');
 
 function buildIco(images) {
   // images: Array<{ width, height, buffer }>
@@ -69,8 +69,8 @@ async function generate() {
             const ctx = canvas.getContext('2d');
             ctx.imageSmoothingEnabled = true;
             ctx.imageSmoothingQuality = 'high';
-            // Trim only the dark outer border for tiny icons. Keep the complete
-            // fish and star; no text or changes to the game's master artwork.
+            // Trim only the dark outer border for tiny icons. Preserve the
+            // supplied wave, star, and fishing hook without changing the artwork.
             const inset = size <= 96 ? Math.round(img.naturalWidth * 0.04) : 0;
             const sourceSize = img.naturalWidth - inset * 2;
             ctx.drawImage(img, inset, inset, sourceSize, sourceSize, 0, 0, size, size);
@@ -92,13 +92,15 @@ async function generate() {
   // Write PNG files
   for (const size of [16, 32, 48, 96, 144, 192, 512]) {
     fs.writeFileSync(path.join(publicDir, `favicon-${size}x${size}.png`), rendered[size]);
+    fs.writeFileSync(path.join(publicDir, `starlight-wave-icon-${size}x${size}.png`), rendered[size]);
   }
-  // One-time move to stable branded URLs avoids the previous seven-day CDN
-  // cache. Keep the legacy paths available for cached pages and browser fallback.
+  // Keep earlier URLs working for cached pages and browser fallback. The new
+  // emblem uses stable wave URLs so existing cached icons cannot override it.
   for (const size of [48, 96]) {
     fs.writeFileSync(path.join(publicDir, `starlight-favicon-${size}x${size}.png`), rendered[size]);
   }
   fs.writeFileSync(path.join(publicDir, 'apple-touch-icon.png'), rendered[180]);
+  fs.writeFileSync(path.join(publicDir, 'starlight-wave-apple-touch-icon.png'), rendered[180]);
 
   // Include a large frame for search surfaces as well as browser tab sizes.
   const icoBuffer = buildIco([16, 32, 48, 96, 256].map(size => ({
@@ -106,41 +108,37 @@ async function generate() {
   })));
   fs.writeFileSync(path.join(publicDir, 'favicon.ico'), icoBuffer);
   fs.writeFileSync(path.join(publicDir, 'starlight-favicon.ico'), icoBuffer);
+  fs.writeFileSync(path.join(publicDir, 'starlight-wave-icon.ico'), icoBuffer);
   console.log(`[Favicon Generator] Wrote favicon.ico (${icoBuffer.length} bytes)`);
 
   // Create site.webmanifest
   const manifest = {
-    name: 'Starlight Fishing',
-    short_name: 'Starlight',
-    description: 'Free online browser-based fishing adventure game across 7 mystical realms.',
-    start_url: '/',
-    display: 'standalone',
-    background_color: '#0a1128',
-    theme_color: '#0a1128',
+    // Icon regeneration must preserve the installed app's identity and settings.
+    ...JSON.parse(fs.readFileSync(path.join(publicDir, 'site.webmanifest'), 'utf8')),
     icons: [
       {
-        src: '/starlight-favicon-48x48.png',
+        src: '/starlight-wave-icon-48x48.png',
         sizes: '48x48',
         type: 'image/png',
       },
       {
-        src: '/starlight-favicon-96x96.png',
+        src: '/starlight-wave-icon-96x96.png',
         sizes: '96x96',
         type: 'image/png',
       },
       {
-        src: '/favicon-144x144.png',
+        src: '/starlight-wave-icon-144x144.png',
         sizes: '144x144',
         type: 'image/png',
       },
       {
-        src: '/favicon-192x192.png',
+        src: '/starlight-wave-icon-192x192.png',
         sizes: '192x192',
         type: 'image/png',
         purpose: 'any',
       },
       {
-        src: '/favicon-512x512.png',
+        src: '/starlight-wave-icon-512x512.png',
         sizes: '512x512',
         type: 'image/png',
         purpose: 'any',
