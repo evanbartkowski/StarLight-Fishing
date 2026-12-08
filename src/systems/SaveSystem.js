@@ -47,6 +47,7 @@ export class SaveSystem {
       dailyLogin: { lastDay: null, streak: 0 },
       ownedAppearance: [],
       gemEconomyVersion: 1,
+      achievementClaimVersion: 1,
       appearance: normalizeCustomization(ANGLER_OPTIONS),
       boatSkin: 'default',
       boatColors: { hull: 'default', trim: 'default', sails: 'default' },
@@ -402,12 +403,27 @@ export class SaveSystem {
       this.data.bottleMessages = archiveBottleMessages(letters);
       this.syncEchoesCollection();
 
+      let migratedEconomy = false;
       if (!parsed.gemEconomyVersion) {
         this.data.ownedAppearance = Object.entries(normalizeCustomization(ANGLER_OPTIONS, this.data.appearance)).map(([key, value]) => `${key}:${value}`);
         this.data.gems += ACHIEVEMENTS.filter(ach => this.isAchievementUnlocked(ach.id)).reduce((sum, ach) => sum + achievementGems(ach), 0);
         this.data.gemEconomyVersion = 1;
-        this.save();
+        migratedEconomy = true;
       }
+
+      if (!parsed.achievementClaimVersion) {
+        // Earlier releases paid immediately at unlock. Never offer those rewards
+        // again. Explicit pending records remain pending if a save lost its tag.
+        for (const record of Object.values(this.data.achievements || {})) {
+          if (record?.unlocked && typeof record.claimed !== 'boolean') {
+            record.claimed = true;
+            record.claimedAt = record.unlockedAt || Date.now();
+          }
+        }
+        this.data.achievementClaimVersion = 1;
+        migratedEconomy = true;
+      }
+      if (migratedEconomy) this.save();
 
       if (this.data.level >= 36) this.data.pets.shark = true;
 
@@ -864,20 +880,42 @@ export class SaveSystem {
   }
 
   checkAchievements() {
+    let changed = false;
+    const companion = this.companion?.verified ? this.companion.state : null;
     ACHIEVEMENTS.forEach((ach) => {
-      if (!this.data.achievements[ach.id]) {
-        if (ach.check(this.data.stats, this.data)) {
+      if (!this.isAchievementUnlocked(ach.id)) {
+        if (ach.check(this.data.stats, this.data, companion)) {
           this.data.achievements[ach.id] = {
             unlocked: true,
             unlockedAt: Date.now(),
+            claimed: false,
           };
-          this.data.coins += ach.reward;
-          this.data.gems += achievementGems(ach);
+          changed = true;
           if (this.onAchievementUnlocked) {
             this.onAchievementUnlocked(ach);
           }
         }
       }
+    });
+    if (changed) this.save();
+  }
+
+  isAchievementClaimed(id) { return this.data.achievements[id]?.claimed === true; }
+
+  getAchievementProgress(achievement) {
+    return achievement.progress(this.data.stats, this.data, this.companion?.verified ? this.companion.state : null);
+  }
+
+  claimAchievement(id) {
+    const achievement = ACHIEVEMENTS.find(item => item.id === id);
+    const record = this.data.achievements[id];
+    if (!achievement || !record?.unlocked || record.claimed) return false;
+    return this.mutateAtomically(() => {
+      // Mark first so repeated clicks and re-entrant callbacks cannot pay again.
+      record.claimed = true; record.claimedAt = Date.now();
+      const gold = achievement.reward, gems = achievementGems(achievement);
+      this.data.coins += gold; this.data.gems += gems;
+      return { id, gold, gems };
     });
   }
 

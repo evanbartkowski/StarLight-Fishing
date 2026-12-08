@@ -1,3 +1,4 @@
+import { SCOREBOARD_LIMIT } from '../data/LeaderboardConfig.js';
 import { initializeApp, getApps } from 'firebase/app';
 import { initializeAuth, browserLocalPersistence, signInAnonymously } from 'firebase/auth';
 import { getFirestore, collection, doc, setDoc, deleteDoc, getDocs, query, where, orderBy, limit, serverTimestamp } from 'firebase/firestore/lite';
@@ -55,12 +56,20 @@ export async function publishScore(accountKey, score, cloudUid = null) {
   return user.uid;
 }
 
-export function buildLeaderboardQuery(db,mode,derby){
-  if(mode==='derby')return query(collection(db,'leaderboard'),where('weeklyDerby.weekId','==',derby.weekId),where('weeklyDerby.challengeId','==',derby.id),orderBy('weeklyDerby.score','desc'),orderBy('createdAt','asc'),limit(100));
+export function buildLeaderboardQuery(db,mode,derby,maxRows=SCOREBOARD_LIMIT){
+  if(mode==='derby')return query(collection(db,'leaderboard'),where('weeklyDerby.weekId','==',derby.weekId),where('weeklyDerby.challengeId','==',derby.id),orderBy('weeklyDerby.score','desc'),orderBy('createdAt','asc'),limit(maxRows));
   const fields = mode === 'money'
     ? [['coins', 'desc'], ['totalGoldEarned', 'desc'], ['level', 'desc'], ['createdAt', 'asc']]
     : [['level', 'desc'], ['xp', 'desc'], ['coins', 'desc'], ['totalFishCaught', 'desc'], ['createdAt', 'asc']];
-  return query(collection(db, 'leaderboard'), ...fields.map(([field, direction]) => orderBy(field, direction)), limit(100));
+  return query(collection(db, 'leaderboard'), ...fields.map(([field, direction]) => orderBy(field, direction)), limit(maxRows));
+}
+
+// Aquarium discovery keeps its existing directory size, independently of ranks.
+export async function readCaptains() {
+  requireOfficialSite('Aquarium captain directory');
+  const { db } = client('public-scoreboard');
+  const result = await getDocs(buildLeaderboardQuery(db,'level',null,100));
+  return result.docs.map(doc => ({ ...doc.data(), id:doc.id }));
 }
 
 export async function readScores(mode,derby) {

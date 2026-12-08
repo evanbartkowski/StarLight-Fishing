@@ -16,6 +16,7 @@ import './ui/BrowserLayout.css';
 import './ui/VoyageProgression.css';
 import './ui/HarborRefinement.css';
 import './ui/AquariumLiving.css';
+import './ui/JournalPolish.css';
 import { GameLoop } from './GameLoop.js';
 import { soundManager } from './audio/SoundManager.js';
 import { saveSystem } from './systems/SaveSystem.js';

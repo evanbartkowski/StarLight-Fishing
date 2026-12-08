@@ -40,3 +40,17 @@ test('the native derby query includes low-level leaders and filters other weeks 
  const result=await assertSucceeds(getQueryDocs(buildLeaderboardQuery(db,'derby',{weekId:2969,id:'heaviest_catch'})));
  assert.deepEqual(result.docs.map(d=>d.id),['low-level-derby','high-level-small']);
 });
+
+test('all native scoreboard modes return the leading fifty captains',async()=>{
+ await env.withSecurityRulesDisabled(async ctx=>{
+  const db=ctx.firestore(),batch=writeBatch(db);
+  for(let i=1;i<=70;i++)batch.set(doc(db,'leaderboard',`rank-${i}`),{...publicScore({username:`Captain${i}`,createdAt:i},{...data,level:i,coins:i*100,weeklyDerby:{...data.weeklyDerby,score:i}}),updatedAt:serverTimestamp()});
+  await batch.commit();
+ });
+ const db=getFirestore(queryApp);
+ for(const mode of ['level','money','derby']){
+  const result=await getQueryDocs(buildLeaderboardQuery(db,mode,{weekId:2969,id:'heaviest_catch'}));
+  assert.equal(result.size,50);assert.equal(result.docs[0].id,'rank-70');assert.equal(result.docs.at(-1).id,'rank-21');
+ }
+ assert.equal((await getQueryDocs(buildLeaderboardQuery(db,'level',null,100))).size,71,'Aquarium directory retains its separate larger query');
+});

@@ -71,6 +71,7 @@ export class CompanionSystem {
       if (this.ensureIdentity() !== key || this.generation !== generation) return null;
       if (!state || !['locked', 'box', 'egg', 'bonded'].includes(state.phase) || (state.phase === 'bonded' && !companionVariant(state.variantId))) throw new Error('Your companion could not be verified. Reconnect and try again.');
       this.state = state; this.verified = true; this.error = '';
+      this.save.checkAchievements?.();
       const awaitingMilestoneSync = (state.phase === 'locked' && this.save.data.level >= 25) || (state.phase === 'egg' && this.save.data.level >= 35);
       this.nextSync = Date.now() + (awaitingMilestoneSync ? 2500 : 60000);
       this.onChange?.(state);

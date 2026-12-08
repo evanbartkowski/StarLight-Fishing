@@ -1,5 +1,15 @@
 // Hand-authored enamel badges. Every achievement has its own motif.
 const motifs = {
+  companion_bond:'<path d="M16 29q0-8 8-8t8 8q-8 9-16 0Z"/><ellipse cx="14" cy="18" rx="3" ry="4"/><ellipse cx="23" cy="13" rx="3" ry="4"/><ellipse cx="32" cy="18" rx="3" ry="4"/>',
+  companion_awakened:'<path d="M24 10C14 10 9 34 20 37q19 4 17-11C35 17 29 10 24 10Zm0 0 4 10-7 7 8 7" fill="none" stroke-width="2"/><path d="m12 13 1 3 3 1-3 1-1 3-1-3-3-1 3-1Z"/>',
+  companion_starbound:'<path d="m24 14 3 7 8 2-7 4-1 8-7-5-7 2 2-8-4-6 8 1Z"/><path d="M14 19 8 11m24 9 8-10M18 35l-2 5m13-6 4 5" fill="none" stroke-width="2"/>',
+  companion_eternal:'<path d="M31 10C15 11 12 35 33 37 13 46-1 21 16 10q7-3 15 0Z"/><path d="m32 18 2 5 5 2-5 2-2 5-2-5-5-2 5-2Z" fill="#fff0cd"/>',
+  companion_traveler:'<path d="M9 30h30l-6 9H16Zm15 0V12l12 13H24Z" fill="none" stroke-width="2"/><path d="M10 17q4-7 8 0-4 4-8 0Zm1-6h.1m6 0h.1" stroke-width="2"/>',
+  companion_world:'<circle cx="24" cy="24" r="13" fill="none"/><ellipse cx="24" cy="24" rx="6" ry="13" fill="none"/><path d="M11 24h26m-21-9h16m-16 18h16" fill="none"/><path d="m9 7 2 5 5 1-5 2-2 5-2-5-5-2 5-1Z"/>',
+  companion_shiny:'<path d="M16 31q0-8 8-8t8 8q-8 8-16 0Zm-3-10h.1m9-7h.1m10 7h.1" stroke-width="4"/><path d="m34 7 2 5 5 2-5 2-2 5-2-5-5-2 5-2Z" fill="#fff0cd"/>',
+  daily_week:'<rect x="11" y="13" width="26" height="25" rx="3" fill="none" stroke-width="2"/><path d="M17 9v8m14-8v8M11 21h26m-19 5 5 2-3 7h6" fill="none" stroke-width="2"/>',
+  daily_fortnight:'<path d="M10 13h28v25H10Zm0 8h28m-21-12v8m14-8v8M16 27v7m7-7-3 4h7m-2-4v9" fill="none" stroke-width="2"/>',
+  daily_month:'<circle cx="24" cy="24" r="12" fill="none"/><path d="m24 7 2 4 4-1m-6 31-2-4-4 1M19 18q8-2 5 5 8 5-4 8m12-13v13" fill="none" stroke-width="2"/><path d="m9 14 4 2m22 16 4 2M6 23h5m26 2h5" fill="none"/>',
   hollow_found:'<path d="M10 36 16 14l8-5 8 5 6 22Z" fill="none" stroke-width="2"/><path d="M19 36v-8q5-6 10 0v8" fill="none" stroke-width="2"/>',
   hollow_heart:'<path d="M24 36C12 27 12 15 19 15c3 0 5 3 5 3s2-3 5-3c7 0 7 12-5 21Z" fill="none" stroke-width="2.2"/><circle cx="24" cy="23" r="2.2"/>',
   hollow_crystals:'<path d="m15 35 4-15 5-8 5 8 4 15Zm5-15 4 7 4-7" fill="none" stroke-width="2"/>',

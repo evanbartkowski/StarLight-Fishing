@@ -41,6 +41,13 @@ test('guests can read shared scores without uploading or creating an identity', 
   assert.equal(board.ownScore, null);
 });
 
+test('the top-fifty scoreboard does not truncate the separate hundred-captain aquarium directory',async()=>{
+  const f=fixture();f.switchUser(null);const rows=Array.from({length:100},(_,i)=>({id:`captain-${i}`,username:`Captain${i}`,level:100-i}));
+  f.backend.readScores=async()=>rows.slice(0,50);f.backend.readCaptains=async()=>rows;
+  assert.equal((await f.manager.getBoard(f.save)).entries.length,50);
+  assert.equal((await f.manager.getPublicCaptains()).length,100);
+});
+
 test('scores update after progress, unchanged scores do not write again, accounts stay separate', async () => {
   const f = fixture();
   await f.manager.sync(f.save);

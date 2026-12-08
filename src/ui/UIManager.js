@@ -1,3 +1,7 @@
+import { skeletonAssemblySVG, skeletonPieceSVG, FOSSIL_ASSEMBLIES } from './FossilArtwork.js';
+import { renderAchievements, bindAchievementActions } from './AchievementPanel.js';
+import { bestiaryMeter, DAILY_GIFT_BADGE } from './JournalPresentation.js';
+import { SCOREBOARD_LIMIT } from '../data/LeaderboardConfig.js';
 import { VoyageObjective } from './VoyageObjective.js';
 import { leaveWelcome } from './WelcomeTransition.js';
 import { renderDailyCalendar } from './DailyCalendar.js';
@@ -342,7 +346,7 @@ export class UIManager {
           <span id="coin-amount">$0</span>
         </div>
 
-        <button class="gem-display" id="hud-gems" type="button" title="Gems and daily login reward" aria-label="Gems and daily login reward">${simpleIcon('gem')} <span id="gem-amount">0</span><span id="daily-ready" hidden>•</span></button>
+        <button class="gem-display" id="hud-gems" type="button" title="Gems and daily login reward" aria-label="Gems and daily login reward">${simpleIcon('gem')} <span id="gem-amount">0</span><span id="daily-ready" hidden aria-hidden="true">${DAILY_GIFT_BADGE}</span></button>
         <div class="capacity-display" id="hud-capacity">
           <span class="basket-icon">${simpleIcon('bucket')}</span>
           <span id="capacity-amount">0 / 3</span>
@@ -1152,6 +1156,9 @@ export class UIManager {
       if (this._lastDailyAvailable !== dailyAvailable) {
         this._lastDailyAvailable = dailyAvailable;
         this._setHidden('daily-ready', !dailyAvailable);
+        const gemButton = this._getEl('hud-gems');
+        gemButton?.classList.toggle('daily-reward-ready', dailyAvailable);
+        gemButton?.setAttribute('aria-label', dailyAvailable ? 'Gems: daily reward ready to claim' : 'Gems and daily login reward');
       }
     }
 
@@ -1407,9 +1414,9 @@ export class UIManager {
       <div class="ach-toast-glow"></div>
       <div class="ach-toast-icon">${trophyArtwork(achievement.id)}</div>
       <div class="ach-toast-body">
-        <div class="ach-toast-tag">TROPHY UNLOCKED</div>
+        <div class="ach-toast-tag">ACHIEVEMENT READY TO CLAIM</div>
         <div class="ach-toast-name">${achievement.name}</div>
-        <div class="ach-toast-rewards">+${achievement.reward.toLocaleString()} Gold ${gems > 0 ? `· 💎 +${gems}` : ''}</div>
+        <div class="ach-toast-rewards">${achievement.reward.toLocaleString()} Gold &middot; ${gems} Gems waiting in Trophy Room</div>
       </div>
     `;
     popup.classList.remove('ach-toast-exit');
@@ -3124,7 +3131,7 @@ export class UIManager {
         const activeClass = z.id === zoneKey ? 'active' : '';
         const isArt = typeof z.icon === 'string' && z.icon.includes('<svg');
         const iconHtml = isArt ? `<span class="almanac-pill-art">${z.icon}</span>` : `${z.icon} `;
-        navHtml += `<button class="almanac-pill-btn ${activeClass}" data-zone="${z.id}">${iconHtml}${z.name}</button>`;
+        navHtml += `<button class="almanac-pill-btn ${activeClass}" data-zone="${z.id}" data-realm-theme="${z.id}">${iconHtml}${z.name}</button>`;
       });
       navHtml += '</div>';
 
@@ -3158,6 +3165,7 @@ export class UIManager {
         let html = `
           <div class="almanac-container">
             ${navHtml}
+            ${bestiaryMeter(ALL_CAVERN_CREATURES.filter(species => save.isSpeciesCaught(species.id)).length, ALL_CAVERN_CREATURES.length, 'Cavern bestiary')}
             <div class="almanac-header-card" style="border-left: 4px solid #2dd4bf; background: linear-gradient(135deg, rgba(13, 78, 86, 0.45), rgba(15, 23, 42, 0.9)); padding: 16px 20px; border-radius: 8px; margin-bottom: 16px;">
               <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
                 <div>
@@ -3200,15 +3208,7 @@ export class UIManager {
                   <h3 style="color: #f3e8ff; margin: 0 0 4px 0; font-size: 1.25rem;">☣️ The Eldritch Aberrations</h3>
                   <p style="color: #c084fc; font-size: 0.88rem; margin: 0;">Unnatural corrupted horrors dredged from the black depths. Sells for 3.5x to 5.0x gold value!</p>
                 </div>
-                <div class="almanac-progress-box" style="min-width: 220px;">
-                  <div style="display: flex; justify-content: space-between; font-size: 0.85rem; color: #cbd5e1; margin-bottom: 4px;">
-                    <span>Aberrations Cataloged</span>
-                    <strong style="color: #f3e8ff;">${discoveredCount} / ${catalogList.length}</strong>
-                  </div>
-                  <div style="background: rgba(15, 23, 42, 0.6); height: 8px; border-radius: 4px; overflow: hidden;">
-                    <div style="width: ${Math.round((discoveredCount / catalogList.length) * 100)}%; height: 100%; background: #a855f7;"></div>
-                  </div>
-                </div>
+                ${bestiaryMeter(discoveredCount, catalogList.length, 'Aberration bestiary')}
               </div>
             </div>
 
@@ -3294,13 +3294,7 @@ export class UIManager {
                 </div>
               </div>
               <div style="min-width: 220px;">
-                <div style="display: flex; justify-content: space-between; font-size: 0.85rem; color: #cbd5e1; margin-bottom: 4px;">
-                  <span>Bestiary Progress</span>
-                  <strong style="color: #38bdf8;">${progress.caught} / ${progress.total} (${progress.percent}%)</strong>
-                </div>
-                <div style="background: rgba(30, 41, 59, 0.8); height: 8px; border-radius: 4px; overflow: hidden; margin-bottom: 10px;">
-                  <div style="width: ${progress.percent}%; height: 100%; background: #38bdf8; transition: width 0.3s ease;"></div>
-                </div>
+                ${bestiaryMeter(progress.caught, progress.total)}
                 <div style="display: flex; justify-content: space-between; align-items: center; background: rgba(30, 41, 59, 0.6); padding: 6px 10px; border-radius: 6px;">
                   <div style="font-size: 0.82rem; color: #e2e8f0; margin-right: 8px;">
                     <strong>${zoneData.perk.icon} ${zoneData.perk.title}:</strong> <span style="color: #94a3b8;">${zoneData.perk.description}</span>
@@ -3422,7 +3416,7 @@ export class UIManager {
           desc: 'Reconstructed jaw of the supreme apex predator of the Cenozoic oceans.',
           pieces: skeletons.megalodonJaw || 0,
           reward: '3 gems + $1,000 achievement + Aquarium Exhibit',
-          icon: FOSSIL_ART.megalodonJaw,
+          icon: skeletonAssemblySVG('megalodonJaw', skeletons.megalodonJaw || 0),
         },
         {
           id: 'dunkleosteus',
@@ -3431,7 +3425,7 @@ export class UIManager {
           desc: 'Armored dermal plates of a 360-million-year-old Devonian super-carnivore.',
           pieces: skeletons.dunkleosteus || 0,
           reward: '3 gems + $1,000 achievement + Aquarium Exhibit',
-          icon: FOSSIL_ART.dunkleosteus,
+          icon: skeletonAssemblySVG('dunkleosteus', skeletons.dunkleosteus || 0),
         },
         {
           id: 'plesiosaur',
@@ -3440,7 +3434,7 @@ export class UIManager {
           desc: 'Full articulated serpentine neck and paddle skeleton of a Jurassic sea voyager.',
           pieces: skeletons.plesiosaur || 0,
           reward: '3 gems + $1,000 achievement + Aquarium Exhibit',
-          icon: FOSSIL_ART.plesiosaur,
+          icon: skeletonAssemblySVG('plesiosaur', skeletons.plesiosaur || 0),
         },
       ];
 
@@ -3469,19 +3463,16 @@ export class UIManager {
         html += `
           <div class="skeleton-card ${isComplete ? 'skeleton-complete' : ''}">
             <div class="skeleton-header">
-              <span class="skeleton-icon" style="width:40px; height:40px; display:inline-flex; align-items:center; justify-content:center;">${sk.icon}</span>
+
               <div>
                 <h4>${sk.name}</h4>
                 <p class="skeleton-desc">${sk.desc}</p>
               </div>
             </div>
 
+            <div class="skeleton-exhibit-stage">${sk.icon}</div>
             <div class="skeleton-progress-row">
-              <div class="bone-slots">
-                <span class="bone-slot ${sk.pieces >= 1 ? 'bone-active' : ''}">${FOSSIL_ART.boneFragment}</span>
-                <span class="bone-slot ${sk.pieces >= 2 ? 'bone-active' : ''}">${FOSSIL_ART.boneFragment}</span>
-                <span class="bone-slot ${sk.pieces >= 3 ? 'bone-active' : ''}">${FOSSIL_ART.boneFragment}</span>
-                <span class="bone-slot ${sk.pieces >= 4 ? 'bone-active' : ''}">${FOSSIL_ART.boneFragment}</span>
+              <div class="bone-slots">${[0,1,2,3].map(index => `<div class="fossil-piece-slot ${sk.pieces > index ? 'bone-active' : ''}"><span class="bone-slot" title="${FOSSIL_ASSEMBLIES[sk.id].pieces[index]}">${skeletonPieceSVG(sk.id,index)}</span><small>${FOSSIL_ASSEMBLIES[sk.id].pieces[index]}</small></div>`).join('')}
               </div>
               <span class="skeleton-count">${sk.pieces} / 4 Pieces</span>
             </div>
@@ -3530,7 +3521,7 @@ export class UIManager {
                 const art = treasureSvg(sp) || FOSSIL_ART.boneFragment;
                 return `
                   <div style="display:flex;align-items:center;gap:8px;padding:8px;border-radius:8px;background:rgba(15,23,42,0.65);border:1px solid ${found ? '#2dd4bf66' : '#334155'};">
-                    <div style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;flex-shrink:0;${found ? '' : 'filter:brightness(0.18) saturate(0);opacity:0.45;'}">${art}</div>
+                    <div style="width:70px;height:70px;display:flex;align-items:center;justify-content:center;flex-shrink:0;${found ? '' : 'filter:brightness(0.18) saturate(0);opacity:0.45;'}">${art}</div>
                     <div style="min-width:0;">
                       <div style="font-size:0.82rem;font-weight:700;color:${found ? '#f8fafc' : '#94a3b8'};">${found ? sp.name : 'Undiscovered Fossil'}</div>
                       <div style="font-size:0.72rem;color:#94a3b8;">${found ? sp.lore : `Search ${sp.minDepth}m–${sp.maxDepth}m`}</div>
@@ -3753,6 +3744,7 @@ export class UIManager {
     const logbookTabBtn = document.getElementById('primary-menu-logbook');
     const viewJournal = document.getElementById('view-journal');
     const viewLogbook = document.getElementById('view-logbook');
+    bindAchievementActions(this, viewLogbook, () => soundManager.playCoin());
 
     journalTabBtn?.addEventListener('click', () => {
       soundManager.playButtonClick();
@@ -3771,6 +3763,7 @@ export class UIManager {
       logbookTabBtn.classList.add('active');
       journalTabBtn.classList.remove('active');
       viewJournal.style.display = 'none';
+      viewLogbook.innerHTML = this.getLogbookHtml();
       viewLogbook.style.display = 'block';
     });
 
@@ -4012,12 +4005,12 @@ export class UIManager {
       ? getLocalDerbyStandings(this.saveSystem, rawEntries, Date.now(), worldCycle.serverOffset || 0)
       : null;
 
-    const top100 = sorted.slice(0, 100);
+    const top50 = sorted.slice(0, SCOREBOARD_LIMIT);
 
     let userRank = -1;
     let userStats = null;
     if (!isGuest && currentUser) {
-      userRank = sorted.findIndex(e => e.isCurrent) + 1;
+      userRank = top50.findIndex(e => e.isCurrent) + 1;
       userStats = sorted.find(e => e.isCurrent) || board.ownScore;
     }
 
@@ -4039,10 +4032,10 @@ export class UIManager {
             <button class="btn btn-secondary btn-sm" id="btn-scoreboard-refresh">Refresh</button>
             <div class="scoreboard-toggle-pill-group">
               <button class="scoreboard-pill-btn ${sortMode === 'level' ? 'active' : ''}" data-sort="level">
-                🎖️ Rank by Level (Top 100)
+                🎖️ Rank by Level (Top 50)
               </button>
               <button class="scoreboard-pill-btn ${sortMode === 'money' ? 'active' : ''}" data-sort="money">
-                💰 Rank by Money (Top 100)
+                💰 Rank by Money (Top 50)
               </button>
               <button class="scoreboard-pill-btn ${sortMode === 'derby' ? 'active' : ''}" data-sort="derby">
                 🏆 Weekly Derby
@@ -4127,7 +4120,7 @@ export class UIManager {
         <div class="scoreboard-guest-banner">
           <div class="guest-banner-icon">⚓</div>
           <div class="guest-banner-text">
-            <strong>Playing as Guest:</strong> Only created player accounts are officially ranked on the Top 100 Scoreboard. Guest catches and coins are stored locally and excluded from standings.
+            <strong>Playing as Guest:</strong> Only created player accounts are officially ranked on the Top 50 Scoreboard. Guest catches and coins are stored locally and excluded from standings.
           </div>
           <button class="btn btn-primary btn-sm" id="btn-scoreboard-open-auth">
             Create Account & Join Ranks
@@ -4143,7 +4136,7 @@ export class UIManager {
           </div>
           <div class="user-banner-col">
             <span class="user-banner-label">Current Standing</span>
-            <span class="user-banner-val" style="color: #facc15;">${userRank > 0 ? `#${userRank}` : board.syncFailed ? 'Sync pending' : 'Outside Top 100'}</span>
+            <span class="user-banner-val" style="color: #facc15;">${userRank > 0 ? `#${userRank}` : board.syncFailed ? 'Sync pending' : 'Outside Top 50'}</span>
           </div>
           <div class="user-banner-col">
             <span class="user-banner-label">Level</span>
@@ -4161,7 +4154,7 @@ export class UIManager {
       `;
     }
 
-    if (top100.length === 0) {
+    if (top50.length === 0) {
       html += `
         <div class="scoreboard-empty-state">
           <div style="font-size: 3.2rem; margin-bottom: 8px;">📜</div>
@@ -4194,7 +4187,7 @@ export class UIManager {
             <tbody>
       `;
 
-      top100.forEach((item, idx) => {
+      top50.forEach((item, idx) => {
         const rank = idx + 1;
         let rankBadge = `<span class="rank-num">#${rank}</span>`;
         let rowClass = 'scoreboard-row';
@@ -5032,168 +5025,7 @@ export class UIManager {
     });
   }
 
-  getLogbookHtml() {
-    const save = this.saveSystem;
-
-    const milestoneIds = [
-      'cartographer_unknown',
-      'friend_of_the_deep',
-      'titan_tamer',
-      'patience_of_the_tide',
-      'museum_exhibitor',
-    ];
-
-    const coinIconHtml = `<span class="trophy-currency-icon" style="display:inline-flex;width:16px;height:16px;vertical-align:-3px;">${simpleIcon('coin')}</span>`;
-    const gemIconHtml = `<span class="trophy-currency-icon" style="display:inline-flex;width:16px;height:16px;vertical-align:-3px;">${simpleIcon('gem')}</span>`;
-
-    // Build tiered chain groups so multi-level achievements escalate seamlessly after Level 1 completion
-    const chainMap = new Map();
-    ACHIEVEMENTS.forEach((ach) => {
-      if (!ach.chainId) return;
-      if (!chainMap.has(ach.chainId)) chainMap.set(ach.chainId, []);
-      chainMap.get(ach.chainId).push(ach);
-    });
-    for (const group of chainMap.values()) {
-      group.sort((a, b) => (a.level || 1) - (b.level || 1));
-    }
-
-    const activeTierIds = new Set();
-    const hiddenTierIds = new Set();
-    for (const group of chainMap.values()) {
-      const nextLocked = group.find(a => !save.isAchievementUnlocked(a.id));
-      const shown = nextLocked || group[group.length - 1];
-      activeTierIds.add(shown.id);
-      for (const a of group) {
-        if (a.id !== shown.id) hiddenTierIds.add(a.id);
-      }
-    }
-
-    const milestones = ACHIEVEMENTS.filter((a) => milestoneIds.includes(a.id));
-    const regularAchievements = ACHIEVEMENTS.filter((a) => !milestoneIds.includes(a.id) && !hiddenTierIds.has(a.id) && (!a.id.startsWith('hollow_') || save.data.achievements?.[a.id]?.unlocked));
-    const stats = save.data.stats;
-
-    let html = `
-      <div class="trophy-room-container">
-        <!-- Career Snapshot -->
-        <div class="trophy-career-snapshot">
-          <div class="stat-pill-box">
-            <span class="stat-lbl">Angler Rank</span>
-            <span class="stat-val">Lv. ${save.data.level}</span>
-          </div>
-          <div class="stat-pill-box">
-            <span class="stat-lbl">Total Catches</span>
-            <span class="stat-val">${stats.totalFishCaught}</span>
-          </div>
-          <div class="stat-pill-box">
-            <span class="stat-lbl">Total Gold</span>
-            <span class="stat-val">${coinIconHtml} $${stats.totalGoldEarned.toLocaleString()}</span>
-          </div>
-          <div class="stat-pill-box">
-            <span class="stat-lbl">Max Depth</span>
-            <span class="stat-val">${stats.maxDepthReached}m</span>
-          </div>
-          <div class="stat-pill-box">
-            <span class="stat-lbl">Mythic Titans</span>
-            <span class="stat-val">${trophyArtwork('star')} ${stats.mythicsCaught || 0}</span>
-          </div>
-        </div>
-
-        <!-- Grand Milestones Showcase Banner -->
-        <div class="trophy-showcase-section">
-          <div class="trophy-section-title">
-            <span>${trophyArtwork('divine_angler')} Hall of Grand Milestones</span>
-            <span style="font-size:0.8rem; color:#94a3b8; font-weight:normal;">Legendary Angler Feats</span>
-          </div>
-          <div class="milestones-highlight-grid">
-    `;
-
-    milestones.forEach((ach) => {
-      const isUnlocked = save.isAchievementUnlocked(ach.id);
-      const prog = ach.progress(save.data.stats, save.data);
-      const pct = Math.min(100, Math.round((prog.current / prog.target) * 100));
-
-      html += `
-        <div class="milestone-hero-card ${isUnlocked ? 'milestone-unlocked' : 'milestone-in-progress'}">
-          <div class="milestone-badge-pedestal">
-            <span class="milestone-badge-icon">${trophyArtwork(ach.id)}</span>
-            ${isUnlocked ? `<span class="milestone-gold-star">${trophyArtwork('star')}</span>` : ''}
-          </div>
-          <div class="milestone-info">
-            <div class="milestone-title-row">
-              <h4>${ach.name}</h4>
-              <span class="milestone-bounty">${coinIconHtml} +$${ach.reward.toLocaleString()} · ${gemIconHtml} +${achievementGems(ach)}</span>
-            </div>
-            <p class="milestone-desc">${ach.description}</p>
-            <div class="milestone-bar-container">
-              <div class="ach-prog-bar">
-                <div class="ach-prog-fill" style="width: ${pct}%; background: ${isUnlocked ? 'linear-gradient(90deg, #10b981, #34d399)' : 'linear-gradient(90deg, #38bdf8, #818cf8)'};"></div>
-              </div>
-              <div class="milestone-stat-label">
-                <span>Progress: ${prog.current} / ${prog.target}</span>
-                <span>${pct}% ${isUnlocked ? '• COMPLETED ' : ''}</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      `;
-    });
-
-    html += `
-          </div>
-        </div>
-
-        <!-- Seafaring Medals & Multi-Level Achievements -->
-        <div class="trophy-section-title" style="margin-top:24px;">
-          <span>${trophyArtwork('catch_trophy')} Seafaring Badges &amp; Multi-Level Milestones</span>
-        </div>
-        <div class="achievements-grid">
-    `;
-
-    regularAchievements.forEach((ach) => {
-      const isUnlocked = save.isAchievementUnlocked(ach.id);
-      const prog = ach.progress(save.data.stats, save.data);
-      const pct = Math.min(100, Math.round((prog.current / prog.target) * 100));
-      const chainGroup = ach.chainId ? chainMap.get(ach.chainId) : null;
-      const tierBadgeHtml = chainGroup
-        ? `<span style="display:inline-flex;align-items:center;gap:4px;margin-left:6px;padding:1px 7px;border-radius:999px;font-size:0.7rem;font-weight:700;background:rgba(56,189,248,0.16);border:1px solid rgba(56,189,248,0.4);color:#7dd3fc;">Lv ${ach.level} / ${ach.totalLevels}</span>`
-        : '';
-      const tierPipsHtml = chainGroup
-        ? `<div style="display:flex;gap:4px;margin:4px 0 2px 0;">${chainGroup.map(step => {
-            const done = save.isAchievementUnlocked(step.id);
-            const curr = step.id === ach.id && !done;
-            return `<span title="${step.name}" style="padding:1px 6px;border-radius:4px;font-size:0.68rem;font-weight:700;background:${done ? 'rgba(16,185,129,0.22)' : curr ? 'rgba(56,189,248,0.18)' : 'rgba(15,23,42,0.5)'};border:1px solid ${done ? '#10b981' : curr ? '#38bdf8' : '#334155'};color:${done ? '#34d399' : curr ? '#bae6fd' : '#64748b'};">${done ? `Lv ${step.level} ✓` : `Lv ${step.level}`}</span>`;
-          }).join('')}</div>`
-        : '';
-
-      html += `
-        <div class="achievement-card ${isUnlocked ? 'ach-unlocked' : 'ach-locked'}">
-          <div class="ach-icon">${trophyArtwork(ach.id)}</div>
-          <div class="ach-details">
-            <div class="ach-title-row">
-              <h4>${ach.name}${tierBadgeHtml}</h4>
-              <span class="ach-reward">${coinIconHtml} +$${ach.reward.toLocaleString()} · ${gemIconHtml} +${achievementGems(ach)}</span>
-            </div>
-            ${tierPipsHtml}
-            <p class="ach-desc">${ach.description}</p>
-            <div class="ach-prog-bar">
-              <div class="ach-prog-fill" style="width: ${pct}%"></div>
-            </div>
-            <div class="ach-prog-label">${prog.current.toLocaleString()} / ${prog.target.toLocaleString()} (${pct}%)</div>
-          </div>
-          <div class="ach-status">
-            ${trophyArtwork(isUnlocked ? 'check' : 'lock')}
-          </div>
-        </div>
-      `;
-    });
-
-    html += `
-        </div>
-      </div>
-    `;
-
-    return html;
-  }
+  getLogbookHtml() { return renderAchievements(this.saveSystem); }
 
   openAchievements() {
     this.openJournalLogbook('logbook');

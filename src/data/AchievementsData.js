@@ -13,6 +13,29 @@ const masteredCavernsCount = (data) => (data?.caverns?.masteredRealms || []).len
 
 export const ACHIEVEMENTS = [
   ...[
+    ['companion_bond','A Friend for Every Tide',0,200,'Hatch your permanent Companion Beast.'],
+    ['companion_awakened','A Brighter Bond',1,400,'Awaken your Companion Beast at Level 45.'],
+    ['companion_starbound','Written in the Stars',2,750,'Reach your companion’s Starbound form at Level 55.'],
+    ['companion_eternal','An Eternal Voyage',3,1500,'Reach your companion’s Eternal form at Level 65.'],
+  ].map(([id,name,stage,reward,description],index)=>({id,name,reward,description,chainId:'companion_growth',chainTitle:'Lifelong Companion',level:index+1,totalLevels:4,
+    check:(_s,_d,bond)=>!!(bond?.phase==='bonded'&&bond.revealed&&(bond.growthStage||0)>=stage),
+    progress:(_s,_d,bond)=>({current:bond?.phase==='bonded'&&bond.revealed?Math.min(stage+1,(bond.growthStage||0)+1):0,target:stage+1}),
+  })),
+  ...[
+    ['companion_traveler','Memories on the Wind',3,450],
+    ['companion_world','Seven Seas, One Friend',7,1200],
+  ].map(([id,name,target,reward],index)=>({id,name,reward,description:`Collect your companion’s travel memories in ${target} different realms.`,chainId:'companion_journey',chainTitle:'Shared Horizons',level:index+1,totalLevels:2,
+    check:(_s,_d,bond)=>(bond?.loreRealms?.length||0)>=target,
+    progress:(_s,_d,bond)=>({current:Math.min(target,bond?.loreRealms?.length||0),target}),
+  })),
+  {id:'companion_shiny',name:'A Once-in-a-Starlight Friend',reward:2000,description:'Discover a permanent Shiny Companion Beast.',
+    check:(_s,_d,bond)=>!!(bond?.shiny&&bond.revealed),progress:(_s,_d,bond)=>({current:Number(!!(bond?.shiny&&bond.revealed)),target:1})},
+  ...[
+    ['daily_week','A Familiar Shore',7,150],['daily_fortnight','The Returning Tide',14,350],['daily_month','Thirty Dawns Together',30,750],
+  ].map(([id,name,target,reward],index)=>({id,name,reward,description:`Reach Day ${target} of the daily reward calendar.`,chainId:'daily_voyages',chainTitle:'Daily Voyages',level:index+1,totalLevels:3,
+    check:(_s,d)=>(d.dailyLogin?.streak||0)>=target,progress:(_s,d)=>({current:Math.min(target,d.dailyLogin?.streak||0),target}),
+  })),
+  ...[
     ['hollow_found','Beneath the Surface','Discover the Hollow of Forgotten Stars.',75,h=>(h.stats?.visits||0),1],
     ['hollow_heart','Into the Hollow','Reach the Heart of the Hollow.',150,h=>Number(h.discoveredRooms?.includes('heart')),1],
     ['hollow_crystals','Crystal Collector','Gather every kind of cave crystal.',120,h=>h.crystals?.length||0,3],

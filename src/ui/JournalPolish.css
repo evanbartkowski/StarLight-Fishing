@@ -1,0 +1,130 @@
+/* Three navigation levels: cabin violet, chart teal, collection slate. */
+.journal-nav-primary .journal-nav-btn,.journal-tabs .journal-nav-btn { justify-content:center; }
+.journal-nav-primary { background:linear-gradient(115deg,#24273f,#18283b); border-color:#7778ae42; }
+.journal-nav-primary .primary-tab-btn.active { background:linear-gradient(120deg,#665986,#355d7d); border-color:#a5b8d0; box-shadow:0 2px 14px #8e8bb526; }
+.journal-nav-featured .tab-btn { background:linear-gradient(120deg,#183d47,#1b3046); border-color:#6aafbd42; }
+.journal-nav-featured .tab-btn.active { background:linear-gradient(120deg,#246879,#3d637a); border-color:#a1d7df; }
+.journal-nav-collections .tab-btn { background:linear-gradient(125deg,#30364d,#1a2f40); border-color:#8c9db146; }
+.journal-nav-collections .tab-btn.active { background:linear-gradient(120deg,#65543e,#31575e); border-color:#d7c49c; }
+.journal-nav-copy { text-align:center; align-items:center; }
+.almanac-pill-btn { --realm-a:#245669; --realm-b:#273953; --realm-light:#bce5f2; background:linear-gradient(125deg,var(--realm-a),var(--realm-b)); color:#e4edf3; border-color:#bfd4e02d; box-shadow:inset 0 1px #ffffff0a; transition:border-color .15s,box-shadow .15s,filter .15s; }
+.almanac-pill-btn[data-realm-theme="sea_1"] { --realm-a:#376373; --realm-b:#344d6d; --realm-light:#f5d998; }
+.almanac-pill-btn[data-realm-theme="sea_2"] { --realm-a:#174f4b; --realm-b:#243d62; --realm-light:#99efca; }
+.almanac-pill-btn[data-realm-theme="sea_3"] { --realm-a:#503675; --realm-b:#293c68; --realm-light:#d8bdff; }
+.almanac-pill-btn[data-realm-theme="sea_4"] { --realm-a:#32674d; --realm-b:#224956; --realm-light:#b3edbe; }
+.almanac-pill-btn[data-realm-theme="sea_5"] { --realm-a:#47637c; --realm-b:#524771; --realm-light:#e5d4ff; }
+.almanac-pill-btn[data-realm-theme="sea_6"] { --realm-a:#773e38; --realm-b:#443044; --realm-light:#ffc59e; }
+.almanac-pill-btn[data-realm-theme="sea_7"] { --realm-a:#49316d; --realm-b:#222b47; --realm-light:#c2befd; }
+.almanac-pill-btn[data-realm-theme="caverns"] { --realm-a:#27564e; --realm-b:#343c57; --realm-light:#a3efdc; }
+.almanac-pill-btn[data-realm-theme="aberrations"] { --realm-a:#603459; --realm-b:#36305f; --realm-light:#f0bafa; }
+.almanac-pill-btn.active { background:linear-gradient(125deg,var(--realm-a),var(--realm-b)); border-color:var(--realm-light); color:#fff7e6; box-shadow:inset 0 0 0 1px #ffffff16,0 0 12px #b8d3e01a; }
+.almanac-pill-btn:hover { filter:brightness(1.15); border-color:var(--realm-light); }
+.almanac-pill-btn:focus-visible { outline:2px solid var(--realm-light); outline-offset:2px; }
+.almanac-container .journal-grid { max-height:none; overflow:visible; padding-right:0; }
+
+/* A field guide that changes from cool first discoveries to a gold completion. */
+.bestiary-meter { --progress-a:#4d9ec7; --progress-b:#93d2e6; --progress-glow:#8bbde7; min-width:min(100%,230px); margin-bottom:10px; }
+.bestiary-meter[data-progress-band="exploring"] { --progress-a:#348fba; --progress-b:#78e1d2; --progress-glow:#7fd9e6; }
+.bestiary-meter[data-progress-band="growing"] { --progress-a:#43ae9b; --progress-b:#c7e5a2; --progress-glow:#8fe7c7; }
+.bestiary-meter[data-progress-band="nearly"] { --progress-a:#a1b98b; --progress-b:#f2d390; --progress-glow:#f1dc9f; }
+.bestiary-meter[data-progress-band="complete"] { --progress-a:#d2ad67; --progress-b:#fff2b8; --progress-glow:#ffe6a4; }
+.bestiary-meter-label { display:flex; justify-content:space-between; gap:12px; font-size:12px; color:#bed0df; margin-bottom:8px; }
+.bestiary-meter-label strong { color:var(--progress-b); white-space:nowrap; }
+.bestiary-meter-label small { color:#e6e9e7; margin-left:5px; font-size:10px; }
+.bestiary-meter-track { position:relative; height:12px; border:1px solid #829aac33; border-radius:20px; overflow:hidden; background:#071a2a; box-shadow:inset 0 2px 4px #0005; }
+.bestiary-meter-track>span { display:block; height:100%; border-radius:20px; position:relative; background:linear-gradient(90deg,var(--progress-a),var(--progress-b)); box-shadow:0 0 12px var(--progress-glow); transition:width .25s ease; }
+.bestiary-meter-track>span::after { content:''; position:absolute; inset:0; border-radius:inherit; background:repeating-linear-gradient(90deg,transparent 0 24px,#ffffff19 24px 25px),linear-gradient(#ffffff33,transparent 55%); }
+.bestiary-meter p { margin:6px 0 0; font-size:10px; color:#9eb3c5; line-height:1.5; }
+.bestiary-meter[data-progress-band="complete"] p { color:#e5ce99; }
+
+#hud-gems { position:relative; overflow:visible; }
+#daily-ready { position:absolute; right:-5px; top:-6px; width:19px; height:19px; display:grid; place-items:center; border:1px solid #b5eee0; border-radius:50%; background:#254c59; box-shadow:0 0 9px #80eac04d; pointer-events:none; }
+#daily-ready[hidden] { display:none; }
+#daily-ready svg { display:block; width:14px; height:14px; }
+#hud-gems.daily-reward-ready { border-color:#acd8c28c; }
+
+/* Gold, silver tide and warm copper for the leading captains. */
+.scoreboard-table .row-top-1 { --podium-rgb:235,193,115; }
+.scoreboard-table .row-top-2 { --podium-rgb:156,196,222; }
+.scoreboard-table .row-top-3 { --podium-rgb:219,156,127; }
+.scoreboard-table tr:is(.row-top-1,.row-top-2,.row-top-3) td { background:linear-gradient(110deg,rgba(var(--podium-rgb),.2),rgba(var(--podium-rgb),.065)); border-color:rgba(var(--podium-rgb),.3); }
+.scoreboard-table tr:is(.row-top-1,.row-top-2,.row-top-3) td:first-child { color:rgb(var(--podium-rgb)); box-shadow:inset 3px 0 rgba(var(--podium-rgb),.65); font-weight:800; }
+.scoreboard-table tr:is(.row-top-1,.row-top-2,.row-top-3) td:nth-child(2) { position:relative; overflow:hidden; }
+.scoreboard-table tr:is(.row-top-1,.row-top-2,.row-top-3) td:nth-child(2)>* { position:relative; z-index:1; }
+.scoreboard-table .row-top-1 td:nth-child(2)::after { content:'✦   ·   ✧     ·     ✦     ·    ✧'; position:absolute; top:15%; left:-10%; width:130%; color:#ffe5ae; font-size:19px; white-space:nowrap; opacity:.22; pointer-events:none; animation:podium-stars 12s ease-in-out infinite alternate; }
+.scoreboard-table tr:is(.row-top-2,.row-top-3) td:nth-child(2)::after { content:''; position:absolute; inset:25% -20% -25%; pointer-events:none; opacity:.26; background:radial-gradient(ellipse at 50% 100%,transparent 62%,rgba(var(--podium-rgb),.65) 64% 68%,transparent 70%); background-size:65px 22px; animation:podium-tide 10s ease-in-out infinite alternate; }
+@keyframes podium-stars { to { transform:translateX(14px); opacity:.4; } }
+@keyframes podium-tide { to { transform:translate(18px,-3px); opacity:.4; } }
+.modal-overlay-hidden .scoreboard-table td::after { animation-play-state:paused!important; }
+
+/* Paleontology plates: actual reconstructed anatomy and matching fragments. */
+.skeletons-container .skeletons-grid { grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr)); }
+.skeleton-exhibit-stage { margin:14px 0 9px; border:1px solid #b7c4b629; border-radius:10px; padding:8px 10px 2px; background:radial-gradient(ellipse at 50% 35%,#b4c7b51a,transparent 70%),linear-gradient(145deg,#192a37,#0b1b2b); }
+.skeleton-exhibit-stage>.fossil-anatomy { display:block; width:100%; height:190px; }
+.skeletons-container .bone-slots { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; margin:8px 0; width:100%; }
+.fossil-piece-slot { min-width:0; text-align:center; padding:7px 4px; background:#0c1b29; border:1px solid #b8c7bd22; border-radius:8px; }
+.fossil-piece-slot .bone-slot { display:block; width:100%; height:44px; padding:0; background:none; filter:saturate(.3); opacity:.24; }
+.fossil-piece-slot.bone-active { background:linear-gradient(145deg,#d8c29a14,#84a7b40a); border-color:#d5c09555; }
+.fossil-piece-slot.bone-active .bone-slot { opacity:1; filter:none; }
+.fossil-piece-slot .fossil-anatomy { width:100%; height:100%; }
+.fossil-piece-slot small { display:block; font-size:9px; line-height:1.4; color:#9eafbb; margin-top:5px; }
+.fossil-piece-slot.bone-active small { color:#ded1b0; }
+.skeleton-progress-row { display:flex; flex-wrap:wrap; gap:5px; }
+.skeleton-count { margin-left:auto; font-size:11px; color:#b8c8d4; }
+.skeletons-container [data-treasure] { width:100%; height:100%; max-width:100%; }
+
+/* Earned rewards wait here; the glow only marks an unclaimed achievement. */
+.achievement-toolbar { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; margin:18px 0 12px; }
+.achievement-toolbar h2 { margin:0; font:400 27px Georgia,serif; color:#f2e2bf; }
+.achievement-toolbar p { margin:7px 0; font-size:12px; color:#b5c7d8; }
+.achievement-toolbar p strong { color:#f4d592; font-weight:500; }
+.achievement-filter { display:grid; grid-template-columns:18px 1fr; gap:4px 7px; align-items:center; font-size:12px; color:#c6d4df; cursor:pointer; padding:8px 10px; border:1px solid #a9beca33; border-radius:9px; background:#0d203188; }
+.achievement-filter input { width:17px; height:17px; accent-color:#d6c297; margin:0; }
+.achievement-filter small { grid-column:2; color:#91a9ba; font-size:10px; }
+.achievement-ready-note { color:#dbc89d; font-size:12px; line-height:1.7; padding:10px 14px; background:#d1b7760c; border-left:2px solid #dbbd7d; }
+.achievement-group>h3 { font:400 20px Georgia,serif; color:#dae6e7; margin:22px 0 12px; }
+.trophy-room-container .achievements-grid { grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr)); max-height:none; overflow:visible; }
+.trophy-room-container .achievement-card { position:relative; isolation:isolate; display:flex; align-items:flex-start; gap:12px; padding:16px; border:1px solid #6e8c9c38; border-radius:12px; background:linear-gradient(140deg,#162d3a,#0f2031); }
+.trophy-room-container .achievement-card.achievement-ready { border-color:#dfc28e88; background:radial-gradient(ellipse at 0 0,#d8bd7a16,transparent 65%),linear-gradient(140deg,#29333d,#142636); cursor:pointer; }
+.achievement-ready::after { content:''; position:absolute; inset:-1px; border:1px solid #f1d59c; border-radius:inherit; box-shadow:0 0 16px #edce8a26; opacity:.3; pointer-events:none; animation:achievement-ready-glow 3.5s ease-in-out infinite alternate; }
+.trophy-room-container .achievement-card.achievement-claimed { border-color:#7cb5a23d; background:#132d3288; }
+.trophy-room-container .ach-icon { flex:0 0 48px; width:48px; height:48px; padding:0; background:none; }
+.trophy-room-container .ach-icon svg { width:100%; height:100%; }
+.trophy-room-container .ach-details { flex:1; min-width:0; }
+.trophy-room-container .ach-title-row { gap:5px; }
+.trophy-room-container .ach-title-row h4 { margin:0; color:#e6e6d7; font-size:15px; line-height:1.4; }
+.achievement-state { color:#95b4c7; font-size:10px; }
+.achievement-ready .achievement-state { color:#f0d393; }
+.achievement-claimed .achievement-state { color:#9bd7bd; }
+.achievement-tier { color:#a2c9d7; font-size:10px; margin:7px 0 4px; }
+.trophy-room-container .ach-desc { margin:8px 0; font-size:12px; line-height:1.7; color:#aec3d1; }
+.achievement-footer { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-top:13px; }
+.achievement-rewards { display:flex; flex-wrap:wrap; gap:7px 12px; }
+.achievement-rewards>span { display:inline-flex; gap:5px; align-items:center; font-size:11px; color:#d4dfdc; }
+.achievement-rewards svg { width:17px; height:17px; }
+.achievement-claim { min-height:42px; padding:9px 13px; font-size:11px; background:linear-gradient(120deg,#716043,#40646b); border:1px solid #d7bf8b88; color:#fff1d1; }
+.achievement-collected,.achievement-locked-note { font-size:10px; color:#8da9b8; }
+.achievement-collected { color:#a0d2b9; }
+.achievement-claimed .ach-prog-fill { background:linear-gradient(90deg,#438f81,#b0d4a8); }
+.achievement-ready .ach-prog-fill { background:linear-gradient(90deg,#c3a268,#ffe7a3); }
+.achievement-empty { padding:30px 18px; border:1px dashed #7595a866; border-radius:12px; color:#bad0d8; text-align:center; }
+@keyframes achievement-ready-glow { to { opacity:.85; } }
+.modal-overlay-hidden .achievement-ready::after { animation-play-state:paused; }
+@media(max-width:600px) {
+  .journal-nav-btn { gap:7px; }
+  .almanac-zone-pills .almanac-pill-btn:last-child:nth-child(odd) { grid-column:1/-1; justify-self:center; width:calc(50% - 4px); }
+  .bestiary-meter { min-width:0; width:100%; }
+  .skeleton-exhibit-stage>.fossil-anatomy { height:170px; }
+  .skeletons-container .bone-slots { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .fossil-piece-slot .bone-slot { height:54px; }
+  .fossil-piece-slot small { font-size:10px; }
+  .trophy-room-container .achievement-card { padding:13px; gap:9px; }
+  .trophy-room-container .ach-icon { flex-basis:38px; width:38px; height:38px; }
+  .achievement-toolbar h2 { font-size:24px; }
+  .achievement-filter { width:100%; min-height:44px; }
+  .achievement-claim { width:100%; min-height:44px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .scoreboard-table td::after,.achievement-ready::after { animation:none!important; }
+  .bestiary-meter-track>span { transition:none; }
+}

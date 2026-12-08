@@ -89,6 +89,8 @@ test('achievement gems are awarded once and legacy earned rewards migrate only o
   const save = fresh();
   save.data.stats.totalFishCaught = 1;
   save.checkAchievements();
+  assert.equal(save.data.gems, 0, 'earned rewards wait for a claim');
+  assert.ok(save.claimAchievement('first_catch'));
   const gems = save.data.gems;
   assert.ok(gems > 0);
   save.checkAchievements();
@@ -151,6 +153,8 @@ test('crate gems are rare single-gem finds and normal gold does not create gems'
 test('fossil completion grants gems once and museum exhibits survive reload', () => {
   const save = fresh();
   for (let i = 0; i < 4; i++) save.awardSkeletonPiece('megalodonJaw');
+  assert.equal(save.data.gems, 0);
+  assert.ok(save.claimAchievement('fossil_set_megalodonJaw'));
   assert.equal(save.data.gems, 3);
   save.awardSkeletonPiece('megalodonJaw');
   save.checkAchievements();

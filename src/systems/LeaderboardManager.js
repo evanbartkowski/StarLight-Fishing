@@ -1,3 +1,4 @@
+import { SCOREBOARD_LIMIT } from '../data/LeaderboardConfig.js';
 import { accountManager } from './AccountManager.js';
 import {DERBY_CHALLENGES,getCurrentDerby} from './WeeklyDerby.js';
 
@@ -98,14 +99,14 @@ export class LeaderboardManager {
   // Visiting an aquarium only needs public names. Never publish or sync a save
   // while someone is choosing a captain from this list.
   async getPublicCaptains() {
-    const cached = this.readCache?.get('level');
+    const cached = this.readCache?.get('captains');
     if (cached && Date.now() - cached.timestamp < 15000) return this.captainNames(cached.entries);
     if (!this.captainRead) {
       this.captainRead = withTimeout((async () => {
         const backend = await this.loadBackend();
-        const entries = await backend.readScores('level');
+        const entries = await (backend.readCaptains ? backend.readCaptains() : backend.readScores('level'));
         if (!this.readCache) this.readCache = new Map();
-        this.readCache.set('level', {entries, timestamp: Date.now()});
+        this.readCache.set('captains', {entries, timestamp: Date.now()});
         return this.captainNames(entries);
       })(), this.timeoutMs).finally(() => { this.captainRead = null; });
     }
@@ -147,7 +148,7 @@ export class LeaderboardManager {
     const account = this.currentAccount();
     currentId=account?(this.published.get(account.username.toLowerCase())?.id||account.cloudUid||null):null;
     return {
-      entries: entries.map(entry => ({ ...entry, isCurrent: entry.id === currentId })),
+      entries: entries.slice(0, SCOREBOARD_LIMIT).map(entry => ({ ...entry, isCurrent: entry.id === currentId })),
       ownScore: account&&this.ownsSave(account,saveSystem) ? publicScore(account, saveSystem.data) : null,
       syncFailed,
       online: true,
