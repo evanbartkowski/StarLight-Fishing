@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "pipeline": "Original editable Canvas paths and SVG contours. Existing species and treasure IDs remain stable.",
+  "technicalFrame": "Side-view browser game; transparent vectors; 64 px preview and 216 px review renders; native desktop and phone inventory inspection; cached Path2D with immediate Canvas fallback.",
+  "direction": "Rounded silhouettes, soft seafoam and warm cocoa palettes, cream muzzles, small glossy eyes, coral blush, gentle tail and flipper motion. Compass uses weathered star iron, pale metal rings, recessed midnight glass and a luminous star needle.",
+  "assets": [
+    {"id":"realm_1_coral_dugong","source":"src/rendering/CoastalMammalArt.js","license":"Original project artwork","pivot":"body center","collision":"Existing species footprint preserved","states":["swimming","mirrored swimming","inventory specimen"],"alpha":true,"technical_checks_passed":true},
+    {"id":"realm_1_pacific_sea_otter","source":"src/rendering/CoastalMammalArt.js","license":"Original project artwork","pivot":"body center","collision":"Existing species footprint preserved","states":["swimming","mirrored swimming","inventory specimen"],"alpha":true,"technical_checks_passed":true},
+    {"id":"realm_3_treasure_0","source":"src/rendering/TreasureArtwork.js","license":"Original project artwork","pivot":"dial center","collision":"Existing treasure footprint preserved","states":["native ocean raster","inline inventory SVG","inspection"],"alpha":true,"technical_checks_passed":true}
+  ],
+  "validation": "Reviewed at native size in the actual inventory. Both mammals rendered through Fish.render in 24 unclipped animation frames. All 106 treasure drawings pass SVG/Canvas silhouette parity. Native-size transparent previews pass alpha and dimension checks. No external or generated assets."
+}

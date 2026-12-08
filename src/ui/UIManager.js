@@ -131,6 +131,7 @@ export class UIManager {
     this.initWelcomePopup();
 
     this.saveSystem.onAchievementUnlocked = (achievement) => {
+      this.updateTrophyClaimIndicator();
       this.showAchievementPopup(achievement);
       if (!achievement.id.startsWith('echoes_')) soundManager.playUpgrade();
     };
@@ -1079,6 +1080,13 @@ export class UIManager {
     return el;
   }
 
+  updateTrophyClaimIndicator() {
+    const badge = document.getElementById('trophy-claim-ready');
+    if (!badge) return;
+    const ready = ACHIEVEMENTS.some(a => this.saveSystem.isAchievementUnlocked(a.id) && !this.saveSystem.isAchievementClaimed(a.id));
+    badge.hidden = !ready;
+  }
+
   updateHUD(hook, gameState) {
     if (this.chatManager && (!this._lastChatConnect || Date.now() - this._lastChatConnect > 5000)) {
       this._lastChatConnect = Date.now();
@@ -1157,6 +1165,7 @@ export class UIManager {
     if (runSlowHud) {
       this._lastHudSlowCheck = hudNow;
       this._lastHudGameState = gameState;
+      this.updateTrophyClaimIndicator();
       const dailyAvailable = !!this.saveSystem.getDailyLoginStatus().available;
       if (this._lastDailyAvailable !== dailyAvailable) {
         this._lastDailyAvailable = dailyAvailable;
@@ -1733,9 +1742,6 @@ export class UIManager {
     });
 
     document.getElementById('shop-gems')?.addEventListener('click', () => save.gemShop?.open());
-    document.getElementById('btn-shop-inventory')?.addEventListener('click', () => {
-      this.openInventory('fish');
-    });
 
     document.getElementById('btn-shop-view-aquarium')?.addEventListener('click', () => {
       this.openAquariumModal();
@@ -3716,7 +3722,7 @@ export class UIManager {
           </button>
           <button class="primary-tab-btn journal-nav-btn ${primaryMenu === 'logbook' ? 'active' : ''}" id="primary-menu-logbook" type="button">
             <span class="journal-nav-art">${MISC_ART.trophyCup}</span>
-            <span class="journal-nav-copy"><strong>Trophy Room</strong><small>Career</small></span>
+            <span class="journal-nav-copy"><strong class="trophy-room-label">Trophy Room <span id="trophy-claim-ready" class="trophy-claim-ready" role="img" aria-label="Achievement rewards ready to claim" title="Achievement rewards ready to claim" hidden>${DAILY_GIFT_BADGE}</span></strong><small>Career</small></span>
           </button>
         </div>
 
@@ -3748,6 +3754,7 @@ export class UIManager {
     `;
 
     this.openModal("Angler's Almanac & Field Journal", modalBody);
+    this.updateTrophyClaimIndicator();
 
     const journalTabBtn = document.getElementById('primary-menu-journal');
     const logbookTabBtn = document.getElementById('primary-menu-logbook');
@@ -4945,6 +4952,9 @@ export class UIManager {
     if (canvas && typeof canvas.getContext === 'function') {
       const ctx = canvas.getContext('2d');
       if (ctx) {
+        const resolution = Math.max(2, Math.min(3, globalThis.devicePixelRatio || 1));
+        canvas.width = 340 * resolution; canvas.height = 140 * resolution;
+        ctx.scale(resolution, resolution);
         if (isFish) {
           const liveFish = specimen(item, 170, 70);
           if (liveFish) {

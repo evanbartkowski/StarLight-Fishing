@@ -1,0 +1,51 @@
+import assert from 'node:assert/strict';
+import {mkdir} from 'node:fs/promises';
+import {chromium,webkit} from '@playwright/test';
+await mkdir('.qa',{recursive:true});
+const safari=process.env.GAME_BROWSER_ENGINE==='webkit';
+const browser=await(safari?webkit:chromium).launch({...(safari?{}:{channel:'msedge'}),headless:true});
+try { for(const [width,height] of [[1366,900],[390,844],[320,568],[844,390]]) {
+  const phone=width<500||height<500;
+  const page=await browser.newPage({viewport:{width,height},isMobile:phone,hasTouch:phone,serviceWorkers:'block'}),errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.route(/googleapis\.com|cloudfunctions\.net/,r=>r.abort());
+  await page.route('**/src/main.js*',async route=>{const r=await route.fetch();await route.fulfill({response:r,body:await r.text()+'\nwindow.finishQA={save,uiManager,gameLoop,npcSystem,companionSystem,mysteryCompanion};'});});
+  await page.goto(process.env.GAME_TEST_URL||'http://127.0.0.1:5173/');
+  await page.waitForFunction(()=>window.finishQA);
+  await page.evaluate(()=>{finishQA.save.data.settings.hasSeenTutorial=true;finishQA.npcSystem.encounterCooldown=1e9;});
+  const press=async selector=>phone?page.locator(selector).tap():page.locator(selector).click();
+  await press('#btn-guest-start');
+  await page.waitForFunction(()=>document.getElementById('welcome-popup').style.display==='none');
+  await page.evaluate(()=>{const g=finishQA;g.gameLoop.stop();g.uiManager.closeModal();document.getElementById('voyage-objective-dismiss')?.click();g.save.data.level=40;g.save.data.coins=50000;g.save.data.gems=25;g.uiManager.openShop();});
+  await page.locator('.btn-upgrade-gem').first().waitFor();
+  await page.waitForFunction(()=>getComputedStyle(document.getElementById('modal-overlay')).opacity==='1');
+  for(const text of await page.locator('.btn-upgrade-gem').allTextContents()) assert.match(text,/Upgrade\s+\d/,'gems visibly offer an upgrade');
+  assert.equal(await page.locator('#btn-shop-inventory').count(),0);
+  assert.doesNotMatch(await page.locator('.progression-shop').textContent(),/Sell catches/);
+  assert.equal(await page.locator('.btn-upgrade-gem').count(),await page.locator('.btn-upgrade').count());
+  for(const selector of ['.btn-upgrade','.btn-upgrade-gem']) assert.ok(await page.locator(selector).first().evaluate(n=>n.getBoundingClientRect().height>=44));
+  assert.ok(await page.locator('.btn-upgrade-gem').first().evaluate(n=>getComputedStyle(n).borderTopStyle==='solid'&&parseFloat(getComputedStyle(n).borderTopWidth)>=1),'gem upgrade has a visible button boundary');
+  await page.locator('.btn-upgrade-gem').first().scrollIntoViewIfNeeded();
+  await page.screenshot({path:`.qa/finishing-shop-${safari?'webkit':'chromium'}-${width}.png`});
+  await page.evaluate(async()=>{const g=finishQA,{ACHIEVEMENTS}=await import('/src/data/AchievementsData.js');g.save.data.achievements=Object.fromEntries(ACHIEVEMENTS.map(a=>[a.id,{unlocked:true,claimed:true}]));window.finishAchievement=ACHIEVEMENTS[0].id;g.save.data.achievements[finishAchievement].claimed=false;g.uiManager.openJournalLogbook('journal');});
+  const badge=page.locator('#trophy-claim-ready');
+  assert.ok(await badge.isVisible());assert.equal(await badge.locator('svg').count(),1);
+  await press('#primary-menu-logbook');
+  await press('[data-claim-achievement]');
+  assert.equal(await badge.isVisible(),false,'the last claim clears the marker immediately');
+  await press('#primary-menu-journal');
+  await page.evaluate(async()=>{const g=finishQA,{ACHIEVEMENTS}=await import('/src/data/AchievementsData.js');g.save.data.achievements[finishAchievement].claimed=false;g.uiManager.saveSystem.onAchievementUnlocked(ACHIEVEMENTS.find(a=>a.id===finishAchievement));});
+  assert.ok(await badge.isVisible(),'newly earned rewards update the open journal');
+  await page.screenshot({path:`.qa/finishing-trophy-${safari?'webkit':'chromium'}-${width}.png`});
+  await page.evaluate(()=>finishQA.uiManager.closeModal());
+  for(const level of [25,34]) {
+    await page.evaluate(async level=>{const g=finishQA;g.save.data.level=level;g.companionSystem.state={phase:'egg',revealed:false,variantId:null};g.companionSystem.verified=true;await g.mysteryCompanion.hatch();},level);
+    assert.equal(await page.locator('#bond-cinema,#bond-hatch-wait').count(),0);
+    assert.match(await page.locator('.bond-milestone').textContent(),/Hatches at Level 35/);
+    assert.equal(await page.locator('#bond-egg-continue').textContent(),'Keep it safe');
+    await press('#bond-egg-continue');
+  }
+  assert.deepEqual(errors,[]);
+  console.log(`PASS ${safari?'WebKit':'Chromium'} ${width}x${height}: gem Upgrade labels, shop cleanup, live trophy badge, egg waits until35`);
+  await page.close();
+} } finally {await browser.close();}

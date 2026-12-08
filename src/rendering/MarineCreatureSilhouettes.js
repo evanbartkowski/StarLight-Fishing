@@ -1,3 +1,5 @@
+import {drawCoralDugong,drawPacificOtter} from './CoastalMammalArt.js';
+
 // Specialized high-performance silhouette rendering for all distinct marine life forms:
 // Octopus, squid, cuttlefish, jellyfish, salps, plankton, krill, copepods,
 // dolphins, whales, seals, sea lions, walruses, sea turtles, sea snakes,
@@ -768,8 +770,8 @@ export function drawMarineCreature(ctx, shape, primary, secondary, finColor, wig
       return true;
     }
 
-    case 'manatee':
-    case 'dugong': {
+    case 'dugong': drawCoralDugong(ctx,primary,secondary,finColor,t);return true;
+    case 'manatee': {
       // Plump rotund body with paddle/fluked tail
       ctx.beginPath();
       ctx.ellipse(-2, 0, 24, 14, 0, 0, Math.PI * 2);
@@ -809,38 +811,7 @@ export function drawMarineCreature(ctx, shape, primary, secondary, finColor, wig
     }
 
     case 'sea_otter': {
-      // Sleek fur body with rounded teddy head, paws, and flattened rudder tail
-      ctx.beginPath();
-      ctx.ellipse(-2, 0, 20, 10, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Round head with cute muzzle
-      ctx.beginPath();
-      ctx.arc(16, -2, 6.5, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Flattened rudder tail
-      const otterTail = Math.sin(t * 3.5) * 5;
-      ctx.fillStyle = finColor;
-      ctx.beginPath();
-      ctx.moveTo(-18, 0);
-      ctx.quadraticCurveTo(-26, otterTail * 0.5, -30, otterTail);
-      ctx.quadraticCurveTo(-26, otterTail + 4, -18, 2);
-      ctx.closePath();
-      ctx.fill();
-
-      // Webbed feet & paws
-      ctx.beginPath();
-      ctx.ellipse(-10, 6, 3.5, 6, 0.4, 0, Math.PI * 2);
-      ctx.ellipse(8, 5, 3, 5, 0.2, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Eye & nose
-      ctx.fillStyle = '#0f172a';
-      ctx.beginPath();
-      ctx.arc(17, -4, 1.2, 0, Math.PI * 2);
-      ctx.arc(21, -1, 1.2, 0, Math.PI * 2);
-      ctx.fill();
+      drawPacificOtter(ctx,primary,secondary,finColor,t);
       return true;
     }
 

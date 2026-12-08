@@ -9,7 +9,7 @@ import {simpleIcon} from './SimpleIcons.js';
 
 const escape = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 const starfield = () => `<div class="bond-atmosphere" aria-hidden="true">${Array.from({length:18},(_,i)=>`<i style="--i:${i};--x:${(i*37+11)%100}%;--y:${(i*23+7)%100}%"></i>`).join('')}</div>`;
-const eggText = 'Inside the sealed box rests a mysterious egg. Its origins are unknown, but something within seems to be stirring. Perhaps it will hatch soon...';
+const eggText = 'Inside the sealed box rests a mysterious egg. Keep it close as you explore the seas. Your lifelong companion will awaken when you reach Level 35.';
 export const rarityBadge = rarity => { const r = COMPANION_RARITIES[rarity]; return `<span class="bond-rarity" style="--bond-rarity:${r.color}">${r.name}</span>`; };
 
 export class MysteryCompanion {
@@ -39,7 +39,7 @@ export class MysteryCompanion {
     }
     if (safe && !this.busy && !this.postponed && this.service.verified) {
       if (phase === 'egg' && this.service.save.data.level >= 35) this.hatch();
-      else if (pendingReveal) this.showHatch(this.service.state);
+      else if (pendingReveal && this.service.save.data.level >= 35) this.showHatch(this.service.state);
     }
     this.life.update(dt, safe);
   }
@@ -156,23 +156,27 @@ export class MysteryCompanion {
   }
   showEgg() {
     const ready = this.service.save.data.level >= 35;
-    this.show('A mysterious discovery', `<p class="bond-eyebrow">A GIFT FROM AN UNKNOWN SHORE</p><div class="bond-egg-scene"><div class="bond-orbit"></div><div class="bond-egg-art">${mysteryEggSVG()}</div></div><h2>Something is stirring.</h2><p class="bond-story">${eggText}</p><div class="bond-milestone"><span>Discovered at Level 25</span><span>${ready ? 'Ready to hatch' : `Hatches at Level 35 · ${Math.max(0, 35 - this.service.save.data.level)} levels to go`}</span></div><p class="bond-fine">One egg. One lifelong friend. Your companion is permanent and cannot be rerolled.</p><button class="btn btn-primary" id="bond-egg-continue">${ready ? 'Meet your companion' : 'Keep it safe'}</button><details class="bond-odds"><summary>Discover the possible companions & odds</summary>${this.catalogHTML()}</details>`);
+    this.show('A mysterious discovery', `<p class="bond-eyebrow">A GIFT FROM AN UNKNOWN SHORE</p><div class="bond-egg-scene"><div class="bond-orbit"></div><div class="bond-egg-art">${mysteryEggSVG()}</div></div><h2>${ready ? 'Something is stirring.' : 'A little mystery, safely in your care.'}</h2><p class="bond-story">${eggText}</p><div class="bond-milestone"><span>Discovered at Level 25</span><span>${ready ? 'Ready to hatch' : `Hatches at Level 35 · ${Math.max(0, 35 - this.service.save.data.level)} levels to go`}</span></div><p class="bond-fine">One egg. One lifelong friend. Your companion is permanent and cannot be rerolled.</p><button class="btn btn-primary" id="bond-egg-continue">${ready ? 'Meet your companion' : 'Keep it safe'}</button><details class="bond-odds"><summary>Discover the possible companions & odds</summary>${this.catalogHTML()}</details>`);
     this.postponed = false;
     document.getElementById('bond-egg-continue').onclick = () => ready ? this.hatch() : this.ui.closeModal();
   }
   async hatch() {
     if (this.busy) return;
+    // Guard the presentation as well as the server transaction: inspecting the
+    // level-25 gift must never start a hatch animation or a hatch request.
+    if (this.service.save.data.level < 35) { this.showEgg(); return; }
     this.busy = true;
     this.show('Something is stirring', `<div id="bond-hatch-wait"><div class="bond-egg-scene"><div class="bond-orbit"></div><div class="bond-egg-art">${mysteryEggSVG()}</div></div><h2>A heartbeat beneath the shell…</h2><p class="bond-fine" role="status">Your lifelong bond is being saved. One moment…</p></div>`);
     const waiting = document.getElementById('bond-hatch-wait');
     this.ui._activeModalCleanup = () => { this.postponed = true; };
     const stillOpen = () => waiting.isConnected && this.ui.activeModal === 'mystery-companion';
-    try { const state = await this.service.act('hatch'); if (state && stillOpen()) this.showHatch(state); }
+    try { const state = await this.service.act('hatch'); if (state?.phase === 'bonded' && stillOpen()) this.showHatch(state); }
     catch (error) { this.postponed = true; if (stillOpen()) this.showError(error, () => { this.postponed = false; this.hatch(); }); }
     finally { this.busy = false; }
   }
   showHatch(state) {
     if (this.cinematic) return;
+    if (this.service.save.data.level < 35) { this.showEgg(); return; }
     this.cinematic = true; this.postponed = true;
     const v = companionVariant(state.variantId); if (!v) { this.cinematic = false; return; }
     const pet = COMPANION_SPECIES[v.speciesId], rarity = COMPANION_RARITIES[v.rarity];

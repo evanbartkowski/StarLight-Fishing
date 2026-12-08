@@ -242,6 +242,29 @@ function design(item) {
     if (/sun/.test(n)) a.push(lines('M0-25V-29M-9-21L-14-25M9-21L14-25', gold, 2));
     if (/cloud/.test(n)) a.push(p('M-13 5Q-21-2-12-5Q-9-14-3-6Q5-10 6-2Q16-5 16 5Z', '#ecf7fd', gold, 1));
     if (/quantum/.test(n)) a.push(ellipse(0, 0, 28, 9, 'none', '#b69aff', 1));
+  } else if (/meteorite compass/.test(n)) {
+    // Star iron, a recessed midnight dial, and an unmistakable compass rose.
+    a = [
+      ellipse(0,-27,5,5,'none','#b4bfd5',2.4),
+      p('M-8-25L8-25L19-20L26-8L27 8L19 21L6 27L-10 26L-22 17L-27 4L-24-12L-17-21Z','#39445b','#8c9aaf',1.3),
+      p('M-24-9L-16-20L-8-24L-17-12L-20 3L-24 12L-26 4Z','#697c94','none'),
+      p('M10-24L19-20L25-9L21-4L18-15ZM20 17L6 27L-6 26L4 21Z','#1f2b43','none'),
+      ...[[-20,-12,1.8],[-21,10,2],[14,21,1.5],[21,-10,1.6]].map(([x,y,r])=>ellipse(x,y,r,r,'#202c43','#8597ac',.65)),
+      ellipse(0,0,22.2,22.2,'#b0a78c','#e0d9b6',1.3),
+      ellipse(0,0,19.7,19.7,'#1c3149','#5e7e95',1),
+      ellipse(0,0,17.2,17.2,'#13223c','#9dbcbf',.65),
+      ...Array.from({length:24},(_,i)=>{const angle=i*Math.PI/12,r=i%3===0?17:18.3;return lines(`M${(Math.sin(angle)*r).toFixed(2)} ${(-Math.cos(angle)*r).toFixed(2)}L${(Math.sin(angle)*19).toFixed(2)} ${(-Math.cos(angle)*19).toFixed(2)}`,i%3===0?'#e8d9ad':'#7e9ba9',i%3===0?1:.5);}),
+      p('M0-12L3-3L12 0L3 3L0 12L-3 3L-12 0L-3-3Z','#6b9aab','none'),
+      p('M-9-9L0-4L9-9L4 0L9 9L0 4L-9 9L-4 0Z','#375774','none'),
+      p('M0-16L5 4L0 1L-5 4Z','#bcebe2','#e7f8e8',.7),
+      p('M0-16V1L-5 4Z','#6ebbc6','none'),
+      p('M0 15L-3-1L0 1L3-1Z','#d5b38c','#f2dab0',.5),
+      ellipse(0,0,2.5,2.5,'#e4d9af','#fcf4d0',.75),
+      lines('M-4-26H4M-4-24H4','#c3cfcd',1),
+      lines('M-14-9Q-13-14-8-15M-15-4V-6','#c1e9e1',1.1),
+      p('M11-12L12-9L15-8L12-7L11-4L10-7L7-8L10-9Z','#e4f4e1','none'),
+      lines('M-22 18L-19 16M21 10L24 12','#a2b9bb',.7),
+    ];
   } else if (/hour|compass|orrery|sun disk|cog/.test(n)) {
     if (/cog/.test(n)) {
       a = [p('M-7-23H7L8-17L14-14L20-17L26-7L20-3V3L26 7L20 17L14 14L8 17L7 23H-7L-8 17L-14 14L-20 17L-26 7L-20 3V-3L-26-7L-20-17L-14-14L-8-17Z', '#b78a63', gold), ellipse(0,0,11,11,'#102936',gold), ellipse(0,0,4,4,gold)];
@@ -498,11 +521,13 @@ export function drawTreasureArtwork(ctx, item, scale = 1) {
   const id = artworkId(item);
   const art = artwork(item);
   if (!art || typeof Path2D === 'undefined') return false;
-  // Rasterize once at double resolution. World rendering is then one cheap blit,
+  // Rasterize once, with extra detail for the engraved meteorite compass.
+  // World rendering is then one cheap blit,
   // rather than rebuilding material gradients and dozens of paths each frame.
   if (!sprites.has(id)) {
-    const canvas = document.createElement('canvas'); canvas.width=136;canvas.height=136;
-    const paint=canvas.getContext('2d');paint.scale(2,2);paint.translate(34,34);paint.lineCap='round';paint.lineJoin='round';
+    const resolution=id==='realm_3_treasure_0'?4:2;
+    const canvas = document.createElement('canvas'); canvas.width=68*resolution;canvas.height=68*resolution;
+    const paint=canvas.getContext('2d');paint.scale(resolution,resolution);paint.translate(34,34);paint.lineCap='round';paint.lineJoin='round';
     const materials=new Map();
     for(const shape of art){
       if(!paths.has(shape))paths.set(shape,new Path2D(shape.d));

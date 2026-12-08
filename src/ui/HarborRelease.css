@@ -38,4 +38,11 @@
 .modal-overlay-hidden .crew-panel:before,.modal-overlay-hidden .crew-panel:after{animation-play-state:paused}
 @media(max-width:600px){.auth-input,.captain-account-form input,.bond-crew .bond-name-row input{font-size:16px}}
 @supports not (background:color-mix(in srgb,white,black)){.crew-panel,.crew-panel .bond-crew{background:linear-gradient(#0b1c2dcc,#0b1c2dcc),linear-gradient(110deg,var(--bond-primary),var(--bond-secondary))}}
+.trophy-room-label{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.trophy-claim-ready{display:inline-flex;flex:0 0 18px;width:18px;height:18px;filter:drop-shadow(0 0 4px #e9c98966)}
+.trophy-claim-ready[hidden]{display:none}
+.trophy-claim-ready svg{display:block;width:100%;height:100%}
+.progression-shop .shop-card-action .btn-upgrade-gem{width:100%;padding:11px 14px;border:1px solid #6dbbd77a;border-radius:10px;background:linear-gradient(135deg,#204b65,#15334e);color:#daf5ff;font-size:14px;font-weight:700;box-shadow:inset 0 1px 0 #bfeeff12}
+.progression-shop .shop-card-action .btn-upgrade-gem:hover{border-color:#95d9ef;background:linear-gradient(135deg,#285e7d,#1b4360)}
+.progression-shop .shop-card-action .btn-upgrade-gem:focus-visible{outline:2px solid #b8edff;outline-offset:3px}
 @media(max-width:430px){.bond-crew .bond-crew-main{grid-template-columns:1fr;justify-items:center;gap:12px}.bond-crew .bond-crew-art{max-width:130px}.bond-crew-identity{width:100%;text-align:center}.bond-name-heading{display:grid;grid-template-columns:44px minmax(0,1fr)44px;gap:4px}.bond-name-heading h3{grid-column:2;grid-row:1;font-size:21px!important;line-height:1.35!important;text-align:center}.bond-crew #bond-edit-name{grid-column:3;grid-row:1;width:44px;height:44px}.bond-crew .bond-crew-species{text-align:center}}

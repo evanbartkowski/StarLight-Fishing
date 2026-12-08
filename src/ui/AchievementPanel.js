@@ -45,6 +45,7 @@ export function bindAchievementActions(ui,container,playClaim) {
   const refresh=focusId=>{
     const scroller=container.closest('.modal-body')||container.parentElement,top=scroller.scrollTop;
     container.innerHTML=renderAchievements(ui.saveSystem);scroller.scrollTop=top;
+    ui.updateTrophyClaimIndicator?.();
     const focus=focusId?container.querySelector(`#${focusId}`):container.querySelector('[data-claim-achievement]');focus?.focus({preventScroll:true});
   };
   container.addEventListener('click',event=>{

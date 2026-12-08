@@ -49,6 +49,7 @@ export function buildRealmFish(originals) {
       const length = 8 + (i % 8) * 7 + (shape === 'shark' || shape === 'whale' || shape === 'unicorn' || shape === 'mermaid' ? 80 : 0);
       const isPinkAngel = name === 'Sunlit Sea Angel' || shape === 'angelfish';
       const isStripedSnake = name === 'Striped Sea Snake';
+      const coastalPalette = name === 'Coral Dugong' ? ['#91bcb4','#deead7','#5b9795'] : name === 'Pacific Sea Otter' ? ['#84634e','#e5ce9f','#514e48'] : null;
       const movementType = ['eel', 'swordfish', 'mermaid', 'sea_snake', 'unicorn', 'sea_unicorn'].includes(shape) ? 'sine_wave' : shape === 'ray' ? 'diagonal_glide' : (shape === 'seahorse' || shape === 'nautilus' || shape === 'starfish') ? 'vertical_drift' : shape === 'squid' ? 'vertical_pulse' : (sea.id === 1 ? (i === 13 ? 'hover' : (i % 3 === 0 ? 'diagonal_glide' : i % 2 === 0 ? 'sine_wave' : 'horizontal')) : (i % 4 === 0 ? 'hover' : i % 4 === 1 ? 'erratic' : 'horizontal'));
       const isSeraphicEel = name === 'Seraphic Ribbon Eel';
       natives.push({
@@ -57,9 +58,9 @@ export function buildRealmFish(originals) {
         baseWeight: isSeraphicEel ? 42 : Math.round(length * length / 1200 * 100) / 100,
         sizeRange: isSeraphicEel ? [145, 245] : [length, Math.round(length * 1.9)],
         scaleFactor: isSeraphicEel ? 2.85 : (0.65 + (i % 7) * 0.16), shape, movementType,
-        primaryColor: isPinkAngel ? '#f472b6' : isStripedSnake ? '#fde047' : profile.colors[i % 5],
-        secondaryColor: isPinkAngel ? '#fbcfe8' : isStripedSnake ? '#0f172a' : profile.colors[(i + 2) % 5],
-        finColor: isPinkAngel ? '#fda4af' : isStripedSnake ? '#38bdf8' : profile.colors[(i + 3) % 5],
+        primaryColor: coastalPalette?.[0] || (isPinkAngel ? '#f472b6' : isStripedSnake ? '#fde047' : profile.colors[i % 5]),
+        secondaryColor: coastalPalette?.[1] || (isPinkAngel ? '#fbcfe8' : isStripedSnake ? '#0f172a' : profile.colors[(i + 2) % 5]),
+        finColor: coastalPalette?.[2] || (isPinkAngel ? '#fda4af' : isStripedSnake ? '#38bdf8' : profile.colors[(i + 3) % 5]),
         eyeColor: '#ffffff',
         swimSpeed: shape === 'sea_snake' ? 0.35 : (0.55 + (i % 6) * 0.22 + sea.id * 0.04),
         wiggleSpeed: shape === 'sea_snake' ? 1.2 : (3 + i % 7),

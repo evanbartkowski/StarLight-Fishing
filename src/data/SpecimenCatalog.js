@@ -16,6 +16,13 @@ const key=name=>String(name||'').replace(/^Cloudkissed\s+/i,'').toLowerCase().re
 const byName=new Map([...catalog.values()].map(s=>[key(s.name),s]));
 export function resolveSavedSpecies(item) {
  if(!item)return null;
+ // Refresh the two redesigned mammals even when an old catch embeds its old
+ // species palette. Saved size, rarity, mutations and ownership stay intact.
+ const redesignedId=item.speciesId||item.species?.id||item.id;
+ if(['realm_1_coral_dugong','realm_1_pacific_sea_otter'].includes(redesignedId)&&catalog.has(redesignedId)){
+  const current=catalog.get(redesignedId);
+  return item.species?{...item.species,primaryColor:current.primaryColor,secondaryColor:current.secondaryColor,finColor:current.finColor}:current;
+ }
  if(item.species?.id&&Array.isArray(item.species.sizeRange)&&Number.isFinite(item.species.wiggleSpeed))return item.species;
  const found=catalog.get(item.speciesId)||catalog.get(item.species?.id)||catalog.get(item.id)||byName.get(key(item.name||item.species?.name));if(found)return found;
  if(item.type && item.type!=='fish')return null;
