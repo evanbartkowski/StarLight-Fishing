@@ -10,7 +10,7 @@ export const PET_SKINS = Object.freeze({
   pelican: Object.freeze({
     default: look('default', 'Coastal Seafarer', 0, 'Ivory feathers, slate wings and a sunny bill.', { top: '#ffffff', body: '#f1f5f9', shadow: '#cbd5e1', fin: '#64748b', belly: '#f8fafc', patch: '#94a3b8', accent: '#f59e0b', eye: '#0f172a' }),
     storm: look('storm', 'Storm Courier', 12, 'Slate-blue plumage, silver wing bars and a copper scarf.', { top: '#b6ceda', body: '#7894ad', shadow: '#3e586f', fin: '#304b68', belly: '#dce6ec', patch: '#96c1ce', accent: '#deaa75', eye: '#123847' }, 'scarf'),
-    sunset: look('sunset', 'Sunset Voyager', 20, 'Peach feathers, coral wings and a teal voyager ribbon.', { top: '#fff2d8', body: '#f1c9ba', shadow: '#cc8c9e', fin: '#b16d90', belly: '#fff0df', patch: '#e8acc0', accent: '#7bd2ca', eye: '#334a67' }, 'ribbon'),
+    sunset: look('sunset', 'Astral Wayfarer', 20, 'Moon-ivory plumage, an embroidered midnight mantle and a gilded comet crest.', { top: '#f5f2de', body: '#dce8e6', shadow: '#9aadc6', fin: '#3d587c', belly: '#fcf4dc', patch: '#8acbd0', accent: '#ebd093', eye: '#35588a' }, 'constellation'),
   }),
   dolphin: Object.freeze({
     default: look('default', 'Bluewater Friend', 0, 'Gracie’s gentle periwinkle-blue ocean coat.', { top: '#7c9be0', body: '#6583be', shadow: '#5370ab', fin: '#ffffff', belly: '#dbeafe', patch: '#9ec5ee', accent: '#a7e4ef', eye: '#0f172a' }),

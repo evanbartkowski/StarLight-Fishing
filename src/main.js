@@ -17,6 +17,7 @@ import './ui/VoyageProgression.css';
 import './ui/HarborRefinement.css';
 import './ui/AquariumLiving.css';
 import './ui/JournalPolish.css';
+import './ui/CasinoPolish.css';
 import { GameLoop } from './GameLoop.js';
 import { soundManager } from './audio/SoundManager.js';
 import { saveSystem } from './systems/SaveSystem.js';
@@ -416,8 +417,8 @@ function handlePointerDown(e) {
   if (gameState === 'SURFACE_IDLE') {
     if (mysteryCompanion.life.hitPet(mousePos.x, mousePos.y) || mysteryCompanion.life.hitGift(mousePos.x, mousePos.y)) {
       isMouseDown = false; pointerDownState = null;
-      if (mysteryCompanion.life.hitPet(mousePos.x, mousePos.y)) mysteryCompanion.life.interact();
-      else mysteryCompanion.life.showDiscovery();
+      if (mysteryCompanion.life.hitGift(mousePos.x, mousePos.y)) mysteryCompanion.life.collectDiscovery();
+      else mysteryCompanion.life.interact();
       return;
     }
     if (mysteryCompanion.hitTest(mousePos.x, mousePos.y)) {
@@ -449,7 +450,7 @@ function handlePointerDown(e) {
       }
     }
 
-    // 0b. Check very rare Realm 1 Drift-Isle Gambler NPC click
+    // 0b. Check the Drifting Casino in any realm
     if (oceanWorld.hitTestGamblerIsland?.(mousePos.x, mousePos.y + cameraY)) {
       soundManager.playRareChime();
       isMouseDown = false;

@@ -1,4 +1,5 @@
 import { withCanvasState } from './CanvasState.js';
+import { drawPremiumRelic } from './PremiumRelicArtwork.js';
 
 // The same small vector artifact is used in the ocean and workshop.
 export function drawRelicArtifact(ctx, relicType, time = 0, weathered = false) {
@@ -14,7 +15,8 @@ export function drawRelicArtifact(ctx, relicType, time = 0, weathered = false) {
   });
 }
 
-export function drawRealmRelic(ctx, kind, color = '#38bdf8', time = 0) {
+export function drawRealmRelic(ctx, kind, color = '#38bdf8', time = 0, id = '') {
+  if (drawPremiumRelic(ctx, id, time)) return;
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   ctx.strokeStyle = '#d97706'; ctx.fillStyle = '#173b4b'; ctx.lineWidth = 2;
   if (kind === 'tablet' || kind === 'testament' || kind === 'star_map') {

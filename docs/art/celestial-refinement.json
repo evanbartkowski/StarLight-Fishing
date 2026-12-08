@@ -1,0 +1,13 @@
+{
+  "purpose": "Companion, captain cosmetic, restored artifact and Drifting Casino refinement",
+  "source": {"kind": "original-code-authored-vector", "externalAssets": false, "license": "Original project artwork; no third-party source assets"},
+  "technicalFrame": {"engine": "Canvas 2D and inline SVG", "view": "Side and three-quarter portraits", "petPortrait": "160x160 SVG", "worldPet": "62px cached layered sprite", "artifact": "Native canvas paths cached with Path2D", "targets": ["desktop", "mobile", "reduced motion"]},
+  "direction": "Ivory highlights, jewel-tone bodies, restrained gilding, fine etched details, distinct anatomical silhouettes and slow celestial motion. Artwork shares catalog identity across gameplay and menus.",
+  "assets": [
+    {"family": "Spirit Fox, Griffin, Moonlight Bunny, Elemental Dragon, Kirin, Phoenix", "source": "src/rendering/CelestialCompanionIllustrations.js", "variants": "Existing 18 palettes and their four growth stages; Shiny colors retained", "animation": "Separate ears, wings and tails, blinking eyes, species-specific wing cadence, breathing and bounded star motes"},
+    {"family": "Astral Wayfarer skin for Evan", "source": "src/rendering/PetSkinArtwork.js", "ownership": "Existing sunset ID and purchase price preserved", "identity": "Moon-ivory plumage, embroidered midnight mantle, comet crest and gilded star clasp"},
+    {"family": "Seven restored artifacts", "source": "src/rendering/PremiumRelicArtwork.js", "ids": ["realm_1_relic_0", "realm_4_relic_0", "realm_5_relic_0", "realm_6_relic_0", "realm_7_relic_0", "realm_6_relic_1", "realm_4_relic_1"], "identity": "Scallop compass, crown shield, winged wind compass, basalt forge dial, temporal astrolabe, dragon relief tablet and exposed clockwork heart"},
+    {"family": "Seven Drifting Casino realm designs", "source": "src/rendering/DriftingCasinoArt.js", "identity": "Palm pavilion, luminous grotto, astral observatory, Atlantean columns, cloud salon, basalt forge and temporal hourglass"}
+  ],
+  "validation": {"nativeScaleContactSheets": true, "existingPaletteAndGrowthCompatibility": true, "parsedSVGStates": 720, "decodedPortraits": 240, "uniqueArtifactThumbnails": 7, "realmCasinoThemes": 7, "rasterAssetsAdded": false, "technical_checks_passed": true}
+}

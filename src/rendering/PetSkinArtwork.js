@@ -27,7 +27,7 @@ export function drawPetSkinMarkings(c, kind, skinId) {
         shape(c, q => { q.moveTo(6, 2); q.lineTo(2, 0); q.lineTo(2, 4); q.lineTo(6, 2); q.lineTo(10, 0); q.lineTo(10, 4); q.closePath(); }, p.accent, '#4a8e8d', .35);
       }
     } else if (kind === 'pelican') {
-      // Storm Courier vs Sunset Voyager: tailored headwear/crest, layered scarf & wing plumage
+      // Storm Courier and Astral Wayfarer: tailored headwear/crest, layered scarf & wing plumage
       if (look.motif === 'scarf') {
         // Fitted slate aviator strap + brass-rimmed sky-cyan goggles on brow
         shape(c, q => {
@@ -55,28 +55,21 @@ export function drawPetSkinMarkings(c, kind, skinId) {
         }
         star(c, -4.4, -2.0, 1.6, '#bae6fd');
       } else {
-        // Sunset Voyager: rose-gold crest plume, seafoam silk neckerchief with sun-pearl medallion & sunset wing bars
-        shape(c, q => { q.moveTo(4.4, -10.4); q.quadraticCurveTo(-0.4, -14.2, 2.8, -8.2); q.closePath(); }, '#fda4af', '#9d174d', 0.4);
-        shape(c, q => { q.moveTo(5.6, -10.8); q.quadraticCurveTo(2.0, -14.6, 4.0, -8.8); q.closePath(); }, p.accent, '#0f766e', 0.4);
-        shape(c, q => {
-          q.moveTo(3.2, -2.6); q.quadraticCurveTo(7.4, 0.4, 10.9, -2.4);
-          q.quadraticCurveTo(10.0, 0.9, 6.2, 1.7);
-          q.quadraticCurveTo(2.9, 1.2, 2.5, -0.8); q.closePath();
-        }, p.accent, '#115e59', 0.48);
-        shape(c, q => {
-          q.moveTo(5.8, -0.6); q.quadraticCurveTo(1.8, 4.4, -4.4, 5.4);
-          q.lineTo(-1.4, 2.6); q.lineTo(-5.2, 2.9);
-          q.quadraticCurveTo(1.2, 1.0, 4.2, -1.0); q.closePath();
-        }, p.accent, '#134e4a', 0.45);
-        // Golden sun-pearl collar medallion
-        shape(c, q => q.arc(7.3, -0.4, 1.35, 0, Math.PI * 2), '#fbbf24', '#92400e', 0.45);
-        oval(c, 7.3, -0.4, 0.72, 0.72, '#fffbeb');
-        for (let i = 0; i < 3; i++) {
-          line(c, q => {
-            q.moveTo(-7.2 + i * 2.0, -2.8); q.quadraticCurveTo(-4.8 + i * 2.0, -0.2, -3.2 + i * 2.0, 2.1);
-          }, i === 0 ? '#fef08a' : i === 1 ? '#fbcfe8' : '#99f6e4', 1.1);
-        }
-        star(c, -4.0, -1.1, 1.7, '#fffbeb');
+        // Astral Wayfarer: comet crest, midnight flight mantle and star embroidery.
+        shape(c,q=>{q.moveTo(-10,-2);q.quadraticCurveTo(-4,-8,3,-4);q.lineTo(5,2);q.lineTo(-1,6);q.lineTo(-9,3);q.closePath();},'#344c73','#d8be84',.65);
+        for(let i=0;i<4;i++)shape(c,q=>{const x=-9+i*2.5;q.moveTo(x,-1);q.quadraticCurveTo(x-1,3,x+1,5-i*.3);q.quadraticCurveTo(x+3,2,x+2,-1);q.closePath();},i%2?'#577a9b':'#405e85','#9ac9d1',.35);
+        line(c,q=>{q.moveTo(-9,1);q.quadraticCurveTo(-3,0,3,3);},'#e7d7a5',.5);
+        for(const [x,y,r]of[[-7,-2,1],[-2,0,.8],[1,2,.7]])star(c,x,y,r,'#fff1c4');
+        line(c,q=>{q.moveTo(-7,-2);q.lineTo(-2,0);q.lineTo(1,2);},'#e3dec2',.3);
+        shape(c,q=>{q.moveTo(4,-8);q.quadraticCurveTo(-2,-17,-7,-14);q.quadraticCurveTo(-1,-14,2,-8);q.closePath();},'#e9d4a4','#a99064',.4);
+        shape(c,q=>{q.moveTo(5,-9);q.quadraticCurveTo(0,-20,-3,-18);q.quadraticCurveTo(2,-16,4,-8);q.closePath();},'#a8d7dc','#527f9b',.4);
+        shape(c,q=>{q.moveTo(6,-9);q.quadraticCurveTo(6,-17,10,-17);q.quadraticCurveTo(7,-14,7,-8);q.closePath();},'#fff1cf','#bda674',.35);
+        line(c,q=>{q.moveTo(2,-9);q.quadraticCurveTo(6,-11,10,-8);},p.accent,.9);
+        star(c,6,-10,1.4,'#fff0c6');
+        shape(c,q=>{q.moveTo(3,-3);q.quadraticCurveTo(7,0,11,-2);q.lineTo(9,1);q.lineTo(4,2);q.lineTo(2,0);q.closePath();},'#335575',p.accent,.5);
+        shape(c,q=>{q.moveTo(4,0);q.quadraticCurveTo(0,4,-7,7);q.lineTo(-5,3);q.lineTo(-10,4);q.quadraticCurveTo(-1,1,3,-1);q.closePath();},'#83b4c4','#e2d1a3',.4);
+        oval(c,7,0,1.3,1.5,'#eddbac','#9a8564',.4);star(c,7,0,.8,'#fff8dd');
+
       }
     } else if (look.motif === 'tiger') {
       for (const x of [-25, -16, -7, 2]) shape(c, q => {

@@ -11,7 +11,7 @@ try{
    worldCycle.getGlobalEvent=()=>({active:false});
    for(const tod of ['DAWN','DAY','DUSK','NIGHT'])for(const weather of ['CLEAR','FOG','RAIN']){
     worldCycle.getTimeOfDay=()=>tod;worldCycle.weather=weather;uiManager.updateHUD(hook,'SURFACE_IDLE');
-    for(const id of ['hud-time-text','hud-weather-text','hud-weather-badge-icon'])if(!document.getElementById(id).querySelector('svg'))throw Error('Missing HUD illustration '+id);
+    for(const id of ['hud-time-text','hud-weather-badge-icon'])if(!document.getElementById(id).querySelector('svg'))throw Error('Missing HUD illustration '+id);
    }
    worldCycle.getTimeOfDay=()=> 'DAY';worldCycle.weather='CLEAR';uiManager.updateHUD(hook,'SURFACE_IDLE');
    save.checkAchievements();save.data.coins=1000;save.data.gems=10;

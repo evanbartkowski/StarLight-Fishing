@@ -72,7 +72,7 @@ const LEVEL_UP_TIPS = {
   5: { id: 'tip_lv5_map', icon: '🗺️', title: 'Explore Realms & Hotspots', text: 'Use your Map & Depth Chart to unlock new fantasy seas—and cast into sparkling Survey Marks for rare bite boosts.' },
   7: { id: 'tip_lv7_almanac', icon: '🏺', title: 'Almanac Clues & Relics', text: 'Check your Logbook for weather/time-of-day catch hints and restore sunken relics for extra rewards!' },
   9: { id: 'tip_lv9_aquarium', icon: '🐠', title: 'Personal Aquarium', text: 'Unlock your Personal Aquarium in the Tackle Shop to showcase trophy catches and earn passive visitor tips.' },
-  12: { id: 'tip_lv12_gambler', icon: '🎲', title: 'Drift Isle Casino', text: 'Keep an eye on the corners of Starlight Shoals—the Drift Isle casino occasionally appears with roulette and blackjack.' },
+  12: { id: 'tip_lv12_gambler', icon: '🎲', title: 'The Drifting Casino', text: 'Watch the shores of every realm for the Drifting Casino. Its roulette and blackjack tables stay for ten minutes.' },
 };
 
 const escapeScoreboardText = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
@@ -1471,6 +1471,7 @@ export class UIManager {
     document.getElementById('modal-content').innerHTML = contentHtml;
     container?.classList.toggle('catch-summary-modal', layout === 'catch-summary');
     container?.classList.toggle('bottle-letter-modal', layout === 'bottle-letter');
+    container?.classList.toggle('drifting-casino-modal', this.activeModal === 'island_casino');
     container?.classList.toggle('mystery-companion-modal', this.activeModal === 'mystery-companion');
     document.getElementById('modal-overlay').className = 'modal-overlay-visible';
     if (this.voyageObjective) this.voyageObjective.root.hidden = true;

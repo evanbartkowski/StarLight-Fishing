@@ -16,7 +16,7 @@ const SPECIES_LORE_TIES = {
   mossback_leviathan: 'Ancient cartographers carved early sea charts directly onto the coral ridges of its shell during calm dawn fogs.',
   aurora_sailfin: 'Its prismatic sail splits sunken starlight cascades into rainbow beacons visible from Astral Shimmerfall to the surface.',
   golden_coelacanth: 'Outliving seven sunken empires, fossils matching its armored fins still rest in the Captain\'s Museum.',
-  magikarp_emperor: 'Even the Drift-Isle gambler tips his hat when a golden splash breaks the waves — legends say it never fails a bold cast.',
+  magikarp_emperor: 'Even the Drifting Casino host tips his hat when a golden splash breaks the waves — legends say it never fails a bold cast.',
 };
 
 export function getFirstCatchLore(species) {

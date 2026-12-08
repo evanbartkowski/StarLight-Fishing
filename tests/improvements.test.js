@@ -503,7 +503,7 @@ test('Submarine seating & dome overlay, 5m silent AFK knitting, 30m AFK pause, m
   assert.ok(MISC_ART.sellCoin.includes('#fde047') && !MISC_ART.sellCoin.includes('currentColor'));
 });
 
-test('Casual Chrono Void fish have reduced swirl/dots and Realm 1 corner Gambler Island stays 5m with Roulette & Blackjack', async () => {
+test('Casual Chrono Void fish have reduced swirl/dots and the Drifting Casino stays ten minutes with Roulette & Blackjack', async () => {
   const { Fish } = await import('../src/entities/Fish.js');
   const { OceanWorld } = await import('../src/world/OceanWorld.js');
   const { resolveRouletteSpin, evaluateBlackjackHand, resolveBlackjackRound, getRouletteColor } = await import('../src/ui/IslandCasino.js');
@@ -533,25 +533,25 @@ test('Casual Chrono Void fish have reduced swirl/dots and Realm 1 corner Gambler
   });
   casualVoid.render(mockCtx, 0);
 
-  // 2. Realm 1 Gambler Island spawns in corner, stays 5 minutes (300s), hit-tests & renders cleanly, and vanishes on expiry or realm change
+  // 2. The Drifting Casino visits every realm for ten minutes.
   const world = new OceanWorld({ width: 1200, height: 720, getContext: () => mockCtx });
   world.currentSeaId = 1;
   const island = world.spawnGamblerIsland('right');
   assert.equal(island.active, true);
-  assert.equal(island.timer, 300);
+  assert.equal(island.timer, 600);
   world.updateGamblerIsland(2, 1);
   assert.ok(world.hitTestGamblerIsland(island.x, world.surfaceY - 22));
   world.renderGamblerIsland(mockCtx, 0);
   assert.equal(finiteErrors, 0);
 
-  // Departs after 5 minutes total
-  world.updateGamblerIsland(299, 1);
+  // Departs after ten minutes total.
+  world.updateGamblerIsland(599, 1);
   assert.equal(world.gamblerIsland.active, false);
 
-  // Immediately leaves if captain travels out of Realm 1
+  // Travels with the captain into the next realm.
   world.spawnGamblerIsland('right');
   world.updateGamblerIsland(1, 2);
-  assert.equal(world.gamblerIsland.active, false);
+  assert.equal(world.gamblerIsland.active, true);
 
   // 3. Roulette & Blackjack rules + Coins/Gems payout verification
   assert.equal(getRouletteColor(0), 'green');

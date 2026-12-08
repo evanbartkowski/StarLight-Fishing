@@ -45,8 +45,8 @@ try {
     await page.evaluate(async()=>{const g=window.bondTest;g.uiManager.closeModal();g.save.data.currentSea=6;await g.companionSystem.refresh(true);const key=`${g.save.getActiveStorageKey()}_mystery_companion_preview_v1`,record=JSON.parse(localStorage.getItem(key));record.nextDiscoveryAt=Date.now()-1000;localStorage.setItem(key,JSON.stringify(record));await g.companionSystem.refresh(true);});
     await tick();await page.locator('#companion-discovery-button').waitFor({state:'visible'});
     const before=await page.evaluate(()=>window.bondTest.save.data.coins),gift=await page.evaluate(()=>window.bondTest.companionSystem.state.discovery);
-    await page.click('#companion-discovery-button');await page.locator('#bond-collect').waitFor();await settleModal();await page.screenshot({path:`.qa/companion-life/discovery-${width}.png`});
-    await page.click('#bond-collect');await page.waitForFunction(()=>window.bondTest.companionSystem.state.discovery===null);
+    await page.screenshot({path:`.qa/companion-life/discovery-${width}.png`});
+    await page.click('#companion-discovery-button');await page.waitForFunction(()=>window.bondTest.companionSystem.state.discovery===null);
     assert.equal(await page.evaluate(()=>window.bondTest.save.data.coins),before+gift.coins);
     assert.ok((await page.evaluate(()=>window.bondTest.companionSystem.state.loreRealms)).includes(6));
     assert.equal(await page.evaluate(()=>window.bondTest.companionSystem.state.variantId),'bunny_moon');

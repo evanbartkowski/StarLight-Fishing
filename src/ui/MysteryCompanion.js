@@ -100,7 +100,8 @@ export class MysteryCompanion {
     ctx.save(); ctx.translate(pose.x, pose.y - cameraY + (this.world.boat.bobOffset || 0)); ctx.rotate(pose.angle);
     ctx.scale(pose.facingScale, 1);
     const rarity = COMPANION_RARITIES[v.rarity];
-    const split = !['otter', 'kirin'].includes(v.speciesId);
+    const size=['fox','griffin','bunny','dragon','kirin','phoenix'].includes(v.speciesId)?62:54;
+    const split = v.speciesId !== 'otter';
     const artKey = `${v.id}:${state.growthStage || 0}:${!!state.shiny}`;
     const image = companionSprite(`${artKey}:body`, () => companionSVG(v.id, false, split ? 'body' : 'full', state));
     const breathe = this.reduced ? 1 : 1 + Math.sin(this.time * 2.2) * .018;
@@ -109,21 +110,21 @@ export class MysteryCompanion {
       const limbs = companionSprite(`${artKey}:limbs`, () => companionSVG(v.id, false, 'limbs', state));
       ctx.save();
       if (!this.reduced) {
-        if (['moth', 'griffin', 'fairy', 'dragon', 'phoenix'].includes(v.speciesId)) ctx.scale(1 + Math.sin(this.time * (v.speciesId === 'moth' ? 15 : v.speciesId === 'fairy' ? 11 : 5)) * .14, 1);
+        if (['moth', 'griffin', 'fairy', 'dragon', 'phoenix'].includes(v.speciesId)) ctx.scale(1 + Math.sin(this.time * (v.speciesId === 'moth' ? 15 : v.speciesId === 'fairy' ? 11 : v.speciesId === 'griffin' ? 4.1 : v.speciesId === 'phoenix' ? 3.2 : 3.7)) * .14, 1);
         else if (v.speciesId === 'wisp') ctx.scale(1 + Math.sin(this.time * 3) * .04, 1 - Math.sin(this.time * 3) * .04);
         else { ctx.translate(0, -8); ctx.rotate(Math.sin(this.time * (v.speciesId === 'bunny' ? 3 : 2)) * .07); ctx.translate(0, 8); }
       }
-      if (limbs.complete && limbs.naturalWidth) ctx.drawImage(limbs, -27, -31, 54, 54);
+      if (limbs.complete && limbs.naturalWidth) ctx.drawImage(limbs, -size/2, -size*.574, size, size);
       ctx.restore();
     }
-    if (image.complete && image.naturalWidth) ctx.drawImage(image, -27, -31, 54, 54);
+    if (image.complete && image.naturalWidth) ctx.drawImage(image, -size/2, -size*.574, size, size);
     this.life.renderAction(ctx, v);
     if (!this.reduced) this.drawParticles(ctx, state.shiny ? '#fff0b5' : v.accent, this.life.behavior?.action ? 8 : ['common', 'uncommon'].includes(v.rarity) ? 3 : 5, 23);
     ctx.restore();
   }
   drawParticles(ctx, color, count, radius) {
     ctx.fillStyle = color;
-    for (let i = 0; i < count; i++) { const t = this.time * .55 + i * 2.399, x = Math.cos(t) * radius, y = Math.sin(t * 1.3) * radius - 4; ctx.globalAlpha = .25 + .4 * (Math.sin(t * 2) * .5 + .5); ctx.fillRect(x, y, i % 2 ? 1.5 : 2.5, i % 2 ? 1.5 : 2.5); }
+    for (let i = 0; i < count; i++) { const t = this.time * .55 + i * 2.399, x = Math.cos(t) * radius, y = Math.sin(t * 1.3) * radius - 4; ctx.globalAlpha = .25 + .4 * (Math.sin(t * 2) * .5 + .5); ctx.beginPath();if(i%2){ctx.ellipse(x,y,1,1,0,0,Math.PI*2);}else{ctx.moveTo(x,y-2.6);ctx.quadraticCurveTo(x+.5,y-.5,x+2.6,y);ctx.quadraticCurveTo(x+.5,y+.5,x,y+2.6);ctx.quadraticCurveTo(x-.5,y+.5,x-2.6,y);ctx.quadraticCurveTo(x-.5,y-.5,x,y-2.6);}ctx.fill(); }
     ctx.globalAlpha = 1;
   }
   previewNotice() { return this.service.preview ? '<p class="bond-preview">Local development preview · separate from your account companion</p>' : ''; }
@@ -251,7 +252,7 @@ export class MysteryCompanion {
         ${v ? `<p class="bond-crew-species">${pet.name} &middot; ${v.name}</p><p>${pet.description}</p>` : '<p>A floating box finds you at Level 25. Its egg hatches at Level 35, revealing one permanent magical companion.</p><p class="bond-fine">One lifelong bond. No swaps or rerolls.</p>'}
       </div></div>
       ${v ? `<div class="bond-ability"><strong>${pet.ability}</strong><span>${companionBenefit(state)}</span><small>${this.service.verified ? 'Always active, including when hidden.' : 'Connect to verify your bond.'}</small></div>
-        <div class="bond-crew-controls"><form id="bond-name-form"><label for="bond-name">Companion name <small>24 characters max</small></label><div class="bond-name-row"><input id="bond-name" value="${escape(state.name || pet.name)}" maxlength="48" required autocomplete="off"><button class="btn btn-secondary" type="submit">Save name</button></div></form><button type="button" class="btn btn-secondary" id="bond-visibility" aria-pressed="${state.visible}">${state.visible ? 'Hide companion' : 'Show companion'}</button><button class="btn btn-secondary" id="bond-affection" ${!state.visible ? 'disabled' : ''}>Give affection</button></div>
+        <div class="bond-crew-controls"><form id="bond-name-form"><label for="bond-name">Companion name <small>24 characters max</small></label><div class="bond-name-row"><input id="bond-name" value="${escape(state.name || pet.name)}" maxlength="48" required autocomplete="off"><button class="btn btn-secondary" type="submit">Save name</button></div></form><button type="button" class="btn btn-secondary" id="bond-visibility" aria-pressed="${state.visible}">${state.visible ? 'Hide companion' : 'Show companion'}</button></div>
         ${!state.revealed ? '<button type="button" class="btn btn-primary" id="bond-inspect">Meet your companion</button>' : ''}${this.life.crewHTML(state)}` : level >= 25 ? '<button type="button" class="btn btn-primary" id="bond-inspect">Inspect your mystery</button>' : `<span class="bond-milestone">Reach Level 25 &middot; ${25 - level} levels to go</span>`}
       <p class="bond-error" id="bond-preference-status" role="status">${escape(this.service.error)}</p><details class="bond-odds"><summary>Companion field guide &amp; drop rates</summary>${this.catalogHTML()}</details></section>`;
   }

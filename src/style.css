@@ -6818,7 +6818,7 @@ canvas.journal-fish-preview { width: 240px; height: 100px; max-width: 100%; obje
 @media (max-height: 650px) and (min-width: 600px) { .install-game-icon { top: 8px; right: 8px; } }
 
 /* =========================================
-   Drift-Isle Casino & Mobile Responsive Hardening
+   Drifting Casino & Mobile Responsive Hardening
    ========================================= */
 @media (max-width: 600px) {
   .modal-header { padding: 12px 14px; gap: 8px; }

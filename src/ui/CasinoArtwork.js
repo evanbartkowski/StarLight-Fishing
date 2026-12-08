@@ -12,7 +12,7 @@ export function rouletteArtwork(rotation=0,result=null){
     <svg class="roulette-wheel" id="roulette-wheel-disc" viewBox="0 0 280 280" aria-hidden="true" style="transform:rotate(${rotation}deg)"><circle cx="140" cy="140" r="132" fill="#5c5360" stroke="#d8bd99" stroke-width="3"/><circle cx="140" cy="140" r="125" fill="#c9ac8c"/>${pockets}<circle cx="140" cy="140" r="77" fill="#285962" stroke="#d8bd99" stroke-width="2"/><circle cx="140" cy="140" r="67" fill="none" stroke="#88b9b7" stroke-width="1" stroke-dasharray="2 8"/></svg>
     <svg class="roulette-ball-track" id="roulette-ball-track" viewBox="0 0 280 280" aria-hidden="true"><circle cx="140" cy="32" r="4.4" fill="#fff5df" stroke="#bca889" stroke-width="1"/></svg>
     <svg class="roulette-pointer" viewBox="0 0 280 280" aria-hidden="true"><path d="m140 6-7 13h14Z" fill="#f3dbab" stroke="#9b7f68"/></svg>
-    <div class="roulette-center ${result?'has-result':''}">${result?`<strong>${result.pocket}</strong><small class="pocket-color-${result.color}">${result.color}</small>`:`${simpleIcon('shell')}<small>Drift Isle</small>`}</div>
+    <div class="roulette-center ${result?'has-result':''}">${result?`<strong>${result.pocket}</strong><small class="pocket-color-${result.color}">${result.color}</small>`:`${simpleIcon('shell')}<small>Drifting<br/>Casino</small>`}</div>
   </div>`;
 }
 const suits={'♠':'spade','♥':'heart','♦':'diamond','♣':'club',S:'spade',H:'heart',D:'diamond',C:'club'};

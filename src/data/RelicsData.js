@@ -293,7 +293,7 @@ export const REALM_RELICS = FANTASY_SEAS.flatMap(sea => realmRelicNames[sea.id -
   id: `realm_${sea.id}_relic_${i}`, name, zone: sea.id,
   era: `${sea.name} antiquity`,
   artKind: realmRelicKinds[sea.id - 1][i],
-  drawRestored(ctx, time) { drawRealmRelic(ctx, realmRelicKinds[sea.id - 1][i], sea.skyHorizon || '#38bdf8', time); },
+  drawRestored(ctx, time) { drawRealmRelic(ctx, realmRelicKinds[sea.id - 1][i], sea.skyHorizon || '#38bdf8', time, `realm_${sea.id}_relic_${i}`); },
   description: `A unique lost relic from the ${REALM_PROFILES[sea.id].habitat}. Clean away the encrusted sediment to claim Starlight Gems.`,
   nonSellable: true,
   rawValue: 0,
