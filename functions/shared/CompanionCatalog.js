@@ -20,16 +20,16 @@ export const COMPANION_SPECIES = Object.freeze({
   phoenix: { name: 'Dawn Phoenix', rarity: 'mythical', stat: 'agility', amount: .05, ability: 'Dawnfeather', benefit: '+5% hook steering agility', motion: 'rise', description: 'Born from the first sunrise over an uncharted sea. A single feather holds the promise of another beautiful voyage.' },
 });
 const looks = {
-  bunny: [['moon', 'Moonstone', '#d8e9ff', '#a3a3ff', '#ffe0f2'], ['rose', 'Rose Quartz', '#ffd9e7', '#e394cf', '#fff0bb'], ['eclipse', 'Eclipse', '#72799c', '#b9acfa', '#c9f6ff']],
+  bunny: [['moon', 'Moonstone', '#d5dfed', '#fff8ef', '#a5b4ea'], ['rose', 'Rose Quartz', '#efa9c4', '#fff0ed', '#d96c9c'], ['eclipse', 'Eclipse', '#29324b', '#c3cfdf', '#ffbf73']],
   otter: [['pearl', 'Pearl', '#aa887d', '#edd9bb', '#a5e8e4'], ['lagoon', 'Lagoon', '#65a9b2', '#c6eeee', '#ffdc9c'], ['amber', 'Amber', '#c59156', '#f8dfb0', '#b7edc6']],
   wisp: [['seafoam', 'Seafoam', '#86f0ce', '#d7fff0', '#7acbff'], ['violet', 'Violet', '#ba98ff', '#f4dcff', '#8de5f5'], ['sunbeam', 'Sunbeam', '#ffd482', '#fff5c0', '#ffab9a']],
   moth: [['dream', 'Dreamweave', '#aa9bdd', '#ece3ff', '#f8cdb0'], ['jade', 'Jade', '#72bda7', '#d7f4bc', '#f8e3a8'], ['dusk', 'Dusk', '#db8aa9', '#ffdfd4', '#b7b4fa']],
-  fox: [['aurora', 'Aurora', '#b5d9e6', '#f1f6ff', '#86e8ca'], ['sakura', 'Sakura', '#efadbd', '#fff2e6', '#de9cf8'], ['midnight', 'Midnight', '#65739e', '#c1cff5', '#8feded']],
-  griffin: [['ivory', 'Ivory', '#e9d7b2', '#fff5df', '#b2c9ed'], ['storm', 'Storm', '#889ab9', '#e2ecf9', '#b7a0e7'], ['copper', 'Copper', '#cb9a73', '#ffe6c8', '#86cfbd']],
-  fairy: [['starlight', 'Starlight', '#b4afff', '#eeeaff', '#a9f7e4'], ['solstice', 'Solstice', '#ffd087', '#fff3c6', '#f6a8c6'], ['nebula', 'Nebula', '#d492e6', '#f3d8ff', '#8dddec']],
-  dragon: [['ember', 'Ember', '#ec927c', '#ffe3a1', '#ffbe75'], ['frost', 'Frost', '#8dbce9', '#e0f7ff', '#bcb0ff'], ['verdant', 'Verdant', '#7fbfa2', '#def5b0', '#ffda8a']],
-  kirin: [['tideglass', 'Tideglass', '#91d5cf', '#e7fff1', '#f6d994'], ['opal', 'Opal', '#d1b5e6', '#fff1f7', '#9febed'], ['golden', 'Golden', '#e9c480', '#fff3d0', '#aedfd8']],
-  phoenix: [['dawn', 'Dawn', '#f3ac86', '#ffeac0', '#ff91b1'], ['astral', 'Astral', '#a69be6', '#e9e3ff', '#a1edee'], ['prism', 'Prismatic', '#e9a9d8', '#fff1e9', '#a6e8d5']],
+  fox: [['aurora', 'Aurora', '#cfecf2', '#f8ffff', '#62dcb7'], ['sakura', 'Sakura', '#d98aab', '#fff0ed', '#b85c9b'], ['midnight', 'Midnight', '#243357', '#b6c8e8', '#71dadd']],
+  griffin: [['ivory', 'Ivory', '#aa8558', '#fff2d9', '#c8ac70'], ['storm', 'Storm', '#4d657e', '#e0ebf4', '#f4d77c'], ['copper', 'Copper', '#b96e42', '#ffe2ab', '#70af91']],
+  fairy: [['starlight', 'Starlight', '#626db1', '#edefff', '#a9dfd0'], ['solstice', 'Solstice', '#bb7a37', '#fff0bc', '#dfba58'], ['nebula', 'Nebula', '#664287', '#ddc3f4', '#82d3ec']],
+  dragon: [['ember', 'Ember', '#b75232', '#ffd084', '#ff8e37'], ['frost', 'Frost', '#3a81bd', '#d5f6ff', '#91e5ef'], ['verdant', 'Verdant', '#3f8860', '#d1e6ad', '#8fc66b']],
+  kirin: [['tideglass', 'Tideglass', '#438f91', '#d9fff0', '#cbb870'], ['opal', 'Opal', '#c4b9d8', '#fff6fa', '#83cbd4'], ['golden', 'Golden', '#b88731', '#fff0b9', '#e7c76a']],
+  phoenix: [['dawn', 'Dawn', '#dc6438', '#ffe39b', '#ff9a3d'], ['astral', 'Astral', '#554b9d', '#d6d6ff', '#7ee1ed'], ['prism', 'Prismatic', '#e8d6e6', '#fffbef', '#8bd7d5']],
 };
 export const COMPANION_VARIANTS = Object.freeze(Object.entries(looks).flatMap(([speciesId, variants]) => variants.map(([key, name, body, light, accent]) => Object.freeze({ id: `${speciesId}_${key}`, speciesId, name, body, light, accent, rarity: COMPANION_SPECIES[speciesId].rarity }))));
 const decoySpecs = [

@@ -153,6 +153,7 @@ export class TrapSystem {
     this.saveSystem.addCoins(totalGold);
     this.saveSystem.addXp(totalXp);
     this.saveSystem.data.stats.totalTrapsHarvested = (this.saveSystem.data.stats.totalTrapsHarvested || 0) + harvestedList.length;
+    this.saveSystem.checkAchievements?.();
     this.saveSystem.save();
 
     return {

@@ -15,12 +15,14 @@ export function companionSVG(variantId, animated = true, layer = 'full', appeara
   const growth = evolutionIllustration(v, body);
   let base = companionIllustration(v, body);
   if (v.stage >= 2 && ['bunny', 'otter'].includes(v.speciesId)) base = base.replace(v.speciesId === 'bunny' ? /<g class="bond-ears"[^>]*>[\s\S]*?<\/g>/g : /<g class="bond-tail"[^>]*>[\s\S]*?<\/g>/g, '');
+  const materialColor = ['bunny','fox','griffin','fairy','dragon','kirin','phoenix'].includes(v.speciesId)
+    ? '#' + v.body.slice(1).match(/../g).map(channel=>Math.round(parseInt(channel,16)*.68).toString(16).padStart(2,'0')).join('') : c;
   let drawing = growth.behind + base + growth.front;
   if (layer !== 'full') {
     const moving = /<g class="bond-(?:wing|tail|ears|flame)"[^>]*>[\s\S]*?<\/g>/g;
     drawing = layer === 'limbs' ? (drawing.match(moving) || []).join('') : drawing.replace(moving, '');
   }
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" class="bond-creature bond-${v.speciesId} ${animated ? 'bond-animated' : ''}" aria-hidden="true"><defs><linearGradient id="${id}body" x1="0" y1="0" x2=".7" y2="1"><stop stop-color="${l}"/><stop offset=".45" stop-color="${v.body}"/><stop offset="1" stop-color="${c}"/></linearGradient><radialGradient id="${id}glow"><stop stop-color="${c}" stop-opacity=".3"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient></defs>${layer === 'limbs' ? '' : `<circle cx="80" cy="82" r="76" fill="${glow}"/>`}<g class="bond-body" stroke="#455775" stroke-opacity=".22" stroke-width="1.1" stroke-linejoin="round">${drawing}</g>${layer === 'full' ? `<g class="bond-sparks">${star(26,30,4,c)}${star(131,105,5,l)}${star(115,20,3,c)}<circle cx="31" cy="114" r="2" fill="${c}"/></g>` : ''}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" class="bond-creature bond-${v.speciesId} ${animated ? 'bond-animated' : ''}" aria-hidden="true"><defs><linearGradient id="${id}body" x1="0" y1="0" x2=".7" y2="1"><stop stop-color="${l}"/><stop offset=".45" stop-color="${v.body}"/><stop offset="1" stop-color="${materialColor}"/></linearGradient><radialGradient id="${id}glow"><stop stop-color="${c}" stop-opacity=".3"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient></defs>${layer === 'limbs' ? '' : `<circle cx="80" cy="82" r="76" fill="${glow}"/>`}<g class="bond-body" stroke="#455775" stroke-opacity=".22" stroke-width="1.1" stroke-linejoin="round">${drawing}</g>${layer === 'full' ? `<g class="bond-sparks">${star(26,30,4,c)}${star(131,105,5,l)}${star(115,20,3,c)}<circle cx="31" cy="114" r="2" fill="${c}"/></g>` : ''}</svg>`;
 }
 
 export function companionDecoySVG(decoyId) {

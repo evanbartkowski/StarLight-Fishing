@@ -128,3 +128,4 @@
   .scoreboard-table td::after,.achievement-ready::after { animation:none!important; }
   .bestiary-meter-track>span { transition:none; }
 }
+.achievement-group-count{font:600 11px Arial,sans-serif;letter-spacing:.06em;color:#a9bdcf;margin-left:8px;white-space:nowrap}

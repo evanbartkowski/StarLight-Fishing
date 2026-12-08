@@ -1,3 +1,5 @@
+import {SEA_ECHO_IDS} from './DriftMessages.js';
+
 const museumExhibitCount = (data) => {
   const placements = data?.aquarium?.sanctuary?.placements || [];
   return new Set(
@@ -10,8 +12,40 @@ const museumExhibitCount = (data) => {
 const restoredRelicCount = (data) => Object.values(data?.relics || {}).filter(r => r && r.restored).length;
 const aberrationSpeciesCount = (data) => Object.keys(data?.aberrations || {}).length;
 const masteredCavernsCount = (data) => (data?.caverns?.masteredRealms || []).length;
+const bottleLetterCount = data => new Set((data?.bottleMessages || []).map(entry=>typeof entry==='string'?entry:entry?.id || entry?.text).filter(value=>typeof value==='string' && value.trim() && !SEA_ECHO_IDS.has(value))).size;
+const travelRealmCount = bond => new Set((bond?.loreRealms || []).filter(id=>Number.isInteger(id) && id>=1 && id<=7)).size;
+const completeFossilSets = data => ['megalodonJaw','dunkleosteus','plesiosaur'].filter(id=>(data?.skeletons?.[id] || 0)>=4).length;
+const grandArchiveGoals = (stats,data) => [stats.uniqueSpeciesCaught>=60,stats.echoesDiscovered>=20,bottleLetterCount(data)>=10];
+const grandLegendGoals = stats => [stats.totalFishCaught>=5000,stats.shinyFishCaught>=25,stats.mythicsCaught>=10];
+export const GRAND_ACHIEVEMENT_IDS = new Set(['cartographer_unknown','friend_of_the_deep','titan_tamer','patience_of_the_tide','museum_exhibitor','companion_shiny','grand_eternal_horizon','grand_living_legend','grand_ocean_archive','grand_ancient_world']);
 
 export const ACHIEVEMENTS = [
+  ...[
+    ['working_tides_25','The Patient Harvest',25,350,1],
+    ['working_tides_250','A Living from the Tide',250,1500,2],
+  ].map(([id,name,target,reward,level])=>({id,name,reward,level,chainId:'working_tides',chainTitle:'Working Tides',totalLevels:2,
+    description:`Harvest ${target} catches from your seabed traps.`,
+    check:stats=>(stats.totalTrapsHarvested || 0)>=target,
+    progress:stats=>({current:Math.min(target,stats.totalTrapsHarvested || 0),target}),
+  })),
+  {id:'bottle_correspondent',name:'Letters Beyond the Lanterns',reward:300,description:'Collect five different bottled letters from the open sea.',
+    check:(_s,data)=>bottleLetterCount(data)>=5,progress:(_s,data)=>({current:Math.min(5,bottleLetterCount(data)),target:5})},
+  {id:'harbor_welcome',name:'No Stranger to the Sea',reward:150,description:'Share three encounters with wandering sea travelers.',
+    check:stats=>(stats.npcInteractionsCount || 0)>=3,progress:stats=>({current:Math.min(3,stats.npcInteractionsCount || 0),target:3})},
+  {id:'deepwater_weight',name:'The Weight of Wonder',reward:700,description:'Land a single fish weighing at least 100 kg.',
+    check:stats=>(stats.heaviestCatchKg || 0)>=100,progress:stats=>({current:Math.min(100,Math.floor(stats.heaviestCatchKg || 0)),target:100})},
+  {id:'charted_horizons',name:'Beyond the Homeward Lights',reward:500,description:'Unlock three different realms on your nautical chart.',
+    check:(_s,data)=>new Set(data?.unlockedSeas || [1]).size>=3,progress:(_s,data)=>({current:Math.min(3,new Set(data?.unlockedSeas || [1]).size),target:3})},
+  {id:'grand_eternal_horizon',name:'The Compass That Came Home',reward:4000,description:'Sail all seven realms with your revealed Eternal Companion Beast.',
+    check:(_s,_d,bond)=>!!(bond?.phase==='bonded' && bond.revealed && bond.growthStage>=3 && travelRealmCount(bond)>=7),
+    progress:(_s,_d,bond)=>({current:bond?.phase==='bonded' && bond.revealed?Number(bond.growthStage>=3)+Number(travelRealmCount(bond)>=7):0,target:2})},
+  {id:'grand_living_legend',name:'The Tide Remembers Your Name',reward:6500,description:'Catch 5,000 fish, discover 25 Shiny catches, and land 10 mythic titans.',
+    check:stats=>grandLegendGoals(stats).every(Boolean),progress:stats=>({current:grandLegendGoals(stats).filter(Boolean).length,target:3})},
+  {id:'grand_ocean_archive',name:'Keeper of Lost Horizons',reward:5000,description:'Catalog 60 species, discover all 20 sea poems, and collect 10 different bottled letters.',
+    check:(stats,data)=>grandArchiveGoals(stats,data).every(Boolean),progress:(stats,data)=>({current:grandArchiveGoals(stats,data).filter(Boolean).length,target:3})},
+  {id:'grand_ancient_world',name:'The World Before the Water',reward:4500,description:'Complete all three fossil skeletons and restore 12 different relics.',
+    check:(_s,data)=>completeFossilSets(data)>=3 && restoredRelicCount(data)>=12,
+    progress:(_s,data)=>({current:Number(completeFossilSets(data)>=3)+Number(restoredRelicCount(data)>=12),target:2})},
   ...[
     ['companion_bond','A Friend for Every Tide',0,200,'Hatch your permanent Companion Beast.'],
     ['companion_awakened','A Brighter Bond',1,400,'Awaken your Companion Beast at Level 45.'],

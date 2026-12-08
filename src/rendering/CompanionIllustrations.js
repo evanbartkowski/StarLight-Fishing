@@ -1,7 +1,9 @@
 import {celestialCompanion} from './CelestialCompanionIllustrations.js';
+import {referenceCompanion} from './ReferenceCompanionArt.js';
 // Original layered vector character illustrations. Moving groups stay separate
 // for the small cached world sprites and the large animated reveal portraits.
 export function companionIllustration(v, body) {
+  const referenced=referenceCompanion(v,body);if(referenced)return referenced;
   const refined=celestialCompanion(v,body);if(refined)return refined;
   const a = v.accent, l = v.light, b = v.body;
   const e = (x,y,rx,ry,fill,extra='') => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${fill}" ${extra}/>`;

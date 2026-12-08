@@ -1,5 +1,15 @@
 // Hand-authored enamel badges. Every achievement has its own motif.
 const motifs = {
+  working_tides_25:'<path d="M12 21h24l-3 15H15Zm3 0 3-9h12l3 9M19 22v13m10-13v13M10 39q7-4 14 0t14 0" fill="none"/><path d="M24 12V7"/>',
+  working_tides_250:'<path d="M12 22h24l-3 14H15Zm3 0 3-8h12l3 8M19 23v12m10-12v12M9 40q7-4 15 0t15 0" fill="none"/><path d="m24 5 2 4 5 1-4 3 1 5-4-2-4 2 1-5-4-3 5-1Z"/>',
+  bottle_correspondent:'<path d="m19 8 9 2-1 8q8 6 5 15l-2 7-17-4 2-8q1-8 8-10l1-8" fill="none"/><path d="m17 27 6-3 5 6-6 4Z"/><path d="m10 13 2 3m21 4 4-2"/>',
+  harbor_welcome:'<path d="M24 9v27m-9-8q-3 10 9 11 12-1 9-11M10 30l5-2 2 5m14 0 2-5 5 2M19 18h10" fill="none"/><circle cx="24" cy="10" r="4" fill="none"/><path d="m8 16 3-5 3 5m20 0 3-5 3 5"/>',
+  deepwater_weight:'<path d="M15 19h18l5 20H10ZM20 19v-5a4 4 0 0 1 8 0v5" fill="none"/><path d="M17 29q7-8 14 0l4-3v8l-4-3q-7 6-14-2Z"/>',
+  charted_horizons:'<path d="m8 15 10-4 11 4 11-4v25l-11 4-11-4-10 4Zm10-4v25m11-21v25" fill="none"/><path d="m15 27 8-7 11 5" stroke-dasharray="2 3"/><circle cx="34" cy="25" r="3"/>',
+  grand_eternal_horizon:'<circle cx="24" cy="25" r="13" fill="none"/><path d="m24 14 3 8 8 3-8 3-3 8-3-8-8-3 8-3Z"/><path d="M11 7q3-4 6 0m14 0q3-4 6 0M24 5v4" fill="none"/>',
+  grand_living_legend:'<path d="m12 18-4-8 11 5 5-9 5 9 11-5-4 8v8H12ZM15 31h18l-3 9H18Z" fill="none"/><path d="m24 18 3 4-3 4-3-4Z"/><path d="M8 33q3-3 5 0m22 0q3-3 5 0"/>',
+  grand_ocean_archive:'<path d="M24 16q-9-9-17-4v26q9-5 17 1 8-6 17-1V12q-8-5-17 4Zm0 0v23" fill="none"/><path d="M12 20h7m-7 6h7m10-6h7m-7 6h7"/><path d="m24 3 2 4 4 1-4 2-2 4-2-4-4-2 4-1Z"/>',
+  grand_ancient_world:'<path d="M8 40h32M12 38V22l12-12 12 12v16M16 36V24m16 12V24" fill="none"/><path d="M19 18q6-6 10 1l-2 6-7-1Zm2 7v8m6-8v8m-6-4h6" fill="none"/><circle cx="22" cy="20" r="1"/><circle cx="27" cy="20" r="1"/>',
   companion_bond:'<path d="M16 29q0-8 8-8t8 8q-8 9-16 0Z"/><ellipse cx="14" cy="18" rx="3" ry="4"/><ellipse cx="23" cy="13" rx="3" ry="4"/><ellipse cx="32" cy="18" rx="3" ry="4"/>',
   companion_awakened:'<path d="M24 10C14 10 9 34 20 37q19 4 17-11C35 17 29 10 24 10Zm0 0 4 10-7 7 8 7" fill="none" stroke-width="2"/><path d="m12 13 1 3 3 1-3 1-1 3-1-3-3-1 3-1Z"/>',
   companion_starbound:'<path d="m24 14 3 7 8 2-7 4-1 8-7-5-7 2 2-8-4-6 8 1Z"/><path d="M14 19 8 11m24 9 8-10M18 35l-2 5m13-6 4 5" fill="none" stroke-width="2"/>',

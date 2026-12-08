@@ -1,0 +1,240 @@
+{
+  "schemaVersion": 1,
+  "source": "src/rendering/ReferenceCompanionArt.js",
+  "pipeline": "Original editable SVG source, raster-cached by the existing companion renderer. No image-generation service used.",
+  "provenance": "User-provided sprite references informed anatomy and silhouette. Original reference pixels, borders, backgrounds, and watermarks are not embedded.",
+  "portraitSize": [
+    160,
+    160
+  ],
+  "worldSize": 62,
+  "alpha": true,
+  "animation": "Existing separate wings, tail, ears, and body layers; all four growth stages and Shiny forms retained.",
+  "validation": {
+    "technical_checks_passed": true,
+    "rasterVariantsChecked": 168,
+    "expectedSize": "160x160",
+    "requireAlpha": true,
+    "nonemptyPixels": true,
+    "noSignificantEdgeClipping": true
+  },
+  "assets": [
+    {
+      "speciesId": "bunny",
+      "reference": "Seated rabbit with upright ears, soft cheeks, paws, and a round tail.",
+      "source": "src/rendering/ReferenceCompanionArt.js",
+      "license": "Original project artwork; user references used as silhouette guidance.",
+      "status": "agent-reviewed at portrait and native game scale",
+      "technical_checks_passed": true,
+      "variants": [
+        {
+          "id": "bunny_moon",
+          "name": "Moonstone",
+          "body": "#d5dfed",
+          "light": "#fff8ef",
+          "accent": "#a5b4ea"
+        },
+        {
+          "id": "bunny_rose",
+          "name": "Rose Quartz",
+          "body": "#efa9c4",
+          "light": "#fff0ed",
+          "accent": "#d96c9c"
+        },
+        {
+          "id": "bunny_eclipse",
+          "name": "Eclipse",
+          "body": "#29324b",
+          "light": "#c3cfdf",
+          "accent": "#ffbf73"
+        }
+      ]
+    },
+    {
+      "speciesId": "fox",
+      "reference": "Lean arctic fox with tall ears, a pointed muzzle, four legs, and a flowing plume tail.",
+      "source": "src/rendering/ReferenceCompanionArt.js",
+      "license": "Original project artwork; user references used as silhouette guidance.",
+      "status": "agent-reviewed at portrait and native game scale",
+      "technical_checks_passed": true,
+      "variants": [
+        {
+          "id": "fox_aurora",
+          "name": "Aurora",
+          "body": "#cfecf2",
+          "light": "#f8ffff",
+          "accent": "#62dcb7"
+        },
+        {
+          "id": "fox_sakura",
+          "name": "Sakura",
+          "body": "#d98aab",
+          "light": "#fff0ed",
+          "accent": "#b85c9b"
+        },
+        {
+          "id": "fox_midnight",
+          "name": "Midnight",
+          "body": "#243357",
+          "light": "#b6c8e8",
+          "accent": "#71dadd"
+        }
+      ]
+    },
+    {
+      "speciesId": "griffin",
+      "reference": "Eagle head and feathered wings on a four-legged lion body, with beak and talons.",
+      "source": "src/rendering/ReferenceCompanionArt.js",
+      "license": "Original project artwork; user references used as silhouette guidance.",
+      "status": "agent-reviewed at portrait and native game scale",
+      "technical_checks_passed": true,
+      "variants": [
+        {
+          "id": "griffin_ivory",
+          "name": "Ivory",
+          "body": "#aa8558",
+          "light": "#fff2d9",
+          "accent": "#c8ac70"
+        },
+        {
+          "id": "griffin_storm",
+          "name": "Storm",
+          "body": "#4d657e",
+          "light": "#e0ebf4",
+          "accent": "#f4d77c"
+        },
+        {
+          "id": "griffin_copper",
+          "name": "Copper",
+          "body": "#b96e42",
+          "light": "#ffe2ab",
+          "accent": "#70af91"
+        }
+      ]
+    },
+    {
+      "speciesId": "fairy",
+      "reference": "Winged humanoid with pointed ears, separate skin and hair colors, leaf dress, boots, and a wand.",
+      "source": "src/rendering/ReferenceCompanionArt.js",
+      "license": "Original project artwork; user references used as silhouette guidance.",
+      "status": "agent-reviewed at portrait and native game scale",
+      "technical_checks_passed": true,
+      "variants": [
+        {
+          "id": "fairy_starlight",
+          "name": "Starlight",
+          "body": "#626db1",
+          "light": "#edefff",
+          "accent": "#a9dfd0"
+        },
+        {
+          "id": "fairy_solstice",
+          "name": "Solstice",
+          "body": "#bb7a37",
+          "light": "#fff0bc",
+          "accent": "#dfba58"
+        },
+        {
+          "id": "fairy_nebula",
+          "name": "Nebula",
+          "body": "#664287",
+          "light": "#ddc3f4",
+          "accent": "#82d3ec"
+        }
+      ]
+    },
+    {
+      "speciesId": "dragon",
+      "reference": "Four-legged dragon with a long muzzle, horns, webbed wings, claws, scales, and a long tail.",
+      "source": "src/rendering/ReferenceCompanionArt.js",
+      "license": "Original project artwork; user references used as silhouette guidance.",
+      "status": "agent-reviewed at portrait and native game scale",
+      "technical_checks_passed": true,
+      "variants": [
+        {
+          "id": "dragon_ember",
+          "name": "Ember",
+          "body": "#b75232",
+          "light": "#ffd084",
+          "accent": "#ff8e37"
+        },
+        {
+          "id": "dragon_frost",
+          "name": "Frost",
+          "body": "#3a81bd",
+          "light": "#d5f6ff",
+          "accent": "#91e5ef"
+        },
+        {
+          "id": "dragon_verdant",
+          "name": "Verdant",
+          "body": "#3f8860",
+          "light": "#d1e6ad",
+          "accent": "#8fc66b"
+        }
+      ]
+    },
+    {
+      "speciesId": "kirin",
+      "reference": "Rearing scaled equine creature with branching antlers, whiskers, flowing mane, hooves, and curled tail.",
+      "source": "src/rendering/ReferenceCompanionArt.js",
+      "license": "Original project artwork; user references used as silhouette guidance.",
+      "status": "agent-reviewed at portrait and native game scale",
+      "technical_checks_passed": true,
+      "variants": [
+        {
+          "id": "kirin_tideglass",
+          "name": "Tideglass",
+          "body": "#438f91",
+          "light": "#d9fff0",
+          "accent": "#cbb870"
+        },
+        {
+          "id": "kirin_opal",
+          "name": "Opal",
+          "body": "#c4b9d8",
+          "light": "#fff6fa",
+          "accent": "#83cbd4"
+        },
+        {
+          "id": "kirin_golden",
+          "name": "Golden",
+          "body": "#b88731",
+          "light": "#fff0b9",
+          "accent": "#e7c76a"
+        }
+      ]
+    },
+    {
+      "speciesId": "phoenix",
+      "reference": "Crested bird with swept feathered wings, a curved neck, and long flame-like tail feathers.",
+      "source": "src/rendering/ReferenceCompanionArt.js",
+      "license": "Original project artwork; user references used as silhouette guidance.",
+      "status": "agent-reviewed at portrait and native game scale",
+      "technical_checks_passed": true,
+      "variants": [
+        {
+          "id": "phoenix_dawn",
+          "name": "Dawn",
+          "body": "#dc6438",
+          "light": "#ffe39b",
+          "accent": "#ff9a3d"
+        },
+        {
+          "id": "phoenix_astral",
+          "name": "Astral",
+          "body": "#554b9d",
+          "light": "#d6d6ff",
+          "accent": "#7ee1ed"
+        },
+        {
+          "id": "phoenix_prism",
+          "name": "Prismatic",
+          "body": "#e8d6e6",
+          "light": "#fffbef",
+          "accent": "#8bd7d5"
+        }
+      ]
+    }
+  ]
+}
