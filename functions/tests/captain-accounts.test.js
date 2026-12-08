@@ -25,6 +25,19 @@ test('recovery never exposes whether an email or captain exists and skips intern
   assert.deepEqual(await api.recoverCaptain(db,auth,'NoEmailCaptain',send),found);
   assert.equal(sent.length,1);
   assert.equal(JSON.parse(sent[0][1].body).email,'real@example.com');
+  assert.equal(JSON.parse(sent[0][1].body).requestType,'EMAIL_SIGNIN');
+  assert.equal(JSON.parse(sent[0][1].body).continueUrl,'https://starlightfishing.com/account-action.html');
+});
+
+test('an email recovery capability proves the attached address before changing its password',async()=>{
+ assert.equal(typeof api.resetCaptainFromEmailLink,'function');
+ let consumed=false;const updates=[];
+ const auth={getUserByEmail:async email=>({uid:'owner',email,displayName:'Captain',customClaims:{old:true}}),updateUser:async(uid,data)=>updates.push({uid,data}),setCustomUserClaims:async(uid,data)=>updates.push({uid,data})};
+ const fetcher=async(_url,options)=>{const data=JSON.parse(options.body);assert.equal(data.email,'captain@example.com');assert.equal(data.oobCode,'email-recovery-code');if(consumed)return {ok:false,json:async()=>({error:{message:'INVALID_OOB_CODE'}})};consumed=true;return {ok:true,json:async()=>({localId:'owner',email:'captain@example.com'})};};
+ await assert.rejects(api.resetCaptainFromEmailLink(auth,'captain@example.com','email-recovery-code','abc',fetcher));assert.equal(consumed,false);
+ assert.deepEqual(await api.resetCaptainFromEmailLink(auth,'captain@example.com','email-recovery-code','tiny',fetcher),{reset:true});
+ assert.deepEqual(updates,[{uid:'owner',data:{password:'starlight-v3:tiny'}},{uid:'owner',data:{old:true,passwordVersion:3}}]);
+ await assert.rejects(api.resetCaptainFromEmailLink(auth,'captain@example.com','email-recovery-code','tiny',fetcher));
 });
 
 test('four-character credentials use a versioned Firebase password and retain native and legacy login compatibility',async()=>{

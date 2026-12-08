@@ -48,9 +48,9 @@ export async function requestPasswordReset(identifier) {
   requireOfficialSite('Password recovery');
   return accountAction({action:'recover',identifier});
 }
-export async function completePasswordReset(code,password){
+export async function completePasswordReset(code,password,email){
   requireOfficialSite('Password recovery');
-  return accountAction({action:'reset',code,password});
+  return accountAction({action:'reset',code,password,...(email?{email,kind:'emailLink'}:{})});
 }
 
 export async function attachRecoveryEmail(email) {

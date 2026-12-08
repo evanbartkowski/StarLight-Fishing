@@ -23,7 +23,8 @@ export async function verifyCaptainPassword(email, password, fetcher = fetch, al
   if (typeof password !== 'string' || !password || password.length > 128) throw invalid();
   const modern=validCaptainPassword(password)?[{credential:captainCredential(password),passwordVersion:3}]:[];
   const native=[{credential:password,passwordVersion:2},...(allowLegacy?[{credential:captainCredential(password,1),passwordVersion:1}]:[])];
-  for (const {credential,passwordVersion} of version===3?modern:native) {
+  // Native fallback preserves passwords changed through older Firebase emails.
+  for (const {credential,passwordVersion} of version===3?[...modern,{credential:password,passwordVersion:2}]:native) {
     const response = await fetcher(endpoint('signInWithPassword'), {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password:credential,returnSecureToken:false}),signal:AbortSignal.timeout(15000)});
     const result = await response.json();
     if (response.ok && result.localId) return details ? {uid:result.localId,legacy:passwordVersion===1,passwordVersion} : result.localId;
@@ -52,10 +53,22 @@ export async function resetCaptainPassword(auth,code,password,fetcher=fetch){
 export async function recoverCaptain(db, auth, identifier, fetcher = fetch) {
   const user = await resolveCaptain(db,auth,identifier);
   if (user?.email && !user.email.endsWith('.invalid') && !user.disabled) {
-    const response = await fetcher(endpoint('sendOobCode'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({requestType:'PASSWORD_RESET',email:user.email,continueUrl:'https://starlightfishing.com/'}),signal:AbortSignal.timeout(15000)});
+    const response = await fetcher(endpoint('sendOobCode'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({requestType:'EMAIL_SIGNIN',email:user.email,continueUrl:'https://starlightfishing.com/account-action.html',canHandleCodeInApp:true}),signal:AbortSignal.timeout(15000)});
     if (!response.ok) throw Object.assign(Error('Recovery unavailable'),{code:'unavailable'});
   }
   return {sent:true};
+}
+
+export async function resetCaptainFromEmailLink(auth,email,code,password,fetcher=fetch){
+  if(typeof email!=='string'||email.length>254||!email.includes('@')||typeof code!=='string'||!/^[\w-]{8,2048}$/.test(code)||!validCaptainPassword(password))throw Object.assign(Error('Invalid recovery request'),{code:'invalid-argument'});
+  let user;try{user=await auth.getUserByEmail(email.trim().toLowerCase());}catch{throw invalid();}
+  if(user.disabled||!user.displayName)throw invalid();
+  const response=await fetcher(endpoint('signInWithEmailLink'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:user.email,oobCode:code,returnSecureToken:true}),signal:AbortSignal.timeout(15000)});
+  const proof=await response.json();
+  if(!response.ok||proof.localId!==user.uid)throw Object.assign(Error('This recovery link has expired or has already been used.'),{code:'invalid-argument'});
+  await auth.updateUser(user.uid,{password:captainCredential(password)});
+  await auth.setCustomUserClaims(user.uid,{...user.customClaims,passwordVersion:3});
+  return {reset:true};
 }
 
 export async function limitCaptainAttempts(db, ip, identifier, action, now = Date.now()) {

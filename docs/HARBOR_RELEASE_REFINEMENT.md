@@ -38,9 +38,14 @@ captain names remain 3–20 characters. Firebase receives a versioned credential
 and continues to store its salted password hash. Existing native and legacy
 accounts keep their credential versions. The `/account-action.html` handler
 validates Firebase recovery codes, checks confirmation, and submits a reset to
-the rate-limited captain service. Firebase consumes the email code, and the
-credential version is updated after a successful reset. Other email actions
-continue through Firebase's established handler. New passwords are never stored
+the rate-limited captain service. Recovery uses Firebase's built-in email link:
+the recipient confirms the attached email, Firebase consumes its one-time code,
+and the service applies the new hashed credential and version to that same UID.
+This uses the existing email templates because Firebase rejects custom template
+URLs for this project. Run `npm run configure:recovery` with an authorized
+Firebase CLI account to enable email links alongside password login. Older
+native password-reset codes remain supported. Other email actions continue
+through Firebase's established handler. New passwords are never stored
 in game saves, name mappings, or local account records.
 
 Validation: unit and backend suites; real Auth/Firestore emulator registration,

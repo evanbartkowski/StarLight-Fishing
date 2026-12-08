@@ -41,6 +41,7 @@
     "test:journal": "node tests/journal-navigation.mjs && node tests/journal-refinement.mjs",
     "test:harbor:release": "node tests/harbor-release.mjs && node tests/account-action.mjs",
     "test:accounts:emulator": "firebase emulators:exec --only auth,firestore --project demo-starlight-fishing --config firebase.accounts-test.json \"node functions/tests/captain-accounts.emulator.mjs\"",
+    "configure:recovery": "node scripts/configure-email-recovery.cjs",
     "test:seahorses": "node --test tests/seahorse-motion.test.js tests/graceful-creatures.test.js && node tests/mermaid-family.mjs",
     "test:aquarium:expansion": "node --test tests/aquarium-expansion.test.js && node tests/aquarium-expansion.mjs && node tests/aquarium-art.mjs",
     "test:guidance": "node --test tests/voyage-guidance.test.js && node tests/first-play.mjs && node tests/guided-cast.mjs && node tests/first-cast-shop.mjs && node tests/shoals-scenery.mjs",
