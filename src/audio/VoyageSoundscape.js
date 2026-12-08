@@ -1,3 +1,4 @@
+import {voyageMediaUrl} from './VoyageNarration.js';
 // A quiet original D-minor pad beneath the supplied narration and its sea sounds.
 // This has its own gain; game buses stay muted until the prepared scene is visible.
 export function voyageSoundscape(context,{muted=false,musicVolume=.5}={}){
@@ -20,7 +21,7 @@ export function voyageSoundscape(context,{muted=false,musicVolume=.5}={}){
 function mediaSoundscape(volume){
  if(typeof Audio==='undefined')return null;
  // A quiet baked copy keeps the same mix in WebViews without Web Audio.
- const audio=new Audio('/audio/voyage-pad-21e4f61d2174.mp3');audio.preload='auto';audio.volume=Math.max(0,Math.min(1,volume));let stopped=false;
+ const audio=new Audio(voyageMediaUrl('/audio/voyage-pad-21e4f61d2174.mp3'));audio.preload='auto';audio.volume=Math.max(0,Math.min(1,volume));let stopped=false;
  const resume=()=>{if(!stopped)audio.play()?.catch?.(()=>{});};resume();
  return{pause(){audio.pause();},resume,stop(){
   if(stopped)return;stopped=true;const initial=audio.volume,start=performance.now();

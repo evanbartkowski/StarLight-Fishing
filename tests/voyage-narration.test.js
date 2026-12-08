@@ -1,6 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {VoyageNarration} from '../src/audio/VoyageNarration.js';
+import {VoyageNarration,voyageMediaUrl,INTRO_AUDIO_SRC} from '../src/audio/VoyageNarration.js';
+
+test('streamed audio preserves byte ranges through Hosting while local and offline playback use the core cache',()=>{
+ for(const hostname of ['starlightfishing.com','www.starlightfishing.com']){
+  assert.equal(voyageMediaUrl(INTRO_AUDIO_SRC,{pageUrl:`https://${hostname}/`,online:true}),'https://starlight-fishing.web.app'+INTRO_AUDIO_SRC);
+  assert.equal(voyageMediaUrl(INTRO_AUDIO_SRC,{pageUrl:`https://${hostname}/`,online:false}),INTRO_AUDIO_SRC);
+ }
+ for(const origin of ['http://127.0.0.1:5173','https://starlight-fishing.web.app'])assert.equal(voyageMediaUrl(INTRO_AUDIO_SRC,{pageUrl:origin,online:true}),INTRO_AUDIO_SRC);
+});
 
 function context(){
  const starts=[],gain={value:1,setTargetAtTime(value){this.value=value;}};
