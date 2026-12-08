@@ -2612,7 +2612,7 @@ export class Fish {
       }
     }
 
-    // Magma Caldera Trench: Unique, species-tailored volcanic and lava monster artwork
+    // Hellfire Trench: Unique, species-tailored volcanic and lava monster artwork
     if (this.isCaldera && !isHooked) {
       if (ENHANCED_FISH_VISUALS && renderCalderaEnhancedAccent(ctx, this, primary, secondary, finColor)) {
         // Enhanced Caldera glow/veins already keep eyes & silhouettes sharp

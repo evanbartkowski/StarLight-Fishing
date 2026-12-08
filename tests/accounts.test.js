@@ -22,6 +22,48 @@ function fixture(remote = null) {
   return { manager, cloud, calls };
 }
 
+test('new captains require a long password and validate optional recovery email', async () => {
+  const { manager, calls } = fixture();
+  assert.equal((await manager.register('Captain', 'short')).success, false);
+  assert.equal((await manager.register('Captain', 'a long ocean password', { email:'broken' })).success, false);
+  assert.equal(calls.length, 0);
+});
+
+test('email login stores the canonical captain identity without a local password verifier', async () => {
+  const { manager } = fixture({snapshot:'{"level":30}',revision:2});
+  assert.equal((await manager.login('captain@example.com','a long ocean password')).success,true);
+  assert.equal(manager.accounts.captain.username,'Captain');
+  assert.equal(manager.accounts.captain.passwordHash,undefined);
+  assert.equal(manager.accounts['captain@example.com'],undefined);
+});
+
+test('guest upgrade copies the complete save and keeps the original guest backup', async () => {
+  const {manager,cloud} = fixture();
+  const guest = JSON.stringify({level:27,coins:1200,inventory:[{instanceId:'treasure'}],settings:{musicVolume:.2}});
+  storage.set('seven_seas_fishing_save_v2',guest);
+  const result = await manager.register('Captain','a long ocean password',{email:'captain@example.com',preserveGuest:true});
+  assert.equal(result.success,true);
+  assert.equal(storage.get('ssf_save_user_captain'),guest);
+  assert.equal(storage.get('seven_seas_fishing_save_v2'),guest);
+  assert.equal(manager.cloudSession.snapshot,guest);
+  assert.equal(manager.accounts.captain.passwordHash,undefined);
+});
+
+test('manual cloud sync is offered for unsent progress and failures, never for a guest or a clean save', async () => {
+  const {manager} = fixture({snapshot:'{"level":2}',revision:1});
+  const statuses=[];
+  const unwatch=manager.watchCloud(()=>statuses.push(manager.cloudStatus));
+  assert.equal(manager.needsCloudSync(),false);
+  await manager.login('Captain','password');
+  assert.equal(manager.needsCloudSync(),false);
+  storage.set(manager.getActiveSaveKey(),'{"level":3}');
+  assert.equal(manager.needsCloudSync(),true);
+  await manager.syncCloudSave();
+  assert.equal(manager.needsCloudSync(),false);
+  assert.ok(statuses.includes('Saved to cloud'));
+  unwatch();
+});
+
 test('purchase sync waits for an in-flight save and flushes newer local progress', async () => {
   const f = fixture({ snapshot: '{"gems":1}', revision: 1 });
   await f.manager.login('Captain', 'password');
@@ -134,7 +176,7 @@ test('registration starts clean while autosaves stay with the previously loaded 
     writeCloudSave: async () => { throw new Error('New registration must not upload inherited progress'); },
   });
   try {
-    assert.equal((await accountManager.register('NewCaptain', 'password')).success, true);
+    assert.equal((await accountManager.register('NewCaptain', 'a long ocean password')).success, true);
     save.save(); // Game loop can autosave before the UI finishes switching.
     assert.equal(storage.get('ssf_save_user_newcaptain'), undefined);
     assert.equal(JSON.parse(storage.get('ssf_save_user_previous')).level, 28);

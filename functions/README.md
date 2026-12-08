@@ -41,3 +41,25 @@ rejects mismatched Stripe Prices. Deploy `buyPremium`, `aquariumAction`,
 functions. See [database rollout](../docs/DATABASE_SCHEMA.md) for document schemas,
 save-version handling, transaction guarantees, and the client-reported gameplay
 trust boundary. No production rollout is performed by the local test commands.
+
+## Captain accounts and recovery
+
+`captainAccount` privately resolves usernames, verifies credentials with Firebase
+Authentication, reserves unique captain names, and requests Firebase password
+reset emails. `captainNames` and `captainAuthLimits` are server-only collections;
+clients cannot read them. Passwords and email addresses never enter leaderboards.
+Firebase owns password hashing; cloud accounts have no local password verifier.
+The old credential prefix is supported only for compatibility with legacy accounts.
+Guest conversion copies the full save and keeps the original guest backup.
+
+Production Auth settings require 12–128 characters for new passwords, retain
+existing-password sign-in, and enable email enumeration protection. Authorized
+domains include `starlightfishing.com` and the existing Firebase domains. Keep
+these settings when changing the Auth configuration; recovery links return to
+the custom domain. Existing captains can verify and attach an email in Settings
+without changing their UID or losing their username.
+
+Run the recovery integration test with
+`firebase emulators:exec --only auth,firestore --project demo-starlight-fishing --config firebase.accounts-test.json "node functions/tests/captain-accounts.emulator.mjs"`.
+It uses local emulators, including their email action outbox, and never sends
+real recovery mail or changes production accounts.

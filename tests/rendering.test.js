@@ -1809,7 +1809,7 @@ test('public SEO describes the game accurately with one canonical URL', async ()
     assert.ok(desc && !seenDescriptions.has(desc), `${page} unique description`);
     seenTitles.add(title);
     seenDescriptions.add(desc);
-    assert.ok(doc.includes('<h1>') && doc.includes('starlight-favicon-48x48.png'), `${page} has h1 and branded favicon`);
+    assert.ok(doc.includes('<h1>') && doc.includes('starlight-wave-icon-48x48.png'), `${page} has h1 and branded favicon`);
     assert.ok(!doc.includes('aggregateRating'), `${page} has no invented ratings`);
     const ldJson = JSON.parse(doc.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
     assert.ok(ldJson['@graph'].some(n => n['@type'] === 'WebPage' && n.url === canonicalUrl), `${page} WebPage schema`);
@@ -1817,7 +1817,7 @@ test('public SEO describes the game accurately with one canonical URL', async ()
   }
   const notFound = fs.readFileSync('public/404.html', 'utf8');
   assert.match(notFound, /name="robots" content="noindex,\s*follow"/, '404 page prevents indexing');
-  assert.ok(notFound.includes('starlight-favicon.ico'), '404 preserves full favicon consistency');
+  assert.ok(notFound.includes('starlight-wave-icon.ico'), '404 preserves full favicon consistency');
   const schema = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
   const graph = schema['@graph'];
   const game = graph.find(node => [].concat(node['@type']).includes('VideoGame'));

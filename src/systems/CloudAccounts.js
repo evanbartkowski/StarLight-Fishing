@@ -1,5 +1,6 @@
 import { initializeApp, getApps } from 'firebase/app';
-import { initializeAuth, browserLocalPersistence, createUserWithEmailAndPassword, signInWithEmailAndPassword, updateProfile, signOut } from 'firebase/auth';
+import { initializeAuth, browserLocalPersistence, createUserWithEmailAndPassword, signInWithEmailAndPassword, updateProfile, signOut, deleteUser, sendEmailVerification, verifyBeforeUpdateEmail } from 'firebase/auth';
+import { getFunctions, httpsCallable } from 'firebase/functions';
 import { getFirestore, getDoc, doc, runTransaction, serverTimestamp } from 'firebase/firestore/lite';
 import { ITCH_BUILD, requireOfficialSite } from '../platform/itchHost.js';
 
@@ -21,15 +22,38 @@ export function captainEmail(username) {
   return `${Array.from(username.trim().toLowerCase()).map(char => char.charCodeAt(0).toString(16).padStart(2, '0')).join('')}@captains.starlight-fishing.invalid`;
 }
 
-export async function authenticate(username, password, create = false) {
+const accountAction = async data => (await httpsCallable(getFunctions(getCloudClient().auth.app,'us-central1'),'captainAccount',{timeout:60000})(data)).data;
+
+export async function authenticate(username, password, create = false, {email='',legacy=false} = {}) {
   requireOfficialSite('Captain accounts and cloud saves');
   const { auth } = getCloudClient();
   await auth.authStateReady();
-  // Compatibility prefix lets existing four-character passwords migrate intact.
-  const credential = `starlight-v1:${password}`;
-  const result = await (create ? createUserWithEmailAndPassword : signInWithEmailAndPassword)(auth, captainEmail(username), credential);
-  if (create) await updateProfile(result.user, { displayName: username });
+  let result;
+  if (create) {
+    result = await createUserWithEmailAndPassword(auth,email || captainEmail(username),legacy ? `starlight-v1:${password}` : password);
+    try {
+      await updateProfile(result.user,{displayName:username});
+      await accountAction({action:'claim',username,legacy});
+    } catch(error) { await deleteUser(result.user).catch(()=>{}); throw error; }
+    if (email) await sendEmailVerification(result.user).catch(()=>{});
+  } else {
+    const identity=await accountAction({action:'login',identifier:username,password});
+    result=await signInWithEmailAndPassword(auth,identity.email,identity.legacy ? `starlight-v1:${password}` : password);
+  }
   return { uid: result.user.uid, username: result.user.displayName || username, createdAt: Date.parse(result.user.metadata.creationTime) || Date.now() };
+}
+
+export async function requestPasswordReset(identifier) {
+  requireOfficialSite('Password recovery');
+  return accountAction({action:'recover',identifier});
+}
+
+export async function attachRecoveryEmail(email) {
+  const {auth}=getCloudClient(); await auth.authStateReady();
+  if (!auth.currentUser) throw new Error('Sign in again before attaching an email.');
+  // Preserve username lookup before Firebase replaces an old internal alias.
+  await accountAction({action:'claim',username:auth.currentUser.displayName,legacy:true});
+  await verifyBeforeUpdateEmail(auth.currentUser,email,{url:'https://starlightfishing.com/'});
 }
 
 export async function logoutCloud() {

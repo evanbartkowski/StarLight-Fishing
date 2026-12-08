@@ -243,11 +243,11 @@ export const QUEST_POOL = [
   },
   {
     id: 'caldera_lava_contract',
-    title: 'Magma Caldera Expedition',
+    title: 'Hellfire Trench Expedition',
     category: 'fantasy',
     rarity: 'rare',
     icon: '🌋',
-    description: 'Catch 2 molten or volcanic creatures from Sea 6: Magma Caldera Trench.',
+    description: 'Catch 2 molten or volcanic creatures from Sea 6: Hellfire Trench.',
     target: 2,
     rewardCoins: 580,
     rewardXp: 250,

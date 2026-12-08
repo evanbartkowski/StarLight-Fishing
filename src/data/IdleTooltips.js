@@ -38,7 +38,7 @@ export const IDLE_TOOLTIPS = Object.freeze([
   { category: 'Lore', icon: '🌙', text: 'Under the Astral Shimmerfall, tides rise not toward the moon alone, but toward drifting echoes of forgotten constellations.' },
   { category: 'Lore', icon: '🏛️', text: 'The marble arches of Sunken Atlantis were carved without mortar, locked together by brass star-charts tuned to ocean currents.' },
   { category: 'Lore', icon: '☁️', text: 'High above the horizon in Whispering Aether Sea, water droplets linger in silver clouds before spiraling softly back as sea mist.' },
-  { category: 'Lore', icon: '🔥', text: 'At the floor of Magma Caldera, crystal-shelled salamanders weave nests beside hydrothermal chimneys hot enough to melt iron hooks.' },
+  { category: 'Lore', icon: '🔥', text: 'At the floor of Hellfire Trench, crystal-shelled salamanders weave nests beside hydrothermal chimneys hot enough to melt iron hooks.' },
   { category: 'Lore', icon: '⏳', text: 'Chrono-Void eddies bend currents sideways; creatures there swim cleanly past clocks that have already stopped ticking.' },
   { category: 'Lore', icon: '📜', text: 'Every cavern expedition leaves echoes behind—some say the Forgotten Explorer never truly vanished, only chartered a deeper sea.' },
   { category: 'Lore', icon: '🦎', text: 'Amphibian guardians of the grottoes carry crystal ridges and lunar crescents grown over decades in mineral-rich dark pools.' },

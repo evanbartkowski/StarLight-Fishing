@@ -1,4 +1,5 @@
 import { captainEmail, publicAquarium } from './aquarium.js';
+import {resolveCaptain} from './captainAccounts.js';
 
 async function accountLookup(lookup) {
   try { return await lookup(); }
@@ -45,7 +46,7 @@ export async function resolveAquariumVisit(db, auth, rawHost) {
   // Resolve the registered username as well, instead of treating that empty
   // anonymous save as the captain's current display.
   const registeredName=target.profile.data()?.username || target.published.data()?.username || user?.displayName || (!user?host:null);
-  if(registeredName&&user?.email!==captainEmail(registeredName)){const registered=await accountLookup(()=>auth.getUserByEmail(captainEmail(registeredName)));if(registered)user=registered;}
+  if(registeredName&&user?.email!==captainEmail(registeredName)){const registered=await resolveCaptain(db,auth,registeredName);if(registered)user=registered;}
   if (user && user.uid !== target.uid) target = await read(user.uid);
   if (!user && !target.save.exists && !target.published.exists) {
     if (!target.profile.exists) {

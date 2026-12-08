@@ -222,13 +222,13 @@ They shine in every piece of it.”</blockquote>
               <form class="auth-inputs-form" id="form-auth-login" onsubmit="return false;">
                 <div class="auth-input-group">
                   <span class="auth-input-icon">👤</span>
-                  <input type="text" class="auth-input" id="auth-login-user" aria-label="Username" placeholder="Username" autocomplete="username" maxlength="20" required />
+                  <input type="text" class="auth-input" id="auth-login-user" aria-label="Username or email" placeholder="Username or email" autocomplete="username" maxlength="254" required />
                 </div>
                 <div class="auth-input-group">
                   <span class="auth-input-icon">🔒</span>
-                  <input type="password" class="auth-input" id="auth-login-pass" aria-label="Password" placeholder="Password" autocomplete="current-password" maxlength="32" required />
+                  <input type="password" class="auth-input" id="auth-login-pass" aria-label="Password" placeholder="Password" autocomplete="current-password" maxlength="128" required />
                 </div>
-                <div class="auth-feedback" id="auth-login-feedback"></div>
+                <button type="button" class="auth-recovery-link" id="btn-forgot-password">Forgot password?</button><div class="auth-feedback" id="auth-login-feedback" role="status"></div>
                 <button type="submit" class="btn btn-primary btn-welcome-start" id="btn-auth-login">
                   <svg class="welcome-btn-art" viewBox="0 0 320 64" preserveAspectRatio="none" aria-hidden="true"><g class="welcome-btn-wave-back"><path d="M0 44 Q40 36 80 44 T160 44 T240 44 T320 44 T400 44 T480 44 L480 64 L0 64 Z" fill="rgba(147,197,253,0.16)"/><path d="M0 44 Q40 36 80 44 T160 44 T240 44 T320 44 T400 44 T480 44" fill="none" stroke="rgba(191,219,254,0.28)" stroke-width="1.1"/></g><g class="welcome-btn-wave-front"><path d="M0 50 Q40 43 80 50 T160 50 T240 50 T320 50 T400 50 T480 50 L480 64 L0 64 Z" fill="rgba(224,242,254,0.14)"/></g><circle class="welcome-btn-star s1" cx="26" cy="17" r="1.4" fill="rgba(255,250,214,0.82)"/><circle class="welcome-btn-star s3" cx="68" cy="27" r="1.1" fill="rgba(224,242,254,0.72)"/><circle class="welcome-btn-star s2" cx="254" cy="18" r="1.2" fill="rgba(255,250,214,0.8)"/><circle class="welcome-btn-star s4" cx="294" cy="27" r="1.5" fill="rgba(224,242,254,0.76)"/><path class="welcome-btn-star s2" d="M44 12 L45.4 15.5 L49 16.8 L45.4 18.1 L44 21.6 L42.6 18.1 L39 16.8 L42.6 15.5 Z" fill="rgba(255,248,205,0.82)"/><path class="welcome-btn-star s3" d="M276 11 L277.3 14.2 L280.5 15.4 L277.3 16.6 L276 19.8 L274.7 16.6 L271.5 15.4 L274.7 14.2 Z" fill="rgba(255,248,205,0.78)"/><path class="welcome-btn-star s4" d="M104 12 L104.9 14.4 L107.3 15.2 L104.9 16 L104 18.4 L103.1 16 L100.7 15.2 L103.1 14.4 Z" fill="rgba(224,242,254,0.68)"/></svg>
                   <span>Log In &amp; Set Sail</span>
@@ -246,9 +246,9 @@ They shine in every piece of it.”</blockquote>
                 </div>
                 <div class="auth-input-group">
                   <span class="auth-input-icon">🔒</span>
-                  <input type="password" class="auth-input" id="auth-reg-pass" aria-label="Choose a password" placeholder="Choose Password (min 4 chars)" autocomplete="new-password" maxlength="32" required />
+                  <input type="password" class="auth-input" id="auth-reg-pass" aria-label="Choose a password" placeholder="Password (at least 12 characters)" autocomplete="new-password" minlength="12" maxlength="128" required />
                 </div>
-                <div class="auth-feedback" id="auth-reg-feedback"></div>
+                <div class="auth-input-group"><span class="auth-input-icon" aria-hidden="true">@</span><input type="email" class="auth-input" id="auth-reg-email" aria-label="Email address (optional)" placeholder="Email (optional, for password recovery)" autocomplete="email" maxlength="254"></div><p class="auth-email-note">Optional email lets you recover a forgotten password.</p><div class="auth-feedback" id="auth-reg-feedback" role="status"></div>
                 <button type="submit" class="btn btn-primary btn-welcome-start" id="btn-auth-register">
                   <svg class="welcome-btn-art" viewBox="0 0 320 64" preserveAspectRatio="none" aria-hidden="true"><g class="welcome-btn-wave-back"><path d="M0 44 Q40 36 80 44 T160 44 T240 44 T320 44 T400 44 T480 44 L480 64 L0 64 Z" fill="rgba(147,197,253,0.16)"/><path d="M0 44 Q40 36 80 44 T160 44 T240 44 T320 44 T400 44 T480 44" fill="none" stroke="rgba(191,219,254,0.28)" stroke-width="1.1"/></g><g class="welcome-btn-wave-front"><path d="M0 50 Q40 43 80 50 T160 50 T240 50 T320 50 T400 50 T480 50 L480 64 L0 64 Z" fill="rgba(224,242,254,0.14)"/></g><circle class="welcome-btn-star s1" cx="26" cy="17" r="1.4" fill="rgba(255,250,214,0.82)"/><circle class="welcome-btn-star s3" cx="68" cy="27" r="1.1" fill="rgba(224,242,254,0.72)"/><circle class="welcome-btn-star s2" cx="254" cy="18" r="1.2" fill="rgba(255,250,214,0.8)"/><circle class="welcome-btn-star s4" cx="294" cy="27" r="1.5" fill="rgba(224,242,254,0.76)"/><path class="welcome-btn-star s2" d="M44 12 L45.4 15.5 L49 16.8 L45.4 18.1 L44 21.6 L42.6 18.1 L39 16.8 L42.6 15.5 Z" fill="rgba(255,248,205,0.82)"/><path class="welcome-btn-star s3" d="M276 11 L277.3 14.2 L280.5 15.4 L277.3 16.6 L276 19.8 L274.7 16.6 L271.5 15.4 L274.7 14.2 Z" fill="rgba(255,248,205,0.78)"/><path class="welcome-btn-star s4" d="M104 12 L104.9 14.4 L107.3 15.2 L104.9 16 L104 18.4 L103.1 16 L100.7 15.2 L103.1 14.4 Z" fill="rgba(224,242,254,0.68)"/></svg>
                   <span>Create Account &amp; Set Sail</span>

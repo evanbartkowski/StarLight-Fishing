@@ -2656,7 +2656,7 @@ export class OceanWorld {
       this.renderAetherSkyIslands(ctx, cameraY, screenHeight);
     }
 
-    // Sea 6: Magma Caldera Trench Embers & Volcanic Spire (410 - 530m)
+    // Sea 6: Hellfire Trench Embers & Volcanic Spire (410 - 530m)
     if (this.currentSeaId === 6) {
       this.renderThermalVentBackground(ctx, cameraY, screenHeight);
     }
@@ -3516,7 +3516,7 @@ export class OceanWorld {
     ctx.restore();
   }
 
-  // Sea 6: Magma Caldera Trench Deep Ambient Thermal Heat & Vents
+  // Sea 6: Hellfire Trench Deep Ambient Thermal Heat & Vents
   renderThermalVentBackground(ctx, cameraY, screenHeight) {
     drawCalderaThermalVents(ctx,this.worldWidth,this.surfaceY,cameraY,screenHeight,this.causticTimer);
   }

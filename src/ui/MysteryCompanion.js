@@ -44,12 +44,10 @@ export class MysteryCompanion {
   layout() { return getVesselLayout(this.service.save.getUpgradeLevel('boatVessel') || 0, this.world.boat.width, this.world.boat.height, this.service.save.getBoatHull()); }
   boxPose() {
     const width = this.world.worldWidth || innerWidth, halfWidth = this.layout().halfWidth;
-    const minX = 36;
-    const leftMax = Math.max(minX, this.world.boat.x - halfWidth - 46);
-    const drift = this.reduced ? 0.5 : (0.5 + 0.5 * Math.sin(this.time * 0.32));
-    const x = minX + (leftMax - minX) * drift;
-    const y = this.world.surfaceY - 8 + (this.reduced ? 0 : Math.sin(this.time * 1.55) * 4);
-    const tilt = this.reduced ? 0 : Math.sin(this.time * 1.15) * 0.06;
+    const anchor = Math.max(36, this.world.boat.x - halfWidth - 46);
+    const x = anchor + (this.reduced ? 0 : Math.sin(this.time * .45) * 2);
+    const y = this.world.surfaceY - 8 + (this.reduced ? 0 : Math.sin(this.time * 1.1) * 2);
+    const tilt = this.reduced ? 0 : Math.sin(this.time * .9) * .025;
     return { x: Math.max(32, Math.min(width - 32, x)), y, tilt };
   }
   hitTest(x, y) { const p = this.boxPose(); return this.safe && !this.surfaceButton.hidden && Math.abs(x - p.x) <= 28 && Math.abs(y - p.y) <= 28; }

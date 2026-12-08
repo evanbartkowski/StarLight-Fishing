@@ -1173,7 +1173,7 @@ const ORIGINAL_SPECIES = [
   },
 
   // ==========================================
-  // SEA 6: Magma Caldera Trench (410 - 530m)
+  // SEA 6: Hellfire Trench (410 - 530m)
   // Volcanic reefs, obsidian spires, floating embers
   // ==========================================
   {

@@ -6,16 +6,21 @@ const GUEST_SAVE_KEY = 'seven_seas_fishing_save_v2';
 export class AccountManager {
   constructor() {
     this.accounts = this.loadAccounts();
+    if(this._needsHashCleanup)this.saveAccounts();
     this.activeUser = this.loadActiveSession();
     this.cloudSession = null;
     this.cloudStatus = 'Local save';
+    this.cloudListeners = new Set();
     this.loadCloud = () => import('./CloudAccounts.js');
   }
 
   loadAccounts() {
     try {
       const raw = localStorage.getItem(ACCOUNTS_STORAGE_KEY);
-      return raw ? JSON.parse(raw) : {};
+      const accounts = raw ? JSON.parse(raw) : {};
+      // Firebase owns password verification. Remove obsolete cloud-account hashes.
+      for (const account of Object.values(accounts)) if (account.cloudUid && account.passwordHash) {delete account.passwordHash;this._needsHashCleanup=true;}
+      return accounts;
     } catch (e) {
       console.warn('Failed to parse accounts from localStorage:', e);
       return {};
@@ -64,6 +69,7 @@ export class AccountManager {
   }
 
   async hashPassword(password) {
+    // Read-only compatibility for accounts created before Firebase migration.
     const salt = '_starlight_ocean_secret_salt_';
     const text = password + salt;
 
@@ -77,7 +83,7 @@ export class AccountManager {
       }
     }
 
-    // High quality deterministic Fowler-Noll-Vo / DJB2 fallback hash
+    // Legacy verifier only. Never used for newly registered cloud accounts.
     let hash = 2166136261;
     for (let i = 0; i < text.length; i++) {
       hash ^= text.charCodeAt(i);
@@ -111,7 +117,7 @@ export class AccountManager {
     return !!this.accounts[norm];
   }
 
-  async register(username, password) {
+  async register(username, password, { email = '', preserveGuest = false, legacy = false } = {}) {
     const trimmed = (username || '').trim();
     if (!trimmed) {
       return { success: false, message: 'Please enter a username.' };
@@ -125,26 +131,28 @@ export class AccountManager {
     if (!/^[a-zA-Z0-9_\- ]+$/.test(trimmed)) {
       return { success: false, message: 'Username can only contain letters, numbers, spaces, and hyphens.' };
     }
-    if (!password || password.length < 4) {
-      return { success: false, message: 'Password must be at least 4 characters long.' };
+    if (!password || password.length < (legacy ? 4 : 12) || password.length > 128) {
+      return { success: false, message: 'Use a password of 12 to 128 characters. A long, unique passphrase works well.' };
     }
+    email = email.trim().toLowerCase();
+    if (email && (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254 || email.endsWith('.invalid'))) return { success:false, message:'Enter a valid email address, or leave email blank.' };
+    if (preserveGuest && !this.isGuest()) return {success:false,message:'Only guest progress can be converted into a new captain.'};
+    const guestSnapshot = preserveGuest ? localStorage.getItem(GUEST_SAVE_KEY) : null;
 
     const norm = this.normalizeUsername(trimmed);
     if (this.accounts[norm]) {
       return { success: false, message: `Account "${trimmed}" already exists. Please log in instead.` };
     }
 
-    const hash = await this.hashPassword(password);
     let cloudUser;
     try {
       await this._pendingLogout;
-      cloudUser = await (await this.loadCloud()).authenticate(trimmed, password, true);
+      cloudUser = await (await this.loadCloud()).authenticate(trimmed, password, true, { email, legacy });
     } catch (error) {
       return { success: false, message: this.cloudError(error) };
     }
     this.accounts[norm] = {
       username: trimmed,
-      passwordHash: hash,
       cloudUid: cloudUser.uid,
       createdAt: cloudUser.createdAt,
       lastLogin: Date.now(),
@@ -157,6 +165,7 @@ export class AccountManager {
     if (staleSave) localStorage.setItem(`${key}_before_registration`, staleSave);
     localStorage.removeItem(key);
     localStorage.removeItem(`${key}_cloud_revision`);
+    if (guestSnapshot) localStorage.setItem(key, guestSnapshot);
     const notice = await this.restoreCloudSave(this.accounts[norm], true);
     this.activeUser = trimmed;
     this.saveActiveSession(trimmed);
@@ -186,15 +195,16 @@ export class AccountManager {
       let user;
       try { user = await cloud.authenticate(trimmed, password); }
       catch (error) {
-        if (account && !account.cloudUid && ['auth/invalid-credential', 'auth/user-not-found', 'auth/invalid-login-credentials'].includes(error.code)) {
-          user = await cloud.authenticate(trimmed, password, true);
+        if (account && !account.cloudUid && ['auth/invalid-credential', 'auth/user-not-found', 'auth/invalid-login-credentials', 'functions/unauthenticated'].includes(error.code)) {
+          user = await cloud.authenticate(trimmed, password, true, {legacy:true});
         } else { throw error; }
       }
-      account = { ...account, username: user.username, cloudUid: user.uid, passwordHash: hash, createdAt: user.createdAt, lastLogin: Date.now() };
+      account = { ...account, username: user.username, cloudUid: user.uid, createdAt: user.createdAt, lastLogin: Date.now() };
+      delete account.passwordHash;
       const hasLocalSave = !!localStorage.getItem(this.getSaveKeyForUser(account.username));
       const notice = await this.restoreCloudSave(account, hasLocalSave);
       if (notice && !hasLocalSave) return { success: false, message: notice };
-      this.accounts[norm] = account;
+      this.accounts[this.normalizeUsername(account.username)] = account;
       this.cloudNotice = notice;
     } catch (error) {
       return { success: false, message: this.cloudError(error) };
@@ -210,9 +220,13 @@ export class AccountManager {
 
   cloudError(error) {
     if (error.code === 'itch/official-site') return error.message;
-    if (error.code === 'auth/email-already-in-use') return 'This username is already registered online. Log in with its password, or choose another name.';
+    if (error.code === 'auth/email-already-in-use') return 'That username or email is already registered. Log in, or use Forgot password if you attached an email.';
     if (['auth/invalid-credential', 'auth/user-not-found', 'auth/wrong-password', 'auth/invalid-login-credentials'].includes(error.code)) return 'Username or password was not recognized online. For an old local account, log in once on the original laptop to migrate it.';
     if (error.code === 'auth/too-many-requests') return 'Too many sign-in attempts. Please wait a moment and try again.';
+    if (error.code === 'functions/resource-exhausted') return 'Too many attempts. Please wait before trying again.';
+    if (error.code === 'functions/already-exists') return 'This captain name is already registered. Choose another name or log in.';
+    if (error.code === 'auth/weak-password') return 'Choose a longer, unique password of at least 12 characters.';
+    if (error.code === 'functions/unauthenticated') return 'Username, email or password was not recognized.';
     return 'Unable to reach online accounts. Check your connection and try again; your local saves are safe.';
   }
 
@@ -243,9 +257,11 @@ export class AccountManager {
       this.cloudSession = { uid: account.cloudUid, username: account.username, revision, snapshot: localStorage.getItem(key) };
       localStorage.setItem(`${key}_cloud_revision`, String(revision));
       this.cloudStatus = 'Cloud connected';
+      this.cloudStateChanged();
       return null;
     } catch {
       this.cloudStatus = 'Cloud unavailable - saved locally';
+      this.cloudStateChanged();
       return 'Cloud progress could not be loaded. Your local saves are safe. Check your connection and try signing in again.';
     }
   }
@@ -264,8 +280,26 @@ export class AccountManager {
       this.cloudStatus = 'Saved to cloud';
     } catch (error) {
       this.cloudStatus = error.message?.includes('Newer progress') ? error.message : 'Cloud sync failed - saved locally';
-    } finally { session.busy = false; } })();
+    } finally { session.busy = false; this.cloudStateChanged(); } })();
     try { await session.syncPromise; } finally { session.syncPromise = null; }
+  }
+
+  needsCloudSync() {
+    if (this.isGuest()) return false;
+    const session = this.cloudSession;
+    if (session?.busy) return false;
+    return !session || localStorage.getItem(this.getActiveSaveKey()) !== session.snapshot || /failed|unavailable|Newer progress/i.test(this.cloudStatus);
+  }
+
+  cloudStateChanged() { for(const listener of this.cloudListeners)listener(); }
+  watchCloud(listener) {this.cloudListeners.add(listener);return ()=>this.cloudListeners.delete(listener);}
+
+  async requestPasswordReset(identifier) {
+    if (!String(identifier || '').trim()) return {success:false,message:'Enter your username or email address.'};
+    try {
+      await (await this.loadCloud()).requestPasswordReset(identifier.trim());
+      return {success:true,message:'If that account has an attached email address, a password reset link will be sent there. Check your inbox and spam folder.'};
+    } catch (error) { return {success:false,message:this.cloudError(error)}; }
   }
 
   continueAsGuest() {

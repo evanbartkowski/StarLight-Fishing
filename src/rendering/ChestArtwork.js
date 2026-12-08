@@ -42,7 +42,13 @@ export function drawChest(ctx, item, radius, time = 0, mimic = false) {
   ctx.save();
   try {
     ctx.scale(scale, scale); ctx.lineWidth = 1.5; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-    ctx.fillStyle = body; ctx.strokeStyle = metal;
+    const halo=ctx.createRadialGradient(0,-2,5,0,-2,40);
+    halo.addColorStop(0,`${accent}36`);halo.addColorStop(1,`${accent}00`);
+    ctx.fillStyle=halo;ctx.fillRect(-43,-43,86,86);
+    ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(0,22,29,5,0,0,Math.PI*2);ctx.fill();
+    const material=ctx.createLinearGradient(-20,-24,22,20);
+    material.addColorStop(0,metal);material.addColorStop(.24,body);material.addColorStop(1,'#111c2b');
+    ctx.fillStyle = material; ctx.strokeStyle = metal;
     if (design === 'void') {
       polygon(ctx, [[-25, -13], [-4, -25], [25, -13], [25, 14], [4, 25], [-25, 13]]);
       ctx.strokeStyle = accent; ctx.lineWidth = 1;
@@ -122,6 +128,11 @@ export function drawChest(ctx, item, radius, time = 0, mimic = false) {
       }
     }
     // Higher rarities add hardware and cut gems, rather than only a color swap.
+    ctx.save();ctx.globalAlpha=.65;ctx.strokeStyle='#fff1cc';ctx.lineWidth=.75;
+    line(ctx,[[-19,-10],[-10,-10]]);line(ctx,[[16,-9],[21,-9]]);
+    ctx.fillStyle=accent;
+    for(const [x,y] of [[-20,13],[20,13],[-20,-8],[20,-8]]){ctx.beginPath();ctx.arc(x,y,1.1,0,Math.PI*2);ctx.fill();}
+    ctx.restore();
     if (['epic', 'legendary', 'mythic', 'ancient', 'god'].includes(item.rarity)) {
       ctx.strokeStyle = metal; jewel(ctx, -17, 12, 2.5, accent); jewel(ctx, 17, 12, 2.5, accent);
     }

@@ -23,7 +23,7 @@ export function openIslandCasinoModal(ui,save,sound,island){
   const later=(callback,ms)=>{const id=setTimeout(()=>{timers.delete(id);if(!disposed)callback();},ms);timers.add(id);return id;};
   const cue=kind=>sound?.playCasinoCue?.(kind);
   const attempt=callback=>{try{callback();}catch(error){ui.showToast(error.message||'Could not place that wager.');}};
-  const statusHtml=status=>`<div class="casino-result-banner result-${status.kind}" role="status" aria-live="polite"><strong>${escape(status.text)}</strong>${status.detail?`<small>${escape(status.detail)}</small>`:''}</div>`;
+  const statusHtml=status=>`<div class="casino-result-banner result-${status.kind}" role="status" aria-live="polite" aria-atomic="true">${['win','loss','push'].includes(status.kind)?`<span class="casino-outcome-art" aria-hidden="true">${simpleIcon(status.kind==='win'?'sun':status.kind==='loss'?'moon':'compass')}</span><span class="casino-outcome-label">${status.kind==='win'?'YOU WON':status.kind==='loss'?'ROUND LOST':'WAGER RETURNED'}</span>`:''}<strong>${escape(status.text)}</strong>${status.detail?`<small>${escape(status.detail)}</small>`:''}</div>`;
   function body(){
     const disabled=locked()?'disabled':'',max=Math.max(1,balance(currency));
     stake=Math.max(1,Math.min(max,Math.floor(Number(stake)||1)));
@@ -51,6 +51,7 @@ export function openIslandCasinoModal(ui,save,sound,island){
     const positive=result.net>0,returned=result.payout;
     bjStatus={kind:positive?'win':result.net===0?'push':'loss',text:`${result.reason} ${result.net>0?'+':''}${result.net<0?'-':''}${hand.currency==='coins'?'$':''}${Math.abs(result.net).toLocaleString()}${hand.currency==='gems'?' gems':''}`,detail:returned?`Returned ${returned.toLocaleString()} ${hand.currency==='coins'?'gold':'gems'}, including your wager.`:'A fresh hand is waiting for you.'};
     cue(positive?'win':result.net===0?'push':'lose');render();
+    ui.showToast(`${positive?'You won':result.net===0?'Wager returned':'Round lost'} · ${result.net>0?'+':result.net<0?'−':''}${Math.abs(result.net).toLocaleString()} ${hand.currency==='gems'?'gems':'gold'}`);
   }
   function revealDealer(result){
     busy=true;hand=result.round;playerShown=hand.player.length;hideDealer=false;dealerShown=Math.min(2,hand.dealer.length);newCard='d1';
@@ -70,7 +71,7 @@ export function openIslandCasinoModal(ui,save,sound,island){
 
       const finish=()=>{if(!spinning||disposed)return;spinning=false;wheelAngle=target;rouletteResult=result;displayBalances=null;
         rouletteStatus={kind:result.won?'win':'loss',text:`${result.pocket} · ${result.color.toUpperCase()}${result.pocket?` · ${result.pocket%2?'ODD':'EVEN'}`:''}`,detail:result.won?`You won ${result.stake.toLocaleString()} ${result.currency==='coins'?'gold':'gems'}. ${result.payout.toLocaleString()} returned in total.`:`${result.stake.toLocaleString()} ${result.currency==='coins'?'gold':'gems'} wagered. Try another tide.`};
-        cue('land');later(()=>cue(result.won?'win':'lose'),100);render();};
+        cue('land');later(()=>cue(result.won?'win':'lose'),100);render();ui.showToast(`${result.won?'You won':'Round lost'} · ${result.won?'+':'−'}${Math.abs(result.payout-result.stake).toLocaleString()} ${result.currency==='gems'?'gems':'gold'}`);};
       if(!reduced){
         sound?.playCasinoSpin?.(duration/1000);
         const disc=document.getElementById('roulette-wheel-disc'),ball=document.getElementById('roulette-ball-track');

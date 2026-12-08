@@ -1,4 +1,4 @@
-import { getRealmDepthZone as getDepthSubZone, getRealmDepthZones } from '../data/RealmDepths.js';
+import {navigationCoordinates} from '../systems/NavigationCoordinates.js';
 import { REALM_ECOLOGY } from '../data/RealmEcology.js';
 import { UPGRADE_DEFINITIONS } from '../data/UpgradesData.js';
 import { REALM_PROFILES } from '../data/RealmContent.js';
@@ -24,6 +24,7 @@ export class MinimapUI {
     this.soundManager = soundManager;
     this.uiManager = uiManager;
     this.oceanWorld = oceanWorld;
+    this.coordinateSeed = crypto.getRandomValues(new Uint32Array(1))[0];
     this.onSailToSea = null; // Callback when player fast travels to another sea
   }
 
@@ -43,44 +44,20 @@ export class MinimapUI {
     const currentSea = getSeaById(currentSeaId);
     const unlockedSeas = this.saveSystem.data.unlockedSeas || [1];
 
-    const currentDepthMeters = this.oceanWorld?.hook?.depthMeters || 0;
-    const currentSubZone = getDepthSubZone(currentDepthMeters, currentSea.id);
 
     let html = `
-      <div class="minimap-modal-container" style="border:1px solid ${currentSubZone.color};border-radius:12px;padding:8px;--depth-color:${currentSubZone.color}">
+      <div class="minimap-modal-container" style="border:1px solid ${currentSea.topColor};border-radius:12px;padding:8px;">
         <!-- Header with coordinates and current atmospheric current -->
         <div class="minimap-header-bar">
           <div class="minimap-coords">
             <span class="compass-rose-icon">🧭</span>
             <div>
               <div style="font-weight:700; color:#f8fafc; font-size:1.05rem;">${currentSea.name} (${currentSea.subtitle})</div>
-              <div style="color:#94a3b8; font-size:0.8rem; font-family:monospace;">COORDINATES: ${currentSea.coordinates} | DEPTH: 0m - ${currentSea.maxDepth}m</div>
+              <div style="color:#94a3b8; font-size:0.8rem; font-family:monospace;"><span id="chart-live-coordinates">COORDINATES: ${navigationCoordinates(currentSea.id,this.coordinateSeed)}</span></div>
             </div>
           </div>
           <div class="minimap-weather-current">
             <span style="color:#38bdf8;">💨 ${currentSea.weatherCurrent}</span>
-          </div>
-        </div>
-
-        <!-- Vertical Sub-Zone Exploration Gauge -->
-        <div class="minimap-depth-zones-banner" style="background:rgba(15,23,42,0.7); border:1px solid rgba(255,255,255,0.1); border-radius:8px; padding:10px 14px; margin-bottom:14px; display:flex; flex-direction:column; gap:6px;">
-          <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.85rem;">
-            <span style="color:#cbd5e1; font-weight:600;">🌊 Current Depth Layer: <strong style="color:${currentSubZone.color};">${currentSubZone.icon} ${currentSubZone.name}</strong> (${currentDepthMeters.toFixed(1)}m)</span>
-            <span style="color:#94a3b8; font-size:0.75rem;">Depth range: 0m - 3050m</span>
-          </div>
-          <div class="minimap-subzones-grid" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap:6px; margin-top:4px;">
-            ${getRealmDepthZones(currentSea.id).map(sz => {
-              const isActive = currentSubZone.id === sz.id;
-              const minM = sz.minDepth;
-              const maxM = sz.maxDepth;
-              return `
-                <div class="${isActive ? 'depth-active' : ''}" style="color:${sz.color};background:${isActive ? 'rgba(56,189,248,0.22)' : 'rgba(30,41,59,0.5)'}; border:1px ${sz.borderStyle} ${isActive ? sz.color : 'rgba(255,255,255,0.12)'}; border-radius:6px; padding:6px; text-align:center; transition:all 0.2s;">
-                  <div style="font-size:0.75rem; font-weight:700; color:${sz.color};">${sz.icon} ${sz.name}</div>
-                  <div style="font-size:0.68rem; color:#94a3b8; font-family:monospace;">${minM}m - ${maxM}m</div>
-                  ${isActive ? '<span style="font-size:0.65rem; background:#38bdf8; color:#0f172a; padding:1px 4px; border-radius:3px; font-weight:800;">CURRENT</span>' : ''}
-                </div>
-              `;
-            }).join('')}
           </div>
         </div>
 
@@ -196,6 +173,13 @@ export class MinimapUI {
     `;
 
     this.uiManager.openModal('Treasure Chart', html);
+    const coordinateLabel=document.getElementById('chart-live-coordinates');
+    const coordinateTimer=setInterval(()=>{
+      if(!coordinateLabel?.isConnected){clearInterval(coordinateTimer);return;}
+      coordinateLabel.textContent=`COORDINATES: ${navigationCoordinates(currentSea.id,this.coordinateSeed)}`;
+    },15000);
+    const priorCleanup=this.uiManager._activeModalCleanup;
+    this.uiManager._activeModalCleanup=()=>{clearInterval(coordinateTimer);priorCleanup?.();};
 
     document.querySelectorAll('[data-chart-realm]').forEach(marker => {
       const reveal = () => document.querySelector(`.sea-chart-card[data-sea-id="${marker.dataset.chartRealm}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });

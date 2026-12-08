@@ -15,7 +15,7 @@ export class CompanionSystem {
     if (key !== this.key) { this.key = key; this.generation = (this.generation || 0) + 1; this.state = null; this.verified = false; this.pending = null; this.nextSync = 0; this.error = ''; }
     return key;
   }
-  get phase() { this.ensureIdentity(); return this.state?.phase || (this.save.data.level >= 25 ? 'box' : 'locked'); }
+  get phase() { this.ensureIdentity(); return this.state?.phase || (this.accounts.isGuest() && this.save.data.level >= 25 ? 'box' : 'locked'); }
   getBonus(stat) {
     this.ensureIdentity();
     return this.verified && this.state?.phase === 'bonded' ? (companionBonuses(this.state.variantId, this.state.growthStage)[stat] || 0) : 0;

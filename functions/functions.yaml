@@ -1,6 +1,21 @@
 {
   "specVersion": "v1alpha1",
   "endpoints": {
+    "captainAccount": {
+      "availableMemoryMb": null,
+      "timeoutSeconds": 60,
+      "minInstances": null,
+      "maxInstances": 3,
+      "ingressSettings": null,
+      "concurrency": null,
+      "serviceAccountEmail": null,
+      "vpc": null,
+      "platform": "gcfv2",
+      "region": ["us-central1"],
+      "labels": {},
+      "callableTrigger": {},
+      "entryPoint": "captainAccount"
+    },
     "companionAction": {
       "availableMemoryMb": null,
       "timeoutSeconds": null,

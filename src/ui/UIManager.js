@@ -1,3 +1,4 @@
+import {openPasswordRecovery, openGuestUpgrade, openRecoveryEmail} from './CaptainAccountUI.js';
 import { skeletonAssemblySVG, skeletonPieceSVG, FOSSIL_ASSEMBLIES } from './FossilArtwork.js';
 import { renderAchievements, bindAchievementActions } from './AchievementPanel.js';
 import { bestiaryMeter, DAILY_GIFT_BADGE } from './JournalPresentation.js';
@@ -19,7 +20,7 @@ import { openBottleLetter, renderSeaEchoes } from './BottleLetters.js';
 import { REEL_ICON } from './TouchControls.js';
 import { getRandomBottleMessage, normalizeBottleMessage } from '../data/DriftMessages.js';
 import { getRealmDepthZone as getDepthSubZone } from '../data/RealmDepths.js';
-import { crateArtwork, crateRewardGallery } from './CratePresentation.js';
+import { crateArtwork, crateRewardGallery, crateDescription } from './CratePresentation.js';
 import { chestThumbnail, drawChest } from '../rendering/ChestArtwork.js';
 import { displaySpeciesName } from '../systems/CatchTraits.js';
 import { getRareTraitMeta } from '../data/RareVisualTraits.js';
@@ -589,6 +590,7 @@ export class UIManager {
     const loginPass = document.getElementById('auth-login-pass');
     const loginFeedback = document.getElementById('auth-login-feedback');
 
+    document.getElementById('btn-forgot-password')?.addEventListener('click', () => openPasswordRecovery(this, loginUser?.value));
     const regForm = document.getElementById('form-auth-register');
     const regUser = document.getElementById('auth-reg-user');
     const regPass = document.getElementById('auth-reg-pass');
@@ -855,7 +857,7 @@ export class UIManager {
       authBusy = true;
       if (regFeedback) regFeedback.textContent = 'Creating your online captain...';
       let res;
-      try { res = await accountManager.register(u, p); } finally { authBusy = false; }
+      try { res = await accountManager.register(u, p, {email:document.getElementById('auth-reg-email')?.value || ''}); } finally { authBusy = false; }
       if (!res.success) {
         if (regFeedback) {
           regFeedback.textContent = res.message;
@@ -999,6 +1001,8 @@ export class UIManager {
       this.openShop();
       return;
     }
+    // Settle elapsed trap time before deciding whether this click can harvest.
+    this.trapSystem.update(0);
     if (this.trapSystem.getStoredItems().length > 0) {
       const result = this.trapSystem.harvest();
       soundManager.playTrapHarvest();
@@ -4562,7 +4566,7 @@ export class UIManager {
         const rarityBadge = `<span class="rarity-tag rarity-${item.rarity}">${item.isGodTier ? 'GOD TIER' : item.rarity.toUpperCase()}</span>`;
 
         itemsGridHtml += `
-          <div class="inventory-card rarity-border-${item.rarity} ${isLocked ? 'item-locked-border' : ''}">
+          <div class="inventory-card rarity-border-${item.rarity} ${item.isCrate || item.category === 'crate' ? 'inventory-crate-card' : ''} ${isLocked ? 'item-locked-border' : ''}">
             <div class="inv-card-header">
               <div class="inv-card-icon ${isFish ? 'inv-card-icon-canvas' : ''}" style="color: ${item.primaryColor || '#38bdf8'}; font-size: 1.8rem;">
                 ${isFish ? `${specimenThumbnail(item)}` : item.isCrate || item.category === 'crate' ? `<img class="chest-small-art" src="${chestThumbnail(item)}" alt="" width="64" height="52">` : (treasureSvg(item) || item.icon || getSpeciesIcon(item))}
@@ -4577,6 +4581,7 @@ export class UIManager {
             </div>
 
             <div class="inv-card-specs">
+              ${item.isCrate || item.category === 'crate' ? `<p class="inventory-crate-description">${escapeScoreboardText(crateDescription(item))}</p>` : ''}
               ${isFish && Number.isFinite(item.size) ? `<span>📏 <strong>${item.size} cm</strong></span>` : ''}
               ${isFish && Number.isFinite(item.weight) ? `<span>⚖️ <strong>${item.weight} kg</strong></span>` : ''}
               ${isRelic ? `<span>🏺 ${item.era || 'Ancient'} Era • ${item.restored ? '✨ Restored' : '🪥 Needs Cleaning'}</span>` : ''}
@@ -4858,19 +4863,19 @@ export class UIManager {
     const journalEntry = save.data.journal?.[item.speciesId || item.id];
     const isPbSize = journalEntry && item.size && item.size >= (journalEntry.maxSize || 0);
     const isPbWeight = journalEntry && item.weight && item.weight >= (journalEntry.maxWeight || 0);
-    const pbBadge = (isPbSize || isPbWeight) ? `<span style="background: rgba(250, 204, 21, 0.2); color: #facc15; border: 1px solid rgba(250, 204, 21, 0.5); padding: 2px 7px; border-radius: 4px; font-size: 0.75rem; font-weight: 700;">🏆 PERSONAL RECORD</span>` : '';
+    const pbBadge = (isPbSize || isPbWeight) ? `<span style="background: rgba(250, 204, 21, 0.2); color: #facc15; border: 1px solid rgba(250, 204, 21, 0.5); padding: 2px 7px; border-radius: 4px; font-size: 0.75rem; font-weight: 700;"> PERSONAL RECORD</span>` : '';
 
-    const shinyTag = item.isShiny ? `<span class="shiny-tag">✨ SHINY</span>` : '';
-    const mythicTag = item.isMythic ? `<span class="mythic-tag">🌟 MYTHIC</span>` : '';
+    const shinyTag = item.isShiny ? `<span class="shiny-tag"> SHINY</span>` : '';
+    const mythicTag = item.isMythic ? `<span class="mythic-tag"> MYTHIC</span>` : '';
     const crownTag = item.crown === 'gold'
-      ? `<span class="crown-tag">${item.rarity === 'legendary' ? '👑' : '◇'} GIANT</span>`
+      ? `<span class="crown-tag">${item.rarity === 'legendary' ? '' : '◇'} GIANT</span>`
       : item.crown === 'silver'
-      ? `<span class="crown-tag crown-silver">🥈 SILVER CROWN</span>`
+      ? `<span class="crown-tag crown-silver"> SILVER CROWN</span>`
       : '';
     const rarityBadge = `<span class="rarity-tag rarity-${item.rarity}">${item.isGodTier ? 'GOD TIER' : item.rarity.toUpperCase()}</span>`;
 
     const modalBody = `
-      <div class="inspect-item-container">
+      <div class="inspect-item-container${item.isCrate || item.category === 'crate' ? ' inspect-crate' : ''}">
         <div class="inspect-specimen-viewport" style="position:relative; width:100%; height:140px; background:radial-gradient(ellipse at center, rgba(15, 23, 42, 0.6) 0%, rgba(2, 6, 23, 0.95) 100%); border-radius:12px; margin-bottom:14px; overflow:hidden; border:1px solid ${item.primaryColor || '#38bdf8'}44; display:flex; align-items:center; justify-content:center; box-shadow: inset 0 0 20px rgba(0,0,0,0.5);">
           <canvas id="inspect-specimen-canvas" width="340" height="140" style="width:100%; max-width:340px; height:140px; display:block;"></canvas>
         </div>
@@ -4885,24 +4890,24 @@ export class UIManager {
         </div>
 
         <div class="inspect-item-body">
-          ${item.lore ? `<p class="inspect-item-lore" style="text-align: center; font-style: italic; color: #94a3b8; margin: 10px 0 14px 0; line-height: 1.45;">“${item.lore}”</p>` : ''}
+          ${item.lore || item.desc || item.isCrate || item.category === 'crate' ? `<p class="inspect-item-lore">${escapeScoreboardText(item.isCrate || item.category === 'crate' ? crateDescription(item) : item.lore || item.desc)}</p>` : ''}
 
           <div class="inspect-specs-grid">
-            <div class="inspect-spec"><span class="lbl">Origin Realm</span><strong>${realmIcon} ${realmName}</strong></div>
+            <div class="inspect-spec"><span class="lbl">Origin Realm</span><strong><span class="inspect-realm-art">${REALM_ART[sea.id] || simpleIcon('compass')}</span>${realmName}</strong></div>
             ${isFish ? `
-              <div class="inspect-spec"><span class="lbl">Length</span><strong>${item.size || 0} cm ${isPbSize ? '⭐ PB' : ''}</strong></div>
-              <div class="inspect-spec"><span class="lbl">Weight</span><strong>${item.weight || 0} kg ${isPbWeight ? '⭐ PB' : ''}</strong></div>
+              <div class="inspect-spec"><span class="lbl">Length</span><strong>${item.size || 0} cm ${isPbSize ? ' PB' : ''}</strong></div>
+              <div class="inspect-spec"><span class="lbl">Weight</span><strong>${item.weight || 0} kg ${isPbWeight ? ' PB' : ''}</strong></div>
               <div class="inspect-spec"><span class="lbl">Trophy Rank</span><strong>${item.crown ? `${item.crown.toUpperCase()} CROWN` : 'Standard'}</strong></div>
             ` : ''}
             ${isRelic ? `
               <div class="inspect-spec"><span class="lbl">Archaeological Era</span><strong>${item.era || 'Ancient'}</strong></div>
-              <div class="inspect-spec"><span class="lbl">Condition</span><strong>${item.restored ? '✨ Restored' : '🪥 Dirty Relic'}</strong></div>
+              <div class="inspect-spec"><span class="lbl">Condition</span><strong>${item.restored ? ' Restored' : ' Dirty Relic'}</strong></div>
             ` : ''}
             <div class="inspect-spec"><span class="lbl">Date Landed</span><strong>${item.caughtAt ? new Date(item.caughtAt).toLocaleDateString() : 'Unknown'}</strong></div>
-            <div class="inspect-spec"><span class="lbl">Base Market Value</span><strong>${isRelic ? 'Non-Sellable Collectible' : itemGems > 0 ? `💎 ${itemGems} Gems` : `$${(item.value || 0).toLocaleString()}`}</strong></div>
-            <div class="inspect-spec"><span class="lbl">With Rod Bonus</span><strong style="color:${isRelic ? '#fbbf24' : itemGems > 0 ? '#67e8f9' : '#facc15'};">${isRelic ? '🏺 Cabin Shelf / Aquarium Exhibit' : itemGems > 0 ? `💎 ${itemGems} Gems` : `🪙 $${itemVal.toLocaleString()}`}</strong></div>
-            <div class="inspect-spec"><span class="lbl">Storage Status</span><strong>${inTank ? '🐠 In Personal Aquarium' : '🎒 In Tackle Box'}</strong></div>
-            <div class="inspect-spec"><span class="lbl">Lock Status</span><strong>${isLocked ? '🔒 Protected' : '🔓 Unlocked'}</strong></div>
+            <div class="inspect-spec"><span class="lbl">Base Market Value</span><strong>${isRelic ? 'Non-Sellable Collectible' : itemGems > 0 ? ` ${itemGems} Gems` : `$${(item.value || 0).toLocaleString()}`}</strong></div>
+            <div class="inspect-spec"><span class="lbl">With Rod Bonus</span><strong style="color:${isRelic ? '#fbbf24' : itemGems > 0 ? '#67e8f9' : '#facc15'};">${isRelic ? ' Cabin Shelf / Aquarium Exhibit' : itemGems > 0 ? ` ${itemGems} Gems` : ` $${itemVal.toLocaleString()}`}</strong></div>
+            <div class="inspect-spec"><span class="lbl">Storage Status</span><strong>${inTank ? ' In Personal Aquarium' : ' In Tackle Box'}</strong></div>
+            <div class="inspect-spec"><span class="lbl">Lock Status</span><strong>${isLocked ? ' Protected' : ' Unlocked'}</strong></div>
           </div>
 
           <div class="inspect-actions-row">
@@ -4914,26 +4919,26 @@ export class UIManager {
               <button class="btn btn-warning" id="btn-inspect-tank"><svg viewBox="0 0 24 24" style="width:14px;height:14px;vertical-align:middle;margin-right:4px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>Return from Tank</button>
             ` : (!item.isCrate && ['fish', 'relic', 'trinket', 'treasure', 'fossil'].includes(item.type)) ? `
               ${hasAq ? `
-                <button class="btn btn-primary" id="btn-inspect-tank" ${tankFull ? 'disabled title="Aquarium is full"' : ''}>🐠 Move to Tank</button>
+                <button class="btn btn-primary" id="btn-inspect-tank" ${tankFull ? 'disabled title="Aquarium is full"' : ''}> Move to Tank</button>
               ` : `
-                <button class="btn btn-disabled" disabled title="Unlock Personal Aquarium in Tackle Shop">🔒 Aquarium Locked</button>
+                <button class="btn btn-disabled" disabled title="Unlock Personal Aquarium in Tackle Shop"> Aquarium Locked</button>
               `}
             ` : ''}
 
             ${isRelic ? `
-              <button class="btn btn-disabled" disabled title="Unique relics cannot be sold — display on Cabin Shelf or Aquarium">🏺 Non-Sellable Collectible</button>
+              <button class="btn btn-disabled" disabled title="Unique relics cannot be sold — display on Cabin Shelf or Aquarium"> Non-Sellable Collectible</button>
             ` : `
               <button class="btn ${isLocked || inTank ? 'btn-disabled' : 'btn-buy'}" id="btn-inspect-sell" ${isLocked || inTank ? 'disabled' : ''}>
-                ${itemGems > 0 ? `💎 Sell Item (+${itemGems} Gems)` : `🪙 Sell Item (+$${itemVal.toLocaleString()})`}
+                ${itemGems > 0 ? ` Sell Item (+${itemGems} Gems)` : ` Sell Item (+$${itemVal.toLocaleString()})`}
               </button>
             `}
-            <button class="btn btn-secondary" id="btn-inspect-back">🔙 Back to Tackle Box</button>
+            <button class="btn btn-secondary" id="btn-inspect-back"> Back to Tackle Box</button>
           </div>
         </div>
       </div>
     `;
 
-    this.openModal(`🔍 Inspecting Catch: ${item.name}`, modalBody);
+    this.openModal(`Inspecting: ${item.name}`, modalBody);
 
     const canvas = document.getElementById('inspect-specimen-canvas');
     if (canvas && typeof canvas.getContext === 'function') {
@@ -4973,13 +4978,15 @@ export class UIManager {
 
           if (item.isCrate || item.category === 'crate') {
             ctx.save(); ctx.translate(170, 77); drawChest(ctx, item, 38); ctx.restore();
+          } else if (isRelic) {
+            const relicType = RELIC_TYPES.find(r=>r.id===(item.relicId || item.id) || r.name===item.name) || item.relicType;
+            if(relicType){ctx.save();ctx.translate(170,70);ctx.scale(2,2);drawRelicArtifact(ctx,relicType,0,!item.restored);ctx.restore();}
           } else if (treasureSvg(item)) {
             ctx.save(); ctx.translate(170, 70); drawTreasureArtwork(ctx, item, 1.8); ctx.restore();
           } else {
-            ctx.font = '64px sans-serif';
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.fillText(item.icon || getSpeciesIcon(item), 170, 70);
+            const image=new Image();
+            image.onload=()=>{if(canvas.isConnected){ctx.drawImage(image,114,14,112,112);}};
+            image.src=`data:image/svg+xml;charset=utf-8,${encodeURIComponent(getTreasureArt(item))}`;
           }
         }
       }
@@ -5001,11 +5008,11 @@ export class UIManager {
     document.getElementById('btn-inspect-tank')?.addEventListener('click', () => {
       if (inTank) {
         this.saveSystem.removeItemFromAquarium(instanceId);
-        this.showToast(`🎒 Returned ${item.name} to tackle box.`);
+        this.showToast(` Returned ${item.name} to tackle box.`);
       } else {
         const res = this.saveSystem.moveItemToAquarium(instanceId);
         if (res.success) {
-          this.showToast(`🐠 Placed ${item.name} in your personal aquarium!`);
+          this.showToast(` Placed ${item.name} in your personal aquarium!`);
         }
       }
       this.openInspectItemModal(instanceId, returnFilter);
@@ -5015,7 +5022,7 @@ export class UIManager {
       const res = this.saveSystem.sellInventoryItem(instanceId, sellMultiplier);
       if (res) {
         soundManager.playCoin();
-        const msg = res.gems > 0 ? `💎 Sold ${res.item.name} for +${res.gems} Gems!` : `🪙 Sold ${res.item.name} for +$${res.gold.toLocaleString()}!`;
+        const msg = res.gems > 0 ? ` Sold ${res.item.name} for +${res.gems} Gems!` : ` Sold ${res.item.name} for +$${res.gold.toLocaleString()}!`;
         this.showToast(msg, { dismissOnFishing: true });
         this.openInventory(returnFilter);
       }
@@ -5824,12 +5831,12 @@ export class UIManager {
         </div>
 
         <div class="settings-section settings-card-elevated">
-          <h3><span class="settings-sec-icon">${SETTINGS_ART.cloudSave}</span> Captain Save &amp; Sync</h3>
+          <h3><span class="settings-sec-icon">${SETTINGS_ART.cloudSave}</span> ${accountManager.isGuest() ? 'Keep Your Voyage' : 'Your Captain Account'}</h3>
           <p id="cloud-save-status" class="settings-cloud-status">${escapeScoreboardText(accountManager.isGuest() ? 'Guest progress is saved locally in this browser.' : accountManager.cloudStatus)}</p>
           <div class="settings-btn-row">
-            <button class="btn btn-secondary" id="btn-cloud-save" ${accountManager.cloudSession ? '' : 'disabled'}>Save to Cloud Now</button>
+            ${accountManager.isGuest() ? '<button class="btn btn-primary" id="btn-upgrade-guest">Create account &amp; keep progress</button>' : `<button class="btn btn-secondary" id="btn-recovery-email">Attach or change recovery email</button><button class="btn btn-primary" id="btn-cloud-save" ${accountManager.needsCloudSync() ? '' : 'hidden'}>${accountManager.cloudSession ? 'Sync pending progress' : 'Reconnect cloud save'}</button>`}
           </div>
-          <p class="customize-note">Sign in with your Captain account to sync catches and vessels across devices.</p>
+          <p class="customize-note">${accountManager.isGuest() ? 'Convert this guest voyage into a captain account without starting over.' : 'Progress syncs automatically. Manual sync appears only when there is unsent progress or a connection needs attention.'}</p>
         </div>
 
         <div class="settings-section settings-section-wide settings-epilogue-card">
@@ -5881,6 +5888,15 @@ export class UIManager {
     `;
 
     this.openModal('Settings & Career Records', modalBody);
+    const unwatchCloud=accountManager.watchCloud(()=>{
+      const button=document.getElementById('btn-cloud-save'),status=document.getElementById('cloud-save-status');
+      if(button){button.hidden=!accountManager.needsCloudSync();button.textContent=accountManager.cloudSession?'Sync pending progress':'Reconnect cloud save';}
+      if(status)status.textContent=accountManager.cloudStatus;
+    });
+    const settingsCleanup=this._activeModalCleanup;
+    this._activeModalCleanup=()=>{unwatchCloud();settingsCleanup?.();};
+    document.getElementById('btn-upgrade-guest')?.addEventListener('click',()=>openGuestUpgrade(this));
+    document.getElementById('btn-recovery-email')?.addEventListener('click',()=>openRecoveryEmail(this));
 
     document.getElementById('music-vol')?.addEventListener('input', (e) => {
       const badge = document.getElementById('music-vol-val');
@@ -5902,10 +5918,17 @@ export class UIManager {
       });
     });
     document.getElementById('btn-cloud-save')?.addEventListener('click', async () => {
+      const button=document.getElementById('btn-cloud-save'); if(button)button.disabled=true;
       this.saveSystem.save();
+      if (!accountManager.cloudSession) {
+        const username=accountManager.getCurrentUser();
+        await accountManager.restoreCloudSave(accountManager.accounts[accountManager.normalizeUsername(username)],true);
+        if(accountManager.cloudSession)this.saveSystem.switchToAccount(username);
+      }
       await accountManager.syncCloudSave();
       const status = document.getElementById('cloud-save-status');
       if (status) status.textContent = accountManager.cloudStatus;
+      if(button){button.disabled=false;button.hidden=!accountManager.needsCloudSync();}
     });
 
     document.getElementById('setting-always-ask')?.addEventListener('change', (e) => {

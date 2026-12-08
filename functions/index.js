@@ -12,12 +12,30 @@ import { tipAquarium } from './aquarium.js';
 import { sanctuaryAction, sanctuarySocial } from './sanctuary.js';
 import { purchasePremium } from './premium.js';
 import { companionAction as resolveCompanionAction } from './companion.js';
+import {claimCaptainName, loginCaptain, recoverCaptain, limitCaptainAttempts} from './captainAccounts.js';
 
 initializeApp();
 const options = { region: 'us-central1', maxInstances: 3 };
 const stripeClient = () => new Stripe(process.env.STRIPE_SECRET_KEY);
 
 export const serverClock = onCall(options, () => ({ now: Date.now() }));
+
+export const captainAccount = onCall({...options, timeoutSeconds:60}, async request => {
+  const {action,username,identifier,password,legacy} = request.data || {};
+  const db=getFirestore(),auth=getAuth();
+  try {
+    if (action==='claim') {
+      if (!request.auth?.uid) throw Object.assign(Error(),{code:'unauthenticated'});
+      return await claimCaptainName(db,auth,request.auth.uid,username,legacy===true);
+    }
+    if (!['login','recover'].includes(action) || typeof identifier!=='string' || !identifier.trim() || identifier.length>254) throw Object.assign(Error(),{code:'invalid-argument'});
+    await limitCaptainAttempts(db,request.rawRequest.ip || 'unknown',identifier.trim().toLowerCase(),action);
+    return action==='recover' ? await recoverCaptain(db,auth,identifier) : await loginCaptain(db,auth,identifier,password);
+  } catch (error) {
+    const code=['unauthenticated','invalid-argument','already-exists','resource-exhausted','unavailable'].includes(error.code)?error.code:'internal';
+    throw new HttpsError(code, code==='already-exists'?'This captain name is already registered.':code==='unauthenticated'?'Username, email or password was not recognized.':code==='resource-exhausted'?'Too many attempts. Please try again later.':'The account service could not complete this request. Please try again.');
+  }
+});
 
 export const companionAction = onCall(options, async request => {
   if (!request.auth?.uid || request.auth.token.firebase?.sign_in_provider === 'anonymous') throw new HttpsError('unauthenticated', 'Sign in to a captain account to keep your lifelong companion.');

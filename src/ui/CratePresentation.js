@@ -2,6 +2,11 @@ import { getCrateDropPreview, CRATE_RANKS } from '../data/CrateData.js';
 import { chestThumbnail } from '../rendering/ChestArtwork.js';
 import { getCrateLootArt } from './CustomVectorArt.js';
 
+export function crateDescription(item) {
+  const config=CRATE_RANKS.find(crate=>crate.rank===Number(item.crateRank || item.rank));
+  return item.desc || config?.desc || 'A sealed cache carried by forgotten tides. Open it to discover its reward; fortune can bring treasure or a costly surprise.';
+}
+
 export function crateArtwork(rank, item = {}) {
   const config = { ...CRATE_RANKS.find(crate => crate.rank === rank), ...item, crateRank: rank };
   return `<div class="crate-artwork" aria-hidden="true"><img src="${chestThumbnail(config)}" alt="" width="144" height="120"><b>${['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'][rank] || String(rank)}</b></div>`;

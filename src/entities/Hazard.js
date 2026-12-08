@@ -482,7 +482,7 @@ export class Hazard {
         ctx.lineTo(x + 9, r * 0.55); ctx.closePath(); ctx.fill(); ctx.stroke();
       }
     } else if (this.realmStyle === 'lava') {
-      // Magma Caldera Trench: Distinct, recognizable volcanic obstacles
+      // Hellfire Trench: Distinct, recognizable volcanic obstacles
       const lavaVariant = (this.variant || 0) % 4;
       const t = this.timer || 0;
       const pulseLava = 0.5 + 0.5 * Math.sin(t * 3.5);

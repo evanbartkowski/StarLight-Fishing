@@ -1,0 +1,80 @@
+import { createHash } from 'node:crypto';
+
+const API_KEY = 'AIzaSyAshP_PJhPYe_8Ug6eDRV_gUDw0LdEQ8bU';
+const endpoint = action => `${process.env.FIREBASE_AUTH_EMULATOR_HOST ? `http://${process.env.FIREBASE_AUTH_EMULATOR_HOST}/identitytoolkit.googleapis.com` : 'https://identitytoolkit.googleapis.com'}/v1/accounts:${action}?key=${API_KEY}`;
+const invalid = () => Object.assign(new Error('invalid-credential'), { code:'unauthenticated' });
+export const captainAlias = name => `${Array.from(name.trim().toLowerCase()).map(c=>c.charCodeAt(0).toString(16).padStart(2,'0')).join('')}@captains.starlight-fishing.invalid`;
+const nameKey = name => createHash('sha256').update(name.trim().toLowerCase()).digest('hex');
+const isMissing = error => ['auth/user-not-found','auth/invalid-email','auth/invalid-uid'].includes(error.code);
+
+export async function resolveCaptain(db, auth, identifier) {
+  const value = String(identifier || '').trim().toLowerCase();
+  if (!value || value.length > 254) return null;
+  try {
+    if (value.includes('@')) return await auth.getUserByEmail(value);
+    if (!/^[a-z0-9_ -]{3,20}$/.test(value)) return null;
+    const mapping = await db.doc(`captainNames/${nameKey(value)}`).get();
+    return mapping.exists ? await auth.getUser(mapping.data().uid) : await auth.getUserByEmail(captainAlias(value));
+  } catch (error) { if (isMissing(error)) return null; throw error; }
+}
+
+export async function verifyCaptainPassword(email, password, fetcher = fetch, allowLegacy = true, details = false) {
+  if (typeof password !== 'string' || !password || password.length > 128) throw invalid();
+  for (const credential of allowLegacy ? [password, `starlight-v1:${password}`] : [password]) {
+    const response = await fetcher(endpoint('signInWithPassword'), {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password:credential,returnSecureToken:false}),signal:AbortSignal.timeout(15000)});
+    const result = await response.json();
+    if (response.ok && result.localId) return details ? {uid:result.localId,legacy:credential!==password} : result.localId;
+    if (/TOO_MANY_ATTEMPTS|QUOTA_EXCEEDED/.test(result.error?.message || '')) throw Object.assign(Error('Too many attempts'),{code:'resource-exhausted'});
+    if (response.status >= 500) throw Object.assign(Error('Authentication unavailable'),{code:'unavailable'});
+  }
+  throw invalid();
+}
+
+export async function recoverCaptain(db, auth, identifier, fetcher = fetch) {
+  const user = await resolveCaptain(db,auth,identifier);
+  if (user?.email && !user.email.endsWith('.invalid') && !user.disabled) {
+    const response = await fetcher(endpoint('sendOobCode'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({requestType:'PASSWORD_RESET',email:user.email,continueUrl:'https://starlightfishing.com/'}),signal:AbortSignal.timeout(15000)});
+    if (!response.ok) throw Object.assign(Error('Recovery unavailable'),{code:'unavailable'});
+  }
+  return {sent:true};
+}
+
+export async function limitCaptainAttempts(db, ip, identifier, action, now = Date.now()) {
+  const windowMs = action === 'recover' ? 3600000 : 900000;
+  const bucket = Math.floor(now/windowMs);
+  const refs = [
+    [db.doc(`captainAuthLimits/${nameKey(`${action}:ip:${ip}:${bucket}`)}`),action==='recover'?10:60],
+    [db.doc(`captainAuthLimits/${nameKey(`${action}:name:${identifier}:${bucket}`)}`),action==='recover'?3:12],
+  ];
+  await db.runTransaction(async tx=>{
+    const records = await Promise.all(refs.map(([ref])=>tx.get(ref)));
+    if (records.some((r,i)=>(r.data()?.count||0)>=refs[i][1])) throw Object.assign(Error('Too many attempts'),{code:'resource-exhausted'});
+    refs.forEach(([ref],i)=>tx.set(ref,{count:(records[i].data()?.count||0)+1,expiresAt:new Date((bucket+2)*windowMs)}));
+  });
+}
+
+export async function claimCaptainName(db,auth,uid,username,legacy = false) {
+  if (typeof username!=='string' || !/^[a-zA-Z0-9_ -]{3,20}$/.test(username) || username!==username.trim()) throw Object.assign(Error('Invalid captain name'),{code:'invalid-argument'});
+  const user = await auth.getUser(uid);
+  if (user.displayName!==username || user.providerData?.every(p=>p.providerId!=='password')) throw invalid();
+  const prior = await resolveCaptain(db,auth,username);
+  if (prior && prior.uid!==uid) throw Object.assign(Error('Name already registered'),{code:'already-exists'});
+  await db.runTransaction(async tx=>{
+    const ref = db.doc(`captainNames/${nameKey(username)}`), existing=await tx.get(ref);
+    if (existing.exists && existing.data().uid!==uid) throw Object.assign(Error('Name already registered'),{code:'already-exists'});
+    tx.set(ref,{uid,username});
+  });
+  // Legacy migration uses the prefixed credential only for existing local users.
+  if (!legacy) await auth.setCustomUserClaims(uid,{...user.customClaims,passwordVersion:2});
+  return {username};
+}
+
+export async function loginCaptain(db,auth,identifier,password) {
+  const user=await resolveCaptain(db,auth,identifier);
+  if (!user || user.disabled) throw invalid();
+  const verified=await verifyCaptainPassword(user.email,password,fetch,user.customClaims?.passwordVersion!==2,true);
+  if (verified.uid!==user.uid) throw invalid();
+  // Reveal the sign-in address only after the caller proves the password.
+  // The browser then establishes a normal Firebase password session itself.
+  return {email:user.email,legacy:verified.legacy,username:user.displayName};
+}

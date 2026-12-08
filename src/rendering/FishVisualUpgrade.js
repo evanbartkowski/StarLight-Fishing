@@ -1,5 +1,5 @@
 // Modular visual overhaul for fallback fish shapes, generic classes (eel, ray, shark, swordfish, narwhal),
-// and Magma Caldera Trench styling. Flip ENHANCED_FISH_VISUALS to false to instantly restore classic rendering.
+// and Hellfire Trench styling. Flip ENHANCED_FISH_VISUALS to false to instantly restore classic rendering.
 export const ENHANCED_FISH_VISUALS = true;
 
 const TAU = Math.PI * 2;

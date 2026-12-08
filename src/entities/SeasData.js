@@ -5,7 +5,7 @@ export const FANTASY_SEAS = [
   {
     id: 1,
     name: 'Sunlit Shoals',
-    subtitle: 'The Cradle of Anglers',
+    subtitle: 'Where the First Light Finds Us',
     icon: '🏝️',
     coordinates: "42° 18' N, 70° 52' W",
     minDepth: 0,
@@ -36,7 +36,7 @@ export const FANTASY_SEAS = [
   {
     id: 2,
     name: 'Bioluminescent Trench',
-    subtitle: 'The Neon Shimmer Deep',
+    subtitle: 'Life Beyond the Last Light',
     icon: '🔮',
     coordinates: "28° 44' N, 64° 19' W",
     minDepth: 45,
@@ -67,7 +67,7 @@ export const FANTASY_SEAS = [
   {
     id: 3,
     name: 'Astral Shimmerfall',
-    subtitle: 'Where Constellations Bathe',
+    subtitle: 'The Memory of Fallen Stars',
     icon: '✨',
     coordinates: "15° 12' S, 142° 30' W",
     minDepth: 105,
@@ -98,7 +98,7 @@ export const FANTASY_SEAS = [
   {
     id: 4,
     name: 'Sunken Atlantis',
-    subtitle: 'The Gilded Marble Ruins',
+    subtitle: 'What the Sea Refused to Forget',
     icon: '🏛️',
     coordinates: "34° 05' N, 25° 40' E",
     minDepth: 180,
@@ -129,7 +129,7 @@ export const FANTASY_SEAS = [
   {
     id: 5,
     name: 'Whispering Aether Sea',
-    subtitle: 'The Sky-Islands Horizon',
+    subtitle: 'Where Horizons Learn to Dream',
     icon: '🪶',
     coordinates: "02° 33' N, 110° 15' E",
     minDepth: 280,
@@ -159,8 +159,8 @@ export const FANTASY_SEAS = [
   },
   {
     id: 6,
-    name: 'Magma Caldera Trench',
-    subtitle: 'The Smoldering Core',
+    name: 'Hellfire Trench',
+    subtitle: 'The Fire Beneath All Things',
     icon: '🌋',
     coordinates: "19° 25' S, 175° 38' W",
     minDepth: 410,
@@ -191,7 +191,7 @@ export const FANTASY_SEAS = [
   {
     id: 7,
     name: 'Eldritch Chrono Void',
-    subtitle: 'The Infinite Starlight Tide',
+    subtitle: 'Where Time Becomes the Tide',
     icon: '🌌',
     coordinates: "??° ??' ??, ??° ??' ??",
     minDepth: 530,

@@ -552,7 +552,7 @@ export const REALM_ART = {
     <circle cx="34" cy="12" r="2" fill="#f472b6"/>
   `),
 
-  // Sea 6: Magma Caldera Trench — Smoldering volcano core, molten vents & basalt
+  // Sea 6: Hellfire Trench — Smoldering volcano core, molten vents & basalt
   6: svgWrap(`
     <defs>
       <linearGradient id="sea6Magma" x1="0" y1="0" x2="0" y2="48" gradientUnits="userSpaceOnUse">

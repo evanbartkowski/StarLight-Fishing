@@ -14,7 +14,7 @@ export const SANCTUARY_REALMS = {
   3: { name: 'Astral Shimmerfall', colors: ['#a7b9e7', '#e4d6b2', '#cab1e3'], stone: '#8794bb', plant: '#8e9bc7' },
   4: { name: 'Sunken Atlantis', colors: ['#d6ba75', '#8ac4b0', '#93c4d9'], stone: '#c7c9b5', plant: '#609e94' },
   5: { name: 'Whispering Aether', colors: ['#d3bfdc', '#addbe5', '#f1d7cb'], stone: '#cbc4dc', plant: '#a7b9d2' },
-  6: { name: 'Magma Caldera', colors: ['#efad76', '#c5807f', '#ded3a6'], stone: '#646473', plant: '#b48485' },
+  6: { name: 'Hellfire Trench', colors: ['#efad76', '#c5807f', '#ded3a6'], stone: '#646473', plant: '#b48485' },
   7: { name: 'Chrono Void', colors: ['#91b7d7', '#be9fd4', '#d4c7e9'], stone: '#6d779c', plant: '#8898c7' },
 };
 
