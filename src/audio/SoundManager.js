@@ -1,5 +1,6 @@
 import { playCasinoCue, playCasinoSpin, stopCasinoSounds } from './CasinoAudio.js';
 import { REALM_MUSIC } from './RealmMusic.js';
+import { WelcomeMusic } from './WelcomeMusic.js';
 import { startSanctuaryAmbient, stopSanctuaryAmbient, startSanctuaryMusic, stopSanctuaryMusic, updateSanctuaryVolume } from './SanctuaryAudio.js';
 import { setCaveAmbience, updateCaveVolume, stopCaveAmbience, playCaveEchoDrop, playCrystalChime, playClamSnap, playEggDiscover } from './CavernAudio.js';
 
@@ -43,6 +44,7 @@ export class SoundManager {
     this.isMuted = savedMuted;
     this.sfxVolume = 0.7;
     this.musicVolume = 0.5;
+    this.menuMusic = new WelcomeMusic(createAudioElement);
 
     // HTML5 Audio tracks
     this.surfaceMusic = createAudioElement("/sprites/seamusic.mp3");
@@ -169,6 +171,8 @@ export class SoundManager {
   }
 
   unlockActiveMusicOnGesture() {
+    if(this.currentMusicMode==='menu'){this.ensureAudio();this.menuMusic.resume();return;}
+    if(this.currentMusicMode==='none')return;
     if(this.isSanctuaryActive){this.ensureAudio();if(this.sanctuaryMusic?.paused&&!this.isMuted)this.sanctuaryMusic.play?.()?.catch?.(()=>{});return;}
     this.ensureAudio();
     if (this.isEndgameActive || this.isMuted || this.activeStation) return;
@@ -247,6 +251,7 @@ export class SoundManager {
   }
 
   applyVolumes() {
+    this.menuMusic.setVolume(this.musicVolume,this.isMuted);
     updateSanctuaryVolume(this);
     if (this.sanctuaryGain && this.audioCtx) this.sanctuaryGain.gain.setValueAtTime(this.isMuted ? 0 : this.musicVolume * .025, this.audioCtx.currentTime);
     if (this._casinoGain && this.audioCtx) this._casinoGain.gain.setValueAtTime(this.isMuted ? 0 : this.sfxVolume * .085, this.audioCtx.currentTime);
@@ -266,13 +271,13 @@ export class SoundManager {
     this.bubbleSfx2.volume = this.isMuted ? 0 : this.sfxVolume * .28 * 0.5;
 
     if (this.ambientSurfGain && this.audioCtx) {
-      this.ambientSurfGain.gain.setValueAtTime(this.isMuted || this.isSanctuaryActive ? 0 : this.musicVolume * 0.08 * caveDuck, this.audioCtx.currentTime);
+      this.ambientSurfGain.gain.setValueAtTime(this.isMuted || this.isSanctuaryActive || this.currentMusicMode==='menu' || this.currentMusicMode==='none' ? 0 : this.musicVolume * 0.08 * caveDuck, this.audioCtx.currentTime);
     }
     if (this.radioGain && this.audioCtx) {
       this.radioGain.gain.setValueAtTime(this.isMuted || this.isSanctuaryActive ? 0 : this.musicVolume * 0.34, this.audioCtx.currentTime);
     }
     if (this.seaGain && this.audioCtx) {
-      this.seaGain.gain.setValueAtTime(this.isMuted || this.isSanctuaryActive || this.activeStation || this.currentMusicMode === 'none' ? 0 : this.musicVolume * 0.28 * caveDuck, this.audioCtx.currentTime);
+      this.seaGain.gain.setValueAtTime(this.isMuted || this.isSanctuaryActive || this.activeStation || this.currentMusicMode === 'none' || this.currentMusicMode==='menu' ? 0 : this.musicVolume * 0.28 * caveDuck, this.audioCtx.currentTime);
     }
     if (this.endgameTrack) {
       this.endgameTrack.volume = vol * this.getTrackScale(this.endgameTrack.src, 'surface');
@@ -362,6 +367,7 @@ export class SoundManager {
     const prevMode = this.currentMusicMode;
     if (prevMode === mode) return;
     this.currentMusicMode = mode;
+    if(prevMode==='menu')this.menuMusic.stop(400);
     if (this.isSanctuaryActive) return;
     if (prevMode && (mode === 'surface' || mode === 'underwater') && (prevMode === 'surface' || prevMode === 'underwater')) {
       if (!this.activeStation) {
@@ -374,6 +380,17 @@ export class SoundManager {
 
   crossfadeRealm1(fromMode, toMode) {
     return this.crossfadeMode(fromMode, toMode, 1);
+  }
+
+  fadeInCurrentMusic(duration=450) {
+    const mode=this.currentMusicMode,track=this.getTrackForMode(this.currentSeaId,mode);
+    if(!track||!['surface','underwater'].includes(mode)||typeof window==='undefined')return;
+    clearInterval(this._fadeInterval);const start=performance.now();track.volume=0;
+    this._fadeInterval=setInterval(()=>{
+      const progress=Math.min(1,(performance.now()-start)/duration);
+      track.volume=this.isMuted?0:this.musicVolume*this.getTrackScale(track.src,mode)*progress;
+      if(progress===1||this.currentMusicMode!==mode){clearInterval(this._fadeInterval);this._fadeInterval=null;}
+    },25);
   }
 
   crossfadeMode(fromMode, toMode, seaId = 1) {
@@ -450,6 +467,7 @@ export class SoundManager {
   }
 
   keepAliveMusic() {
+    if(this.currentMusicMode==='menu'){this.menuMusic.resume();return;}
     if(this.isSanctuaryActive)return;
     if (this.isEndgameActive) return;
     if (this._fadeInterval) return;
@@ -489,7 +507,9 @@ export class SoundManager {
       clearInterval(this._fadeInterval);
       this._fadeInterval = null;
     }
-    const shouldPlay = !this.activeStation && this.currentMusicMode && this.currentMusicMode !== 'none';
+    const menu=this.currentMusicMode==='menu';
+    if(menu){this.applyVolumes();this.menuMusic.start();}
+    const shouldPlay = !menu && !this.activeStation && this.currentMusicMode && this.currentMusicMode !== 'none';
     const targetTrack = shouldPlay ? this.getTrackForMode(this.currentSeaId, this.currentMusicMode) : null;
     if (this.surfaceMusic !== targetTrack) this.surfaceMusic.pause?.();
     if (this.underwaterMusic !== targetTrack) this.underwaterMusic.pause?.();

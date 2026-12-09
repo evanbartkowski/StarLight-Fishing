@@ -606,6 +606,7 @@ export class UIManager {
       // ambushes a returning captain, and cloud/account setup stays intact.
       this.saveSystem.data.settings.hasStartedAdventure = true;
       this.saveSystem.data.settings.openingVoyagePending = false;
+      this.saveSystem.data.settings.characterIntroductionPending = false;
       this.saveSystem.save();
       try {
         soundManager.ensureAudio();
@@ -5754,6 +5755,7 @@ export class UIManager {
     let reason='unavailable';
     try{reason=await playOpeningVoyage({muted,musicVolume:this.saveSystem.data.settings.musicVolume??.5,voiceVolume:this.saveSystem.data.settings.sfxVolume??.7,audioContext:soundManager.audioCtx,reducedMotion:!!globalThis.__starlightSettings?.reducedMotion,prepare:()=>this.onIntroPrepare?.(),onReveal:async()=>{
       this.introRevealing=true;this.activeModal=previousModal;await onReveal?.();this.onIntroReveal?.();
+      soundManager.setMuted(muted);soundManager.setMusicMode(musicMode);soundManager.fadeInCurrentMusic(450);soundManager.unlockActiveMusicOnGesture?.();
     }});}
     catch(error){console.warn('Character introduction unavailable:',error);}
     finally{
@@ -5964,7 +5966,7 @@ export class UIManager {
       <div class="confirm-reset-box">
         <p class="warning-icon">⚠️</p>
         <h3>Reset All Seven Seas Progress?</h3>
-        <p>This action cannot be undone. All caught species, fossils, coins, upgrades, and trophies will be reset to Day 1.</p>
+        <p>This action cannot be undone. All caught species, fossils, coins, upgrades, and trophies will be reset to Day 1. Your starting dialogue will play again when you set sail.</p>
         <div class="confirm-actions">
           <button class="btn btn-danger" id="btn-do-reset">Yes, Reset Everything</button>
           <button class="btn btn-secondary" id="btn-cancel-reset">Cancel & Return</button>
@@ -5974,8 +5976,10 @@ export class UIManager {
 
     this.openModal('Reset Game Progress', modalBody);
 
-    document.getElementById('btn-do-reset').addEventListener('click', () => {
+    document.getElementById('btn-do-reset').addEventListener('click', async () => {
+      document.getElementById('btn-do-reset').disabled=true;
       this.saveSystem.reset();
+      await accountManager.syncCloudSave();
       this.showToast('Game progress has been reset.');
       this.closeModal();
       window.location.reload();

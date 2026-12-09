@@ -35,6 +35,10 @@ export function playOpeningVoyage({muted=false,musicVolume=.5,voiceVolume=.7,aud
    const time=narration.time;dialog.dataset.time=time.toFixed(2);
    if(time!==lastFrame){sky.render(time);lastFrame=time;}
    for(const word of words){const opacity=Math.max(0,Math.min(1,(time-word.time+.12)/.48));if(opacity!==word.opacity&&(opacity===0||opacity===1||Math.abs(opacity-word.opacity)>.015)){word.node.style.opacity=String(opacity);word.opacity=opacity;}}
+   // The voice finishes at 17.2s. Let its final sea sound bridge the cover and
+   // reveal, while the backing pad fades ahead of it instead of leaving a gap.
+   ambience?.setLevel?.(Math.max(0,Math.min(1,(narration.duration-.45-time)/1.65)));
+   if(time>=narration.duration-(sky.reduced?.5:.9))void finish('ended');
    narration.tick();if(!finished&&narration.playing)raf=requestAnimationFrame(draw);
   };
   const run=async()=>{
@@ -46,12 +50,12 @@ export function playOpeningVoyage({muted=false,musicVolume=.5,voiceVolume=.7,aud
    }else{gesture.hidden=false;dialog.dataset.phase='ready';syncPause();begin.focus({preventScroll:true});}
   };
   async function finish(reason){
-   if(finished)return;finished=true;dialog.dataset.phase='ending';cancelAnimationFrame(raf);narration.pause();ambience?.stop();
+   if(finished)return;finished=true;dialog.dataset.phase='ending';cancelAnimationFrame(raf);if(reason!=='ended')narration.pause();ambience?.stop();
    dialog.classList.add('voyage-ending');dialog.querySelectorAll('button').forEach(b=>b.disabled=true);
-   const reduced=sky.reduced;await wait(reduced?250:1050);narration.destroy();
+   const reduced=sky.reduced;await wait(reduced?250:420);
    // Assets and the selected captain are prepared before the cover opens.
-   await Promise.race([ready,wait(500)]);try{await onReveal?.();}catch(error){console.warn('Voyage scene handoff failed',error);}
-   await painted();dialog.classList.add('voyage-revealing');dialog.dataset.phase='revealing';await wait(reduced?250:1250);
+   await (reason==='ended'?ready:Promise.race([ready,wait(150)]));try{await onReveal?.();}catch(error){console.warn('Voyage scene handoff failed',error);}
+   await painted();dialog.classList.add('voyage-revealing');dialog.dataset.phase='revealing';await wait(reduced?250:450);narration.destroy();
    document.removeEventListener('visibilitychange',visibility);window.removeEventListener('resize',resize);motion.removeEventListener?.('change',motionChange);
    sky.destroy();dialog.close?.();dialog.remove();for(const{node,inert}of covered)if(node.isConnected)node.inert=inert;
    const focus=document.getElementById('game-canvas')||previousFocus;if(focus?.isConnected)focus.focus?.({preventScroll:true});resolve(reason);

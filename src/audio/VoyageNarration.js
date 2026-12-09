@@ -1,11 +1,11 @@
 import {INTRO_DURATION} from '../systems/OpeningVoyage.js';
-export const INTRO_AUDIO_SRC='/audio/first-voyage-a80132867cb7.mp3';
+export const INTRO_AUDIO_SRC='/audio/first-voyage-cedff4e142d5.mp3';
 export function voyageMediaUrl(source,{pageUrl=globalThis.location?.href,online=globalThis.navigator?.onLine!==false}={}){
  if(!pageUrl||!online)return source;
  const page=new URL(pageUrl);
  // The custom-domain proxy discards byte ranges. Native streaming needs the
  // Hosting media endpoint; offline playback stays on its own cached origin.
- return ['starlightfishing.com','www.starlightfishing.com'].includes(page.hostname)&&source.startsWith('/audio/')?new URL(source,'https://starlight-fishing.web.app').href:source;
+ return ['starlightfishing.com','www.starlightfishing.com'].includes(page.hostname)&&(source.startsWith('/audio/')||source.startsWith('/music/welcome/'))?new URL(source,'https://starlight-fishing.web.app').href:source;
 }
 
 // Buffer playback retains the gesture-unlocked AudioContext across account

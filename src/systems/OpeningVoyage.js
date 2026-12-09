@@ -13,6 +13,7 @@ export const introCueProgress=(cue,time)=>Math.max(0,Math.min(1,(time-cue.start)
 
 export function shouldPlayOpeningVoyage(data = {}, {newCaptain = false, guest = false} = {}) {
   const settings=data.settings||{},stats=data.stats||{};
+  if(settings.characterIntroductionPending)return true;
   if(!newCaptain&&!guest)return false;
   if(settings.hasStartedAdventure||settings.hasSeenCharacterIntroduction||settings.hasSeenOpeningVoyage||settings.hasSeenTutorial)return false;
   // Creating an account from an existing guest never resets their voyage.
@@ -20,6 +21,6 @@ export function shouldPlayOpeningVoyage(data = {}, {newCaptain = false, guest = 
 }
 
 export function completeOpeningVoyage(save, reason = 'ended') {
-  Object.assign(save.data.settings,{hasSeenCharacterIntroduction:true,openingVoyagePending:false});
+  Object.assign(save.data.settings,{hasSeenCharacterIntroduction:true,openingVoyagePending:false,characterIntroductionPending:false});
   save.save();
 }

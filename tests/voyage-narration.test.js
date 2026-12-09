@@ -10,6 +10,12 @@ test('streamed audio preserves byte ranges through Hosting while local and offli
  for(const origin of ['http://127.0.0.1:5173','https://starlight-fishing.web.app'])assert.equal(voyageMediaUrl(INTRO_AUDIO_SRC,{pageUrl:origin,online:true}),INTRO_AUDIO_SRC);
 });
 
+test('the supplied welcome playlist also uses the range-preserving endpoint online and its downloaded copy offline',()=>{
+ const src='/music/welcome/viramiller-cosmic-serenade-246437.mp3';
+ assert.equal(voyageMediaUrl(src,{pageUrl:'https://starlightfishing.com/',online:true}),'https://starlight-fishing.web.app/music/welcome/viramiller-cosmic-serenade-246437.mp3');
+ assert.equal(voyageMediaUrl(src,{pageUrl:'https://starlightfishing.com/',online:false}),src);
+});
+
 function context(){
  const starts=[],gain={value:1,setTargetAtTime(value){this.value=value;}};
  return {currentTime:0,state:'running',destination:{},starts,gain,

@@ -28,3 +28,22 @@
 #aquarium-page[data-loading=true] #aq-status { font-size:12px; padding:8px 12px; background:#142f43bd; color:#c4dce2; border:0; box-shadow:none; }.aq-dock button:disabled { opacity:.4; cursor:wait; }
 @media(max-width:600px) { .shop-welcome { gap:9px; }.shop-welcome-art { flex-basis:56px; height:56px; }.shop-welcome h2 { font-size:19px; }.shop-welcome p { font-size:12px; }.progression-shop .shop-top-bar { padding:10px; }.shop-purse { gap:12px; }.shop-purse strong { font-size:16px; }.shop-purse svg { width:25px; height:25px; }.progression-shop .shop-grid { grid-template-columns:1fr; }.shop-purpose-tabs { gap:2px; }.shop-purpose-tabs button { padding:7px 11px; min-height:40px; }.shop-search-label { display:block; }.shop-search-label > span { display:block; margin-bottom:6px; }.shop-browse { top:-14px; }.progression-shop .shop-card { padding:15px; }.progression-shop .shop-desc { min-height:0; }.daily-calendar-intro { gap:9px; }.daily-calendar-art { width:60px; flex-basis:60px; }.daily-calendar h2 { font-size:19px; }.daily-calendar-intro p { font-size:12px; }.daily-calendar-stats { gap:7px; }.daily-calendar-stats > span { font-size:11px; }.daily-today { padding:10px; gap:8px; flex-wrap:wrap; }.daily-today-art { width:49px; flex-basis:49px; }.daily-reset { margin-left:auto; }.daily-reset svg { width:23px; }.daily-calendar .daily-reward-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }.daily-calendar .daily-reward-day { padding:8px 5px; min-height:129px; }.daily-day-art { width:45px; height:45px; }.daily-calendar .daily-footer-cta { bottom:-14px; }.daily-calendar .daily-footer-cta button { width:100%; } }
 @media(prefers-reduced-motion:reduce) { .progression-shop .shop-card { transition:none; } }
+
+/* A travelling tide of colour identifies the reward that can be collected now. */
+@property --daily-tide-angle { syntax:'<angle>'; inherits:false; initial-value:0deg; }
+.daily-calendar .daily-reward-day.current {
+ border:2px solid transparent;
+ background:linear-gradient(145deg,#284856,#292b4c) padding-box,conic-gradient(from var(--daily-tide-angle),#76ddec,#a694f5,#edb4db,#f0d39b,#86c9ed,#76ddec) border-box;
+ box-shadow:0 0 13px #96b9f545,inset 0 0 18px #91a9e522;
+ animation:daily-tide-orbit 5s linear infinite,daily-tide-glow 2.8s ease-in-out infinite;
+}
+.daily-calendar .daily-reward-day.current::after { content:''; position:absolute; inset:-4px; border:1px solid #a6caed70; border-radius:13px; pointer-events:none; animation:daily-tide-shimmer 3.2s ease-in-out infinite; }
+.daily-calendar .daily-reward-day.current .day-badge,.daily-calendar .daily-reward-day.current .day-badge small { color:#f5dfb1; }
+.daily-calendar .daily-reward-day.current .daily-day-art { filter:drop-shadow(0 0 7px #b5c8ef70); }
+@keyframes daily-tide-orbit { to { --daily-tide-angle:360deg; } }
+@keyframes daily-tide-glow { 50% { box-shadow:0 0 18px #b79bf56b,0 0 5px #80d6e766,inset 0 0 23px #a4b6ed30; } }
+@keyframes daily-tide-shimmer { 50% { opacity:.35; transform:scale(1.012); border-color:#e2baeb; } }
+@media(prefers-reduced-motion:reduce) { .daily-calendar .daily-reward-day.current,.daily-calendar .daily-reward-day.current::after { animation:none; } }
+html[data-reduced-motion='true'] .daily-calendar .daily-reward-day.current,html[data-reduced-motion='true'] .daily-calendar .daily-reward-day.current::after { animation:none; }
+
+.daily-calendar .daily-reward-day.current.claimed { opacity:1; }

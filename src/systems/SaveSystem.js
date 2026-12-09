@@ -487,6 +487,7 @@ export class SaveSystem {
         localStorage.removeItem(LEGACY_STORAGE_KEY);
       }
       this.data = this.getDefaultData();
+      this.data.settings.characterIntroductionPending = true;
       this.save();
     } catch (e) {
       console.error('Failed to reset save game:', e);

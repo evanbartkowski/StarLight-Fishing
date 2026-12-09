@@ -1,29 +1,19 @@
 {
   "name": "Your voyage begins",
   "created": "2026-12-08",
-  "direction": "A black-to-indigo reveal, silver stars, faint violet nebulae, champagne reflections and elegant centered serif dialogue. Distant sea and celestial silhouettes remain outside the reading area.",
-  "technicalFrame": "Full viewport Canvas 2D and HTML dialogue; 3600 cached desktop stars, 2100 phone stars; backing resolution capped at 2 desktop and 1.5 phone; cached silhouettes and nebulae; static scene for reduced motion.",
+  "direction": "A genuinely black sky with faint disappearing stars, two colorful drifting nebulae, blue/violet/silver/gold ribbons, comets, meteors, constellations and distant animated whale, manta and celestial being. Live sky reflections ripple across the bottom.",
+  "technicalFrame": "Canvas 2D and HTML dialogue; 570 desktop stars, 260 phone stars; backing resolution capped at 2 desktop and 1.5 phone; cached domain-warped nebulae and articulated silhouettes; static scene for reduced motion. No background image.",
   "assets": [
     {
-      "file": "public/art/opening/dreaming-sea.webp",
-      "dimensions": [
-        1672,
-        941
-      ],
-      "source": "Existing project artwork generated with OpenAI image_gen on 2026-11-29; original composition and WebP retained.",
-      "license": "Original project artwork",
-      "sha256": "46c2f653919ffea96ab5db4966d1334ba0ea842351caeb50fb4a892a968beebc"
-    },
-    {
-      "file": "public/audio/first-voyage-a80132867cb7.mp3",
+      "file": "public/audio/first-voyage-cedff4e142d5.mp3",
       "source": "User-supplied starlight intro voiceline.mov",
       "sourceSha256": "db7d749b197b4fb8950f10fbd06f1e281832c5b0af992127feed566540621e69",
       "license": "User-supplied narration",
-      "sha256": "a80132867cb762c513aea1c318def965bec0d5e30720f3bcc861ca7ecd466672",
-      "processing": "Audio extracted without trimming or speed changes; peak-controlled MP3 stereo, 48000 Hz, 160 kb/s. Original MOV left unchanged.",
+      "sha256": "cedff4e142d52c85f0e7f0e5233f103753d94b30aa7b18e3d426f1b692723341",
+      "processing": "45 Hz high-pass; +2.5 dB bass shelf at 155 Hz; +2 dB gain; limiter ceiling -1 dB; timing and speed preserved. Stereo 48000 Hz MP3, 160 kb/s.",
       "durationSeconds": 19.104,
-      "integratedLufs": -20.0,
-      "truePeakDbfs": -2.4,
+      "integratedLufs": -18.4,
+      "truePeakDbfs": -1.4,
       "bytes": 382215
     },
     {
@@ -51,6 +41,6 @@
       "processing": "Mono 22050 Hz MP3, 48 kb/s; quiet mastered mix with a three-second attack and two-second release."
     }
   ],
-  "timing": "Measured word onsets from local transcription of the supplied clip; exact requested dialogue is authoritative. Ambient lead-in approximately 5.4 seconds; final question finishes approximately 17.2 seconds; transition waits for the complete decoded audio buffer.",
-  "validation": "Reviewed at native desktop, phone and landscape sizes. Measured about 60 fps in Chromium at 1366x900, 390x844, 320x568 and 2560x1080; phone cases used deviceScaleFactor 3. Narration-clock and real native media playback are verified separately. Offline core includes voice and compatibility music; no remote audio service is used."
+  "timing": "Measured original word onsets retained. Backing music fades 2.1 seconds before the recording ends; final sound bridges a 420 ms cover and 450 ms reveal into the prepared game. Natural handoff begins 0.9 seconds before the recording ends.",
+  "validation": "385 unit tests and typecheck passed. Native Chromium introduction/entry checks cover narration, mute, missing audio, gesture recovery, saved preferences, pause and reduced motion. Desktop and phone rendered review covers black pixels, color, no background-art requests, reset replay, daily glow, and responsive containment."
 }

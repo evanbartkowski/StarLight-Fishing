@@ -1,0 +1,50 @@
+{
+  "purpose": "Dedicated start-screen music, separate from the narrated introduction and all realm soundtracks.",
+  "first": "viramiller-cosmic-serenade-246437.mp3",
+  "afterFirst": "Shuffle the other five recordings in nonrepeating bags; avoid adjacent repeats at bag boundaries.",
+  "playback": "Native media, next song preloaded, master mute and music volume honored; retries blocked playback on a gesture; stops on departure.",
+  "tracks": [
+    {
+      "file": "public/music/welcome/alexandr2266-chasing-starlight-229782.mp3",
+      "source": "User-supplied alexandr2266-chasing-starlight-229782.mp3",
+      "sha256": "51297376c14ce5edd3d948f9a57d24a2a57a52662272261c3612f55746ce508d",
+      "bytes": 7680768,
+      "processing": "Original supplied MP3, unchanged."
+    },
+    {
+      "file": "public/music/welcome/land_of_books_youtube-secret-star-alpha-246485.mp3",
+      "source": "User-supplied land_of_books_youtube-secret-star-alpha-246485.mp3",
+      "sha256": "c815ead1893e38c609bba29345ab6ab987950b40420f6cb6efd000238ce15407",
+      "bytes": 6432000,
+      "processing": "Original supplied MP3, unchanged."
+    },
+    {
+      "file": "public/music/welcome/patroux-a-long-way-for-a-good-place-309872.mp3",
+      "source": "User-supplied patroux-a-long-way-for-a-good-place-309872.mp3",
+      "sha256": "cee75beb53694b8f88fd3c3cd02fc5919ec5f5f28fc5c716d7d7708691698e0e",
+      "bytes": 25090089,
+      "processing": "Original supplied MP3, unchanged."
+    },
+    {
+      "file": "public/music/welcome/sub_clair-space-music-631753.mp3",
+      "source": "User-supplied sub_clair-space-music-631753.mp3",
+      "sha256": "be2e0621d0e32000b2ca5f2d1c7a6f3588b8e90a3a1fabbc869ae9f6ef597df9",
+      "bytes": 7489536,
+      "processing": "Original supplied MP3, unchanged."
+    },
+    {
+      "file": "public/music/welcome/valentinalopezz-celestial-melodies-294405.mp3",
+      "source": "User-supplied valentinalopezz-celestial-melodies-294405.mp3",
+      "sha256": "0358d3428a9439644dd6b6bccc3e5a5faddf8dfc2dd0f3b6f8dad413125db72b",
+      "bytes": 2075904,
+      "processing": "Original supplied MP3, unchanged."
+    },
+    {
+      "file": "public/music/welcome/viramiller-cosmic-serenade-246437.mp3",
+      "source": "User-supplied viramiller-cosmic-serenade-246437.mp3",
+      "sha256": "5ac9947154bedb64388b69d6242e527a5b6326a6452cef8d2ab8a6bb6857d9f7",
+      "bytes": 2075904,
+      "processing": "Original supplied MP3, unchanged."
+    }
+  ]
+}

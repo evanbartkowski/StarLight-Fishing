@@ -3,6 +3,15 @@ import assert from 'node:assert/strict';
 import {shouldPlayOpeningVoyage,completeOpeningVoyage} from '../src/systems/OpeningVoyage.js';
 const fresh=()=>({level:0,xp:0,coins:0,inventory:[],journal:{},stats:{totalCasts:0,totalFishCaught:0},settings:{hasStartedAdventure:false,hasSeenTutorial:false}});
 
+test('resetting an existing captain persists a fresh introduction for their next departure',async()=>{
+ const storage=new Map();globalThis.localStorage={getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)};
+ const {SaveSystem}=await import('../src/systems/SaveSystem.js');
+ const save=new SaveSystem();save.data.level=40;save.data.settings.hasSeenCharacterIntroduction=true;save.data.settings.hasStartedAdventure=true;save.reset();
+ assert.equal(shouldPlayOpeningVoyage(save.data),true,'reset captains can replay even when signing into an existing account');
+ const restored=new SaveSystem();restored.load();assert.equal(shouldPlayOpeningVoyage(restored.data),true);
+ restored.data.settings.hasStartedAdventure=true;completeOpeningVoyage(restored);assert.equal(shouldPlayOpeningVoyage(restored.data),false);
+});
+
 test('only a genuinely new character receives the narrated introduction',()=>{
   assert.equal(shouldPlayOpeningVoyage(fresh(),{guest:true}),true);
   assert.equal(shouldPlayOpeningVoyage(fresh(),{newCaptain:true}),true);

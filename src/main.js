@@ -1808,7 +1808,9 @@ gameLoop.start();
 // Global audio gesture unlock: ensure music starts seamlessly on any user interaction or window focus
 const unlockAudioOnGesture = () => {
   soundManager.ensureAudio();
-  if (!soundManager.currentMusicMode) soundManager.setMusicMode('surface');
+  const atWelcome=welcomeScreen?.style.display!=='none'&&!welcomeScreen?.classList.contains('welcome-overlay-hidden')&&!uiManager.introPlaying;
+  if(atWelcome)soundManager.setMusicMode('menu');
+  else if (!soundManager.currentMusicMode) soundManager.setMusicMode('surface');
   soundManager.unlockActiveMusicOnGesture?.();
 };
 window.addEventListener('pointerdown', unlockAudioOnGesture, { passive: true });

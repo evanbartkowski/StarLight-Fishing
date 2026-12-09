@@ -10,6 +10,8 @@ try{
   const context=await browser.newContext({viewport:{width,height},deviceScaleFactor:phone?3:1,isMobile:phone,hasTouch:phone,reducedMotion:reduced?'reduce':'no-preference',serviceWorkers:'block'}),page=await context.newPage(),errors=[],movies=[];
   page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(r.url().includes('/videos/'))movies.push(r.url());});
   await page.addInitScript(()=>{
+   globalThis.__introEndingAt=0;globalThis.__introClosedAt=0;
+   new MutationObserver(()=>{const intro=document.getElementById('opening-voyage');if(intro?.dataset.phase==='ending'&&!__introEndingAt)__introEndingAt=performance.now();if(!intro&&__introEndingAt&&!__introClosedAt)__introClosedAt=performance.now();}).observe(document,{childList:true,subtree:true,attributes:true,attributeFilter:['data-phase']});
    globalThis.__voiceDecoded=[];globalThis.__voiceDecodeError='';globalThis.__voiceElements=[];
    const AudioNative=Audio;window.Audio=function(...args){const audio=new AudioNative(...args);if(String(args[0]).includes('/audio/first-voyage-'))__voiceElements.push(audio);return audio;};
    if(typeof AudioContext==='undefined')return;const decode=AudioContext.prototype.decodeAudioData;
@@ -33,7 +35,7 @@ try{
   assert.equal(await page.locator('#opening-voyage').evaluate(n=>Math.round(n.getBoundingClientRect().height)),height);
   assert.ok(await page.locator('#game-canvas').evaluate(n=>n.inert));
   if(blocked){await page.locator('#voyage-begin').waitFor();await page.evaluate(()=>{__introBlocked=false;});await press('#voyage-begin');}
-  await page.waitForFunction(()=>Number(document.getElementById('opening-voyage')?.dataset.time)>.25);
+  await page.waitForFunction(()=>Number(document.getElementById('opening-voyage')?.dataset.time)>.25).catch(async error=>{throw Error(error.message+' '+JSON.stringify(await page.evaluate(()=>({hidden:document.hidden,phase:document.getElementById('opening-voyage')?.dataset,contextState:introGame.soundManager.audioCtx?.state,contextTime:introGame.soundManager.audioCtx?.currentTime,decoded:__voiceDecoded,decodeError:__voiceDecodeError,media:__voiceElements.map(a=>({time:a.currentTime,paused:a.paused,error:a.error?.code}))}))));});
   if(natural)assert.ok(await page.evaluate(()=>__voiceDecoded.some(duration=>duration>19&&duration<19.2)||__voiceElements.some(audio=>audio.duration>19&&audio.currentTime>0)),`the supplied voice actually plays: ${await page.evaluate(()=>__voiceDecodeError)}`);
   assert.equal(await page.evaluate(()=>introGame.soundManager.isMuted),true,'game audio cannot compete with the narration');
   const casts=await page.evaluate(()=>introGame.save.data.stats.totalCasts);await page.locator('#game-canvas').evaluate(n=>n.click());assert.equal(await page.evaluate(()=>introGame.save.data.stats.totalCasts),casts);
@@ -47,6 +49,7 @@ try{
    assert.equal(await page.locator('.voyage-word').evaluateAll(nodes=>nodes.filter(n=>Number(getComputedStyle(n).opacity)>.99).length),23);
    await page.screenshot({path:`.qa/intro-final-${safari?'webkit':'chromium'}-${width}.png`});
    await page.locator('#opening-voyage').waitFor({state:'detached',timeout:7000});
+   assert.ok(await page.evaluate(()=>__introClosedAt-__introEndingAt<1250),'the prepared game is revealed without a long silent transition after the final sound');
   }else{
    await page.locator('#voyage-skip').focus();await page.keyboard.press('Tab');assert.ok(await page.locator('#voyage-sound').evaluate(n=>n===document.activeElement));
    await press('#voyage-skip');await page.locator('#opening-voyage').waitFor({state:'detached'});
