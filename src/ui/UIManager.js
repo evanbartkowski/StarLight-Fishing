@@ -17,6 +17,9 @@ import { specimenThumbnail } from './SpecimenArtwork.js';
 import { trophyArtwork } from './TrophyArtwork.js';
 import { openRestorationDesk as openRelicWorkshop } from './RestorationDesk.js';
 import { openBottleLetter, renderSeaEchoes } from './BottleLetters.js';
+import { renderSunkenFinds, bindSunkenFinds, renderSunkenArchive } from './SunkenPages.js';
+import { SUNKEN_PAGES } from '../data/SunkenPages.js';
+import { sunkenScrollIcon } from '../rendering/SunkenPageArt.js';
 import { REEL_ICON } from './TouchControls.js';
 import { getRandomBottleMessage, normalizeBottleMessage } from '../data/DriftMessages.js';
 import { getRealmDepthZone as getDepthSubZone } from '../data/RealmDepths.js';
@@ -1461,6 +1464,7 @@ export class UIManager {
     document.getElementById('modal-content').innerHTML = contentHtml;
     container?.classList.toggle('catch-summary-modal', layout === 'catch-summary');
     container?.classList.toggle('bottle-letter-modal', layout === 'bottle-letter');
+    container?.classList.toggle('sunken-page-modal', layout === 'sunken-page');
     container?.classList.toggle('drifting-casino-modal', this.activeModal === 'island_casino');
     container?.classList.toggle('mystery-companion-modal', this.activeModal === 'mystery-companion');
     container?.classList.toggle('journal-centered-dialog', title === "Angler's Almanac & Field Journal");
@@ -1481,6 +1485,12 @@ export class UIManager {
 
   closeModal() {
     if (this.aquariumOpen) { this.sanctuaryPage?.close(); return; }
+    if (this.activeModal === 'sunkenPage' && this._sunkenPageReturnAction) {
+      const returnAction = this._sunkenPageReturnAction;
+      this._sunkenPageReturnAction = null;
+      returnAction();
+      return;
+    }
     clearInterval(this._merchantTimer); this._merchantTimer = null;
     this.stopScoreboardUpdates();
     if (this.activeModal === 'bottleMessage' && this._bottleReturnAction) {
@@ -1548,9 +1558,9 @@ export class UIManager {
         ? `<span class="npc-opt-badge ${/risk|gamble/i.test(opt.badge) ? 'is-risk' : 'is-perk'}">${opt.badge}</span>`
         : '';
       optionsHtml += `
-        <button type="button" class="npc-option-card" data-idx="${idx}" aria-label="${opt.label}">
-          <div class="npc-option-label">${opt.label} ${badgeHtml}</div>
-          <div class="npc-option-desc">${opt.desc}</div>
+        <button type="button" class="npc-option-card" data-idx="${idx}" aria-label="${escapeScoreboardText(opt.label)}" ${opt.disabled ? 'disabled' : ''}>
+          <div class="npc-option-label">${escapeScoreboardText(opt.label)} ${badgeHtml}</div>
+          <div class="npc-option-desc">${escapeScoreboardText(opt.desc)}</div>
         </button>
       `;
     });
@@ -1569,7 +1579,7 @@ export class UIManager {
         </div>
 
         <div class="npc-speech-bubble">
-          <p>“${npc.greeting}”</p>
+          <p>“${escapeScoreboardText(npc.greeting)}”</p>
         </div>
 
         <div class="npc-options-section">
@@ -1577,7 +1587,7 @@ export class UIManager {
           <div class="npc-options-list">
             ${optionsHtml}
           </div>
-          <button type="button" class="btn btn-outline npc-dismiss-btn" id="btn-npc-dismiss" style="margin-top: 14px; width: 100%;">Walk away politely</button>
+          <button type="button" class="btn btn-outline npc-dismiss-btn" id="btn-npc-dismiss" style="margin-top: 14px; width: 100%;">${escapeScoreboardText(npc.dismissLabel || 'Take your leave')}</button>
         </div>
       </div>
     `;
@@ -1801,7 +1811,8 @@ export class UIManager {
     let listHtml = '<div class="catch-summary-list">';
     const hasUnrestoredRelic = hook.caughtItems.some(i => i.isRelic && !i.restored);
     const soldIds = new Set(hook.caughtItems.filter(item => item._isSold).map(item => item.inventoryRef?.instanceId || item.instanceId || item._summaryId));
-    const isStorageFull = storageOverflow || this.saveSystem.isInventoryFull();
+    const pagesOnly = hook.caughtItems.length > 0 && hook.caughtItems.every(item => item.isSunkenPage);
+    const isStorageFull = !pagesOnly && (storageOverflow || this.saveSystem.isInventoryFull());
 
     if (hook.caughtItems.length === 0) {
       listHtml += `
@@ -1813,6 +1824,7 @@ export class UIManager {
       `;
     } else {
       hook.caughtItems.forEach((item, itemIdx) => {
+        if (item.isSunkenPage) return; // Display archived manuscripts in their own opening-paper cards.
         const isCrate = !!item.isCrate || item.category === 'crate';
         const isRelic = !!item.isRelic || item.category === 'relic';
         const isSellable = this.saveSystem.isItemSellable ? this.saveSystem.isItemSellable(item) : !isRelic;
@@ -2041,6 +2053,7 @@ export class UIManager {
           ${hasUnrestoredRelic ? '<button type="button" class="btn btn-secondary" id="btn-restore-relic">Restoration Desk</button>' : ''}
           ${hook.caughtItems.some(item => item.species && (item.rarity === 'legendary' || item.isMythic || item.isGodTier)) ? `<button type="button" class="btn btn-secondary" id="share-best-catch"><span class="catch-action-art">${MISC_ART.trophyCup}</span> Create Catch Card</button>` : ''}
         </div>
+        ${renderSunkenFinds(hook.caughtItems, this.saveSystem)}
         ${listHtml}
         </div>
         <div class="summary-footer">
@@ -2050,8 +2063,8 @@ export class UIManager {
             <strong class="total-cash" id="summary-total-cash">${formatSummaryTotal()}</strong>
           </div>
           <div class="summary-actions">
-            <button class="btn btn-primary" id="btn-keep-all-catches"><span class="summary-btn-art">${MISC_ART.keepAll}</span> Keep All</button>
-            <button class="btn btn-buy" id="btn-sell-all-catches"><span class="summary-btn-art">${MISC_ART.sellAll}</span> Sell All</button>
+            <button class="btn btn-primary" id="btn-keep-all-catches"><span class="summary-btn-art">${MISC_ART.keepAll}</span> ${pagesOnly ? 'Continue fishing' : 'Keep All'}</button>
+            <button class="btn btn-buy" id="btn-sell-all-catches" ${pagesOnly ? 'disabled' : ''}><span class="summary-btn-art">${MISC_ART.sellAll}</span> Sell All</button>
             <button class="btn btn-secondary" id="btn-summary-inventory"><span class="summary-btn-art">${MISC_ART.viewInventory}</span> View Inventory</button>
           </div>
         </div>
@@ -2059,6 +2072,7 @@ export class UIManager {
     `;
 
     this.openModal('Dive Completed', modalBody, 'catch-summary');
+    bindSunkenFinds(this, () => this.openCatchSummary(hook, onContinue, storageOverflow));
 
     // Animate large First Catch Discovery specimen spotlight
     if (firstCatches.length > 0) {
@@ -2305,7 +2319,7 @@ export class UIManager {
       let autoSoldTotal = 0;
       let autoSoldCount = 0;
       hook.caughtItems.forEach((item, itemIdx) => {
-        if (item.isCrate || item._isSold) return;
+        if (item.isSunkenPage || item.isCrate || item._isSold) return;
         const instId = item.inventoryRef?.instanceId || item.instanceId || item._summaryId || (`catch_${itemIdx}`);
         if (soldIds.has(instId)) return;
         if (!item.inventoryRef) {
@@ -3715,6 +3729,7 @@ export class UIManager {
               <button class="tab-btn journal-nav-btn ${defaultSubTab === 'relics' ? 'active' : ''}" id="tab-relics" type="button"><span class="journal-nav-art">${JOURNAL_TAB_ART.relics}</span><span class="journal-nav-copy"><strong>Cabin Shelf</strong><small>${restoredRelicsCount} / ${RELIC_TYPES.length}</small></span></button>
               <button class="tab-btn journal-nav-btn ${defaultSubTab === 'skeletons' ? 'active' : ''}" id="tab-skeletons" type="button"><span class="journal-nav-art">${JOURNAL_TAB_ART.fossils}</span><span class="journal-nav-copy"><strong>Fossils</strong><small>${fossilCount} / ${allFossilItems.length}</small></span></button>
               <button class="tab-btn journal-nav-btn ${defaultSubTab === 'traps' ? 'active' : ''}" id="tab-traps" type="button"><span class="journal-nav-art">${JOURNAL_TAB_ART.traps}</span><span class="journal-nav-copy"><strong>Seabed Traps</strong><small>${activeTrapCount > 0 ? 'Set' : 'Not owned'}</small></span></button>
+              <button class="tab-btn journal-nav-btn ${defaultSubTab === 'pages' ? 'active' : ''}" id="tab-sunken-pages" type="button"><span class="journal-nav-art">${sunkenScrollIcon}</span><span class="journal-nav-copy"><strong>Sunken pages</strong><small>${save.getSunkenPages().length} / ${SUNKEN_PAGES.length} manuscripts preserved</small></span></button>
             </div>
             <div id="journal-tab-content">
               ${defaultSubTab === 'crew' ? renderCrewTab() : defaultSubTab === 'traps' ? renderTrapsTab() : defaultSubTab === 'skeletons' ? renderSkeletonsTab() : defaultSubTab === 'relics' ? '' : defaultSubTab === 'aquarium' ? '' : defaultSubTab === 'scoreboard' ? '' : renderAlmanacHtml(currentAlmanacZone)}
@@ -3856,6 +3871,10 @@ export class UIManager {
         activateTab('tab-messages');
         this.renderBottleLetters();
       });
+      document.getElementById('tab-sunken-pages')?.addEventListener('click', () => {
+        activateTab('tab-sunken-pages');
+        renderSunkenArchive(this);
+      });
 
       document.getElementById('tab-scoreboard')?.addEventListener('click', () => {
         soundManager.playButtonClick();
@@ -3900,6 +3919,8 @@ export class UIManager {
     if (primaryMenu === 'journal') {
       if (defaultSubTab === 'messages') {
         this.renderBottleLetters();
+      } else if (defaultSubTab === 'pages') {
+        renderSunkenArchive(this);
       } else if (defaultSubTab === 'relics') {
         this.renderCabinShelfTab();
       } else if (defaultSubTab === 'skeletons') {

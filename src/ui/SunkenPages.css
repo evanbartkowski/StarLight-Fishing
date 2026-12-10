@@ -1,0 +1,78 @@
+@font-face{font-family:'Sea Manuscript';src:url('/fonts/quintessential-regular.ttf') format('truetype');font-style:normal;font-weight:400;font-display:swap}
+@font-face{font-family:'Sea Antiqua';src:url('/fonts/im-fell-english.ttf') format('truetype');font-style:normal;font-weight:400;font-display:swap}
+.sunken-dive-finds{padding:21px;margin:4px 0 20px;border:1px solid #ccba8f42;border-radius:16px;background:radial-gradient(ellipse at 80% 0,#88725021,transparent 65%),#152b37}
+.sunken-dive-finds>header,.sunken-archive-heading{display:flex;align-items:center;gap:12px;text-align:left}
+.sunken-dive-finds>header>svg{width:46px;height:46px;flex:none}
+.sunken-dive-finds header small,.sunken-archive-heading small{color:#c0baa7;font-size:10px;letter-spacing:.15em;text-transform:uppercase}
+.sunken-dive-finds h3{margin:3px 0 0;font:25px 'Sea Antiqua',Georgia,serif;color:#e6dab7}
+.sunken-find-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px;margin-top:17px}
+.sunken-find{display:block;min-width:0;overflow:hidden;padding:0;border:0;border-radius:5px;background:transparent;text-align:left;cursor:pointer;font:inherit;color:#423c34}
+.sunken-find-paper{display:grid;grid-template-columns:minmax(110px,.7fr) 1fr;align-items:center;position:relative;min-height:142px;padding:12px 18px 12px 5px;background:radial-gradient(ellipse at 0 100%,#b49a673c,transparent 65%),linear-gradient(105deg,#d9c28f,#f4e6bf 40%,#e0cfa1);box-shadow:inset 0 3px 8px #745c3a35;transform-origin:50% 50%;animation:sunken-find-open .75s cubic-bezier(.18,.72,.25,1) both;animation-delay:var(--leaf-delay,0s)}
+.sunken-find-paper:before,.sunken-find-paper:after{content:'';position:absolute;left:0;right:0;height:7px;background:linear-gradient(#9c805e,#f3e0b7 50%,#c4a777);box-shadow:0 2px 4px #80663d30}
+.sunken-find-paper:before{top:0}.sunken-find-paper:after{bottom:0;transform:rotate(180deg)}
+.sunken-find-art .sunken-ink-plate{width:100%;height:auto;display:block;transform:scale(1.15)}
+.sunken-find-copy{display:flex;flex-direction:column;gap:6px;min-width:0;animation:sunken-ink-appear .6s .4s both}
+.sunken-find-copy>small{font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:#716049}
+.sunken-find-copy>strong{font:23px/1.05 'Sea Antiqua',Georgia,serif;color:var(--ink)}
+.sunken-find-copy>span{font-size:11px;line-height:1.5;color:#79694f}
+.sunken-find-copy .sunken-find-read{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink);margin-top:3px}
+.sunken-find-read i{font-style:normal;float:right}
+.sunken-find:hover .sunken-find-paper{filter:brightness(1.055)}
+.sunken-find:focus-visible,.sunken-archive-card:focus-visible{outline:2px solid #eed8a8;outline-offset:4px}
+.sunken-find-saved{font-size:11px;color:#a6b5b9;margin:12px 0 0;text-align:center;line-height:1.5}
+.modal-card.sunken-page-modal{max-width:830px}
+.sunken-page-modal #modal-content{background:radial-gradient(ellipse at 50% 0,#364b5438,transparent 70%),#111e2a;padding:0 30px 25px}
+.sunken-reader{max-width:680px;margin:0 auto;color:#c4ced2}
+.sunken-reader-toolbar{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:15px 3px;font-size:11px;color:#9cabb1}
+.sunken-reader-toolbar button{font:inherit;min-height:32px;border:1px solid #adbdc13d;border-radius:5px;padding:6px 10px;background:transparent;color:#d2d6ce;cursor:pointer}
+.sunken-unfurl{position:relative;perspective:1200px;padding:8px 0;animation:sunken-sheet-open .85s cubic-bezier(.14,.65,.22,1) both;transform-origin:50% 0}
+.sunken-manuscript{position:relative;isolation:isolate;padding:37px 52px 31px;border-radius:2px 5px 3px 6px;color:var(--ink);background:radial-gradient(ellipse at 0 27%,#977b4e24,transparent 44%),radial-gradient(ellipse at 100% 85%,#9f82562b,transparent 50%),linear-gradient(90deg,#d8c393,#eee1b7 7%,#f3e8c8 45%,#eaddb6 95%,#d6bf8d);box-shadow:0 12px 30px #0005,inset 0 0 42px #9f825630}
+.sunken-manuscript:before{content:'';position:absolute;inset:18px 22px;border:1px solid #90704425;pointer-events:none;z-index:-1}
+.sunken-manuscript:after{content:'';position:absolute;inset:0;opacity:.23;pointer-events:none;z-index:-1;background:repeating-linear-gradient(7deg,transparent 0 6px,#80613908 7px,transparent 8px),repeating-linear-gradient(91deg,transparent 0 13px,#fff9dc25 14px,transparent 15px)}
+.sunken-paper-roll{position:absolute;left:-4px;right:-4px;height:15px;border-radius:7px;background:linear-gradient(#9f8155,#f4e1b1 33%,#e4d1a5 65%,#ad8d5c);box-shadow:0 3px 7px #0003;pointer-events:none}
+.sunken-paper-roll--top{top:1px}.sunken-paper-roll--bottom{bottom:1px;transform:rotate(180deg)}
+.sunken-manuscript-heading{text-align:center;animation:sunken-ink-appear .65s .4s both}
+.sunken-archive-number{font:9px/1.5 Georgia,serif;letter-spacing:.16em;color:#8a7558}
+.sunken-manuscript-heading h3{font:35px/1.08 'Sea Antiqua',Georgia,serif;color:var(--ink);font-weight:400;margin:14px 0 11px}
+.sunken-page-date{font:13px/1.5 'Sea Antiqua',Georgia,serif;color:#827058;margin:0}
+.sunken-page-illustration{margin:12px -24px 13px;animation:sunken-ink-appear .7s .5s both}
+.sunken-page-illustration svg{width:100%;height:auto;display:block}
+.sunken-page-writing{font:22px/1.65 'Sea Manuscript',Georgia,serif;color:var(--ink);animation:sunken-ink-appear .7s .6s both}
+.sunken-page-writing p{margin:0 0 18px}
+.sunken-page-writing p:first-child:first-letter{float:left;font:52px/.96 'Sea Antiqua',Georgia,serif;padding:7px 7px 0 0}
+.sunken-page-signature{text-align:right;padding-top:8px;border-top:1px solid #8c73522b;color:var(--ink);font:19px/1.5 'Sea Manuscript',Georgia,serif}
+.sunken-page-signature>span{font-size:29px}.sunken-page-signature p{margin:1px 0 0}
+.sunken-conservator-note{margin:24px 0 0;padding:15px 0 0;border-top:1px solid #91775236;font:italic 13px/1.65 'Sea Antiqua',Georgia,serif;color:#8a725b}
+.sunken-conservator-note>span{display:block;margin-bottom:4px;font:9px Georgia,serif;text-transform:uppercase;letter-spacing:.15em;color:#8f7657}
+.sunken-reader.is-print .sunken-page-writing{font-family:'Sea Antiqua',Georgia,serif;font-size:21px;line-height:1.7}
+.sunken-reader-footer{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:22px 0 2px}
+.sunken-reader-footer>span{font-size:11px;line-height:1.6;color:#a7b4b9}.sunken-reader-footer button{font-size:12px;white-space:normal}
+.sunken-archive{max-width:950px;margin:0 auto}
+.sunken-archive-heading>svg{width:70px;flex:0 0 70px}
+.sunken-archive-heading h3{font:30px 'Sea Antiqua',Georgia,serif;margin:4px 0 9px;color:#ecdbb6}
+.sunken-archive-heading p{font-size:13px;line-height:1.7;color:#adbfc3;margin:0;max-width:500px}
+.sunken-archive-progress{display:grid;grid-template-columns:1fr auto;gap:12px;margin:24px 0 28px;color:#b4c1c6;font-size:12px}
+.sunken-archive-progress strong{color:#d9c8a1}.sunken-archive-progress progress{grid-column:1/-1;width:100%;height:4px;accent-color:#c5b07b}
+.sunken-archive-realm{margin:0 0 27px}.sunken-archive-realm h4{display:flex;align-items:center;gap:13px;font:19px 'Sea Antiqua',Georgia,serif;font-weight:400;color:#c7d8d8;margin:0 0 13px}
+.sunken-archive-realm h4 small{font:10px sans-serif;color:#8a9ca7}
+.sunken-archive-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}
+.sunken-archive-card{display:flex;flex-direction:column;min-width:0;text-align:left;background:#e2d1a5;color:#584b38;border:1px solid #cdbb9450;border-radius:5px;overflow:hidden;padding:0;cursor:pointer;font:inherit}
+.sunken-archive-plate{display:block;background:radial-gradient(ellipse,#fff5d355,transparent);width:100%}.sunken-archive-plate svg{display:block;width:100%;height:auto}
+.sunken-archive-card-copy{display:flex;flex-direction:column;gap:8px;padding:1px 18px 19px}.sunken-archive-card-copy>strong{font:22px/1.2 'Sea Antiqua',Georgia,serif;font-weight:400;color:var(--ink)}
+.sunken-archive-card-copy>span{font-size:11px;line-height:1.6;color:#837257}.sunken-archive-card-copy>small{font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:#69533d}
+.sunken-archive-card.is-undiscovered{display:flex;flex-direction:row;align-items:center;gap:12px;padding:20px;min-height:160px;background:#20333e66;color:#899da6;cursor:default;border-color:#a3b0ae1c}
+.sunken-archive-card.is-undiscovered>svg{width:46px;flex:none;opacity:.35}.is-undiscovered>span{display:flex;flex-direction:column;gap:9px}.is-undiscovered strong{font:18px 'Sea Antiqua',Georgia,serif;font-weight:400}.is-undiscovered span span{font-size:11px;color:#718892}
+.npc-option-card:disabled{opacity:.48;cursor:default}
+.journal-nav-collections #tab-sunken-pages{grid-column:1/-1;max-width:none}
+@keyframes sunken-find-open{from{transform:scaleY(.07);filter:brightness(.8)}to{transform:scaleY(1);filter:brightness(1)}}
+@keyframes sunken-sheet-open{from{clip-path:inset(0 0 96%);transform:rotateX(9deg) translateY(-6px)}to{clip-path:inset(0);transform:rotateX(0) translateY(0)}}
+@keyframes sunken-ink-appear{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:600px){
+  .sunken-page-modal #modal-content{padding:0 12px 18px}.sunken-manuscript{padding:29px 24px 25px}.sunken-manuscript:before{inset:15px 12px}
+  .sunken-manuscript-heading h3{font-size:29px}.sunken-page-writing{font-size:21px;line-height:1.65}.sunken-page-illustration{margin:12px -12px}
+  .sunken-reader-footer{flex-direction:column;text-align:center}.sunken-reader-footer button{width:100%;min-height:44px}
+  .sunken-dive-finds{padding:15px}.sunken-find-paper{grid-template-columns:90px 1fr;padding-right:12px}.sunken-find-copy>strong{font-size:22px}
+  .sunken-reader-toolbar{gap:8px;font-size:10px}.sunken-reader-toolbar button{min-height:40px}
+}
+@media(prefers-reduced-motion:reduce){.sunken-unfurl,.sunken-find-paper,.sunken-find-copy,.sunken-manuscript-heading,.sunken-page-illustration,.sunken-page-writing{animation:none}}
+html[data-reduced-motion="true"] .sunken-unfurl,html[data-reduced-motion="true"] .sunken-find-paper{animation:none}

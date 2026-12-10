@@ -24,6 +24,7 @@ import './ui/VoyageAccountPolish.css';
 import './ui/JournalRefinement.css';
 import './ui/HarborRelease.css';
 import './ui/HarborCraftsmanship.css';
+import './ui/SunkenPages.css';
 import { GameLoop } from './GameLoop.js';
 import { soundManager } from './audio/SoundManager.js';
 import { saveSystem } from './systems/SaveSystem.js';
@@ -39,6 +40,7 @@ import { TrapSystem } from './systems/TrapSystem.js';
 import { checkRandomPetEncounter } from './data/PetsData.js';
 import { QuestSystem } from './systems/QuestSystem.js';
 import { NPCSystem } from './systems/NPCSystem.js';
+import { recordNPCDive } from './systems/NPCMemory.js';
 import { MinimapUI } from './ui/MinimapUI.js';
 import { ZoneManager } from './systems/ZoneManager.js';
 import { worldCycle } from './systems/WorldCycle.js';
@@ -265,7 +267,7 @@ questSystem.onQuestCompleted = (q) => {
 };
 
 // Atmospheric NPC System & Multi-Zone Exploration System
-const npcSystem = new NPCSystem(save, soundManager, uiManager);
+const npcSystem = new NPCSystem(save, soundManager, uiManager, { world: oceanWorld, cycle: worldCycle });
 
 // Initialize ZoneManager driving dynamic visual architecture and zone mechanics
 zoneManager = new ZoneManager(save, oceanWorld, uiManager);
@@ -1222,6 +1224,8 @@ const update = (rawDt) => {
         save.save();
       }
 
+      recordNPCDive(save, hook.maxDepthReachedThisDive, save.getCurrentSea());
+
       // Record items to journal, stats, achievements, and persistent inventory!
       const firstCatchItems = [];
       const firstCatchSeen = new Set();
@@ -1238,6 +1242,7 @@ const update = (rawDt) => {
       hook.caughtItems.forEach((item) => {
         if (!item._recordedInInventory) {
           save.recordCatchItem(item);
+          if (item.isSunkenPage) { item._recordedInInventory = true; return; }
           if (item.species) questSystem?.dispatch({ type: 'catch_fish', fish: item });
           else if (item.isCrate || item.category === 'crate') questSystem?.dispatch({ type: 'catch_crate', item });
           else if (item.isTreasure || item.category === 'fossil') questSystem?.dispatch({ type: 'catch_treasure', item });
@@ -1576,6 +1581,7 @@ const render = () => {
   // 3. Animated Water Surface
   try {
     oceanWorld.renderWaterSurface(ctx, cameraY);
+    oceanWorld.renderNarrativeWater(ctx, cameraY);
   } catch (e) {
     console.warn('Error in renderWaterSurface:', e);
   }

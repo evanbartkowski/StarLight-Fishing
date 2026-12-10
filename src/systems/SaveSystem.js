@@ -19,6 +19,8 @@ import { LEGENDARY_SPECIES } from '../data/legendaries.js';
 import { getRandomBottleMessage, normalizeBottleMessage, archiveBottleMessages, SEA_ECHO_IDS, SEA_ECHOES } from '../data/DriftMessages.js';
 import { calculateGradeTier, claimZonePerk } from '../data/almanac.config.js';
 import { accountManager } from './AccountManager.js';
+import { normalizeNPCMemories } from './NPCMemory.js';
+import { SUNKEN_PAGE_BY_ID, normalizeSunkenPages } from '../data/SunkenPages.js';
 
 const STORAGE_KEY = 'seven_seas_fishing_save_v2';
 const LEGACY_STORAGE_KEY = 'fishing_game_save_v1';
@@ -118,6 +120,9 @@ export class SaveSystem {
       },
       inventory: [],
       bottleMessages: [],
+      sunkenPages: {},
+      lastSunkenPageCast: 0,
+      npcMemories: normalizeNPCMemories(),
       echoesRewardUnlocked: false,
       aquarium: {
         isUnlocked: false,
@@ -378,6 +383,9 @@ export class SaveSystem {
           unlockedThemes: Array.isArray(parsed.aquarium?.unlockedThemes) ? parsed.aquarium.unlockedThemes : ['reef'],
         },
         journal: parsed.journal || {},
+        sunkenPages: normalizeSunkenPages(parsed.sunkenPages),
+        lastSunkenPageCast: Math.max(0, Math.floor(Number(parsed.lastSunkenPageCast) || 0)),
+        npcMemories: normalizeNPCMemories(parsed.npcMemories),
         hollow: normalizeHollow(parsed.hollow, def.hollow.seed),
         caverns: normalizeCavernState(parsed.caverns,parsed.hollow?.seed||def.hollow.seed),
         fossils: parsed.fossils || {},
@@ -707,6 +715,7 @@ export class SaveSystem {
   }
 
   recordCatchItem(item) {
+    if (item.isSunkenPage) { this.keepSunkenPage(item); return; }
     if (item.isBottle || item.id === 'bottle' || item.category === 'bottle') {
       // A letter belongs in the journal even when the player skips the haul popup.
       item.bottleMessage = normalizeBottleMessage(item.bottleMessage);
@@ -1199,6 +1208,7 @@ export class SaveSystem {
   }
 
   addItemToInventory(item) {
+    if (item.isSunkenPage) return this.keepSunkenPage(item);
     if (!Array.isArray(this.data.inventory)) {
       this.data.inventory = [];
     }
@@ -1215,6 +1225,27 @@ export class SaveSystem {
     this.data.inventory.push(invItem);
     this.save();
     return invItem;
+  }
+
+  keepSunkenPage(item) {
+    const id = item.pageId || item.id;
+    if (!SUNKEN_PAGE_BY_ID.has(id)) return null;
+    this.data.sunkenPages ||= {};
+    if (!this.data.sunkenPages[id]) {
+      this.data.sunkenPages[id] = { id, foundAt: Date.now(), realmId: item.foundRealmId || this.getCurrentSea(), depth: item.foundDepth || 0, read: false };
+      this.data.lastSunkenPageCast = this.data.stats.totalCasts || 0;
+      if (id === 'issara_unwritten_song' && this.data.npcMemories) this.data.npcMemories.issara.letterPending = false;
+      this.addXp(40);
+      this.save();
+    }
+    return this.data.sunkenPages[id];
+  }
+
+  getSunkenPages() { return Object.values(this.data.sunkenPages || {}).sort((a,b) => b.foundAt - a.foundAt); }
+
+  markSunkenPageRead(id) {
+    const page = this.data.sunkenPages?.[id];
+    if (page && !page.read) { page.read = true; this.save(); }
   }
 
   removeItemFromInventory(instanceId) {

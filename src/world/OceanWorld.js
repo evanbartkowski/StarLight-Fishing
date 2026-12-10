@@ -34,6 +34,7 @@ import { Hazard } from '../entities/Hazard.js';
 import { Treasure } from '../entities/Treasure.js';
 import { UPGRADE_DEFINITIONS } from '../data/UpgradesData.js';
 import { worldCycle } from '../systems/WorldCycle.js';
+import { applyNarrativeWaters, keepNellSoundingEmpty, renderNarrativeSoundings } from './NarrativeWaters.js';
 import { ShipsCat, PerchingPelican, BackgroundDolphin, BoatShark } from '../entities/BoatCompanions.js';
 import { DriftItemManager } from '../entities/DriftItems.js';
 import { HotspotManager } from '../entities/Hotspots.js';
@@ -807,8 +808,16 @@ export class OceanWorld {
       const thiefFish = new Fish(prowlingThief, tx, ty, { ...fishOptions, disableSpecialRolls: true });
       this.entities.fish.push(thiefFish);
     }
+    applyNarrativeWaters(this, saveSystem, Math.min(maxLineTier.depth, activeMaxDepth));
     this.caverns.prepare(saveSystem,maxLineTier.depth);
   }
+
+  refreshNarrativeWater(saveSystem) {
+    const tier = UPGRADE_DEFINITIONS.lineLength.tiers[saveSystem.getUpgradeLevel('lineLength') || 0];
+    applyNarrativeWaters(this, saveSystem, tier?.depth || 60);
+  }
+
+  renderNarrativeWater(ctx, cameraY) { renderNarrativeSoundings(ctx, this, cameraY, this.saveSystem); }
 
   update(dt, hook, particles = null, surfaceEncountersVisible = true, encountersActive = true, cameraY = null) {
     const deltaSec = dt / 1000;
@@ -919,6 +928,7 @@ export class OceanWorld {
     // Update active entities
     this.entities.fish.forEach((fish) => fish.update(dt, this.worldWidth, hook, particles, fishEnv));
     this.realmEncounters.update(dt, this, hook, encountersActive,cameraY);
+    if (this.saveSystem) keepNellSoundingEmpty(this, this.saveSystem);
     this.entities.hazards.forEach((hazard) => hazard.update(dt, this.worldWidth, hook));
     this.entities.treasures.forEach((treasure) => treasure.update(dt, this.worldWidth, hook));
     this.entities.flora?.forEach((flora) => flora.update(dt));

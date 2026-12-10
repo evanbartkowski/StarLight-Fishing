@@ -1,0 +1,75 @@
+import { SUNKEN_PAGE_BY_ID, availableSunkenPages } from '../data/SunkenPages.js';
+import { SunkenPage } from '../entities/SunkenPage.js';
+import { Fish } from '../entities/Fish.js';
+import { FISH_SPECIES } from '../data/FishData.js';
+import { npcMemory, isQuietTide } from '../systems/NPCMemory.js';
+
+export function applyNarrativeWaters(world,save,maxDepth=60){
+  const memory=npcMemory(save),sea=world.currentSeaId;
+  const tip=memory.nell.tip;
+  if(tip&&!tip.visited&&tip.realmId===sea){
+    if(tip.wrong){
+      // One unreliable sounding, not a globally empty ocean. Check throughout
+      // the dive too: free-swimming schools must not refill the false lead.
+      world.entities.fish=world.entities.fish.filter(f=>Math.abs((f.y-world.surfaceY)/world.pixelsPerMeter-tip.depth)>9);
+    }else{
+      const species=FISH_SPECIES.find(f=>f.id===tip.speciesId);
+      if(species&&!world.entities.fish.some(f=>f._nellTip)){
+        for(let i=0;i<3;i++){
+          const fish=new Fish(species,world.boat.x+(i-1)*32,world.surfaceY+(tip.depth+(i-1)*2)*world.pixelsPerMeter,{surfaceY:world.surfaceY,disableSpecialRolls:true});
+          fish._nellTip=true;world.entities.fish.push(fish);
+        }
+      }
+    }
+  }
+  const cast=save.data.stats?.totalCasts||0;
+  const force=isQuietTide(save)&&memory.issara.letterPending&&!save.data.sunkenPages?.issara_unwritten_song;
+  const key=`${sea}:${cast}:${Object.keys(save.data.sunkenPages||{}).length}:${force}`;
+  if(world._sunkenPageRoll?.key!==key){
+    const pool=availableSunkenPages(save.data,sea,maxDepth);
+    const since=cast-(save.data.lastSunkenPageCast||0);
+    const find=force||(pool.length&&(since>=6||(cast>=2&&Math.random()<.24)));
+    const page=force?SUNKEN_PAGE_BY_ID.get('issara_unwritten_song'):find?pool[Math.floor(Math.random()*pool.length)]:null;
+    world._sunkenPageRoll={key,page,depth:page?(force?Math.min(16,maxDepth-5):page.minDepth+Math.random()*Math.max(1,Math.min(maxDepth-6,page.minDepth+36)-page.minDepth)):0};
+  }
+  const selected=world._sunkenPageRoll;
+  if(selected.page&&!world.entities.treasures.some(t=>t.isSunkenPage&&t.pageId===selected.page.id)&&!save.data.sunkenPages?.[selected.page.id]){
+    const x=world.boat.x+(force?0:(Math.random()-.5)*Math.min(world.worldWidth*.6,320));
+    world.entities.treasures.push(new SunkenPage(selected.page,Math.max(32,Math.min(world.worldWidth-32,x)),world.surfaceY+selected.depth*world.pixelsPerMeter,sea,selected.depth));
+  }
+}
+
+export function keepNellSoundingEmpty(world,save){
+  const tip=save.data.npcMemories?.nell?.tip;
+  if(!tip||tip.visited||!tip.wrong||tip.realmId!==world.currentSeaId)return;
+  // Push intruding fish gently to the nearest edge instead of deleting a hooked catch.
+  for(const fish of world.entities.fish){
+    if(fish.state==='HOOKED'||fish.isHooked)continue;
+    const depth=(fish.y-world.surfaceY)/world.pixelsPerMeter,delta=depth-tip.depth;
+    if(Math.abs(delta)<9)fish.y=world.surfaceY+(tip.depth+(delta<0?-9:9))*world.pixelsPerMeter;
+  }
+}
+
+export function renderNarrativeSoundings(c,world,cameraY,save){
+  const memory=save?.data?.npcMemories;if(!memory)return;
+  const marks=[memory.alden?.mark,memory.nell?.tip];
+  c.save();
+  try{
+    marks.forEach((mark,i)=>{
+      if(!mark||mark.realmId!==world.currentSeaId||mark.visited)return;
+      const y=world.surfaceY+mark.depth*world.pixelsPerMeter-cameraY;
+      if(y<world.surfaceY+25||y>(world.canvas?.height||1000)-50)return;
+      c.font='11px Georgia';c.fillStyle=i?'#a7d4ce':'#dfcca0';c.globalAlpha=.8;
+      c.fillText(`${i?"Nell’s sounding":"Alden’s mark"} · ${mark.depth}m`,28,y-9);
+      c.strokeStyle=i?'#8ebdbb80':'#d4b77f70';c.lineWidth=1;c.setLineDash([3,7]);
+      c.beginPath();c.moveTo(28,y);c.lineTo(Math.min(world.worldWidth-28,240),y);c.stroke();c.setLineDash([]);
+    });
+    if(isQuietTide(save)){
+      c.globalAlpha=.5;c.strokeStyle='#bbc8df';c.lineWidth=.8;
+      for(let i=0;i<3;i++){
+        const t=world.waveTimer*.3+i*1.8,y=world.surfaceY-cameraY+8+i*5;
+        c.beginPath();c.ellipse(world.boat.x+Math.sin(t)*10,y,28+i*14+Math.sin(t)*3,2.2,0,0,Math.PI*2);c.stroke();
+      }
+    }
+  }finally{c.restore();}
+}

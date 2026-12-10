@@ -64,6 +64,18 @@ try {
     for (const tool of ['brush', 'pick', 'polish']) {
       await page.click(`[data-restoration-tool="${tool}"]`);
       await canvas.scrollIntoViewIfNeeded();
+      // Tool selection can scroll a phone modal while its entrance is moving.
+      // Start the stroke only once the canvas has settled under the pointer.
+      await canvas.evaluate(async node => {
+        let previous = '', stable = 0;
+        for (let frame = 0; frame < 40 && stable < 4; frame++) {
+          await new Promise(resolve => requestAnimationFrame(resolve));
+          const box = node.getBoundingClientRect();
+          const current = [box.x, box.y, box.width, box.height].map(n => n.toFixed(2)).join(',');
+          stable = current === previous ? stable + 1 : 0;
+          previous = current;
+        }
+      });
       const box = await canvas.boundingBox();
       for (let pass = 0; pass < 2; pass++) {
         await page.mouse.move(box.x + box.width / 30, box.y + box.height / 30);

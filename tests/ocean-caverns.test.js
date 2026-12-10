@@ -519,12 +519,12 @@ test('no dashed creature rings, smooth world-anchored Astral wall stars, realm-g
   save.setUpgradeLevel('personalAquarium', 2);
   save.data.unlockedSeas = [1];
   const world = new OceanWorld({ width: 1000, height: 700 });
-  world.currentSeaId = 2; // Realm 2 locked!
+  save.data.currentSea = 2; // Populate reads the save's active realm; Realm 2 is locked.
   world.populateWorld(save);
   assert.equal(world.entities.treasures.filter(t => t.category === 'fossil').length, 0, 'Fossils never spawn in locked realms');
 
   // Already discovered fossils never spawn again in water
-  world.currentSeaId = 1;
+  save.data.currentSea = 1;
   save.data.unlockedSeas = [1, 2];
   FOSSIL_COLLECTIONS.filter(c => c.zone === 1).forEach(col => {
     col.species.forEach(sp => save.recordCatchItem(new Treasure(sp, 100, 300)));

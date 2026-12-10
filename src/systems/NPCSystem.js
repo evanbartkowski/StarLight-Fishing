@@ -1,5 +1,6 @@
 // NPCSystem.js — Atmospheric Rare NPC Encounters
 // Wandering merchants, sirens, stargazers, ghost smugglers, and cartographers
+import { withNPCMemory, advanceNPCNight, dismissRememberedNPC, isQuietTide } from './NPCMemory.js';
 
 export function getNPCRealmMultiplier(saveSystem) {
   const unlocked = saveSystem?.data?.unlockedSeas || [1];
@@ -36,7 +37,7 @@ export function scaleNPCOptions(npc, saveSystem) {
     return scaled;
   });
 
-  return { ...npc, options: scaledOptions };
+  return withNPCMemory({ ...npc, options: scaledOptions }, saveSystem);
 }
 
 export const NPC_DEFINITIONS = [
@@ -383,16 +384,26 @@ export const NPC_DEFINITIONS = [
 ];
 
 export class NPCSystem {
-  constructor(saveSystem, soundManager, uiManager) {
+  constructor(saveSystem, soundManager, uiManager, context = {}) {
     this.saveSystem = saveSystem;
     this.soundManager = soundManager;
     this.uiManager = uiManager;
     this.activeEncounter = null;
     this.encounterCooldown = 0;
     this.lastEncounterId = null;
+    this.context = context;
   }
 
   update(dt) {
+    if (this.context.cycle) {
+      const isNight = this.context.cycle.getTimeOfDay() === 'NIGHT';
+      if (this.saveSystem.data.npcMemories?.wasNight !== isNight) this.saveSystem.data.worldTime = this.context.cycle.timer;
+      const night = advanceNPCNight(this.saveSystem, isNight);
+      if (night.quiet) {
+        this.context.world?.refreshNarrativeWater?.(this.saveSystem);
+        this.uiManager?.showToast('A quiet tide follows your refusal. Issara keeps her distance tonight; a silver page waits beneath your boat.');
+      }
+    }
     // Closing a popup without choosing an option must not block future visitors.
     if (this.activeEncounter && this.uiManager?.activeModal !== 'npc_encounter') this.activeEncounter = null;
     if (this.encounterCooldown > 0) {
@@ -410,7 +421,7 @@ export class NPCSystem {
     // More visitors, with a cooldown and no consecutive repeat characters.
     const roll = Math.random();
     if (roll < (triggerSource === 'travel' ? 0.18 : 0.07)) {
-      const available = NPC_DEFINITIONS.filter(npc => npc.id !== this.lastEncounterId);
+      const available = NPC_DEFINITIONS.filter(npc => npc.id !== this.lastEncounterId && !(npc.id === 'blind_siren' && isQuietTide(this.saveSystem)));
       const npc = available[Math.floor(Math.random() * available.length)];
       this.triggerEncounter(npc);
       this.encounterCooldown = 90000;
@@ -430,7 +441,14 @@ export class NPCSystem {
       this.saveSystem.recordNPCInteraction();
     }
     if (this.uiManager) {
-      this.uiManager.showNPCModal(scaledNpc, (chosenOption) => this.handleOptionChosen(chosenOption));
+      let dismissed = false;
+      this.uiManager.showNPCModal(scaledNpc, (chosenOption) => this.handleOptionChosen(chosenOption), () => {
+        if (dismissed || this.activeEncounter !== scaledNpc) return;
+        dismissed = true;
+        const message = dismissRememberedNPC(this.saveSystem, npc.id);
+        if (message) this.uiManager.showToast?.(message);
+        this.activeEncounter = null;
+      });
     }
   }
 
@@ -438,6 +456,7 @@ export class NPCSystem {
     if (!option) return;
     try {
       const result = typeof option.action === 'function' ? option.action(this.saveSystem) : { success: true, message: 'Thank you, captain!' };
+      if (result?.success && ['research_advice','trade_fossil_notes'].includes(option.id)) this.context.world?.populateWorld?.(this.saveSystem);
       if (this.soundManager) {
         if (result?.success) this.soundManager.playQuestComplete();
         else this.soundManager.playButtonClick();
