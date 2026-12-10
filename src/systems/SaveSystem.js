@@ -847,6 +847,7 @@ export class SaveSystem {
         entry.recordWeight = item.weight;
       }
       if (item.isShiny) entry.shinyCount += 1;
+      if (item.isCelestial) entry.celestialCount = (entry.celestialCount || 0) + 1;
       if (item.crown === 'gold') entry.goldCrown = true;
       if (item.crown === 'silver') entry.silverCrown = true;
       if (item.isAberration) entry.aberrationCount = (entry.aberrationCount || 0) + 1;
@@ -1177,6 +1178,10 @@ export class SaveSystem {
       finColor: item.finColor || item.species?.finColor || '#0284c7',
       scaleFactor: item.scaleFactor || item.scale || 1.0,
       isShiny: !!item.isShiny,
+      isCelestial: !!item.isCelestial,
+      celestialValueMultiplier: item.celestialValueMultiplier || 1,
+      isAncient: !!item.isAncient,
+      isEcho: !!item.isEcho,
       hairColor: item.hairColor || null,
       isAberration: !!item.isAberration,
       isCloudkissed: !!item.isCloudkissed,

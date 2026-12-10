@@ -5,6 +5,7 @@ import { drawCelestialWake } from '../rendering/EchoesArtwork.js';
 import { SkyEncounters } from '../systems/SkyEncounters.js';
 import { RealmEncounters } from '../systems/RealmEncounters.js';
 import { CLOUD_CHANCE } from '../systems/Cloudkissed.js';
+import {endgameBonuses} from '../systems/EndgameUpgrades.js';
 import { TRENCH_FAUNA, VOID_FAUNA, backgroundFaunaPose, drawBackgroundFauna } from '../rendering/BackgroundFauna.js';
 import { depthWaterColor, getRealmDepthZone } from '../data/RealmDepths.js';
 import { drawDepthScenery } from '../rendering/DepthScenery.js';
@@ -377,11 +378,12 @@ export class OceanWorld {
     this.boat.vesselLevel = saveSystem.getUpgradeLevel('boatVessel') || 0;
 
     const luckLevel = saveSystem.getUpgradeLevel('lureLuck');
+    const endgame = endgameBonuses(saveSystem);
     const luckTier = UPGRADE_DEFINITIONS.lureLuck.tiers[luckLevel] || UPGRADE_DEFINITIONS.lureLuck.tiers[0];
     const weatherApexMult = worldCycle.getApexSpawnMultiplier ? worldCycle.getApexSpawnMultiplier() : 1.0;
     const buffRareMult = (saveSystem.hasActiveBuff?.('sirensGrace') ? 1.35 : 1.0)
       * (saveSystem.hasActiveBuff?.('cartographerMark') ? 1.25 : 1.0);
-    const rareBoost = luckTier.rareBoost * weatherApexMult * buffRareMult;
+    const rareBoost = luckTier.rareBoost * weatherApexMult * buffRareMult * endgame.luck;
     const surveyTreasureMult = saveSystem.hasActiveBuff?.('cartographerMark') ? 1.35 : 1.0;
     const shinyChance = Math.min(1, luckTier.shinyChance * (1 + (saveSystem.getCompanionBonus?.('shiny') || 0)));
 
@@ -394,7 +396,7 @@ export class OceanWorld {
     const realmProfile = REALM_PROFILES[this.currentSeaId];
     const ecology = REALM_ECOLOGY[this.currentSeaId];
     const mutationWeather = /night|storm/i.test(`${worldCycle.getTimeOfDay()} ${worldCycle.getWeather()}`);
-    const fishOptions = { shinyChance, surfaceY: this.surfaceY, sizeMultiplier: ecology.size, valueMultiplier: ecology.value, cloudChance: this.currentSeaId === 5 ? CLOUD_CHANCE : 0, aberrationChance: this.currentSeaId === 7 ? (mutationWeather ? .04 : .02) : 0 };
+    const fishOptions = { shinyChance, surfaceY: this.surfaceY, sizeMultiplier: ecology.size, valueMultiplier: ecology.value * endgame.fishValue, celestialChance: endgame.celestialChance, cloudChance: this.currentSeaId === 5 ? CLOUD_CHANCE : 0, aberrationChance: this.currentSeaId === 7 ? (mutationWeather ? .04 : .02) : 0 };
 
     // Depth-band budgets prevent overlapping species habitats crowding the surface.
     const currentEvent = worldCycle.getGlobalEvent ? worldCycle.getGlobalEvent() : null;
@@ -643,7 +645,7 @@ export class OceanWorld {
     }
 
     populateBands(TREASURE_ITEMS.filter(item => item.category !== 'fossil' && belongsToRealm(item, this.currentSeaId)),
-      depth => (0.06 + 0.45 * depthProgress(depth)) * (realmProfile.treasureChance * surveyTreasureMult) / 0.2 * ecology.treasure * (1 + (saveSystem.getCompanionBonus?.('treasure') || 0)),
+      depth => (0.06 + 0.45 * depthProgress(depth)) * (realmProfile.treasureChance * surveyTreasureMult) / 0.2 * ecology.treasure * endgame.treasure * (1 + (saveSystem.getCompanionBonus?.('treasure') || 0)),
       item => (rarityWeight[item.rarity] || 0.01) * (item.category === 'fossil' ? fossilBonus : item.isCrate ? .3 * worldCycle.getCrateDropMultiplier() : (item.id === 'bottle' ? 0.09 : 1)),
       (item, x, y) => this.entities.treasures.push(new Treasure(item, x, y)));
 

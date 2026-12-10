@@ -59,7 +59,7 @@ export async function premiumPurchase(ui, input) {
         save.save();
         accountManager.syncCloudSave().catch(() => {});
         ui.onUpgradePurchased?.();
-        ui.showToast(`✨ Upgraded ${upg.name} to Level ${currentLvl + 1}!`);
+        ui.showToast(upg.endgame ? `✧ ${upg.name} has awakened permanently.` : `✨ Upgraded ${upg.name} to Level ${currentLvl + 1}!`);
         return true;
       }
       if (input.kind === 'soundtrack') {

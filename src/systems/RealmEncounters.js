@@ -128,12 +128,12 @@ export class RealmEncounters {
     if (g?.phase==='eruption' && !g.hit && crosses(hook.prevX??hook.x, hook.prevY??hook.y, hook.x, hook.y,
       g.x-g.halfWidth, g.frontY, g.x+g.halfWidth, g.sourceY)) {
       g.hit=true;
+      if (hook.takeHazardHit({ shieldCost:2, knockback:100, skipFishLoss:true, piercesCooldown:true },particles) === false) return;
       const burned = new Set(hook.caughtItems.filter(item=>!item.isTreasure&&!item.isRelic&&!item.isCrate&&!item.isBottle && (item.speciesId||item.species||item.type==='fish')));
       for (const fish of burned) { fish.state='SCORCHED'; fish.hook=null; }
       hook.caughtItems=hook.caughtItems.filter(item=>!burned.has(item));
       hook.caughtItems.forEach((item,i)=>item.hookTo?.(hook,i));
       this.world.entities.fish=this.world.entities.fish.filter(f=>!burned.has(f));
-      hook.takeHazardHit({ shieldCost:2, knockback:100, skipFishLoss:true, piercesCooldown:true },particles);
       particles?.addFloatingText('MAGMA SURGE! HAUL SCORCHED',hook.x,hook.y-50,'#ffb08a',18);
     }
     for (const barrel of this.barrels) {

@@ -25,6 +25,14 @@ test('magma gives a full warning, can be dodged, and clears only fish with one h
  for(let i=0;i<40;i++){dodge.update(100,w,safe,true);dodge.checkHook(safe);}assert.equal(safe.tookDamage,false);
  assert.equal(dodge.spawnGeyser(world(2),safe),null);
 });
+test('Chronos rewinds a magma surge before the fish can be scorched',async()=>{
+ const {RealmEncounters}=await system(),e=new RealmEncounters(()=>.4),w=world(6),h=hookAt(),save=new SaveSystem();
+ save.data.upgrades.chronosFavor=1;h.applyUpgrades(save);h.shields=4;h.diveCombo=3;
+ const fish=new Fish(FISH_SPECIES[0],h.x,h.y);h.caughtItems=[fish];fish.hookTo(h,0);w.entities.fish=[fish];
+ e.spawnGeyser(w,h);for(let i=0;i<27;i++){e.update(100,w,h,true);e.checkHook(h);}
+ assert.equal(h.caughtItems[0],fish);assert.equal(fish.state,'HOOKED');assert.equal(h.shields,4);assert.equal(h.tookDamage,false);assert.equal(h.diveCombo,3);
+});
+
 test('radiation affects proximity over time, preserves the haul and stays in the trench',async()=>{
  const {RealmEncounters}=await system(),e=new RealmEncounters(()=>0),w=world(2),h=hookAt();e.populate(w,500);
  assert.ok(e.barrels.length>0&&e.barrels.length<=2);const barrel=e.barrels[0];h.x=barrel.x+barrel.radius+30;h.prevX=h.x;h.y=barrel.y;h.prevY=h.y;

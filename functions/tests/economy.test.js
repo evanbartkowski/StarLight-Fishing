@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { tipAquarium, publicAquarium } from '../aquarium.js';
 import { purchasePremium } from '../premium.js';
 import { GEM_PACKAGES } from '../checkout.js';
+import {ENDGAME_UPGRADES} from '../shared/EndgameCatalog.js';
 
 const fv = { increment: value => ({ increment: value }), serverTimestamp: () => 1 };
 function database() {
@@ -98,6 +99,20 @@ test('public aquariums preserve displayed fossils and selected decor without pri
   assert.equal(exhibit.items[0].id, 'fossil_ammonite');
   assert.equal(exhibit.items[0].value, undefined);
   assert.deepEqual(exhibit.decor, { decoration: 'crystals' });
+});
+
+test('endgame gem purchases enforce every milestone level and charge exactly once',async()=>{
+ for(const upgrade of Object.values(ENDGAME_UPGRADES)){
+  const db=database(),tier=upgrade.tiers[1],cost=Math.ceil(tier.cost/600),state={coins:0,gems:cost+2,level:tier.reqLevel-1,upgrades:{},inventory:[],aquarium:{},traps:{}};
+  db.records.set('captainSaves/visitor',{snapshot:JSON.stringify(state),revision:1});
+  const input={kind:'upgrade',key:upgrade.id,requestId:'endgame-milestone',revision:1};
+  const before=structuredClone(db.records);await assert.rejects(purchasePremium(db,'visitor',input,fv),/failed-precondition/);assert.deepEqual(db.records,before);
+  state.level=tier.reqLevel;db.records.set('captainSaves/visitor',{snapshot:JSON.stringify(state),revision:1});
+  const result=await purchasePremium(db,'visitor',input,fv),purchased=JSON.parse(result.snapshot);
+  assert.equal(purchased.upgrades[upgrade.id],1);assert.equal(purchased.gems,2);
+  await purchasePremium(db,'visitor',input,fv);assert.equal(JSON.parse(db.records.get('captainSaves/visitor').snapshot).gems,2);
+  await assert.rejects(purchasePremium(db,'visitor',{...input,requestId:'repeat-milestone',revision:2},fv),/failed-precondition/);
+ }
 });
 
 test('gem bundle prices cover all four required USD amounts', () => {

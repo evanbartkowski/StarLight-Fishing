@@ -1767,7 +1767,7 @@ export class UIManager {
             this.showToast(`📻 Shortwave Transceiver Installed! Fleet Radio is now online!`);
             this.showAccountChat();
           } else {
-            this.showToast(`✨ Upgraded ${upg.name} to Level ${currentLvl + 1}!`);
+            this.showToast(upg.endgame ? `✧ ${upg.name} has awakened permanently.` : `✨ Upgraded ${upg.name} to Level ${currentLvl + 1}!`);
           }
           this.onUpgradePurchased?.();
           this.openShop();
@@ -1853,7 +1853,7 @@ export class UIManager {
 
         const itemRarity = item.rarity || item.species?.rarity || 'common';
         const rarityBadge = `<span class="rarity-tag rarity-${itemRarity}">${item.isGodTier ? 'GOD TIER' : itemRarity.toUpperCase()}</span>`;
-        const shinyTag = item.isShiny ? `<span class="shiny-tag"><svg viewBox="0 0 24 24" width="11" height="11" fill="#1e1b4b" style="vertical-align:middle;margin-right:2px;"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"/></svg>SHINY</span>` : '';
+        const shinyTag = (item.isShiny ? `<span class="shiny-tag"><svg viewBox="0 0 24 24" width="11" height="11" fill="#1e1b4b" style="vertical-align:middle;margin-right:2px;"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"/></svg>SHINY</span>` : '') + (item.isEcho ? '<span class="endgame-catch-tag">ABYSS ECHO</span>' : '');
         const fossilTag = isFossil ? `<span class="fossil-tag"><span style="display:inline-block;width:11px;height:11px;vertical-align:middle;margin-right:2px;">${JOURNAL_TAB_ART.fossils}</span>FOSSIL</span>` : '';
         const relicTag = isRelic ? `<span class="relic-tag" style="background:#854d0e;color:#fef08a;padding:2px 6px;border-radius:4px;font-size:10px;font-weight:700;"><span style="display:inline-block;width:11px;height:11px;vertical-align:middle;margin-right:2px;">${JOURNAL_TAB_ART.relics}</span>${item.restored ? 'RESTORED' : 'RELIC'}</span>` : '';
         const crateTag = isCrate
@@ -3383,6 +3383,7 @@ export class UIManager {
                   <span>Top Grade: <strong>${entry.bestGrade || 'Average'}</strong></span>
                   ${entry.shinyCount > 0 ? `<span style="color:#fef08a; grid-column: span 2;">✨ ${entry.shinyCount} Shiny</span>` : ''}
                   ${entry.aberrationCount > 0 ? `<span style="color:#c084fc; grid-column: span 2;">☣️ ${entry.aberrationCount} Mutated</span>` : ''}
+                  ${entry.celestialCount > 0 ? `<span style="color:#cbd4ff; grid-column: span 2;">✧ ${entry.celestialCount} Celestial</span>` : ''}
                 </div>
               </div>
             </div>
@@ -4569,7 +4570,7 @@ export class UIManager {
         const itemGems = save.getItemGemValue ? save.getItemGemValue(item) : 0;
         const itemVal = itemGems > 0 ? 0 : Math.max(1, Math.round(item.value * displaySellMultiplier));
 
-        const shinyTag = item.isShiny ? `<span class="shiny-tag">✨ SHINY</span>` : '';
+        const shinyTag = (item.isShiny ? `<span class="shiny-tag">✨ SHINY</span>` : '') + (item.isEcho ? '<span class="endgame-catch-tag">ABYSS ECHO</span>' : '');
         const mythicTag = item.isMythic ? `<span class="mythic-tag">🌟 MYTHIC</span>` : '';
         const crownTag = item.crown === 'gold'
           ? `<span class="crown-tag">${item.rarity === 'legendary' ? '👑' : '◇'} GIANT</span>`
@@ -4878,7 +4879,7 @@ export class UIManager {
     const isPbWeight = journalEntry && item.weight && item.weight >= (journalEntry.maxWeight || 0);
     const pbBadge = (isPbSize || isPbWeight) ? `<span style="background: rgba(250, 204, 21, 0.2); color: #facc15; border: 1px solid rgba(250, 204, 21, 0.5); padding: 2px 7px; border-radius: 4px; font-size: 0.75rem; font-weight: 700;"> PERSONAL RECORD</span>` : '';
 
-    const shinyTag = item.isShiny ? `<span class="shiny-tag"> SHINY</span>` : '';
+    const shinyTag = (item.isShiny ? `<span class="shiny-tag"> SHINY</span>` : '') + (item.isEcho ? '<span class="endgame-catch-tag">ABYSS ECHO</span>' : '');
     const mythicTag = item.isMythic ? `<span class="mythic-tag"> MYTHIC</span>` : '';
     const crownTag = item.crown === 'gold'
       ? `<span class="crown-tag">${item.rarity === 'legendary' ? '' : '◇'} GIANT</span>`

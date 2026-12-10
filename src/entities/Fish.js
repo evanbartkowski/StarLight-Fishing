@@ -9,6 +9,7 @@ import {drawSeahorse} from '../rendering/SeahorseArtwork.js';
 import {drawExoticFishArtwork,hasExoticArtwork} from '../rendering/ExoticFishArtwork.js';
 import {drawTrenchFishArtwork} from '../rendering/TrenchRevivalArtwork.js';
 import { rollCloudkissed, drawCloudkissedMantle } from '../systems/Cloudkissed.js';
+import {rollCelestial,drawCelestialMantle} from '../systems/CelestialFish.js';
 import { rollAberration } from '../systems/Aberrations.js';
 import { drawAberrationFish } from '../rendering/AberrationArtwork.js';
 import { drawAura } from '../rendering/AuraRenderer.js';
@@ -313,6 +314,7 @@ export class Fish {
     this.y = Math.max(this.minY, Math.min(this.maxY, this.y));
     rollAberration(this, options.aberrationChance || 0);
     rollCloudkissed(this, options.cloudChance || 0);
+    if (!options.disableSpecialRolls) rollCelestial(this, options.celestialChance || 0);
   }
 
   intersectsHookSweep(ax, ay, bx, by, hookRadius = 36) {
@@ -1461,6 +1463,8 @@ export class Fish {
     }
 
     drawCloudkissedMantle(ctx, this, this.wiggleTimer);
+    drawCelestialMantle(ctx, this, this.wiggleTimer);
+    if (this.isCelestial) { primary='#8a93d4'; secondary='#d7e9fc'; finColor='#c8b7e8'; }
 
     // Body based on shape
     ctx.fillStyle = primary;

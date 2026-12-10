@@ -1,5 +1,6 @@
 import { UPGRADE_DEFINITIONS } from '../data/UpgradesData.js';
 import { soundManager } from '../audio/SoundManager.js';
+import {awakenAncientTreasure,echoLandedHaul} from '../systems/EndgameUpgrades.js';
 
 export class Hook {
   constructor() {
@@ -56,6 +57,7 @@ export class Hook {
   }
 
   applyUpgrades(saveSystem) {
+    this.saveSystem = saveSystem;
     const getLvl = (key) => (saveSystem?.getUpgradeLevel ? saveSystem.getUpgradeLevel(key) : 0);
 
     const lineTier = UPGRADE_DEFINITIONS.lineLength?.tiers?.[getLvl('lineLength')] || { depth: 50 };
@@ -89,6 +91,7 @@ export class Hook {
     const armorTier = UPGRADE_DEFINITIONS.lineArmor?.tiers?.[getLvl('lineArmor')] || { shields: 0 };
     this.initialShields = armorTier.shields || 0;
     this.shields = this.initialShields;
+    this.hasChronosFavor = getLvl('chronosFavor') > 0;
   }
 
   reset(surfaceX, surfaceY) {
@@ -138,6 +141,8 @@ export class Hook {
   }
 
   cast(startX, startY, velocityX, velocityY) {
+    this.chronosUsed = false;
+    this.endgameHaulResolved = false;
     this.x = startX;
     this.y = startY;
     this.prevX = startX;
@@ -207,6 +212,9 @@ export class Hook {
   addCatch(entity, particles) {
     const effectiveCapacity = this.capacity + (this.capacityBoost || 0);
     if (this.caughtItems.length >= effectiveCapacity) return false;
+    if (awakenAncientTreasure(entity, this.saveSystem)) {
+      particles?.addFloatingText?.('ANCIENT TREASURE AWAKENS', this.x, this.y - 48, '#eed8a4', 17);
+    }
 
     // Dampen abrupt horizontal jerk on catch while preserving active target tracking
     this.vx *= 0.25;
@@ -273,8 +281,23 @@ export class Hook {
     return true;
   }
 
+  resolveEndgameHaul(particles,random=Math.random) {
+    return echoLandedHaul(this,this.saveSystem,particles,random);
+  }
+
   takeHazardHit(hazard, particles) {
     if (this.hazardCooldown > 0 && !hazard.piercesCooldown) return;
+    if (this.hasChronosFavor && !this.chronosUsed) {
+      this.chronosUsed = true;
+      this.hazardCooldown = 1.2;
+      hazard.restTime = 3;
+      this.x = Number.isFinite(this.prevX) ? this.prevX : this.x;
+      this.y = Number.isFinite(this.prevY) ? this.prevY : this.y;
+      particles?.emitSparkles?.(this.x, this.y, 28, '#d5c5ff');
+      particles?.addFloatingText?.('CHRONOS REWINDS THE TIDE', this.x, this.y - 35, '#e7d9ff', 17, '#8063bf');
+      soundManager.playRareChime();
+      return false;
+    }
     this.hazardCooldown = 1.2;
     hazard.restTime = 3;
     this.tookDamage = true;
@@ -334,6 +357,7 @@ export class Hook {
 
     const kb = Math.min(180, (hazard.knockback || 120) * 0.45);
     this.vx = (Math.random() < 0.5 ? -1 : 1) * kb * (1 - (this.knockbackResistance || 0));
+    return true;
   }
 
   update(dt, surfaceY, worldWidth, particles, isReelingInput = true, zoneManager = null) {

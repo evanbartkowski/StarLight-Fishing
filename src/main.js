@@ -27,6 +27,7 @@ import './ui/HarborCraftsmanship.css';
 import './ui/SunkenPages.css';
 import './ui/CaptainWelcome.css';
 import './ui/HarborSignals.css';
+import './ui/EndgameShop.css';
 import { GameLoop } from './GameLoop.js';
 import { soundManager } from './audio/SoundManager.js';
 import { saveSystem } from './systems/SaveSystem.js';
@@ -1144,6 +1145,7 @@ const update = (rawDt) => {
         accountManager.syncCloudSave();
 
         // Preserve any catches acquired on this dive
+        hook.resolveEndgameHaul(particles);
         let ranOutOfStorage = false;
         hook.caughtItems.forEach((item) => {
           if (!item._recordedInInventory) {
@@ -1227,6 +1229,7 @@ const update = (rawDt) => {
       }
 
       recordNPCDive(save, hook.maxDepthReachedThisDive, save.getCurrentSea());
+      hook.resolveEndgameHaul(particles);
 
       // Record items to journal, stats, achievements, and persistent inventory!
       const firstCatchItems = [];

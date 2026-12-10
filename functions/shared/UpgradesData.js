@@ -1,5 +1,7 @@
 import {HOLLOW_GEAR} from './HollowCatalog.js';
+import {ENDGAME_UPGRADES} from './EndgameCatalog.js';
 export const UPGRADE_DEFINITIONS = {
+  ...ENDGAME_UPGRADES,
   lineLength: {
     id: 'lineLength',
     name: 'Fishing Line Length',

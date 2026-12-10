@@ -2,6 +2,7 @@ import { specimen } from './CatchCard.js';
 import {treasureSvg} from '../rendering/TreasureArtwork.js';
 import {isSalvageSpecies} from '../data/RealmContent.js';
 import { hasCloudkissedAppearance } from '../systems/Cloudkissed.js';
+import {hasCelestialAppearance} from '../systems/CelestialFish.js';
 const cache = new Map();
 const escape = value => String(value || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -9,7 +10,7 @@ const escape = value => String(value || '').replace(/[&<>"']/g, c => ({'&':'&amp
 export function specimenThumbnail(item) {
   const id=item.speciesId||item.species?.id||item.id;
   if(isSalvageSpecies({id}))return treasureSvg({...item,speciesId:id})||'';
-  const key = JSON.stringify([item.speciesId || item.species?.id || item.id,item.name,item.primaryColor,item.finColor,!!item.isShiny,item.mutation,item.geneticMutation,!!item.isAberration,item.hairColor,hasCloudkissedAppearance(item),item.rareTrait || null]);
+  const key = JSON.stringify([item.speciesId || item.species?.id || item.id,item.name,item.primaryColor,item.finColor,!!item.isShiny,item.mutation,item.geneticMutation,!!item.isAberration,item.hairColor,hasCloudkissedAppearance(item),hasCelestialAppearance(item),item.rareTrait || null]);
   if (!cache.has(key)) {
     const canvas = document.createElement('canvas'); canvas.width = 224; canvas.height = 144;
     const ctx = canvas.getContext('2d', { willReadFrequently: true });

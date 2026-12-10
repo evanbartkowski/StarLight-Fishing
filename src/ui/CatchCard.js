@@ -1,6 +1,7 @@
 import { applyAberration } from '../systems/Aberrations.js';
 import { resolveSavedSpecies } from '../data/SpecimenCatalog.js';
 import { applyCloudkissed, hasCloudkissedAppearance } from '../systems/Cloudkissed.js';
+import {applyCelestial,hasCelestialAppearance} from '../systems/CelestialFish.js';
 import { Fish } from '../entities/Fish.js';
 import { FISH_SPECIES, TIME_EVENT_SPECIES, RARITY_CONFIG } from '../data/FishData.js';
 import { LEGENDARY_SPECIES } from '../data/legendaries.js';
@@ -17,6 +18,7 @@ export function specimen(item, x, y, options = {}) {
   fish.geneticMutation = item.geneticMutation || null;
   if (item.isAberration) applyAberration(fish, item, { price: false });
   if (hasCloudkissedAppearance(item)) applyCloudkissed(fish, { price: false });
+  if (hasCelestialAppearance(item)) applyCelestial(fish, { price: false });
   fish.x = x;
   fish.y = y;
   fish.minY = options.minY ?? 35;
