@@ -16,4 +16,6 @@ The custom-domain proxy ignores byte ranges. Online HTML-audio fallback streams 
 
 Reset All Game Progress marks the character introduction pending for both guests and existing captains, persists the reset to the connected cloud save before reload, and replays the dialogue on the next departure. The flag clears when that departure starts.
 
+Type `/intro` into the Fleet Radio message field to replay the narrated introduction from your current voyage. The command stays local, pauses the current game underneath the scene, and restores its previous music mode and mute setting afterward. Progress and the current dive are retained. Replays are blocked while another intro, account launch, aquarium visit or ending scene is active.
+
 The welcome screen has its own six-track playlist from the supplied files. Cosmic Serenade always opens a new menu session, followed by the other five tracks in a shuffle bag. Realm music remains separate. Native audio honors music volume/mute, preloads the next song and retries gesture-blocked playback. File provenance and hashes are in `assets/welcome-music.json`.

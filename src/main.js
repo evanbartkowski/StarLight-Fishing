@@ -198,6 +198,11 @@ oceanWorld.onMerchantSpawn = () => {
 save.gemShop = new GemShop(save, uiManager);
 chatManager = new ChatManager(save);
 chatManager.onCaveCommand = () => oceanWorld.caverns.spawnInMap();
+chatManager.onIntroCommand = () => {
+  if (uiManager.introPlaying || uiManager.aquariumOpen || uiManager._launchingGame || gameState === 'ENDGAME_SCENE') return false;
+  void uiManager.introduceNewCaptain();
+  return true;
+};
 uiManager.setChatManager(chatManager);
 let lastClockSyncAt = 0;
 const syncEventClock = () => {

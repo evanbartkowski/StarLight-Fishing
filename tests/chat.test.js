@@ -3,6 +3,23 @@ import assert from 'node:assert/strict';
 globalThis.localStorage = { getItem: () => null };
 const { ChatManager } = await import('../src/systems/ChatManager.js');
 
+test('/intro replays locally before the Fleet Radio unlock and reports when playback is unavailable', async () => {
+  let replays=0;
+  const client=new ChatManager({isChatUnlocked:()=>false});
+  client.loadBackend=()=>{throw Error('Intro replay must never connect to Fleet Radio');};
+  client.onIntroCommand=()=>{replays++;return true;};
+  for(const text of ['/intro',' /INTRO ']){
+    const result=await client.sendMessage(text);
+    assert.equal(result.command,'intro');assert.equal(result.secret,true);assert.equal(result.success,true);
+  }
+  assert.equal(replays,2);
+  client.onIntroCommand=()=>false;
+  assert.equal((await client.sendMessage('/intro')).success,false);
+  client.onIntroCommand=null;
+  assert.equal((await client.sendMessage('/intro')).success,false);
+  assert.equal((await client.sendMessage('/intro extra')).message,'Unknown command.');
+});
+
 test('/cave invokes the map cavern in any realm and never publishes to Fleet Radio', async () => {
   let spawns = 0, sea = 1;
   const client = new ChatManager({ isChatUnlocked: () => true, getCurrentSea: () => sea });

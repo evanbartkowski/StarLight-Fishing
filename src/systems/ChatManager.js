@@ -31,6 +31,12 @@ export class ChatManager {
   async sendMessage(text) {
     if (typeof text === 'string') {
       const clean = text.trim().toLowerCase();
+      if (clean === '/intro') {
+        const success = !!this.onIntroCommand?.();
+        return { secret: true, command: 'intro', success, message: success
+          ? 'Replaying the introduction.'
+          : 'The introduction cannot replay right now. Try again after the current scene.' };
+      }
       if (/^\/lvl(25|35|45|55|65)$/.test(clean)) {
         const level = Number(clean.slice(4));
         const save = this.saveSystem;
