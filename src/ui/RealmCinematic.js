@@ -67,6 +67,8 @@ export function playRealmCinematic({realmId,muted=false,musicVolume=.5,audioCont
   syncMute();changeMotion();dialog.dataset.phase='loading';window.addEventListener('resize',resize);document.addEventListener('visibilitychange',visibility);motion.addEventListener?.('change',changeMotion);signal?.addEventListener('abort',abort,{once:true});
   try{scene=new RealmCinematicScene(dialog.querySelector('canvas'),{realmId,reducedMotion:reduced});scene.render(0);}catch(error){console.warn('Realm water scene unavailable',error);dialog.classList.add('realm-cinematic-fallback');}
   requestAnimationFrame(()=>{dialog.classList.add('realm-cinematic-open');mute.focus({preventScroll:true});});raf=requestAnimationFrame(draw);
-  void Promise.allSettled([score.load(),scene?.ready,document.fonts?.ready]).then(()=>{loaded=true;if(!finished)void run();});
+  // An unavailable display font must not hold a completed voyage indefinitely.
+  const fonts=Promise.race([document.fonts?.ready,wait(3000)]);
+  void Promise.allSettled([score.load(),scene?.ready,fonts]).then(()=>{loaded=true;if(!finished)void run();});
  });
 }
