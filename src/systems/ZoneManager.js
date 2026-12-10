@@ -142,7 +142,7 @@ export class ZoneManager {
       this.surgeTimer += deltaSec;
       if (this.surgeTimer > 5.5) {
         this.surgeTimer = 0;
-        const dampener = this.saveSystem.hasZonePerk('pressure_stabilizer') ? 0.6 : 1.0;
+        const dampener = this.saveSystem.hasZonePerk('astral_grace') ? 0.65 : 1.0;
         const spike = 18 * dampener;
         const maxT = Number.isFinite(hook.maxTension) ? hook.maxTension : 100;
         const curT = Number.isFinite(hook.tension) ? hook.tension : 0;

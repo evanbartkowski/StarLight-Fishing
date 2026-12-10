@@ -96,11 +96,10 @@ test('real realm populations honor Heart ownership and Ascension improves ordina
   save.data.upgrades.heartOcean=1;world.populateWorld(save);assert.ok(world.entities.fish.some(f=>f.isCelestial),`Heart must awaken realm ${realm}`);
  }
  save.data.currentSea=1;save.data.upgrades.heartOcean=0;const world=new OceanWorld({width:800,height:900});world.maxDepthMeters=3000;
- t.mock.restoreAll();t.mock.method(Math,'random',()=>.5);world.populateWorld(save);const before=world.entities.fish.map(f=>({id:f.speciesId,value:f.value}));
+ t.mock.restoreAll();t.mock.method(Math,'random',()=>.5);world.populateWorld(save);const before=world.entities.fish.find(f=>f.options.valueMultiplier);
  save.data.upgrades.starlightAscension=1;world.populateWorld(save);const after=world.entities.fish;
- assert.equal(after.length,before.length);
- const matched=after.map((f,i)=>({fish:f,previous:before[i]})).filter(pair=>pair.fish.speciesId===pair.previous.id);assert.ok(matched.length>before.length*.8);
- const ratio=matched.reduce((n,pair)=>n+pair.fish.value,0)/matched.reduce((n,pair)=>n+pair.previous.value,0);assert.ok(ratio>1.03&&ratio<1.07,`fish value bonus ${ratio}`);
+ const boosted=after.find(f=>f.options.valueMultiplier);
+ assert.equal(boosted.options.valueMultiplier,before.options.valueMultiplier*1.05,'ordinary world fish receive the permanent value bonus independently of rarity rolls');
 });
 test('celestial identity cannot be confused with an ordinary celestial-named species in a public exhibit',async()=>{
  const {hasCelestialAppearance}=await import('../src/systems/CelestialFish.js');

@@ -1,6 +1,7 @@
 import { UPGRADE_DEFINITIONS } from '../data/UpgradesData.js';
 import { soundManager } from '../audio/SoundManager.js';
 import {awakenAncientTreasure,echoLandedHaul} from '../systems/EndgameUpgrades.js';
+import {realmPerkBonuses} from '../systems/RealmMastery.js';
 
 export class Hook {
   constructor() {
@@ -58,6 +59,8 @@ export class Hook {
 
   applyUpgrades(saveSystem) {
     this.saveSystem = saveSystem;
+    const mastery = realmPerkBonuses(saveSystem);
+    this.chronoDilation = mastery.chronoDilation;
     const getLvl = (key) => (saveSystem?.getUpgradeLevel ? saveSystem.getUpgradeLevel(key) : 0);
 
     const lineTier = UPGRADE_DEFINITIONS.lineLength?.tiers?.[getLvl('lineLength')] || { depth: 50 };
@@ -68,7 +71,7 @@ export class Hook {
 
     const reelTier = UPGRADE_DEFINITIONS.reelPower?.tiers?.[getLvl('reelPower')] || { multiplier: 1.0 };
     const barnacleMult = saveSystem.hasActiveBuff?.('cursedBarnacles') ? 0.85 : 1.0;
-    this.reelSpeed = (reelTier.multiplier || 1.0) * barnacleMult * (1 + (saveSystem.getCompanionBonus?.('reel') || 0));
+    this.reelSpeed = (reelTier.multiplier || 1.0) * barnacleMult * (1 + (saveSystem.getCompanionBonus?.('reel') || 0)) * mastery.reel;
 
     const baseResistance = Math.min(0.4, (getLvl('highTensionLine') || 0) * 0.05);
     this.knockbackResistance = 1 - (1 - baseResistance) * (1 - (saveSystem.getCompanionBonus?.('resistance') || 0));
@@ -79,7 +82,7 @@ export class Hook {
     this.initialBiteWait = Math.max(1.5, 7.5 - luckLvl * 1.0 - reelLvl * 0.5);
 
     const agilTier = UPGRADE_DEFINITIONS.hookAgility?.tiers?.[getLvl('hookAgility')] || { speedMult: 1.0 };
-    this.agility = (agilTier.speedMult || 1.0) * (1 + (saveSystem.getCompanionBonus?.('agility') || 0));
+    this.agility = (agilTier.speedMult || 1.0) * (1 + (saveSystem.getCompanionBonus?.('agility') || 0)) * mastery.agility;
 
     const lanternTier = UPGRADE_DEFINITIONS.abyssalLantern?.tiers?.[getLvl('abyssalLantern')] || { radius: 100 };
     const fogLensMult = saveSystem.hasActiveBuff?.('foggedLens') ? 0.72 : 1.0;

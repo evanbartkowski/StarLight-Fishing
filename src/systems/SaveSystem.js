@@ -18,6 +18,7 @@ import { FISH_SPECIES, getSpeciesIcon } from '../data/FishData.js';
 import { LEGENDARY_SPECIES } from '../data/legendaries.js';
 import { getRandomBottleMessage, normalizeBottleMessage, archiveBottleMessages, SEA_ECHO_IDS, SEA_ECHOES } from '../data/DriftMessages.js';
 import { calculateGradeTier, claimZonePerk } from '../data/almanac.config.js';
+import {normalizeRealmMastery,reconcileRealmMastery,claimRealmCinematic,realmSaleMultiplier} from './RealmMastery.js';
 import { accountManager } from './AccountManager.js';
 import { normalizeNPCMemories } from './NPCMemory.js';
 import { SUNKEN_PAGE_BY_ID, normalizeSunkenPages } from '../data/SunkenPages.js';
@@ -139,6 +140,7 @@ export class SaveSystem {
       worldTime: 600,
       currentWeather: 'CLEAR',
       zonePerks: {}, // perkId -> true
+      realmMastery: {}, // realmId -> completion and one-time cinematic receipts
       aberrations: {}, // speciesId -> count
       journal: {}, // speciesId -> { count, maxSize, minSize, maxWeight, shinyCount, goldCrown, silverCrown, firstCaughtAt, bestGrade, aberrationCount }
       fossils: {}, // fossilId -> { count, firstFoundAt }
@@ -398,6 +400,7 @@ export class SaveSystem {
         worldTime: typeof parsed.worldTime === 'number' ? parsed.worldTime : 600,
         currentWeather: parsed.currentWeather || 'CLEAR',
         zonePerks: parsed.zonePerks || {},
+        realmMastery: normalizeRealmMastery(parsed.realmMastery),
         aberrations: parsed.aberrations || {},
         settings: { ...def.settings, ...(parsed.settings || {}) },
         casinoRound: parsed.casinoRound || null,
@@ -452,6 +455,7 @@ export class SaveSystem {
       this.data.aquarium.isUnlocked = aqLvl > 0;
       this.data.aquarium.tier = aqLvl;
       this.data.aquarium.maxCapacity = aqTier?.capacity || 0;
+      this.reconcileRealmMastery({legacy:!parsed.realmMastery});
     } catch (e) {
       console.error('Failed to load save game:', e);
       this.data = this.getDefaultData();
@@ -872,9 +876,15 @@ export class SaveSystem {
       }
     }
 
+    this.reconcileRealmMastery();
     this.checkAchievements();
     this.save();
   }
+
+  reconcileRealmMastery(options) { return reconcileRealmMastery(this,options); }
+
+  claimRealmCinematic(realmId) { return claimRealmCinematic(this,realmId); }
+  getRealmSaleMultiplier(item) { return realmSaleMultiplier(this,item); }
 
   hasZonePerk(perkId) {
     return !!(this.data.zonePerks && this.data.zonePerks[perkId]);
@@ -1303,7 +1313,7 @@ export class SaveSystem {
     if (this.isItemInAquarium(instanceId)) return null;
 
     const gems = this.getItemGemValue(item);
-    const totalMult = multiplier * this.getCoinBonusMultiplier();
+    const totalMult = multiplier * this.getCoinBonusMultiplier() * this.getRealmSaleMultiplier(item);
     const gold = gems > 0 ? 0 : (item.value > 0 ? Math.max(1, Math.round(item.value * totalMult)) : 0);
     this.removeItemFromInventory(instanceId);
     if (gems > 0) this.addGems(gems);
@@ -1330,7 +1340,7 @@ export class SaveSystem {
     itemsToSell.forEach((f) => {
       const g = this.getItemGemValue(f);
       if (g > 0) totalGems += g;
-      else totalGold += Math.max(1, Math.round(f.value * totalMult));
+      else totalGold += Math.max(1, Math.round(f.value * totalMult * this.getRealmSaleMultiplier(f)));
     });
 
     this.data.inventory = inv.filter((i) => !sellIds.has(i.instanceId));

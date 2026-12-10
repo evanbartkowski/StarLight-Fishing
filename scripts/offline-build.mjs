@@ -24,8 +24,8 @@ export function offlineBuild() {
       for (const file of files.sort()) {
         const relative = path.relative(outDir, file).split(path.sep).join('/');
         const url = '/' + relative.split('/').map(encodeURIComponent).join('/');
-        if ((relative.startsWith('audio/first-voyage-') || relative.startsWith('audio/voyage-sea-bed-')) && /\.mp3$/.test(relative)) {
-          // The short narration and its sea bed belong to the playable core.
+        if ((relative.startsWith('audio/first-voyage-') || relative.startsWith('audio/voyage-sea-bed-') || relative.startsWith('audio/realm-mastery/')) && /\.mp3$/.test(relative)) {
+          // Narration, its sea bed and the compact milestone scores are playable offline.
           core.push(url); hash.update(relative); hash.update(await readFile(file));
         }
         else if (/\.mp3$/.test(relative)) {

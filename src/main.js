@@ -28,6 +28,7 @@ import './ui/SunkenPages.css';
 import './ui/CaptainWelcome.css';
 import './ui/HarborSignals.css';
 import './ui/EndgameShop.css';
+import './ui/RealmCinematic.css';
 import { GameLoop } from './GameLoop.js';
 import { soundManager } from './audio/SoundManager.js';
 import { saveSystem } from './systems/SaveSystem.js';
@@ -213,9 +214,13 @@ save.gemShop = new GemShop(save, uiManager);
 chatManager = new ChatManager(save);
 chatManager.onCaveCommand = () => oceanWorld.caverns.spawnInMap();
 chatManager.onIntroCommand = () => {
-  if (uiManager.introPlaying || uiManager.aquariumOpen || uiManager._launchingGame || gameState === 'ENDGAME_SCENE') return false;
+  if (uiManager.introPlaying || uiManager.realmCinematicPlaying || uiManager.aquariumOpen || uiManager._launchingGame || gameState === 'ENDGAME_SCENE') return false;
   void uiManager.introduceNewCaptain();
   return true;
+};
+chatManager.onRealmPreview = realmId => {
+  if(uiManager.introPlaying||uiManager.realmCinematicPlaying||uiManager.aquariumOpen||uiManager._launchingGame||gameState==='ENDGAME_SCENE')return false;
+  void uiManager.playRealmCompletion(realmId,{preview:true});return true;
 };
 uiManager.setChatManager(chatManager);
 let lastClockSyncAt = 0;
@@ -334,6 +339,7 @@ uiManager.onIntroClosed = () => {
   Object.keys(keysDown).forEach(key => { keysDown[key] = false; });
 };
 uiManager.onIntroReveal = () => { render(); };
+uiManager.onRealmMasteryRevealed = () => { hook.applyUpgrades(save); };
 uiManager.onIntroPrepare = async () => {
   // Account population completes in this turn. Warm its real render paths and
   // buffer the first sea's music while the cinematic still covers the viewport.
@@ -853,8 +859,10 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) mark
 const update = (rawDt) => {
   if (uiManager?.aquariumOpen) return;
   if (uiManager?.introPlaying) return;
+  if (uiManager?.realmCinematicPlaying) return;
   if (uiManager?.premiumBusy || uiManager?.socialBusy) return;
   if (typeof document !== 'undefined' && document.hidden) return;
+  if(gameState==='SURFACE_IDLE'&&welcomeScreen?.style.display==='none'&&!document.getElementById('new-captain-welcome')&&!document.querySelector('#level-tip-banner:not([hidden])')&&uiManager.tryAutomaticRealmCinematic())return;
   const dt = Math.min(50, Math.max(0, Number.isFinite(rawDt) ? rawDt : 16));
   const deltaSec = dt / 1000;
   mysteryCompanion.update(dt, gameState === 'SURFACE_IDLE' && !uiManager.activeModal && welcomeScreen?.style.display === 'none');
@@ -1276,7 +1284,7 @@ const update = (rawDt) => {
       const rawHaulGold = hook.caughtItems.reduce((sum, item) => {
         if (item.isCrate || item.category === 'crate') return sum;
         const val = Number.isFinite(item.value) ? item.value : 0;
-        return sum + Math.max(0, Math.round(val * sellMult));
+        return sum + Math.max(0, Math.round(val * sellMult * save.getRealmSaleMultiplier(item)));
       }, 0);
       const comboCount = hook.diveCombo || 0;
       const comboMult = hook.getComboMultiplier ? hook.getComboMultiplier() : 1;
@@ -1553,6 +1561,7 @@ const update = (rawDt) => {
 const render = () => {
   if (uiManager?.aquariumOpen) return;
   if (uiManager?.introPlaying&&!uiManager.introRevealing) return;
+  if (uiManager?.realmCinematicPlaying&&!uiManager.realmCinematicRevealing) return;
   ctx.reset?.();
   ctx.resetTransform();
   ctx.globalAlpha = 1;

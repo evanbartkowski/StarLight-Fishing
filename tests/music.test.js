@@ -24,6 +24,16 @@ test('volume and mute updates preserve a music fade instead of snapping the game
  sound.setMuted(true);sound.setMuted(false);assert.equal(sound.surfaceMusic.volume,0);
  sound.syncRecordedMusic();assert.equal(sound.surfaceMusic.volume,0,'focus recovery must preserve the ongoing intro fade');
 });
+test('ceremony entry fades the game music to silence before stopping playback',t=>{
+ const previousWindow=globalThis.window,previousPerformance=Object.getOwnPropertyDescriptor(globalThis,'performance');let clock=0;
+ globalThis.window={};Object.defineProperty(globalThis,'performance',{configurable:true,value:{now:()=>clock}});t.mock.timers.enable({apis:['setInterval']});
+ const sound=new SoundManager();sound.initialized=true;sound.setMusicMode('surface');const target=sound.surfaceMusic.volume;
+ t.after(()=>{sound.setMusicMode('none');if(previousWindow)globalThis.window=previousWindow;else delete globalThis.window;Object.defineProperty(globalThis,'performance',previousPerformance);});
+ sound.fadeOutCurrentMusic(1200);clock=600;t.mock.timers.tick(25);const halfway=sound.surfaceMusic.volume;assert.ok(halfway>target*.3&&halfway<target*.7);
+ sound.setMuted(true);sound.setMuted(false);assert.equal(sound.surfaceMusic.volume,halfway);
+ clock=1200;t.mock.timers.tick(25);assert.equal(sound.currentMusicMode,'none');assert.equal(sound.surfaceMusic.paused,true);
+});
+
 test('the intro music remains gentle after the reveal and takes eight seconds to reach its saved level',t=>{
  const previousWindow=globalThis.window,previousPerformance=Object.getOwnPropertyDescriptor(globalThis,'performance');let clock=0;
  globalThis.window={};Object.defineProperty(globalThis,'performance',{configurable:true,value:{now:()=>clock}});

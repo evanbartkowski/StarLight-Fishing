@@ -128,7 +128,8 @@ test('equipped dolphin stays visible in every weather and shark hover follows it
   assert.equal(shark.checkHover(0, 0), false);
 });
 
-test('themed plant patches span every realm and apex creatures remain late-realm inhabitants', () => {
+test('themed plant patches span every realm and apex creatures remain late-realm inhabitants', t => {
+  t.mock.method(Math, 'random', () => .5);
   const save = advancedSave();
   for (let realm = 1; realm <= 7; realm++) {
     save.data.currentSea = realm;

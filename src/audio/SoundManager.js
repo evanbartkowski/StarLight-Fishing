@@ -388,6 +388,18 @@ export class SoundManager {
     return this.crossfadeMode(fromMode, toMode, 1);
   }
 
+  fadeOutCurrentMusic(duration=1200) {
+    const mode=this.currentMusicMode,track=this.radioTrack||this.getTrackForMode(this.currentSeaId,mode);
+    if(!track||!['surface','underwater'].includes(mode)||typeof window==='undefined'){this.setMusicMode('none');return;}
+    const from=this._musicFade?.track===track?this._musicFade.level:1;
+    clearInterval(this._fadeInterval);const start=performance.now();this._musicFade={track,level:from,mode,sea:this.currentSeaId,station:this.activeStation};
+    this._fadeInterval=setInterval(()=>{
+      const progress=Math.min(1,(performance.now()-start)/duration);
+      this._musicFade.level=from*(1-progress*progress*(3-2*progress));this.applyVolumes();
+      if(progress===1||this.currentMusicMode!==mode){clearInterval(this._fadeInterval);this._fadeInterval=null;this.setMusicMode('none');this._musicFade=null;}
+    },25);
+  }
+
   fadeInCurrentMusic(duration=8000) {
     const mode=this.currentMusicMode,track=this.radioTrack||this.getTrackForMode(this.currentSeaId,mode);
     if(!track||!['surface','underwater'].includes(mode)||typeof window==='undefined')return;

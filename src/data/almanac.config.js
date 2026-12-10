@@ -444,8 +444,8 @@ export function getZoneProgress(zoneId, saveSystem) {
     }
   });
 
-  const percent = total > 0 ? Math.round((caught / total) * 100) : 0;
-  const completed = caught >= total;
+  const completed = total > 0 && caught >= total;
+  const percent = total > 0 ? (completed ? 100 : Math.floor((caught / total) * 100)) : 0;
 
   if (!saveSystem.data.zonePerks) {
     saveSystem.data.zonePerks = {};

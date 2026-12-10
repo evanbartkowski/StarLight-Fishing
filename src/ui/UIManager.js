@@ -1,4 +1,5 @@
 import {openPasswordRecovery, openGuestUpgrade, openRecoveryEmail} from './CaptainAccountUI.js';
+import {playRealmCinematic} from './RealmCinematic.js';
 import { skeletonAssemblySVG, skeletonPieceSVG, FOSSIL_ASSEMBLIES } from './FossilArtwork.js';
 import { renderAchievements, bindAchievementActions } from './AchievementPanel.js';
 import { bestiaryMeter, DAILY_GIFT_BADGE } from './JournalPresentation.js';
@@ -1841,8 +1842,8 @@ export class UIManager {
           : itemGems > 0
           ? 0
           : (isCrate
-            ? (item.unboxed ? (item.loot && Number.isFinite(item.loot.coins) ? Math.max(0, item.loot.coins) : 0) : Math.max(1, Math.round(baseVal * displayMultiplier)))
-            : Math.max(1, Math.round(baseVal * displayMultiplier)));
+            ? (item.unboxed ? (item.loot && Number.isFinite(item.loot.coins) ? Math.max(0, item.loot.coins) : 0) : Math.max(1, Math.round(baseVal * displayMultiplier * (this.saveSystem.getRealmSaleMultiplier?.(item) || 1))))
+            : Math.max(1, Math.round(baseVal * displayMultiplier * (this.saveSystem.getRealmSaleMultiplier?.(item) || 1))));
         if (itemGems > 0) subtotalGems += itemGems;
         else if (isSellable) subtotal += itemVal;
 
@@ -2292,7 +2293,7 @@ export class UIManager {
           } else {
             const baseVal = Number.isFinite(item.value) ? item.value : (item.loot && Number.isFinite(item.loot.coins) ? item.loot.coins : 350);
             const bonusMult = this.saveSystem.getCoinBonusMultiplier ? this.saveSystem.getCoinBonusMultiplier() : 1;
-            soldGold = Math.max(1, Math.round(baseVal * sellMultiplier * bonusMult));
+            soldGold = Math.max(1, Math.round(baseVal * sellMultiplier * bonusMult * (this.saveSystem.getRealmSaleMultiplier?.(item) || 1)));
             this.saveSystem.addCoins(soldGold);
           }
         }
@@ -2336,7 +2337,7 @@ export class UIManager {
             // Cannot fit into full tackle box, auto-sell so haul is not permanently lost
             const baseVal = Number.isFinite(item.value) ? item.value : (item.loot && Number.isFinite(item.loot.coins) ? item.loot.coins : 350);
             const bonusMult = this.saveSystem.getCoinBonusMultiplier ? this.saveSystem.getCoinBonusMultiplier() : 1;
-            const gold = Math.max(1, Math.round(baseVal * sellMultiplier * bonusMult));
+            const gold = Math.max(1, Math.round(baseVal * sellMultiplier * bonusMult * (this.saveSystem.getRealmSaleMultiplier?.(item) || 1)));
             this.saveSystem.addCoins(gold);
             soldIds.add(instId);
             item._isSold = true;
@@ -2384,7 +2385,7 @@ export class UIManager {
           } else {
             const baseVal = Number.isFinite(item.value) ? item.value : (item.loot && Number.isFinite(item.loot.coins) ? item.loot.coins : 350);
             const bonusMult = this.saveSystem.getCoinBonusMultiplier ? this.saveSystem.getCoinBonusMultiplier() : 1;
-            gold = Math.max(1, Math.round(baseVal * sellMultiplier * bonusMult));
+            gold = Math.max(1, Math.round(baseVal * sellMultiplier * bonusMult * (this.saveSystem.getRealmSaleMultiplier?.(item) || 1)));
             this.saveSystem.addCoins(gold);
           }
         }
@@ -4529,7 +4530,7 @@ export class UIManager {
     sellableItems.forEach(f => {
       const g = save.getItemGemValue ? save.getItemGemValue(f) : 0;
       if (g > 0) totalSellableGems += g;
-      else totalSellableValue += Math.max(1, Math.round(f.value * displaySellMultiplier));
+      else totalSellableValue += Math.max(1, Math.round(f.value * displaySellMultiplier * (save.getRealmSaleMultiplier?.(f) || 1)));
     });
 
     let filteredItems = inv;
@@ -4568,7 +4569,7 @@ export class UIManager {
         const inTank = save.isItemInAquarium(item.instanceId);
         const isLocked = !!item.isLocked;
         const itemGems = save.getItemGemValue ? save.getItemGemValue(item) : 0;
-        const itemVal = itemGems > 0 ? 0 : Math.max(1, Math.round(item.value * displaySellMultiplier));
+        const itemVal = itemGems > 0 ? 0 : Math.max(1, Math.round(item.value * displaySellMultiplier * (save.getRealmSaleMultiplier?.(item) || 1)));
 
         const shinyTag = (item.isShiny ? `<span class="shiny-tag">✨ SHINY</span>` : '') + (item.isEcho ? '<span class="endgame-catch-tag">ABYSS ECHO</span>' : '');
         const mythicTag = item.isMythic ? `<span class="mythic-tag">🌟 MYTHIC</span>` : '';
@@ -4860,7 +4861,7 @@ export class UIManager {
     const rodTier = UPGRADE_DEFINITIONS.fishingRod.tiers[save.getUpgradeLevel('fishingRod')] || UPGRADE_DEFINITIONS.fishingRod.tiers[0];
     const sellMultiplier = 1 + rodTier.sellBonus;
     const itemGems = save.getItemGemValue ? save.getItemGemValue(item) : 0;
-    const itemVal = itemGems > 0 ? 0 : Math.max(1, Math.round(item.value * sellMultiplier));
+    const itemVal = itemGems > 0 ? 0 : Math.max(1, Math.round(item.value * sellMultiplier * (save.getCoinBonusMultiplier?.() || 1) * (save.getRealmSaleMultiplier?.(item) || 1)));
 
     const isFish = item.type === 'fish';
     const isRelic = item.type === 'relic' || item.isRelic;
@@ -5799,6 +5800,32 @@ export class UIManager {
     }
     if(claimCaptainWelcome(this.saveSystem,{newCharacter,reason}))showCaptainWelcome(captainName,{reducedMotion:!!globalThis.__starlightSettings?.reducedMotion});
     return reason;
+  }
+
+  tryAutomaticRealmCinematic() {
+    if(this.realmCinematicPlaying||this.introPlaying||this.activeModal||this.aquariumOpen||this._launchingGame||performance.now()<(this._realmCinematicCooldownUntil||0))return false;
+    const id=Object.keys(this.saveSystem.data.realmMastery||{}).map(Number).sort((a,b)=>a-b).find(id=>this.saveSystem.data.realmMastery[id].pending);
+    if(!id||!this.saveSystem.claimRealmCinematic(id))return false;
+    void this.playRealmCompletion(id);return true;
+  }
+
+  async playRealmCompletion(realmId,{preview=false}={}) {
+    if(this.realmCinematicPlaying||this.introPlaying||this.aquariumOpen||this._launchingGame)return false;
+    const previousModal=this.activeModal,mode=soundManager.currentMusicMode||'surface',settings=this.saveSystem.data.settings;
+    this.realmCinematicPlaying=true;this.realmCinematicRevealing=false;this.activeModal='realm-cinematic';let revealed=false;
+    soundManager.ensureAudio();soundManager.fadeOutCurrentMusic(1350);
+    const reveal=()=>{
+      if(revealed)return;revealed=true;this.realmCinematicRevealing=true;
+      if(!preview)this.onRealmMasteryRevealed?.(realmId);
+      soundManager.setMusicMode(mode,{fadeInMs:6500});soundManager.unlockActiveMusicOnGesture?.();
+    };
+    try{await playRealmCinematic({realmId,preview,muted:settings.isMuted??soundManager.isMuted,musicVolume:settings.musicVolume??.5,audioContext:soundManager.audioCtx,reducedMotion:!!globalThis.__starlightSettings?.reducedMotion,onReveal:reveal});}
+    catch(error){console.warn('Realm ceremony unavailable:',error);}
+    finally{
+      if(!revealed)reveal();this.realmCinematicPlaying=false;this.realmCinematicRevealing=false;this.activeModal=previousModal;
+      this._realmCinematicCooldownUntil=performance.now()+4500;this.onIntroClosed?.();
+    }
+    return true;
   }
 
   openSettings() {

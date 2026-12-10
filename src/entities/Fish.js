@@ -323,7 +323,7 @@ export class Fish {
   }
 
   update(dt, worldWidth, hook, particles = null, environment = null) {
-    const deltaSec = dt / 1000;
+    const deltaSec = dt / 1000 * (this.state==='HOOKED' ? (hook?.chronoDilation || 1) : 1);
     if (this.isGodTier && !this.announced && hook && ['DESCENDING', 'REELING'].includes(hook.state) && Math.abs(hook.y - this.y) < 420) {
       this.announced = true;
       soundManager.playDivineChime();
@@ -929,7 +929,7 @@ export class Fish {
   hookTo(hook, slotIndex) {
     // Roll once; reindexing attached fish or re-catching an escape cannot reroll.
     if (!this.weightClass) {
-      const traits = rollCatchTraits();
+      const traits = rollCatchTraits(Math.random,{glowBoost:this.options.glowMutationBoost||0});
       this.weightClass = traits.weightClass;
       this.mutation = traits.mutation;
       this.weight = Math.round(this.weight * traits.weightMultiplier * 100) / 100;
