@@ -26,6 +26,7 @@ import './ui/HarborRelease.css';
 import './ui/HarborCraftsmanship.css';
 import './ui/SunkenPages.css';
 import './ui/CaptainWelcome.css';
+import './ui/HarborSignals.css';
 import { GameLoop } from './GameLoop.js';
 import { soundManager } from './audio/SoundManager.js';
 import { saveSystem } from './systems/SaveSystem.js';

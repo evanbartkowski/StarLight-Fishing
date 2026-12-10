@@ -46,6 +46,31 @@ test('a finished soundscape releases its source without replaying or retaining a
  await sea.play();sea.source.onended();assert.equal(sea.disposed,true);assert.equal(sea.source,null);assert.equal(sea.buffer,null);
  assert.equal(await sea.play(),false);
 });
+
+test('the quieter intro mix survives volume changes, mute and the closing fade in both audio paths',async t=>{
+ const {INTRO_MIX_GAIN,voyageSoundscape}=await import('../src/audio/VoyageSoundscape.js');
+ const ctx=context(),sea=voyageSoundscape(ctx,{musicVolume:.4});
+ assert.equal(INTRO_MIX_GAIN,.9);
+ assert.equal(ctx.gain.value,.4*.9);
+ sea.setMusicVolume(.6);assert.equal(ctx.gain.value,.6*.9);
+ sea.setMuted(true);assert.equal(ctx.gain.value,0);
+ sea.setMuted(false);assert.equal(ctx.gain.value,.6*.9);
+ sea.fadeLevel=.5;sea.applyMix();assert.equal(ctx.gain.value,.6*.5*.9);sea.destroy();
+ const previous=globalThis.Audio;
+ globalThis.Audio=class{
+  constructor(){this.events=new Map();this.duration=25;this.currentTime=0;}
+  addEventListener(name,fn){this.events.set(name,fn);}removeEventListener(name){this.events.delete(name);}
+  load(){queueMicrotask(()=>this.events.get('loadedmetadata')?.());}pause(){}removeAttribute(){}
+ };
+ t.after(()=>{if(previous)globalThis.Audio=previous;else delete globalThis.Audio;});
+ const native=voyageSoundscape(null,{musicVolume:.4});await native.load();
+ assert.equal(native.element.volume,.4*.9);
+ native.setMusicVolume(.6);assert.equal(native.element.volume,.6*.9);
+ native.fadeLevel=.5;native.applyMix();assert.equal(native.element.volume,.6*.5*.9);
+ native.setMuted(true);assert.equal(native.element.muted,true);
+ native.setMuted(false);assert.equal(native.element.muted,false);native.destroy();
+});
+
 test('pausing resumes from the same narrated word and only natural completion finishes the scene',async()=>{
  const ctx=context();let ended=0;const track=new VoyageNarration(ctx,{onEnded:()=>ended++});track.buffer={duration:19};track.duration=19;
  await track.play();ctx.currentTime=7;assert.equal(track.time,7);

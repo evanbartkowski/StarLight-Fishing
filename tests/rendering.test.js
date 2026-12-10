@@ -998,6 +998,7 @@ test('Deep abyss fishing line stability, Realm 7 creature & treasure icons, and 
         textContent: '',
         innerHTML: '',
         className: '',
+        setAttribute(name, value) { this[name] = value; },
         classList: { add: () => {}, remove: () => {}, contains: () => false, toggle: () => false },
         style: {},
         addEventListener: (evt, fn) => { el.listener = fn; }

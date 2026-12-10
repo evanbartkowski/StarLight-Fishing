@@ -1,0 +1,32 @@
+/* A quiet golden invitation to collect earned achievement rewards. */
+#btn-journal.achievement-reward-ready {
+  border-color: #d8bd7e85;
+  box-shadow: inset 0 0 9px #edce8a14, 0 0 12px #edce8a35;
+}
+#btn-journal.achievement-reward-ready svg,
+#primary-menu-logbook.achievement-reward-ready .journal-nav-art {
+  filter: drop-shadow(0 0 4px #f3d79b88);
+}
+#primary-menu-logbook.achievement-reward-ready {
+  border-color: #d8bd7e85;
+  box-shadow: inset 0 0 10px #edce8a0d, 0 0 10px #edce8a26;
+}
+
+/* Unvisited realms remain readable previews, with their colors still veiled. */
+.almanac-zone-pills .almanac-pill-btn.almanac-realm-locked {
+  --realm-light: #a4a9b1;
+  background: linear-gradient(125deg, #292d35, #222630);
+  color: #a4abb6;
+  border-color: #9098a133;
+  box-shadow: inset 0 1px #ffffff06;
+  filter: grayscale(1);
+}
+.almanac-realm-locked .almanac-pill-art { opacity: .45; }
+.almanac-zone-pills .almanac-realm-locked:hover {
+  filter: grayscale(1) brightness(1.1);
+  border-color: #a4a9b177;
+}
+.almanac-zone-pills .almanac-realm-locked.active {
+  border-color: #a4a9b1;
+  box-shadow: inset 0 0 0 1px #ffffff10;
+}

@@ -8,9 +8,9 @@ globalThis.Audio = class {
 const { SoundManager } = await import('../src/audio/SoundManager.js');
 
 test('the wave tail follows the game music volume and mute after the intro cover has closed',async()=>{
- const {voyageSoundscape}=await import('../src/audio/VoyageSoundscape.js');
+ const {INTRO_MIX_GAIN,voyageSoundscape}=await import('../src/audio/VoyageSoundscape.js');
  const sound=new SoundManager(),sea=voyageSoundscape(null,{musicVolume:.5});sound.introSoundscape=sea;
- sound.setMusicVolume(.23);assert.equal(sea.volume,.23);
+ sound.setMusicVolume(.23);assert.equal(sea.volume,.23*INTRO_MIX_GAIN);
  sound.setMuted(true);assert.equal(sea.muted,true);sound.setMuted(false);assert.equal(sea.muted,false);
  sea.destroy();sound.applyVolumes();assert.equal(sound.introSoundscape,null);
 });

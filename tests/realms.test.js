@@ -395,7 +395,7 @@ test('aquarium purchases persist, owned styles are free, and feeding costs exact
 test('journal opens every realm and renders the current realm roster', async () => {
   const { UIManager } = await import('../src/ui/UIManager.js');
   const oldDocument = globalThis.document;
-  const element = { addEventListener() {}, classList: { add() {}, remove() {} }, style: {} };
+  const element = { addEventListener() {}, setAttribute() {}, classList: { add() {}, remove() {}, toggle() {} }, style: {} };
   globalThis.document = { getElementById: () => element, querySelectorAll: () => [] };
   try {
     const save = advancedSave();

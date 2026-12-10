@@ -2439,11 +2439,15 @@ html, body {
   cursor: help;
 }
 
-.weather-type-display,
 #hud-time-text,
-#hud-weather-text,
 #world-event-banner {
   cursor: help;
+}
+
+.weather-type-display,
+#hud-weather,
+#hud-weather-text {
+  cursor: default;
 }
 
 .hud-tooltip {

@@ -1062,9 +1062,14 @@ export class UIManager {
 
   updateTrophyClaimIndicator() {
     const badge = document.getElementById('trophy-claim-ready');
-    if (!badge) return;
     const ready = ACHIEVEMENTS.some(a => this.saveSystem.isAchievementUnlocked(a.id) && !this.saveSystem.isAchievementClaimed(a.id));
-    badge.hidden = !ready;
+    if (badge) badge.hidden = !ready;
+    for (const [id, label] of [['btn-journal', 'Field Journal'], ['primary-menu-logbook', 'Trophy Room']]) {
+      const button = document.getElementById(id);
+      if (!button) continue;
+      button.classList.toggle('achievement-reward-ready', ready);
+      button.setAttribute('aria-label', ready ? `${label}: achievement rewards ready to claim` : label);
+    }
   }
 
   updateHUD(hook, gameState) {
@@ -3129,14 +3134,15 @@ export class UIManager {
       const isAberrations = zoneKey === 'aberrations';
       const isCaverns = zoneKey === 'caverns';
 
-      const zonePills = [...FANTASY_SEAS.map(sea => ({ id: `sea_${sea.id}`, name: sea.name, icon: REALM_ART[sea.id] || sea.icon })), { id: 'caverns', name: 'Sea Caverns', icon: JOURNAL_TAB_ART.caverns }, { id: 'aberrations', name: 'Aberrations', icon: JOURNAL_TAB_ART.aberrations }];
+      const zonePills = [...FANTASY_SEAS.map(sea => ({ id: `sea_${sea.id}`, realmId: sea.id, name: sea.name, icon: REALM_ART[sea.id] || sea.icon })), { id: 'caverns', name: 'Sea Caverns', icon: JOURNAL_TAB_ART.caverns }, { id: 'aberrations', name: 'Aberrations', icon: JOURNAL_TAB_ART.aberrations }];
 
       let navHtml = '<div class="almanac-zone-pills">';
       zonePills.forEach((z) => {
         const activeClass = z.id === zoneKey ? 'active' : '';
+        const locked = Number.isInteger(z.realmId) && !save.isSeaUnlocked(z.realmId);
         const isArt = typeof z.icon === 'string' && z.icon.includes('<svg');
         const iconHtml = isArt ? `<span class="almanac-pill-art">${z.icon}</span>` : `${z.icon} `;
-        navHtml += `<button class="almanac-pill-btn ${activeClass}" data-zone="${z.id}" data-realm-theme="${z.id}">${iconHtml}${z.name}</button>`;
+        navHtml += `<button class="almanac-pill-btn ${activeClass}${locked ? ' almanac-realm-locked' : ''}" data-zone="${z.id}" data-realm-theme="${z.id}"${locked ? ` aria-label="${z.name}: locked realm preview" title="Realm not yet unlocked"` : ''}>${iconHtml}${z.name}</button>`;
       });
       navHtml += '</div>';
 
