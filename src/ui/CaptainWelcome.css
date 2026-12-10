@@ -1,0 +1,23 @@
+#new-captain-welcome{position:fixed;inset:0;z-index:80;display:grid;place-items:center;pointer-events:none;user-select:none;opacity:0;animation:captain-welcome-arrival var(--captain-welcome-duration,6600ms) cubic-bezier(.3,0,.2,1) both}
+#new-captain-welcome *{pointer-events:none}
+.captain-welcome-scene{position:relative;isolation:isolate;width:min(880px,calc(100vw - 32px));padding:58px 20px 62px;box-sizing:border-box;text-align:center}
+.captain-welcome-scene:before{content:'';position:absolute;z-index:-1;inset:-45px -40px;background:radial-gradient(ellipse,#061321b8 0,#07172899 30%,#09192d42 53%,transparent 72%)}
+.captain-welcome-copy{position:relative}
+.captain-welcome-crown{width:160px;height:30px;overflow:visible;fill:none;stroke:#e8d4a1;stroke-width:.8;opacity:.75;margin:0 auto 21px;filter:drop-shadow(0 0 7px #e6cf9b3d)}
+.captain-welcome-crown path+path{fill:#f2e2bb38;stroke-width:.75}
+#new-captain-welcome h2{margin:0;font-family:'Sea Antiqua',Georgia,'Palatino Linotype',serif;font-weight:400;line-height:1.2;text-wrap:balance;color:#f4edde;text-shadow:0 2px 5px #020a14b3,0 0 25px #e8d4a133,0 0 55px #b6cce62b}
+#new-captain-welcome h2>span{display:block;font-size:clamp(24px,3.7vw,43px);font-weight:400;letter-spacing:.006em}
+#new-captain-welcome h2>strong{display:block;margin-top:9px;font-size:clamp(35px,5.2vw,61px);font-weight:400;line-height:1.18;overflow-wrap:anywhere;color:#eed8a0;text-shadow:0 2px 7px #020a14b3,0 0 19px #e7d09242,0 0 43px #e6d2a32b}
+#new-captain-welcome p{font:400 clamp(21px,2.3vw,28px)/1.5 'Sea Manuscript','Palatino Linotype',Georgia,serif;letter-spacing:.015em;color:#e5e7e9;margin:20px 0 0;text-shadow:0 2px 5px #020a14b3,0 0 18px #d9e8ee33}
+.captain-welcome-horizon{width:160px;height:1px;margin:23px auto 0;background:linear-gradient(90deg,transparent,#d7c59277,transparent)}
+.captain-welcome-stars{position:absolute;inset:0;z-index:-1}
+.captain-welcome-stars>span{position:absolute;left:var(--star-x);top:var(--star-y);width:var(--star-size);height:var(--star-size);opacity:.55;animation:captain-welcome-stardrift 3.9s ease-in-out infinite;animation-delay:var(--star-delay);filter:drop-shadow(0 0 4px #f3ddb4aa)}
+.captain-welcome-stars svg{display:block;width:100%;height:100%;fill:#f5e4bc}
+@keyframes captain-welcome-arrival{0%{opacity:0;transform:translateY(7px) scale(.99)}18%,72%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-4px)}}
+@keyframes captain-welcome-stardrift{0%,100%{opacity:.18;transform:translateY(2px) scale(.75)}50%{opacity:.8;transform:translateY(-4px) scale(1.1)}}
+@keyframes captain-welcome-still{0%,100%{opacity:0}18%,72%{opacity:1}}
+@media(max-width:600px){.captain-welcome-scene{padding:40px 10px 44px}.captain-welcome-crown{width:132px;margin-bottom:17px}.captain-welcome-scene:before{inset:-30px -20px}#new-captain-welcome h2>span{max-width:340px;margin:0 auto;line-height:1.25}#new-captain-welcome p{margin-top:16px}}
+@media(max-height:500px){.captain-welcome-scene{padding:18px 22px 22px}.captain-welcome-crown{width:130px;height:22px;margin-bottom:10px}#new-captain-welcome h2>span{font-size:27px}#new-captain-welcome h2>strong{font-size:38px;margin-top:5px}#new-captain-welcome p{font-size:22px;margin-top:9px}.captain-welcome-horizon{margin-top:13px}}
+#new-captain-welcome[data-reduced-motion="true"]{animation-name:captain-welcome-still}
+#new-captain-welcome[data-reduced-motion="true"] .captain-welcome-stars>span{animation:none;opacity:.45}
+@media(prefers-reduced-motion:reduce){#new-captain-welcome{animation-name:captain-welcome-still}.captain-welcome-stars>span{animation:none;opacity:.45}}

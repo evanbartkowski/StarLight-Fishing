@@ -24,3 +24,13 @@ export function completeOpeningVoyage(save, reason = 'ended') {
   Object.assign(save.data.settings,{hasSeenCharacterIntroduction:true,openingVoyagePending:false,characterIntroductionPending:false});
   save.save();
 }
+
+// The launch flow captures new-character eligibility before it records departure.
+// A manual /intro replay never supplies that eligibility.
+export function claimCaptainWelcome(save, {newCharacter = false, reason = 'unavailable'} = {}) {
+  const settings = save.data.settings;
+  if (!newCharacter || reason !== 'ended' || !settings.hasStartedAdventure || !settings.hasSeenCharacterIntroduction || settings.hasSeenCaptainWelcome) return false;
+  settings.hasSeenCaptainWelcome = true;
+  save.save();
+  return true;
+}

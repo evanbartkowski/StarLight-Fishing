@@ -35,7 +35,11 @@ try {
    if(register)await page.waitForFunction(()=>Number(document.querySelector('#opening-voyage')?.dataset.time)>.15);
    assert.equal(await page.locator('#voyage-skip, #voyage-pause').count(),0);
    await page.locator('#opening-voyage').waitFor({state:'detached'});
-  }else assert.equal(await page.locator('#opening-voyage').count(),0,'a legacy voyage does not replay an introduction');
+   await page.locator('#new-captain-welcome').waitFor();
+   assert.equal(await page.locator('#new-captain-welcome h2').textContent(),`Welcome to Starlight Fishing, ${register?'DirectCaptain':'Guest Mariner'}!`);
+   assert.equal(await page.locator('#new-captain-welcome p').textContent(),'Let the stars guide you.');
+   assert.equal(await page.locator('#new-captain-welcome').evaluate(n=>getComputedStyle(n).pointerEvents),'none');
+  }else {assert.equal(await page.locator('#opening-voyage').count(),0,'a legacy voyage does not replay an introduction');assert.equal(await page.locator('#new-captain-welcome').count(),0);}
   assert.equal(await page.locator('video').count(),0);
   assert.deepEqual(movies,[],'first play never requests opening media');
   assert.equal(await page.evaluate(()=>!!firstPlay.uiManager.introPlaying),false);
@@ -47,9 +51,10 @@ try {
   assert.equal(result.settings.hasStartedAdventure,true);assert.equal(result.settings.openingVoyagePending,false);
   assert.equal(result.settings.hasSeenOpeningVoyage,false,'the retired film is never marked as watched');
   assert.equal(!!result.settings.hasSeenCharacterIntroduction,!pending);
+  assert.equal(!!result.settings.hasSeenCaptainWelcome,!pending);
   if(register)assert.equal(result.user,'DirectCaptain');
   if(pending){assert.equal(result.coins,4321);assert.equal(result.muted,true);assert.equal(result.settings.musicVolume,.23);}
-  if(!offline){await page.reload();await page.locator(register?'#btn-welcome-start':'#btn-guest-start').click();await page.waitForFunction(()=>document.getElementById('welcome-popup').style.display==='none');assert.equal(await page.locator('#opening-voyage').count(),0);assert.deepEqual(movies,[]);}
+  if(!offline){await page.reload();await page.locator(register?'#btn-welcome-start':'#btn-guest-start').click();await page.waitForFunction(()=>document.getElementById('welcome-popup').style.display==='none');assert.equal(await page.locator('#opening-voyage').count(),0);assert.equal(await page.locator('#new-captain-welcome').count(),0);assert.deepEqual(movies,[]);}
   await page.evaluate(()=>firstPlay.uiManager.openSettings());
   assert.equal(await page.locator('#btn-rewatch-opening').count(),0);
   assert.doesNotMatch(await page.locator('#modal-content').textContent(),/Revisit your first voyage|Replay Opening Film/i);

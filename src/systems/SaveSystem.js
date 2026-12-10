@@ -153,6 +153,7 @@ export class SaveSystem {
         hasSeenOpeningVoyage: false,
         openingVoyagePending: false,
         hasStartedAdventure: false,
+        hasSeenCaptainWelcome: false,
         alwaysAskOnCatch: true,
         hideSeabedTraps: false,
         showHoverNames: true,

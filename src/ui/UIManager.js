@@ -12,7 +12,8 @@ import { playRealmCloudTransition } from './SeaTransition.js';
 import { simpleIcon } from './SimpleIcons.js';
 import {merchantPrice} from '../data/MerchantPrices.js';
 import { playOpeningVoyage } from './OpeningVoyage.js';
-import { shouldPlayOpeningVoyage, completeOpeningVoyage } from '../systems/OpeningVoyage.js';
+import { shouldPlayOpeningVoyage, completeOpeningVoyage, claimCaptainWelcome } from '../systems/OpeningVoyage.js';
+import { showCaptainWelcome, prepareCaptainWelcome, dismissCaptainWelcome } from './CaptainWelcome.js';
 import { specimenThumbnail } from './SpecimenArtwork.js';
 import { trophyArtwork } from './TrophyArtwork.js';
 import { openRestorationDesk as openRelicWorkshop } from './RestorationDesk.js';
@@ -617,7 +618,7 @@ export class UIManager {
         if (opening) { this.introPlaying = true; soundManager.setMuted(true); soundManager.setMusicMode('none'); }
         // Mount the opaque cinematic before populating the selected account or
         // dismissing the welcome page; there is never an exposed game frame.
-        const introduction = opening ? this.introduceNewCaptain({ muted: originalMuted, musicMode: 'surface', welcomeElement:welcomePopup }) : null;
+        const introduction = opening ? this.introduceNewCaptain({ muted: originalMuted, musicMode: 'surface', welcomeElement:welcomePopup, newCharacter:true }) : null;
         try { this.onAccountSwitched?.(); } catch (error) { console.warn('Account setup error:', error); }
         if (opening) { soundManager.setMuted(true); soundManager.setMusicMode('none'); }
         else soundManager.setMusicMode('surface');
@@ -4276,6 +4277,7 @@ export class UIManager {
     });
 
     const openAuthHandler = () => {
+      dismissCaptainWelcome();
       soundManager.playButtonClick();
       this.closeModal();
       const welcome = document.getElementById('welcome-popup');
@@ -5767,8 +5769,11 @@ export class UIManager {
     });
   }
 
-  async introduceNewCaptain({muted=!!this.saveSystem.data.settings.isMuted,musicMode=soundManager.currentMusicMode||'surface',onReveal=null,welcomeElement=null}={}) {
+  async introduceNewCaptain({muted=!!this.saveSystem.data.settings.isMuted,musicMode=soundManager.currentMusicMode||'surface',onReveal=null,welcomeElement=null,newCharacter=false}={}) {
     if(this._characterIntroductionOpen)return;
+    dismissCaptainWelcome();
+    if(newCharacter)prepareCaptainWelcome();
+    const captainName=accountManager.getCurrentUser()||'Guest Mariner';
     this._characterIntroductionOpen=true;
     const previousModal=this.activeModal==='opening-voyage'?null:this.activeModal;
     this.introPlaying=true;this.introRevealing=false;this.activeModal='opening-voyage';
@@ -5785,6 +5790,7 @@ export class UIManager {
       this.introPlaying=false;this.introRevealing=false;if(this.activeModal==='opening-voyage')this.activeModal=previousModal;this._characterIntroductionOpen=false;
       soundManager.setMuted(muted);soundManager.setMusicMode(musicMode);soundManager.unlockActiveMusicOnGesture?.();this.onIntroClosed?.();
     }
+    if(claimCaptainWelcome(this.saveSystem,{newCharacter,reason}))showCaptainWelcome(captainName,{reducedMotion:!!globalThis.__starlightSettings?.reducedMotion});
     return reason;
   }
 
