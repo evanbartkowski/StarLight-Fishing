@@ -15,6 +15,8 @@ export function playOpeningVoyage({muted=false,musicVolume=.5,voiceVolume=.7,aud
    <p id="voyage-spoken-dialogue" class="voyage-sr-only">${INTRO_DIALOGUE}</p>
    <div class="voyage-gesture" hidden><button type="button" id="voyage-begin">Begin voyage</button><p>Your story is ready.</p></div>
    <div class="voyage-controls"><button type="button" id="voyage-sound">${soundArt}</button></div>
+   <div class="voyage-depth-glow" aria-hidden="true"></div>
+   <svg class="voyage-depth-trails" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">${Array.from({length:14},(_,i)=>{const x=-170+i*103;return `<path d="M${x} -160 Q${500+(x-500)*.8} 390 ${500+(x-500)*.38} 1160" style="--trail-index:${i};stroke:${i%5===0?'#d9c69b':i%2?'#8294c7':'#90c3de'}"/>`;}).join('')}</svg>
    <div class="voyage-blackout" aria-hidden="true"></div>`;
   const covered=[...document.body.children].map(node=>({node,inert:node.inert}));for(const{node}of covered)node.inert=true;
   document.body.append(dialog);try{dialog.showModal();}catch{dialog.setAttribute('open','');}
@@ -33,8 +35,8 @@ export function playOpeningVoyage({muted=false,musicVolume=.5,voiceVolume=.7,aud
    const time=narration.time;dialog.dataset.time=time.toFixed(2);
    if(time!==lastFrame){sky.render(time);lastFrame=time;}
    for(const word of words){const opacity=Math.max(0,Math.min(1,(time-word.time+.12)/.48));if(opacity!==word.opacity&&(opacity===0||opacity===1||Math.abs(opacity-word.opacity)>.015)){word.node.style.opacity=String(opacity);word.opacity=opacity;}}
-   // Begin after the last sentence has landed. The final wave carries the
-   // 700 ms closing cover and 1300 ms reveal, beyond the voice recording's end.
+   // The final sentence settles before the live sea sinks into the abyss.
+   // Its last wave bridges the descent, reveal and longer game-music fade.
    if(time>=narration.duration-(sky.reduced?.5:1.45))void finish('ended');
    narration.tick();if(!finished&&narration.playing)raf=requestAnimationFrame(draw);
   };
@@ -55,9 +57,13 @@ export function playOpeningVoyage({muted=false,musicVolume=.5,voiceVolume=.7,aud
   async function finish(reason){
    if(finished)return;finished=true;dialog.dataset.phase='ending';cancelAnimationFrame(raf);
    if(reason!=='ended'){narration.pause();ambience.fadeOut(850);}
-   const reduced=sky.reduced,cover=reduced?250:reason==='ended'?700:220,reveal=reduced?250:reason==='ended'?1300:650;
+   const reduced=sky.reduced,cover=reduced?250:reason==='ended'?3200:220,reveal=reduced?250:reason==='ended'?1800:650;
    dialog.style.setProperty('--voyage-cover-ms',cover+'ms');dialog.style.setProperty('--voyage-reveal-ms',reveal+'ms');
-   dialog.classList.add('voyage-ending');dialog.querySelectorAll('button').forEach(b=>b.disabled=true);await wait(cover);
+   dialog.classList.add('voyage-ending');dialog.querySelectorAll('button').forEach(b=>b.disabled=true);
+   const descentStart=performance.now(),sceneTime=narration.time;
+   const descend=()=>{raf=0;if(document.hidden)return;const elapsed=Math.min(cover,performance.now()-descentStart);sky.render(sceneTime+elapsed/1000);dialog.dataset.descent=(elapsed/cover).toFixed(3);if(elapsed<cover)raf=requestAnimationFrame(descend);};
+   if(!reduced)raf=requestAnimationFrame(descend);
+   await wait(cover);cancelAnimationFrame(raf);raf=0;
    await (reason==='ended'?ready:Promise.race([ready,wait(150)]));
    if(ambience.silentFallback)ambience.destroy();
    try{await onReveal?.({soundscape:ambience.disposed?null:ambience});}catch(error){console.warn('Voyage scene handoff failed',error);}

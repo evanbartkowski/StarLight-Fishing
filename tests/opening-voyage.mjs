@@ -13,8 +13,9 @@ try{
    globalThis.__introEndingAt=0;globalThis.__introClosedAt=0;
    new MutationObserver(()=>{const intro=document.getElementById('opening-voyage');if(intro?.dataset.phase==='ending'&&!__introEndingAt)__introEndingAt=performance.now();if(!intro&&__introEndingAt&&!__introClosedAt)__introClosedAt=performance.now();}).observe(document,{childList:true,subtree:true,attributes:true,attributeFilter:['data-phase']});
    globalThis.__voiceDecoded=[];globalThis.__voiceDecodeError='';globalThis.__voiceElements=[];globalThis.__seaElements=[];globalThis.__seaSources=[];
+   globalThis.__gameTrackStarts=[];const play=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){if(this.src.includes('/sprites/seamusic.mp3'))__gameTrackStarts.push(this.volume);return play.call(this);};
    const AudioNative=Audio;window.Audio=function(...args){const audio=new AudioNative(...args);if(String(args[0]).includes('/audio/first-voyage-'))__voiceElements.push(audio);if(String(args[0]).includes('/audio/voyage-sea-bed-'))__seaElements.push(audio);return audio;};
-   if(globalThis.AudioBufferSourceNode){const start=AudioBufferSourceNode.prototype.start;AudioBufferSourceNode.prototype.start=function(when,...args){if(this.buffer?.duration>21.8&&this.buffer?.duration<22.1){const item={source:this,when,active:true};__seaSources.push(item);this.addEventListener('ended',()=>item.active=false);}return start.call(this,when,...args);};}
+   if(globalThis.AudioBufferSourceNode){const start=AudioBufferSourceNode.prototype.start;AudioBufferSourceNode.prototype.start=function(when,...args){if(this.buffer?.duration>24.9&&this.buffer?.duration<25.1){const item={source:this,when,active:true};__seaSources.push(item);this.addEventListener('ended',()=>item.active=false);}return start.call(this,when,...args);};}
    if(typeof AudioContext==='undefined')return;const decode=AudioContext.prototype.decodeAudioData;
    AudioContext.prototype.decodeAudioData=function(...args){return decode.apply(this,args).then(buffer=>{__voiceDecoded.push(buffer.duration);return buffer;},error=>{__voiceDecodeError=error.name;throw error;});};
   });
@@ -53,8 +54,15 @@ try{
    await page.waitForFunction(()=>Number(document.getElementById('opening-voyage')?.dataset.time)>17.4);
    assert.equal(await page.locator('.voyage-word').evaluateAll(nodes=>nodes.filter(n=>Number(getComputedStyle(n).opacity)>.99).length),23);
    await page.screenshot({path:`.qa/intro-final-${safari?'webkit':'chromium'}-${width}.png`});
+   if(!reduced){
+    await page.waitForFunction(()=>document.querySelector('#opening-voyage')?.dataset.phase==='ending');await page.waitForTimeout(1000);
+    const descent=await page.locator('#opening-voyage').evaluate(n=>{const sky=getComputedStyle(n.querySelector('canvas')),m=new DOMMatrixReadOnly(sky.transform);return{y:m.m42,opacity:Number(sky.opacity),black:Number(getComputedStyle(n.querySelector('.voyage-blackout')).opacity)};});
+    assert.ok(descent.y>25&&descent.opacity>.5&&descent.black<.5,'the visible sea sinks down before the abyss becomes black');
+    await page.screenshot({path:`.qa/intro-abyss-${safari?'webkit':'chromium'}-${width}.png`});
+   }
    await page.locator('#opening-voyage').waitFor({state:'detached',timeout:7000});
-   const handoff=await page.evaluate(()=>__introClosedAt-__introEndingAt);assert.ok(reduced?handoff<1000:handoff>1800&&handoff<2600,'a smooth reveal overlaps the final wave without lingering in silence');
+   const handoff=await page.evaluate(()=>__introClosedAt-__introEndingAt);assert.ok(reduced?handoff<1000:handoff>4700&&handoff<5600,`the abyss descent and gentle reveal overlap the final wave (${handoff} ms, reduced=${reduced})`);
+   assert.equal(await page.evaluate(()=>!!introGame.soundManager.introSoundscape&&!introGame.soundManager.introSoundscape.disposed),true,'the sea continues beyond the visual reveal');
   }else{
    await page.locator('#voyage-sound').focus();await page.keyboard.press('Tab');assert.ok(await page.locator('#voyage-sound').evaluate(n=>n===document.activeElement));
    await page.locator('#opening-voyage').waitFor({state:'detached',timeout:26000});
@@ -64,6 +72,8 @@ try{
   const settings=await page.evaluate(()=>introGame.save.data.settings);assert.equal(settings.hasSeenCharacterIntroduction,true);assert.equal(settings.musicVolume,.23);assert.equal(settings.sfxVolume,.41);assert.equal(settings.isMuted,muted);
   assert.equal(await page.evaluate(()=>introGame.soundManager.isMuted),muted);
   assert.equal(await page.evaluate(()=>introGame.soundManager.currentMusicMode),'surface');
+  assert.ok(await page.evaluate(()=>introGame.soundManager._musicFade?.level<.25),'the game music remains gentle when intro input unlocks');
+  assert.ok(await page.evaluate(()=>__gameTrackStarts.length>0&&__gameTrackStarts.every(level=>level===0)),'native game playback starts at silence without a full-volume blip');
   await page.locator('#voyage-objective:not([hidden])').waitFor();
   await page.reload();await page.waitForFunction(()=>window.introGame);assert.equal(await page.evaluate(()=>introGame.soundManager.currentMusicMode),'menu');await press('#btn-guest-start');await page.waitForFunction(()=>document.getElementById('welcome-popup').style.display==='none');assert.equal(await page.locator('#opening-voyage').count(),0);
   assert.deepEqual(errors,[]);console.log(`PASS ${safari?'WebKit':'Chromium'} ${width}x${height}: ${natural?'natural narration finish, synchronized words, uninterrupted scene':'natural fallback finish, keyboard focus'}, ${reduced?'static reduced-motion scene, ':''}${broken?'audio failure fallback, ':''}${blocked?'gesture recovery, ':''}safe scene handoff, saved audio preferences, welcome music after refresh, no replay`);await context.close();

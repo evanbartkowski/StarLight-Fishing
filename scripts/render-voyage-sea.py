@@ -13,7 +13,7 @@ import wave
 import numpy as np
 
 RATE = 44100
-DURATION = 21.9
+DURATION = 25.0
 
 
 def smooth(value):
@@ -35,22 +35,23 @@ def render():
         return colored / max(np.sqrt(np.mean(colored ** 2)), 1e-8)
 
     # A breathing low register with overtone texture and soft moving air.
-    swell = smooth(t / 1.8) * (1 - smooth((t - 18.15) / 2.4))
+    swell = smooth(t / 1.8) * (1 - smooth((t - 19.3) / 3.0))
     drift = .025 * np.sin(t * .37)
     drone = (.33 * np.sin(2 * np.pi * 55 * t + drift)
              + .24 * np.sin(2 * np.pi * 73.416 * t - drift)
              + .10 * np.sin(2 * np.pi * 110.08 * t)
              + .065 * np.sin(2 * np.pi * 146.83 * t)
-             + noise(34, 620, .9) * .19)
+             + noise(34, 620, .9) * .15)
     drone *= swell * (.89 + .11 * np.sin(t * .65)) * .17
 
     # Surf arrives with the first visible horizon. A distinct last wave rises
-    # after the question and breaks across the blackout and game reveal.
+    # after the question and carries the longer abyss descent and game reveal.
     arrival = smooth((t - 1.1) / 1.5)
     waves = .40 + .60 * (.5 + .5 * np.sin(t * .95 - 1.4)) ** 2
-    last_wave = np.exp(-((t - 18.7) / 1.25) ** 2) * .75
-    surf_envelope = arrival * (waves * .045 + last_wave * .072)
-    surf_envelope *= 1 - smooth((t - 19.5) / 2.0)
+    last_wave = np.exp(-((t - 20.0) / 2.1) ** 2) * .75
+    # Roughly 2 dB less noise; the drone and far bell retain their character.
+    surf_envelope = arrival * (waves * .036 + last_wave * .0576)
+    surf_envelope *= 1 - smooth((t - 22.6) / 2.1)
     common = noise(90, 3700, .45)
     left = drone + (common * .84 + noise(150, 3200, .55) * .3) * surf_envelope
     right = drone + (common * .84 + noise(150, 3200, .55) * .3) * surf_envelope
@@ -68,7 +69,7 @@ def render():
     # -4.5 dB under speech, with a gentle return after the last word at 17.2 s.
     duck = 1 - smooth((t - 5.02) / .38) * (1 - 10 ** (-4.5 / 20))
     duck += smooth((t - 17.2) / 1.15) * (1 - 10 ** (-4.5 / 20))
-    end = 1 - smooth((t - 20.45) / 1.15)
+    end = 1 - smooth((t - 23.4) / 1.3)
     audio = np.stack([left, right], axis=1) * duck[:, None] * end[:, None]
     # Fixed mastering gain keeps the surf distant and the voice in front.
     audio *= 1.35
@@ -96,7 +97,7 @@ def main():
     destination = root / 'public' / 'audio' / f'voyage-sea-bed-{digest[:12]}.mp3'
     destination.write_bytes(mp3.read_bytes())
     rms = {}
-    for label, start, end in [('swell', .2, 1.8), ('horizon', 1.8, 2.8), ('voice_bed', 7, 12), ('closing_wave', 18.2, 19.7), ('tail', 19.7, 20.8)]:
+    for label, start, end in [('swell', .2, 1.8), ('horizon', 1.8, 2.8), ('voice_bed', 7, 12), ('closing_wave', 19.2, 21.2), ('tail', 22.7, 24.0)]:
         values = audio[(t >= start) & (t < end)]
         rms[label] = round(float(20 * np.log10(np.sqrt(np.mean(values ** 2)) + 1e-10)), 2)
     report = {'file': str(destination.relative_to(root)).replace('\\', '/'), 'sha256': digest,

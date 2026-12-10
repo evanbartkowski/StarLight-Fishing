@@ -1,12 +1,12 @@
 import {VoyageNarration} from './VoyageNarration.js';
-export const INTRO_SEA_SRC='/audio/voyage-sea-bed-a0870b99a6c0.mp3';
+export const INTRO_SEA_SRC='/audio/voyage-sea-bed-40295b294d45.mp3';
 
 // One authored sea recording in both playback paths. Its swell, distant bell,
 // speech duck and last wave share the narration clock, including after a pause.
 export class VoyageSoundscape extends VoyageNarration {
  constructor(context,{muted=false,musicVolume=.5}={}){
   super(context,{src:INTRO_SEA_SRC,muted,volume:musicVolume});
-  this.duration=21.9;this.musicVolume=musicVolume;this.fadeLevel=1;
+  this.duration=25;this.musicVolume=musicVolume;this.fadeLevel=1;
   this.onEnded=()=>this.destroy();
  }
  setMusicVolume(volume){this.musicVolume=Math.max(0,Math.min(1,volume));this.applyMix();}

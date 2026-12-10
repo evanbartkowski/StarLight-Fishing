@@ -54,25 +54,7 @@ export function createVoyageCreatures(){
    stroke(p,'M-14-23Q-102-82-159-49','#d2e8ffad',1.1);
   }),
  };
- const seraph={
-  body:atlas(p=>{
-   const g=p.createLinearGradient(0,-45,0,87);g.addColorStop(0,'#e3d8bb');g.addColorStop(.3,'#92bfe0');g.addColorStop(1,'#554e8c22');
-   path(p,'M0-44Q-12-43-10-32Q-10-20-3-18L-9 1Q-16 31-36 71Q-13 63 0 48Q13 63 36 71Q16 31 9 1L3-18Q10-20 10-32Q12-43 0-44Z',g,'#c4ddf899',.7);
-   stroke(p,'M-5-13Q-18 0-30 8M5-13Q18 0 30 8','#d4e6f3b0',1.3);
-   for(let i=-2;i<=2;i++)stroke(p,`M${i*2} 1Q${i*7} 35 ${i*13} ${67-Math.abs(i)*3}`,'#c4d4ff77',.6);
-   p.strokeStyle='#f0d6a7';p.lineWidth=.9;p.beginPath();p.ellipse(0,-53,19,5,-.15,0,TAU);p.stroke();light(p,0,-31,12,'#d2e8ff');
-  }),
-  wing:atlas(p=>{
-   // Long translucent feather rays, distinct from the manta's single membrane.
-   for(let i=6;i>=0;i--){const x=-57-i*10,y=-73+i*10;
-    const g=p.createLinearGradient(-7,-14,x,y);g.addColorStop(0,'#6d8bbf99');g.addColorStop(1,'#acbce26b');
-    path(p,`M-5-17Q${x*.46} ${y-29} ${x} ${y}Q${x-3} ${y+20} -10 ${15+i*2}Z`,g,'#c9e0ff60',.55);
-    stroke(p,`M-10-10Q${x*.6} ${y+8} ${x} ${y}`,'#badbff5c',.5);
-   }
-   for(const[x,y]of[[-27,-29],[-48,-45],[-69,-53]])light(p,x,y,3,'#e7d8b6');
-  }),
- };
- return[whale,ray,seraph];
+ return[whale,ray];
 }
 const draw=(p,image)=>p.drawImage(image,-240,-120,480,240);
 function tendril(p,t,x,y,length,color,side=1){
@@ -86,9 +68,8 @@ export function drawVoyageCreature(p,art,kind,t,size){
   draw(p,art.body);p.save();p.translate(-12,13);p.rotate(Math.sin(t*.72+.7)*.13);p.scale(1,.82+Math.sin(t*.72+.7)*.16);p.translate(12,-13);draw(p,art.fin);p.restore();
   stroke(p,`M-152-8Q-191 ${-15+Math.sin(t*.6)*6} -213 ${-9+Math.sin(t*.6+1)*9}`,'#a4cfff38',.6);
  }else{
-  for(const side of[-1,1]){p.save();p.scale(side,1);p.rotate(Math.sin(t*(kind===1?.66:.42)+(side<0?.25:0))*(kind===1?.075:.045));p.scale(1,.9+Math.sin(t*(kind===1?.66:.42)+.6)*.12);draw(p,art.wing);p.restore();}
-  if(kind===1){tendril(p,t,0,28,88,'#b4dbffb0');tendril(p,t+.9,-5,28,92,'#9c90d766',-1);}
-  else{for(const side of[-1,1])tendril(p,t+side*1.2,side*20,39,61,'#c3d0ef66',side);}
+  for(const side of[-1,1]){p.save();p.scale(side,1);p.rotate(Math.sin(t*.66+(side<0?.25:0))*.075);p.scale(1,.9+Math.sin(t*.66+.6)*.12);draw(p,art.wing);p.restore();}
+  tendril(p,t,0,28,88,'#b4dbffb0');tendril(p,t+.9,-5,28,92,'#9c90d766',-1);
   draw(p,art.body);
  }
  p.restore();

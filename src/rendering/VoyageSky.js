@@ -78,11 +78,11 @@ export class VoyageSky {
    const age=(t+3.1+i*4.7)%9;if(age>1.25)continue;const x=w*(.11+i*.5)+age*w*.21,y=h*(.035+i*.1)+age*h*.12;
    const tail=p.createLinearGradient(x-85,y-28,x,y);tail.addColorStop(0,'#8cafe900');tail.addColorStop(1,'#dbecff');p.strokeStyle=tail;p.lineWidth=1;p.globalAlpha=emerge*Math.sin(age/1.25*Math.PI)*.65;p.beginPath();p.moveTo(x-85,y-28);p.lineTo(x,y);p.stroke();glow(p,x,y,4,'#b5d9ff');
   }
-  const places=w<600?[[.12,.24,.38],[.86,.64,.32],[.79,.16,.27]]:[[.1,.35,.31],[.89,.57,.28],[.77,.17,.21]];
-  for(let i=0;i<3;i++){
-   const [x,y,scale]=places[i],size=Math.min(w,h*1.5)*scale,drift=i===0?t*.0042:i===1?-t*.003:-t*.001;
+  const places=w<600?[[.12,.24,.38],[.86,.64,.32]]:[[.1,.35,.31],[.89,.57,.28]];
+  for(let i=0;i<this.creatures.length;i++){
+   const [x,y,scale]=places[i],size=Math.min(w,h*1.5)*scale,drift=i===0?t*.0042:-t*.003;
    p.save();p.translate(w*(x+drift)+Math.sin(t*.23+i)*w*.004,h*y+Math.sin(t*.31+i)*h*.012);p.rotate((i===1?-.12:0)+Math.sin(t*.31+i)*.035);
-   p.globalAlpha=emerge*(i===2?.43:.55);drawVoyageCreature(p,this.creatures[i],i,t+i*2.7,size);p.restore();
+   p.globalAlpha=emerge*.55;drawVoyageCreature(p,this.creatures[i],i,t+i*2.7,size);p.restore();
   }
   for(const part of this.particles){
    const x=part.x*w+Math.sin(t*.16+part.phase)*12,y=part.y*this.horizon+Math.cos(t*.12+part.phase)*6;p.globalAlpha=emerge*(.08+Math.pow(.5+.5*Math.sin(t*.65+part.phase),3)*.4);glow(p,x,y,part.r*3,part.phase>3?'#9dbcf2':'#e9cc91');

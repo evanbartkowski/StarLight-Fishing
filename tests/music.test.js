@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 globalThis.Audio = class {
   constructor(src) { this.src = src; this.paused = true; }
   pause() { this.paused = true; }
-  play() { this.paused = false; return Promise.resolve(); }
+  play() { this.lastPlayVolume=this.volume; this.paused = false; return Promise.resolve(); }
 };
 const { SoundManager } = await import('../src/audio/SoundManager.js');
 
@@ -23,6 +23,26 @@ test('volume and mute updates preserve a music fade instead of snapping the game
  sound.applyVolumes();assert.equal(sound.surfaceMusic.volume,0);
  sound.setMuted(true);sound.setMuted(false);assert.equal(sound.surfaceMusic.volume,0);
  sound.syncRecordedMusic();assert.equal(sound.surfaceMusic.volume,0,'focus recovery must preserve the ongoing intro fade');
+});
+test('the intro music remains gentle after the reveal and takes eight seconds to reach its saved level',t=>{
+ const previousWindow=globalThis.window,previousPerformance=Object.getOwnPropertyDescriptor(globalThis,'performance');let clock=0;
+ globalThis.window={};Object.defineProperty(globalThis,'performance',{configurable:true,value:{now:()=>clock}});
+ t.mock.timers.enable({apis:['setInterval']});
+ const sound=new SoundManager();sound.initialized=true;sound.setMusicMode('surface');const target=sound.surfaceMusic.volume;
+ t.after(()=>{sound.setMusicMode('none');if(previousWindow)globalThis.window=previousWindow;else delete globalThis.window;Object.defineProperty(globalThis,'performance',previousPerformance);});
+ sound.fadeInCurrentMusic();clock=2000;t.mock.timers.tick(25);
+ assert.ok(sound.surfaceMusic.volume>0&&sound.surfaceMusic.volume<target*.2,'two seconds after reveal the soundtrack must still be quiet');
+ clock=4000;t.mock.timers.tick(25);const half=sound.surfaceMusic.volume;assert.ok(half>target*.3&&half<target*.7);
+ sound.setMuted(true);sound.setMuted(false);sound.syncRecordedMusic();assert.equal(sound.surfaceMusic.volume,half,'restoring preferences preserves the slow fade');
+ clock=8000;t.mock.timers.tick(25);assert.equal(sound.surfaceMusic.volume,target);
+});
+test('a reveal arms its fade before the first game-music sample can play',t=>{
+ const previousWindow=globalThis.window;globalThis.window={};
+ const sound=new SoundManager();sound.initialized=true;sound.setMusicMode('none');
+ t.after(()=>{sound.setMusicMode('none');if(previousWindow)globalThis.window=previousWindow;else delete globalThis.window;});
+ sound.setMusicMode('surface',{fadeInMs:8000});
+ assert.equal(sound.surfaceMusic.lastPlayVolume,0,'playback starts at silence instead of briefly starting at its saved level');
+ sound.setMuted(true);sound.setMuted(false);assert.equal(sound.surfaceMusic.volume,0);
 });
 test('original starter music returns; realms and radio play mutually exclusive recordings', () => {
   const sound = new SoundManager();

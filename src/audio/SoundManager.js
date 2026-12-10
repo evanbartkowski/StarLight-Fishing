@@ -366,13 +366,15 @@ export class SoundManager {
     return this.realmTracks.get(key);
   }
 
-  setMusicMode(mode) {
+  setMusicMode(mode,{fadeInMs=0}={}) {
     if (this.isEndgameActive && mode !== 'none') return;
     const prevMode = this.currentMusicMode;
     if (prevMode === mode) return;
     this.currentMusicMode = mode;
     if(prevMode==='menu')this.menuMusic.stop(400);
     if (this.isSanctuaryActive) return;
+    // Arm the envelope before syncRecordedMusic can start an audible sample.
+    if(fadeInMs>0){this.ensureAudio();this.fadeInCurrentMusic(fadeInMs);this.syncRecordedMusic();return;}
     if (prevMode && (mode === 'surface' || mode === 'underwater') && (prevMode === 'surface' || prevMode === 'underwater')) {
       if (!this.activeStation) {
         this.crossfadeMode(prevMode, mode, this.currentSeaId);
@@ -386,7 +388,7 @@ export class SoundManager {
     return this.crossfadeMode(fromMode, toMode, 1);
   }
 
-  fadeInCurrentMusic(duration=2400) {
+  fadeInCurrentMusic(duration=8000) {
     const mode=this.currentMusicMode,track=this.radioTrack||this.getTrackForMode(this.currentSeaId,mode);
     if(!track||!['surface','underwater'].includes(mode)||typeof window==='undefined')return;
     clearInterval(this._fadeInterval);const start=performance.now();this._musicFade={track,level:0,mode,sea:this.currentSeaId,station:this.activeStation};track.volume=0;

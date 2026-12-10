@@ -98,7 +98,7 @@ try {
       try{return await Promise.all(urls.map(async url=>{const response=await fetch(url);const buffer=await context.decodeAudioData(await response.arrayBuffer());return buffer.duration;}));}
       finally{await context.close();}
     },introAudio);
-    assert.ok(narrationReady.every(duration=>duration>19&&duration<25),'both opening audio assets decode with the network disconnected');
+    for(const [i,duration]of narrationReady.entries())assert.ok(Math.abs(duration-(introAudio[i].includes('voyage-sea-bed-')?25:19.104))<.1,'both opening audio assets decode at their expected duration with the network disconnected');
     await page.click('#btn-guest-start');
     await page.waitForFunction(() => document.getElementById('welcome-popup').style.display === 'none');
     // Keep this offline-control check away from the moon's ghost-captain trigger.
