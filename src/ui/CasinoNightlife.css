@@ -1,0 +1,152 @@
+@font-face{font-family:"Casino Bungee";src:url('/fonts/bungee-c4f5361ce120.ttf') format('truetype');font-style:normal;font-weight:400;font-display:swap;}
+
+/* Velvet, brass and neon. Sizing stays with CasinoPolish so every table fits. */
+.modal-card.drifting-casino-modal{
+ --casino-gold:#ffd566;--casino-neon:#30f3d0;
+ /* Respect the overlay's safe padding on short desktop and landscape views. */
+ max-height:100%;min-height:0;
+ background:#120d20;border:1px solid #d7a741;
+ box-shadow:0 24px 90px #050414b3,0 0 28px #ee23562b,inset 0 0 0 3px #32172c;
+}
+.drifting-casino-modal .modal-header{
+ position:relative;background:linear-gradient(105deg,#6b102e,#33132e 55%,#171126);
+ border-bottom:1px solid #e7b34e;overflow:hidden;
+}
+.drifting-casino-modal .modal-header::after{
+ content:"";position:absolute;inset:auto 0 0;height:4px;pointer-events:none;
+ background:radial-gradient(circle,#fff4bc 0 1px,#ffc747 1.5px,transparent 3px) 0 0/18px 4px;
+ filter:drop-shadow(0 0 3px #ffb633);animation:casino-marquee 5s linear infinite;
+}
+.drifting-casino-modal .modal-header h2{
+ font:400 21px/1.3 "Casino Bungee",Impact,sans-serif;letter-spacing:.035em;
+ color:#ffe595;text-shadow:0 2px #94183d,0 0 17px #ff9f3b55;
+}
+.drifting-casino-modal #modal-close{color:#ffdf91;border:1px solid #f6b75266;background:#210e23;border-radius:9px;}
+.drifting-casino-modal #modal-close:hover{background:#a51b41;color:#fff;}
+.drifting-casino-modal #modal-content{
+ background:radial-gradient(ellipse at 0 5%,#e5245418,transparent 55%),radial-gradient(ellipse at 100% 80%,#6635a91f,transparent 60%),#100c1b;
+}
+.drifting-casino-modal .casino-panel{--isle-cream:#fff0bd;--isle-mint:#49eed2;--isle-rose:#ff5379;}
+.drifting-casino-modal .casino-header{
+ background:linear-gradient(110deg,#35132d,var(--casino-ink));border-color:#b38a42;
+ box-shadow:inset 3px 0 #f22d5d,inset -3px 0 var(--casino-glow);
+}
+.drifting-casino-modal .casino-npc-badge strong{font:800 15px/1.25 Outfit,sans-serif;color:#ffe3a2;}
+.drifting-casino-modal .casino-npc-badge small{color:#d6c6df;}
+.drifting-casino-modal .casino-isle-icon{color:#ffd566;filter:drop-shadow(0 0 6px #f8bd4f66);}
+.drifting-casino-modal .casino-bal-pill{background:#211329;border-color:#b78c3d;color:#ffe18a;box-shadow:inset 0 0 9px #efb84612;}
+.drifting-casino-modal .casino-bal-pill.is-gems{color:#7affdf;border-color:#23b7a3;background:#0d2a30;}
+.drifting-casino-modal .casino-tabs .tab-btn{
+ font:400 12px/1.3 "Casino Bungee",Impact,sans-serif;letter-spacing:.05em;
+ color:#dccee4;background:linear-gradient(#2d203e,#1c142c);border:1px solid #6f4f83;
+ box-shadow:inset 0 1px #ffffff0c;
+}
+.drifting-casino-modal .casino-panel .tab-btn.active{
+ background:linear-gradient(110deg,#b91545,#e52257);border-color:#ffd56c;color:#fff3ce;
+ box-shadow:inset 0 0 0 1px #fc859b66,0 0 14px #ed24542b;
+}
+.drifting-casino-modal .casino-tabs .tab-btn:hover:enabled{border-color:#ffda83;color:#fff6d8;}
+.drifting-casino-modal .casino-wager-bar{background:#1e122a;border-color:#61405e;}
+.drifting-casino-modal .casino-wager-label{color:#f2cd89;font-weight:700;}
+.drifting-casino-modal .casino-panel .btn{font-weight:800;transition:background .18s,border-color .18s,box-shadow .18s;}
+.drifting-casino-modal .casino-panel .btn-secondary,
+.drifting-casino-modal .casino-panel .btn-outline{background:#2b1c3d;color:#f4dce9;border:1px solid #805675;}
+.drifting-casino-modal .casino-panel .btn-primary{background:linear-gradient(#117f71,#095b55);color:#e5fff6;border:1px solid #3aebc5;box-shadow:inset 0 1px #a4ffe233;}
+.drifting-casino-modal .casino-panel .btn-warning,
+.drifting-casino-modal .casino-panel .btn-buy{background:linear-gradient(#ffe69a,#f5b938);color:#35151e;border:1px solid #fff0b0;}
+.drifting-casino-modal .casino-bet-row .btn:hover:enabled{border-color:#ffe39b;background:#52304b;box-shadow:0 0 9px #f2b34b33;}
+.drifting-casino-modal .casino-bet-row .btn-buy:hover:enabled{background:#ffe79b;}
+.drifting-casino-modal #casino-stake-input{
+ appearance:textfield;-moz-appearance:textfield;
+ background:#fff0c8;color:#361727;border:1px solid #ffcf62;font-weight:800;
+ font-variant-numeric:tabular-nums;box-shadow:inset 0 2px 4px #8d5b2426;
+}
+.drifting-casino-modal #casino-stake-input::-webkit-inner-spin-button,
+.drifting-casino-modal #casino-stake-input::-webkit-outer-spin-button{-webkit-appearance:none;appearance:none;margin:0;display:none;}
+.drifting-casino-modal .casino-panel button:focus-visible,
+.drifting-casino-modal #casino-stake-input:focus-visible{outline:2px solid #70ffe1;outline-offset:2px;}
+.drifting-casino-modal .casino-game-box{
+ background:radial-gradient(ellipse at 35% 10%,#087456,var(--casino-felt) 45%,#052e30);
+ border-color:#efc463;box-shadow:inset 0 0 0 3px #301625,inset 0 0 0 4px #be934f, inset 0 0 35px #00181166;
+}
+.drifting-casino-modal .roulette-stage{filter:drop-shadow(0 7px 6px #020e1b88) drop-shadow(0 0 12px #ffc74b26);}
+.drifting-casino-modal .roulette-center small{font:400 10px/1.45 "Casino Bungee",Impact,sans-serif;color:#ffe8a3;letter-spacing:.04em;}
+.drifting-casino-modal .roulette-center>.simple-icon{color:#ffd772;filter:drop-shadow(0 0 7px #ffcb4f66);}
+.drifting-casino-modal .roulette-center strong{font-family:"Casino Bungee",Impact,sans-serif;color:#ffe59e;text-shadow:0 2px #17332b;}
+.drifting-casino-modal .roulette-center .pocket-color-red{color:#ff8aab;}
+.drifting-casino-modal .roulette-center .pocket-color-green{color:#69ffcd;}
+.drifting-casino-modal .casino-game-heading>span{color:#ffe8a8;}
+.drifting-casino-modal .casino-game-heading small{color:#c1f0dd;}
+.drifting-casino-modal .roulette-opt{color:#fff5dd;border-color:#e5ba7666;box-shadow:inset 0 1px #ffffff14;}
+.drifting-casino-modal .roulette-opt.is-red{background:linear-gradient(120deg,#a61039,#65112b);}
+.drifting-casino-modal .roulette-opt.is-black{background:linear-gradient(120deg,#24172f,#080d1c);}
+.drifting-casino-modal .roulette-opt.is-odd{background:linear-gradient(120deg,#5b268b,#331b5c);}
+.drifting-casino-modal .roulette-opt.is-even{background:linear-gradient(120deg,#08796e,#064a46);}
+.drifting-casino-modal .roulette-opt.selected{border-color:#ffe395;box-shadow:inset 0 0 0 1px #ffe395,0 0 12px #ffc84b33;}
+.drifting-casino-modal .roulette-opt:hover:enabled{border-color:#fff0c2;}
+.drifting-casino-modal .bet-token{border-color:#fff0bc;color:#fff4d0;background:#8c3dcd;}
+.drifting-casino-modal .token-red{background:#f42656;}
+.drifting-casino-modal .token-black{background:#0b0d18;}
+.drifting-casino-modal .token-even{background:#0bc2a1;color:#07362e;}
+.drifting-casino-modal .bet-check{color:#ffe28a;}
+.drifting-casino-modal .casino-result-banner{background:#051f2ce8;border-color:#50bc9b66;box-shadow:inset 0 1px #ffffff07;}
+.drifting-casino-modal .casino-result-banner strong{color:#f5f6e8;}
+.drifting-casino-modal .casino-result-banner small{color:#c2e9dc;}
+.drifting-casino-modal .casino-result-banner.result-win{background:linear-gradient(110deg,#064a35,#0d3433);border-color:#e9cb69;box-shadow:inset 0 0 12px #4affc21a,0 0 12px #e8c33a22;}
+.drifting-casino-modal .casino-result-banner.result-win strong{color:#fff0ad;}
+.drifting-casino-modal .casino-outcome-label{color:#ffe08b;letter-spacing:.12em;}
+.drifting-casino-modal .casino-result-banner.result-loss strong{color:#ffabbf;}
+.drifting-casino-modal .casino-panel .casino-play-btn{
+ background:linear-gradient(110deg,#ffc44f,#fff0ac 48%,#ffd167);color:#3e1624;
+ border:1px solid #fff0b8;box-shadow:0 3px #724022,inset 0 1px #fff6d4,0 0 14px #ffc14226;
+ text-shadow:0 1px #fff2b577;
+}
+.drifting-casino-modal .casino-panel .casino-play-btn:hover:enabled{background:linear-gradient(110deg,#ffdb71,#fff7cd,#ffe08c);box-shadow:0 3px #724022,0 0 20px #ffca4b55;}
+.drifting-casino-modal .casino-rules{color:#c0e3d6;}
+.drifting-casino-modal .bj-hand-section{background:#032e2d44;border:1px solid #9bdfb526;}
+.drifting-casino-modal .bj-label{color:#e7f9dd;}
+.drifting-casino-modal .bj-label>strong{background:#072b2b;color:#ffe295;box-shadow:inset 0 0 0 1px #deb35666;}
+.drifting-casino-modal .bj-table-mark{color:#ffe4a1;}
+.drifting-casino-modal .bj-table-mark small,.drifting-casino-modal .casino-empty-hand{color:#c1e8d5;}
+.drifting-casino-modal .playing-card{background:#fff9e9;border-color:#f0d590;box-shadow:0 4px 2px #00181166;}
+.drifting-casino-modal .card-red{color:#dc1e47;}
+.drifting-casino-modal .card-black{color:#131726;}
+.drifting-casino-modal .card-back{background:repeating-linear-gradient(45deg,#a00e39 0 3px,#72102f 3px 6px);border-color:#ffe3a3;}
+.drifting-casino-modal .card-back>span{background:#60112d;border-color:#f2ca67;color:#ffdb83;}
+@keyframes casino-marquee{to{background-position:36px 0;}}
+@media(max-width:650px){
+ .drifting-casino-modal .modal-header h2{font-size:15px;letter-spacing:.01em;}
+ .drifting-casino-modal .casino-npc-badge strong{font-size:13px;}
+ .drifting-casino-modal .casino-tabs .tab-btn{font-size:11px;}
+ .drifting-casino-modal .roulette-center small{font-size:8px;}
+}
+@media(max-height:500px),(min-width:651px) and (max-height:620px){
+ .drifting-casino-modal .modal-header h2{font-size:14px;}
+ .drifting-casino-modal .casino-npc-badge strong{font-size:12px;}
+ .drifting-casino-modal .casino-tabs .tab-btn{font-size:11px;}
+ .drifting-casino-modal .roulette-center>.simple-icon{width:25px;height:25px;}
+ .drifting-casino-modal .roulette-center small{font-size:8px;}
+}
+@media(max-width:380px) and (min-height:501px) and (max-height:700px){
+ .drifting-casino-modal .modal-header{padding:6px 8px;min-height:46px;}
+ .drifting-casino-modal .modal-header h2{font-size:13px;}
+ .drifting-casino-modal #modal-close{width:32px;height:32px;min-height:32px;}
+ .drifting-casino-modal .casino-header{flex-wrap:nowrap;padding:5px 7px;}
+ .drifting-casino-modal .casino-npc-badge strong{font-size:12px;}
+ .drifting-casino-modal .casino-npc-badge small{font-size:10px;}
+ .drifting-casino-modal .casino-balances{flex-direction:column;gap:3px;}
+ .drifting-casino-modal .casino-bal-pill{padding:2px 5px;font-size:10px;}
+ .drifting-casino-modal .casino-tabs .tab-btn{min-height:34px;padding:4px;font-size:10px;}
+ .drifting-casino-modal .casino-currency-toggle>.btn{min-height:30px;}
+ .drifting-casino-modal .casino-bet-row>.btn,.drifting-casino-modal .casino-bet-row input{min-height:32px;}
+ .drifting-casino-modal .roulette-center small{display:none;}
+ .drifting-casino-modal .roulette-center>.simple-icon{width:22px;height:22px;}
+ .drifting-casino-modal .roulette-betting{gap:5px;}
+ .drifting-casino-modal .roulette-opt{min-height:38px;}
+ .drifting-casino-modal .roulette-game .casino-result-banner{height:54px;min-height:54px;}
+ .drifting-casino-modal .casino-panel .casino-play-btn{height:40px;min-height:40px!important;}
+}
+@media(prefers-reduced-motion:reduce){
+ .drifting-casino-modal .modal-header::after{animation:none;}
+ .drifting-casino-modal .casino-panel .btn{transition:none;}
+}

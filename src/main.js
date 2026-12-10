@@ -19,6 +19,7 @@ import './ui/DailyCalendar.css';
 import './ui/AquariumLiving.css';
 import './ui/JournalPolish.css';
 import './ui/CasinoPolish.css';
+import './ui/CasinoNightlife.css';
 import './ui/VoyageAccountPolish.css';
 import './ui/JournalRefinement.css';
 import './ui/HarborRelease.css';
