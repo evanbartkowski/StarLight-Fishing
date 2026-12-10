@@ -17,12 +17,35 @@ test('the supplied welcome playlist also uses the range-preserving endpoint onli
 });
 
 function context(){
- const starts=[],gain={value:1,setTargetAtTime(value){this.value=value;}};
- return {currentTime:0,state:'running',destination:{},starts,gain,
+ const starts=[],schedule=[],gain={value:1,setTargetAtTime(value){this.value=value;},setValueAtTime(value){this.value=value;},linearRampToValueAtTime(value){this.value=value;}};
+ return {currentTime:0,state:'running',destination:{},starts,schedule,gain,
   createGain:()=>({gain,connect(){},disconnect(){}}),
-  createBufferSource:()=>({connect(){},disconnect(){},start(_,offset){starts.push(offset);},stop(){this.onended?.();}}),
+  createOscillator:()=>({frequency:{value:0},detune:{value:0},connect(node){return node;},start(){},stop(){},disconnect(){}}),
+  createBufferSource:()=>({connect(){},disconnect(){},start(when,offset){starts.push(offset);schedule.push({when,offset});},stop(){this.onended?.();}}),
  };
 }
+
+test('the sea bed and narration share a scheduled start and resume from the same paused word',async()=>{
+ const {voyageSoundscape}=await import('../src/audio/VoyageSoundscape.js');
+ const ctx=context(),voice=new VoyageNarration(ctx),sea=voyageSoundscape(ctx,{musicVolume:.4});
+ assert.equal(typeof sea.play,'function','the sound bed needs a pausable media clock');
+ voice.buffer={duration:19.104};sea.buffer={duration:21.9};sea.duration=21.9;
+ await Promise.all([voice.play({when:.04}),sea.play({when:.04})]);
+ assert.deepEqual(ctx.schedule,[{when:.04,offset:0},{when:.04,offset:0}]);
+ assert.equal(voice.time,0,'the clock must not go negative before the scheduled start');
+ ctx.currentTime=7.04;voice.pause();sea.pause();ctx.currentTime=20;
+ await Promise.all([voice.play({when:20.04}),sea.play({when:20.04})]);
+ assert.deepEqual(ctx.schedule.slice(2),[{when:20.04,offset:7},{when:20.04,offset:7}]);
+ voice.destroy();sea.destroy();assert.equal(voice.source,null);assert.equal(sea.source,null);
+});
+
+test('a finished soundscape releases its source without replaying or retaining a buffer',async()=>{
+ const {voyageSoundscape}=await import('../src/audio/VoyageSoundscape.js');
+ const ctx=context(),sea=voyageSoundscape(ctx,{musicVolume:.4});sea.buffer={duration:21.9};sea.duration=21.9;
+ assert.equal(typeof sea.play,'function','the sound bed needs a disposable media player');
+ await sea.play();sea.source.onended();assert.equal(sea.disposed,true);assert.equal(sea.source,null);assert.equal(sea.buffer,null);
+ assert.equal(await sea.play(),false);
+});
 test('pausing resumes from the same narrated word and only natural completion finishes the scene',async()=>{
  const ctx=context();let ended=0;const track=new VoyageNarration(ctx,{onEnded:()=>ended++});track.buffer={duration:19};track.duration=19;
  await track.play();ctx.currentTime=7;assert.equal(track.time,7);

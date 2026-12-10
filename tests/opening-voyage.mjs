@@ -12,8 +12,9 @@ try{
   await page.addInitScript(()=>{
    globalThis.__introEndingAt=0;globalThis.__introClosedAt=0;
    new MutationObserver(()=>{const intro=document.getElementById('opening-voyage');if(intro?.dataset.phase==='ending'&&!__introEndingAt)__introEndingAt=performance.now();if(!intro&&__introEndingAt&&!__introClosedAt)__introClosedAt=performance.now();}).observe(document,{childList:true,subtree:true,attributes:true,attributeFilter:['data-phase']});
-   globalThis.__voiceDecoded=[];globalThis.__voiceDecodeError='';globalThis.__voiceElements=[];
-   const AudioNative=Audio;window.Audio=function(...args){const audio=new AudioNative(...args);if(String(args[0]).includes('/audio/first-voyage-'))__voiceElements.push(audio);return audio;};
+   globalThis.__voiceDecoded=[];globalThis.__voiceDecodeError='';globalThis.__voiceElements=[];globalThis.__seaElements=[];globalThis.__seaSources=[];
+   const AudioNative=Audio;window.Audio=function(...args){const audio=new AudioNative(...args);if(String(args[0]).includes('/audio/first-voyage-'))__voiceElements.push(audio);if(String(args[0]).includes('/audio/voyage-sea-bed-'))__seaElements.push(audio);return audio;};
+   if(globalThis.AudioBufferSourceNode){const start=AudioBufferSourceNode.prototype.start;AudioBufferSourceNode.prototype.start=function(when,...args){if(this.buffer?.duration>21.8&&this.buffer?.duration<22.1){const item={source:this,when,active:true};__seaSources.push(item);this.addEventListener('ended',()=>item.active=false);}return start.call(this,when,...args);};}
    if(typeof AudioContext==='undefined')return;const decode=AudioContext.prototype.decodeAudioData;
    AudioContext.prototype.decodeAudioData=function(...args){return decode.apply(this,args).then(buffer=>{__voiceDecoded.push(buffer.duration);return buffer;},error=>{__voiceDecodeError=error.name;throw error;});};
   });
@@ -37,6 +38,7 @@ try{
   if(blocked){await page.locator('#voyage-begin').waitFor();await page.evaluate(()=>{__introBlocked=false;});await press('#voyage-begin');}
   await page.waitForFunction(()=>Number(document.getElementById('opening-voyage')?.dataset.time)>.25).catch(async error=>{throw Error(error.message+' '+JSON.stringify(await page.evaluate(()=>({hidden:document.hidden,phase:document.getElementById('opening-voyage')?.dataset,contextState:introGame.soundManager.audioCtx?.state,contextTime:introGame.soundManager.audioCtx?.currentTime,decoded:__voiceDecoded,decodeError:__voiceDecodeError,media:__voiceElements.map(a=>({time:a.currentTime,paused:a.paused,error:a.error?.code}))}))));});
   if(natural)assert.ok(await page.evaluate(()=>__voiceDecoded.some(duration=>duration>19&&duration<19.2)||__voiceElements.some(audio=>audio.duration>19&&audio.currentTime>0)),`the supplied voice actually plays: ${await page.evaluate(()=>__voiceDecodeError)}`);
+  if(natural)assert.ok(await page.evaluate(()=>__seaSources.some(item=>item.active&&item.source.context.currentTime>item.when)||__seaElements.some(audio=>!audio.paused&&audio.currentTime>0)),'the sea swell must actually play before the first spoken line');
   assert.equal(await page.evaluate(()=>introGame.soundManager.isMuted),true,'game audio cannot compete with the narration');
   const casts=await page.evaluate(()=>introGame.save.data.stats.totalCasts);await page.locator('#game-canvas').evaluate(n=>n.click());assert.equal(await page.evaluate(()=>introGame.save.data.stats.totalCasts),casts);
   if(natural){
@@ -49,7 +51,7 @@ try{
    assert.equal(await page.locator('.voyage-word').evaluateAll(nodes=>nodes.filter(n=>Number(getComputedStyle(n).opacity)>.99).length),23);
    await page.screenshot({path:`.qa/intro-final-${safari?'webkit':'chromium'}-${width}.png`});
    await page.locator('#opening-voyage').waitFor({state:'detached',timeout:7000});
-   assert.ok(await page.evaluate(()=>__introClosedAt-__introEndingAt<1250),'the prepared game is revealed without a long silent transition after the final sound');
+   const handoff=await page.evaluate(()=>__introClosedAt-__introEndingAt);assert.ok(reduced?handoff<1000:handoff>1800&&handoff<2600,'a smooth reveal overlaps the final wave without lingering in silence');
   }else{
    await page.locator('#voyage-skip').focus();await page.keyboard.press('Tab');assert.ok(await page.locator('#voyage-sound').evaluate(n=>n===document.activeElement));
    await press('#voyage-skip');await page.locator('#opening-voyage').waitFor({state:'detached'});

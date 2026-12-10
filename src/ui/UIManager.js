@@ -5751,11 +5751,12 @@ export class UIManager {
     this._characterIntroductionOpen=true;
     const previousModal=this.activeModal==='opening-voyage'?null:this.activeModal;
     this.introPlaying=true;this.introRevealing=false;this.activeModal='opening-voyage';
+    soundManager.introSoundscape?.destroy();soundManager.introSoundscape=null;
     soundManager.setMuted(true);soundManager.setMusicMode('none');
     let reason='unavailable';
-    try{reason=await playOpeningVoyage({muted,musicVolume:this.saveSystem.data.settings.musicVolume??.5,voiceVolume:this.saveSystem.data.settings.sfxVolume??.7,audioContext:soundManager.audioCtx,reducedMotion:!!globalThis.__starlightSettings?.reducedMotion,prepare:()=>this.onIntroPrepare?.(),onReveal:async()=>{
+    try{reason=await playOpeningVoyage({muted,musicVolume:this.saveSystem.data.settings.musicVolume??.5,voiceVolume:this.saveSystem.data.settings.sfxVolume??.7,audioContext:soundManager.audioCtx,reducedMotion:!!globalThis.__starlightSettings?.reducedMotion,prepare:()=>this.onIntroPrepare?.(),onReveal:async({soundscape}={})=>{
       this.introRevealing=true;this.activeModal=previousModal;await onReveal?.();this.onIntroReveal?.();
-      soundManager.setMuted(muted);soundManager.setMusicMode(musicMode);soundManager.fadeInCurrentMusic(450);soundManager.unlockActiveMusicOnGesture?.();
+      soundManager.introSoundscape=soundscape||null;soundManager.setMuted(muted);soundManager.setMusicMode(musicMode);soundManager.fadeInCurrentMusic(2400);soundManager.unlockActiveMusicOnGesture?.();
     }});}
     catch(error){console.warn('Character introduction unavailable:',error);}
     finally{

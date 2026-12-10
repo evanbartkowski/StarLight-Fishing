@@ -102,7 +102,7 @@ export class VoyageSky {
  water(p,t,emerge){
   const w=this.w,h=this.h,horizon=this.horizon,depth=h-horizon,ref=this.reflection,r=ref.getContext('2d');
   r.drawImage(this.canvas,0,0,this.canvas.width,horizon*this.ratio,0,0,ref.width,ref.height);
-  p.save();p.beginPath();p.rect(0,horizon,w,depth);p.clip();p.fillStyle='#000';p.fillRect(0,horizon,w,depth);
+  p.save();p.beginPath();p.rect(0,horizon,w,depth);p.clip();p.globalAlpha=emerge;p.fillStyle='#000';p.fillRect(0,horizon,w,depth);
   // Each strip moves independently, reflecting the sky's actual current frame.
   for(let y=0;y<depth;y+=3){
    const z=y/depth,sy=(1-z*.9)*ref.height-2,offset=Math.sin(y*.16-t*.8)*(2+z*11)+Math.sin(y*.053+t*.35)*4;p.globalAlpha=(.24-z*.13)*emerge;p.drawImage(ref,0,Math.max(0,sy),ref.width,2,offset,horizon+y,w,3);
@@ -118,9 +118,31 @@ export class VoyageSky {
   }
   p.globalAlpha=emerge*.18;p.strokeStyle='#6787b5';p.lineWidth=.6;p.beginPath();p.moveTo(0,horizon);p.bezierCurveTo(w*.3,horizon-1,w*.7,horizon+1,w,horizon);p.stroke();p.restore();
  }
+ renderLoading(seconds=0){
+  const p=this.ctx,w=this.w,h=this.h;p.setTransform(this.ratio,0,0,this.ratio,0,0);p.globalAlpha=1;p.fillStyle='#000';p.fillRect(0,0,w,h);
+  p.globalAlpha=this.reduced?.42:.35+Math.sin(seconds*.85)*.12;glow(p,w*.53,h*.3,5,'#b8d2e9');p.fillStyle='#d2e2ed';p.beginPath();p.arc(w*.53,h*.3,.75,0,TAU);p.fill();p.globalAlpha=1;
+ }
+ opening(p,t,level){
+  if(level<=0)return;
+  const w=this.w,h=this.h,horizon=this.horizon,arrival=smooth((t-.7)/1.1);
+  p.save();p.globalAlpha=level*.35;glow(p,w*.53,h*.3,5,'#b8d2e9');
+  const line=p.createLinearGradient(0,0,w,0);line.addColorStop(0,'#99b9d500');line.addColorStop(.5,'#bed9e9');line.addColorStop(1,'#99b9d500');
+  p.globalAlpha=level*arrival*.32;p.strokeStyle=line;p.lineWidth=.65;p.beginPath();p.moveTo(0,horizon);p.lineTo(w,horizon);p.stroke();
+  for(let i=0;i<24;i++){
+   const z=i/24,y=horizon+Math.pow(z,1.7)*(h-horizon)*.92,span=1+z*z*w*.09;
+   p.globalAlpha=level*arrival*(.09+Math.sin(i*1.7+t*.42)*.035)*(1-z*.65);p.strokeStyle=i%5?'#86b4d2':'#d8c59b';p.lineWidth=.5+z*.6;
+   const x=w*.53+Math.sin(i*2+t*.25)*z*7;p.beginPath();p.moveTo(x-span,y);p.lineTo(x+span,y);p.stroke();
+  }
+  if(!this.reduced&&t>2.1&&t<4.95){
+   const age=(t-2.1)/2.85,x=w*(.29+age*.21),y=h*(.16+age*.085),length=Math.min(70,w*.13),tail=p.createLinearGradient(x-length,y-length*.27,x,y);
+   tail.addColorStop(0,'#abc8e800');tail.addColorStop(1,'#cfdef0');p.globalAlpha=level*Math.sin(age*Math.PI)*.55;p.strokeStyle=tail;p.lineWidth=.8;p.beginPath();p.moveTo(x-length,y-length*.27);p.lineTo(x,y);p.stroke();glow(p,x,y,4,'#b5d3eb');
+  }
+  p.restore();
+ }
  render(seconds=0){
   const p=this.ctx,w=this.w,h=this.h,t=this.reduced?8:seconds;this.lastTime=seconds;p.setTransform(this.ratio,0,0,this.ratio,0,0);p.globalAlpha=1;p.fillStyle='#000';p.fillRect(0,0,w,h);
-  const emerge=this.reduced?1:smooth(seconds/1.8);if(!emerge)return;this.sky(p,t,emerge);this.water(p,t,emerge);
+  const nebula=this.reduced?1:smooth((seconds-4.35)/3.4);this.opening(p,t,1-nebula);
+  if(nebula){this.sky(p,t,nebula);this.water(p,t,nebula);}
  }
  destroy(){this.stars=[];this.particles=[];this.creatures=[];this.clouds=[];this.reflection.width=this.reflection.height=1;this.canvas.width=this.canvas.height=1;}
 }

@@ -251,6 +251,9 @@ export class SoundManager {
   }
 
   applyVolumes() {
+    const tail=this.introSoundscape;
+    if(tail?.disposed)this.introSoundscape=null;
+    else if(tail){tail.setMusicVolume(this.musicVolume);tail.setMuted(this.isMuted);}
     this.menuMusic.setVolume(this.musicVolume,this.isMuted);
     updateSanctuaryVolume(this);
     if (this.sanctuaryGain && this.audioCtx) this.sanctuaryGain.gain.setValueAtTime(this.isMuted ? 0 : this.musicVolume * .025, this.audioCtx.currentTime);
@@ -258,15 +261,16 @@ export class SoundManager {
     if (this.isMuted) this.stopCasinoSounds();
     const vol = this.isMuted || this.isSanctuaryActive ? 0 : this.musicVolume;
     const caveDuck = typeof this._caveWorldDuck === 'number' ? this._caveWorldDuck : (this.caveActive ? 0.16 : 1);
+    const fade=track=>this._musicFade?.track===track?this._musicFade.level:1;
     for (const [key, track] of this.realmTracks?.entries() || []) {
       const mode = String(key).endsWith('_underwater') ? 'underwater' : 'surface';
-      track.volume = vol * caveDuck * this.getTrackScale(track.src, mode);
+      track.volume = vol * caveDuck * this.getTrackScale(track.src, mode) * fade(track);
     }
     if (this.radioTrack) {
-      this.radioTrack.volume = vol * this.getTrackScale(this.radioTrack.src, 'surface');
+      this.radioTrack.volume = vol * this.getTrackScale(this.radioTrack.src, 'surface') * fade(this.radioTrack);
     }
-    this.surfaceMusic.volume = vol * caveDuck * this.getTrackScale(this.surfaceMusic.src, 'surface');
-    this.underwaterMusic.volume = vol * caveDuck * this.getTrackScale(this.underwaterMusic.src, 'underwater');
+    this.surfaceMusic.volume = vol * caveDuck * this.getTrackScale(this.surfaceMusic.src, 'surface') * fade(this.surfaceMusic);
+    this.underwaterMusic.volume = vol * caveDuck * this.getTrackScale(this.underwaterMusic.src, 'underwater') * fade(this.underwaterMusic);
     this.bubbleSfx.volume = this.isMuted ? 0 : this.sfxVolume * .28 * 0.5;
     this.bubbleSfx2.volume = this.isMuted ? 0 : this.sfxVolume * .28 * 0.5;
 
@@ -382,19 +386,20 @@ export class SoundManager {
     return this.crossfadeMode(fromMode, toMode, 1);
   }
 
-  fadeInCurrentMusic(duration=450) {
-    const mode=this.currentMusicMode,track=this.getTrackForMode(this.currentSeaId,mode);
+  fadeInCurrentMusic(duration=2400) {
+    const mode=this.currentMusicMode,track=this.radioTrack||this.getTrackForMode(this.currentSeaId,mode);
     if(!track||!['surface','underwater'].includes(mode)||typeof window==='undefined')return;
-    clearInterval(this._fadeInterval);const start=performance.now();track.volume=0;
+    clearInterval(this._fadeInterval);const start=performance.now();this._musicFade={track,level:0,mode,sea:this.currentSeaId,station:this.activeStation};track.volume=0;
     this._fadeInterval=setInterval(()=>{
       const progress=Math.min(1,(performance.now()-start)/duration);
-      track.volume=this.isMuted?0:this.musicVolume*this.getTrackScale(track.src,mode)*progress;
-      if(progress===1||this.currentMusicMode!==mode){clearInterval(this._fadeInterval);this._fadeInterval=null;}
+      this._musicFade.level=progress*progress*(3-2*progress);this.applyVolumes();
+      if(progress===1||this.currentMusicMode!==mode){clearInterval(this._fadeInterval);this._fadeInterval=null;this._musicFade=null;}
     },25);
   }
 
   crossfadeMode(fromMode, toMode, seaId = 1) {
     if (this.isEndgameActive || this.isSanctuaryActive) return;
+    this._musicFade=null;
     if (this._fadeInterval) {
       clearInterval(this._fadeInterval);
       this._fadeInterval = null;
@@ -503,7 +508,9 @@ export class SoundManager {
   syncRecordedMusic() {
     if(this.isSanctuaryActive)return;
     if (this.isEndgameActive) return;
-    if (this._fadeInterval) {
+    const fade=this._musicFade,keepFade=fade&&fade.mode===this.currentMusicMode&&fade.sea===this.currentSeaId&&fade.station===this.activeStation;
+    if(!keepFade)this._musicFade=null;
+    if (this._fadeInterval&&!keepFade) {
       clearInterval(this._fadeInterval);
       this._fadeInterval = null;
     }

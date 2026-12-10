@@ -36,8 +36,8 @@ export class VoyageNarration {
   audio.onerror=()=>{if(this.disposed)return;this.offset=audio.currentTime||this.offset;this.element=null;this.playing=false;this.silentFallback=true;void this.play();};
  }
  clock(){return this.audioClock?this.context.currentTime:performance.now()/1000;}
- get time(){return Math.min(this.duration,this.element?this.element.currentTime:this.offset+(this.playing?this.clock()-this.started:0));}
- async play(){
+ get time(){return Math.min(this.duration,this.element?this.element.currentTime:this.offset+(this.playing?Math.max(0,this.clock()-this.started):0));}
+ async play({when}={}){
   if(this.disposed)return false;
   if(this.playing)return true;
   if(this.element){try{await this.element.play();if(this.disposed){this.element?.pause();return false;}this.playing=true;return true;}catch{return false;}}
@@ -47,12 +47,12 @@ export class VoyageNarration {
    if(this.context.state!=='running')return false;
   }
   this.audioClock=!!this.buffer&&this.context.state==='running';
-  this.started=this.clock();this.playing=true;
-  if(this.audioClock){this.source=this.context.createBufferSource();this.source.buffer=this.buffer;this.source.connect(this.gain);this.source.onended=()=>{if(this.playing&&!this.disposed){this.offset=this.duration;this.playing=false;this.onEnded();}};this.source.start(0,this.offset);}
+  this.started=this.audioClock?Math.max(this.context.currentTime,when??this.context.currentTime):this.clock();this.playing=true;
+  if(this.audioClock){this.source=this.context.createBufferSource();this.source.buffer=this.buffer;this.source.connect(this.gain);this.source.onended=()=>{if(this.playing&&!this.disposed){this.offset=this.duration;this.playing=false;this.onEnded();}};this.source.start(this.started,this.offset);}
   return true;
  }
  tick(){if(this.playing&&!this.source&&!this.element&&this.time>=this.duration){this.offset=this.duration;this.playing=false;this.onEnded();}}
  pause(){if(!this.playing)return;this.offset=this.time;this.playing=false;if(this.element)this.element.pause();if(this.source){this.source.onended=null;this.source.stop();this.source.disconnect();this.source=null;}}
  setMuted(muted){this.muted=muted;if(this.element)this.element.muted=muted||this.volume===0;if(this.gain)this.gain.gain.setTargetAtTime(muted?0:this.volume,this.context.currentTime,.06);}
- destroy(){if(this.disposed)return;this.pause();this.disposed=true;this.abort.abort();this.gain?.disconnect();if(this.element){this.element.onended=this.element.onerror=null;this.element.pause();this.element.removeAttribute('src');this.element.load();this.element=null;}this.buffer=null;}
+ destroy(){if(this.disposed)return;this.pause();this.disposed=true;this.abort.abort();if(this.source){this.source.onended=null;this.source.disconnect();this.source=null;}this.gain?.disconnect();if(this.element){this.element.onended=this.element.onerror=null;this.element.pause();this.element.removeAttribute('src');this.element.load();this.element=null;}this.buffer=null;}
 }

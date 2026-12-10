@@ -1,7 +1,7 @@
 {
   "name": "Your voyage begins",
   "created": "2026-12-08",
-  "direction": "A genuinely black sky with faint disappearing stars, two colorful drifting nebulae, blue/violet/silver/gold ribbons, comets, meteors, constellations and distant animated whale, manta and celestial being. Live sky reflections ripple across the bottom.",
+  "direction": "A single faint waiting star on pure black, a horizon and its reflection emerging with distant surf, one slow meteor during the silent lead-in, then the existing spare celestial sea. The narration is unchanged.",
   "technicalFrame": "Canvas 2D and HTML dialogue; 570 desktop stars, 260 phone stars; backing resolution capped at 2 desktop and 1.5 phone; cached domain-warped nebulae and articulated silhouettes; static scene for reduced motion. No background image.",
   "assets": [
     {
@@ -29,18 +29,37 @@
     {
       "source": "src/audio/VoyageSoundscape.js",
       "license": "Original project audio",
-      "description": "A very quiet D-minor sine pad, independently controlled by music volume, below the supplied voice and ocean atmosphere."
+      "description": "A synchronized authored sea bed: textured low drone, stereo colored-noise surf, one distant bell, a 4.5 dB speech duck and a closing wave that carries through the blackout and into gameplay."
     },
     {
-      "file": "public/audio/voyage-pad-21e4f61d2174.mp3",
-      "source": "Original procedural D-minor sine pad, rendered locally as a standard HTML-audio fallback.",
+      "file": "public/audio/voyage-sea-bed-a0870b99a6c0.mp3",
+      "sha256": "a0870b99a6c0b4864ce4f9e27143996568bbf7eb29f91d62af0048a86064c91b",
+      "durationSeconds": 21.9,
+      "bytes": 439423,
+      "peakDbfs": -7.61,
+      "windowRmsDbfs": {
+        "swell": -25.51,
+        "horizon": -21.23,
+        "voice_bed": -26.3,
+        "closing_wave": -20.73,
+        "tail": -29.98
+      },
+      "source": "Original deterministic audio synthesized by scripts/render-voyage-sea.py; no external recordings and no spoken material.",
       "license": "Original project audio",
-      "sha256": "21e4f61d2174b8e97922e85b55278a233cabb42fdebba97fad6d832f3d571205",
-      "bytes": 144578,
-      "durationSeconds": 24,
-      "processing": "Mono 22050 Hz MP3, 48 kb/s; quiet mastered mix with a three-second attack and two-second release."
+      "sampleRate": 44100,
+      "channels": 2,
+      "integratedLufs": -23.2,
+      "truePeakDbfs": -8.0,
+      "processing": "Stereo MP3 at 160 kb/s. Identical recording for scheduled Web Audio and native media fallback."
     }
   ],
-  "timing": "Measured original word onsets retained. Backing music fades 2.1 seconds before the recording ends; final sound bridges a 420 ms cover and 450 ms reveal into the prepared game. Natural handoff begins 0.9 seconds before the recording ends.",
-  "validation": "385 unit tests and typecheck passed. Native Chromium introduction/entry checks cover narration, mute, missing audio, gesture recovery, saved preferences, pause and reduced motion. Desktop and phone rendered review covers black pixels, color, no background-art requests, reset replay, daily glow, and responsive containment."
+  "timing": "Drone swells over 1.8 s. Horizon begins at 0.7 s and surf at 1.1 s; one far bell at 2.9 s. Meteor travels from 2.1 to 4.95 s; nebula enters from 4.35 s. Original speech begins at 5.4 s and ends around 17.2 s. Natural blackout starts 1.45 s before voice-media completion; 700 ms cover, 1300 ms reveal, and 2400 ms eased game-music fade. Sea tail ends at 21.9 s.",
+  "validation": "Unit checks cover scheduled starts, exact pause/resume positions, source cleanup and retaining the game fade during volume/mute restoration. Browser checks cover the loading star, sparse first horizon, delayed nebula, native sound playback, ending-wave overlap, preferences, gesture recovery and responsive layout. The two short recordings remain in the offline core.",
+  "referenceMix": {
+    "defaultIntegratedLufs": -22.2,
+    "defaultTruePeakDbfs": -4.8,
+    "maximumPreferencesIntegratedLufs": -18.7,
+    "maximumPreferencesTruePeakDbfs": -1.5,
+    "method": "Local reference render of unchanged voice, new sea bed and the surface recording with the handoff envelope. Native playback timing and volume are checked separately in the browser."
+  }
 }
