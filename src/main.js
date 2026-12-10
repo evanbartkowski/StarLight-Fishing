@@ -15,6 +15,7 @@ import './ui/MysteryCompanion.css';
 import './ui/BrowserLayout.css';
 import './ui/VoyageProgression.css';
 import './ui/HarborRefinement.css';
+import './ui/DailyCalendar.css';
 import './ui/AquariumLiving.css';
 import './ui/JournalPolish.css';
 import './ui/CasinoPolish.css';

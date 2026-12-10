@@ -1,0 +1,24 @@
+{
+  "name": "Daily Check In: the Captain's Chest",
+  "source": "Original hand-authored SVG in src/ui/CaptainsChestArt.js and native CSS motion in src/ui/DailyCalendar.css",
+  "license": "Original project artwork",
+  "technicalFrame": {
+    "renderer": "Inline SVG, transparent background, vector scaling",
+    "viewBox": [0, 0, 144, 128],
+    "nativeGridWidth": {"desktop": 79, "phone": 72},
+    "headerWidth": {"desktop": 104, "phone": 86},
+    "palette": ["#aa674c", "#163e55", "#d8ad60", "#d96751", "#428d9f"],
+    "pivot": "Macaw feet on chest lid at 98, 51",
+    "interaction": "Decorative; aria-hidden, no pointer or keyboard interception"
+  },
+  "direction": "Curved lacquered sea chest in three-quarter view, brass strapping and rivets, turquoise enamel anchor lock, looped rope, carved planks and a perched scarlet macaw with teal flight feathers and a gold-blue tail.",
+  "states": [
+    "Ready: reward makes one small two-step hop with a long rest between cycles; occasional facet glint",
+    "Unclaimed Captain's Chest: staggered perched sway, head turns, blinks, feather ruffle and tail flick",
+    "Claimed: reward hop and grid parrot idle stop; existing collected status is retained",
+    "Reduced motion: all calendar loops and transitions disabled; fully readable static artwork"
+  ],
+  "supportingMotion": ["Slow water swell in the current-reward panel", "Four softly drifting light motes", "Floating balance gem", "Slow sheen on the available claim button"],
+  "validation": "Reviewed at native display sizes at 1280x900, 390x844, 320x568 and 844x390. Browser checks verify unique gradient IDs, unclipped parrot geometry, current-reward animation, once-only claiming and reduced-motion stillness.",
+  "technical_checks_passed": true
+}

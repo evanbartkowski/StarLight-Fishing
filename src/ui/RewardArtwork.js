@@ -1,4 +1,5 @@
 // Original small illustrations for the check-in calendar and shop. No font glyphs.
+import {captainsChestArtwork} from './CaptainsChestArt.js';
 const drawings={
  gem:'<path d="m17 37 16-18h30l16 18-31 40Z" fill="url(#G)"/><path d="m17 37 31 40 31-40H17Zm16-18 15 58 15-58M17 37h62M33 19l-5 18 20-9 20 9-5-18" fill="none" stroke="#d4f6ff" stroke-width="1.5"/><path d="m35 24 9-2-10 10-7 2Z" fill="#fff" opacity=".7"/>',
  chest:'<path d="M18 45q-3-29 30-29t30 29v29H18Z" fill="#745951"/><path d="M18 44q0-25 30-25t30 25Z" fill="#9b7861"/><path d="M18 44h60v30H18Z" fill="#5a4e50"/><path d="M28 24v50m40-50v50M18 44h60M18 69h60" stroke="#dfbd7d" stroke-width="6"/><path d="M18 34h60M20 55h56" stroke="#c7a980" opacity=".25"/><rect x="41" y="40" width="14" height="20" rx="3" fill="url(#G)"/><circle cx="48" cy="47" r="2" fill="#465e70"/><path d="m48 48-2 6h4Z" fill="#465e70"/><path d="m24 14 3-7 3 7-3 6Z" fill="#f6e3aa"/>',
@@ -14,6 +15,7 @@ const drawings={
 };
 export function rewardArtwork(kind='gem',key=kind){
  const id='reward-'+String(key).replace(/[^a-z0-9_-]/gi,'');
+ if(kind==='captain-chest')return captainsChestArtwork(id);
  const warm=['chest','purse','vault','book'].includes(kind),purple=kind==='mystery';
  const art=(drawings[kind]||drawings.gem).replaceAll('url(#G)',`url(#${id})`);
  return `<svg viewBox="0 0 96 96" aria-hidden="true" focusable="false"><defs><linearGradient id="${id}" x1="0" y1="0" x2=".9" y2="1"><stop stop-color="${warm?'#f4dfac':purple?'#c6c1eb':'#b1e6ec'}"/><stop offset="1" stop-color="${warm?'#b48d54':purple?'#717cae':'#488cab'}"/></linearGradient></defs><ellipse cx="48" cy="81" rx="30" ry="5" fill="#061b3038"/><g stroke="#142b3d" stroke-width="1.4" stroke-linejoin="round">${art}</g></svg>`;

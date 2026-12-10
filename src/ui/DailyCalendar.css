@@ -1,0 +1,51 @@
+/* A little sea air: motion is confined to the illustrations and card backdrop. */
+.daily-calendar-intro { gap:17px; margin-bottom:14px; }
+.daily-calendar-art { width:104px; flex-basis:104px; }
+.daily-calendar-stats { margin-top:10px; }
+.daily-today { position:relative; isolation:isolate; overflow:hidden; }
+.daily-today > :not(.daily-tide-sparkles) { position:relative; z-index:1; }
+.daily-today::before { content:''; pointer-events:none; position:absolute; width:250px; height:140px; right:6%; top:-82px; background:radial-gradient(ellipse,#abbbeb27,transparent 68%); animation:daily-sea-breath 8s ease-in-out infinite; }
+.daily-today::after { content:''; pointer-events:none; position:absolute; inset:auto -15% -47px; height:58px; border:1px solid #a1cce530; border-radius:50%; box-shadow:0 -7px 0 -6px #c8dce729,0 -13px 0 -12px #b6baed20; animation:daily-sea-swell 9s ease-in-out infinite; }
+.daily-tide-sparkles { position:absolute; inset:0; overflow:hidden; pointer-events:none; z-index:0; }
+.daily-tide-sparkles i { position:absolute; width:3px; height:3px; border-radius:50%; background:#c7dbed; box-shadow:0 0 6px #c7dbed60; opacity:.25; animation:daily-mote-drift 7s ease-in-out infinite; }
+.daily-tide-sparkles i:nth-child(1) { left:29%; top:73%; animation-delay:-2s; }
+.daily-tide-sparkles i:nth-child(2) { left:70%; top:54%; width:2px; height:2px; animation-delay:-5s; }
+.daily-tide-sparkles i:nth-child(3) { left:87%; top:78%; background:#ecd9aa; animation-delay:-.8s; }
+.daily-tide-sparkles i:nth-child(4) { left:54%; top:29%; width:2px; height:2px; animation-delay:-3.6s; }
+.daily-today-art,.daily-day-art { position:relative; transform-origin:50% 85%; }
+.daily-today.is-ready .daily-today-art,.daily-reward-day.ready .daily-day-art { animation:daily-reward-hop 3.6s cubic-bezier(.35,0,.25,1) infinite; }
+.daily-reward-day.ready .daily-day-art { animation-delay:var(--reward-delay,0s); }
+.daily-today.is-ready .daily-today-art::after,.daily-reward-day.ready .daily-day-art::after { content:''; pointer-events:none; position:absolute; width:15px; height:15px; right:1px; top:1px; background:#f2e6be; clip-path:polygon(50% 0,58% 40%,100% 50%,58% 59%,50% 100%,41% 59%,0 50%,41% 40%); opacity:0; animation:daily-reward-glint 5.5s ease-in-out infinite; animation-delay:var(--reward-delay,-1s); }
+.daily-calendar-stats > span:first-child svg { animation:daily-balance-float 7s ease-in-out infinite; }
+.daily-calendar .daily-footer-cta .btn-primary:not(:disabled) { background:linear-gradient(110deg,#cabc8e 30%,#e6d7ad 47%,#cabc8e 64%); background-size:250% 100%; animation:daily-claim-sheen 7s ease-in-out infinite; transition:transform .18s ease,box-shadow .18s ease; }
+.daily-calendar .daily-footer-cta .btn-primary:not(:disabled):hover { transform:translateY(-1px); box-shadow:0 4px 15px #d8c58b24; }
+.daily-calendar .daily-footer-cta .btn-primary:not(:disabled):active { transform:translateY(1px); }
+
+/* The Captain's Chest is its own illustrated reward, with a perched macaw. */
+.daily-day-art:has(.captain-chest-art) { width:79px; height:64px; margin-top:-1px; }
+.daily-today-art:has(.captain-chest-art) { width:90px; flex-basis:90px; }
+.daily-calendar .captain-chest-art { display:block; width:100%; height:100%; overflow:visible; }
+.daily-calendar .captains-parrot { transform-origin:98px 51px; animation:daily-parrot-perch 7.8s ease-in-out infinite; animation-delay:var(--reward-delay,-1.3s); }
+.daily-calendar .parrot-head { transform-origin:99px 25px; animation:daily-parrot-look 9.4s ease-in-out infinite; animation-delay:var(--reward-delay,-2s); }
+.daily-calendar .parrot-wing { transform-origin:99px 29px; animation:daily-parrot-ruffle 11s ease-in-out infinite; animation-delay:var(--reward-delay,-2.8s); }
+.daily-calendar .parrot-tail { transform-origin:104px 39px; animation:daily-parrot-tail 6.3s ease-in-out infinite; animation-delay:var(--reward-delay,-1s); }
+.daily-calendar .parrot-eye { transform-box:fill-box; transform-origin:center; animation:daily-parrot-blink 6.8s linear infinite; animation-delay:var(--reward-delay,-1s); }
+.daily-calendar .chest-sparkle { opacity:.4; animation:daily-chest-glimmer 6s ease-in-out infinite; animation-delay:var(--reward-delay,-2s); }
+.daily-reward-day.claimed .captains-parrot,.daily-reward-day.claimed .captains-parrot *,.daily-reward-day.claimed .chest-sparkle { animation:none; }
+
+@keyframes daily-reward-hop { 0%,16%,46%,100% { transform:translateY(0) scale(1); } 21% { transform:translateY(1px) scale(1.03,.97); } 29% { transform:translateY(-5px) scale(.99,1.02); } 36% { transform:translateY(0) scale(1.02,.98); } 40% { transform:translateY(-1.5px) scale(1); } }
+@keyframes daily-reward-glint { 0%,48%,76%,100% { opacity:0; transform:scale(.35) rotate(-15deg); } 61% { opacity:.7; transform:scale(1) rotate(0); } }
+@keyframes daily-balance-float { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-2px) rotate(3deg); } }
+@keyframes daily-sea-breath { 50% { opacity:.5; transform:translateX(18px) scale(1.08); } }
+@keyframes daily-sea-swell { 50% { transform:translateX(12px) translateY(-3px) rotate(-1deg); } }
+@keyframes daily-mote-drift { 0%,100% { opacity:0; transform:translateY(5px); } 40%,65% { opacity:.4; } 85% { opacity:0; transform:translateY(-16px); } }
+@keyframes daily-claim-sheen { 0%,35%,100% { background-position:100% 0; } 70% { background-position:0 0; } }
+@keyframes daily-parrot-perch { 0%,35%,80%,100% { transform:rotate(0); } 47% { transform:rotate(-2deg); } 61% { transform:rotate(1.3deg); } }
+@keyframes daily-parrot-look { 0%,16%,61%,100% { transform:rotate(0); } 27%,39% { transform:rotate(-7deg); } 72%,84% { transform:rotate(6deg); } }
+@keyframes daily-parrot-tail { 0%,35%,65%,100% { transform:rotate(0); } 44% { transform:rotate(5deg); } 55% { transform:rotate(-3deg); } }
+@keyframes daily-parrot-ruffle { 0%,64%,82%,100% { transform:rotate(0); } 69%,76% { transform:rotate(-7deg) translateY(-.5px); } 72% { transform:rotate(1deg); } }
+@keyframes daily-parrot-blink { 0%,31%,35%,72%,76%,100% { transform:scaleY(1); } 33%,74% { transform:scaleY(.08); } }
+@keyframes daily-chest-glimmer { 0%,35%,80%,100% { opacity:.3; } 56% { opacity:.85; } }
+
+@media(max-width:600px) { .daily-calendar-art { width:86px; flex-basis:86px; } .daily-calendar-intro { gap:10px; margin-bottom:11px; } .daily-calendar h2 { font-size:20px; } .daily-today-art:has(.captain-chest-art) { width:76px; flex-basis:76px; } .daily-day-art:has(.captain-chest-art) { width:72px; height:62px; } }
+@media(prefers-reduced-motion:reduce) { .daily-calendar *,.daily-calendar *::before,.daily-calendar *::after { animation:none!important; transition:none!important; } }

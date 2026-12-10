@@ -5038,7 +5038,7 @@ export class UIManager {
     const status = save.getDailyLoginStatus();
     const guest = accountManager.isGuest();
     const describe = reward => reward.gems+' Gems'+(reward.xp?' + '+reward.xp+' XP':'')+(reward.crates?.length?' + '+reward.crates.length+' sealed crates':'')+(reward.mysteryPrize?' + '+reward.mysteryPrize.name:'');
-    this.openModal('Daily Check-in & Mystery Vault', renderDailyCalendar(save,status,guest));
+    this.openModal('Daily Check In', renderDailyCalendar(save,status,guest));
 
     document.getElementById('open-gem-store').onclick = () => save.gemShop?.open();
     document.getElementById('claim-daily-gems').onclick = () => {
