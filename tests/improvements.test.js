@@ -176,13 +176,14 @@ test('Exotic Boat Hulls require max boat tier, persist after coin purchase, and 
 
   // Render every exotic hull + every finish FX with finite canvas coordinates
   let draws = 0;
+  const invalidCoordinates = [];
   const mockCtx = new Proxy({}, {
     get: (_, key) => {
       if (key.includes('Gradient')) return () => ({ addColorStop() {} });
       return (...args) => {
         draws++;
         for (const v of args) {
-          if (typeof v === 'number') assert.ok(Number.isFinite(v), `Non-finite number passed to ${String(key)}`);
+          if (typeof v === 'number' && !Number.isFinite(v)) invalidCoordinates.push(String(key));
         }
       };
     },
@@ -190,12 +191,15 @@ test('Exotic Boat Hulls require max boat tier, persist after coin purchase, and 
   });
 
   for (const hullId of Object.keys(EXOTIC_BOAT_HULLS)) {
-    const layout = getVesselLayout(8, 140, 40, hullId);
-    assert.ok(Number.isFinite(layout.anglerPos.x) && Number.isFinite(layout.catPos.x) && Number.isFinite(layout.pelicanPos.x));
-    for (const skin of Object.values(BOAT_SKIN_OPTIONS)) {
-      drawVesselHull(mockCtx, 8, 140, 40, 1.25, { skinColor: skin.color, skinMeta: skin, skinId: skin.id, hullStyle: hullId });
+    for (let tier = 0; tier <= 8; tier++) {
+      const layout = getVesselLayout(tier, 140, 40, hullId);
+      assert.ok(Number.isFinite(layout.anglerPos.x) && Number.isFinite(layout.catPos.x) && Number.isFinite(layout.pelicanPos.x));
+      for (const skin of Object.values(BOAT_SKIN_OPTIONS)) {
+        drawVesselHull(mockCtx, tier, 140, 40, 1.25, { skinColor: skin.color, skinMeta: skin, skinId: skin.id, hullStyle: hullId });
+      }
     }
   }
+  assert.deepEqual(invalidCoordinates, [], 'all hull, tier and finish combinations use finite coordinates');
   assert.ok(draws > 500, 'Exotic hulls and ship finishes issued drawing commands');
 });
 

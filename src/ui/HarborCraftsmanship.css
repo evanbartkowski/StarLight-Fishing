@@ -1,0 +1,39 @@
+/* A compact recommendation strip, with its context and action alongside it. */
+.shop-intro .shop-recommendation{
+  flex-direction:row;flex-wrap:nowrap;align-items:center;gap:16px;
+  padding:12px 15px;text-align:left;
+}
+.shop-recommendation-copy{display:flex;align-items:center;flex-wrap:wrap;column-gap:12px;row-gap:4px;min-width:0;flex:1}
+.shop-recommendation-copy small{flex:none;font-size:10px;letter-spacing:.08em}
+.shop-recommendation-copy h3{margin:0;font-size:17px;line-height:1.3}
+.shop-recommendation .shop-recommendation-copy p{flex:1 1 120px;max-width:none;margin:0;font-size:12px;line-height:1.4;color:#b6cbd2}
+.shop-recommendation #shop-show-recommendation{flex:none;margin:0;min-height:38px;padding:8px 12px;font-size:12px}
+
+/* Both captain cards share equal tracks, including when stacked on phones. */
+.settings-captain-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr;grid-column:1/-1;gap:20px;min-width:0}
+.settings-wrapper .settings-captain-card{align-self:stretch;height:100%;display:flex;flex-direction:column}
+.settings-captain-card .settings-btn-row{margin-top:auto;padding-top:6px}
+.settings-wrapper .settings-preferences-card .setting-toggle-row{
+  display:grid;grid-template-columns:minmax(0,1fr) 19px;align-items:center;
+  gap:14px;padding:12px 14px;min-height:48px;border:1px solid #97b3cb0d;
+}
+.settings-preferences-card .setting-toggle-row label{cursor:pointer;font-size:.82rem;line-height:1.5}
+.settings-preferences-card .setting-toggle-row input{justify-self:center;cursor:pointer}
+.settings-preferences-card .setting-toggle-row:focus-within{outline:2px solid #67d7df;outline-offset:2px}
+.boat-customization-studio>*,.boat-preview-summary>*{min-width:0;box-sizing:border-box}
+@media(max-width:767px){
+  .boat-tabs-bar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .boat-tab-btn{justify-content:center;min-width:0;min-height:44px}
+  .boat-swatch-btn{flex:0 0 44px;width:44px;height:44px;box-sizing:border-box}
+}
+@media(max-width:600px),(max-height:540px){
+  .settings-captain-pair{grid-template-columns:minmax(0,1fr);gap:12px}
+}
+@media(max-width:600px){
+  .shop-intro .shop-recommendation{gap:10px;padding:11px 12px}
+  .shop-recommendation-copy{column-gap:8px}
+  .shop-recommendation-copy h3{font-size:15px}
+  .shop-recommendation-copy small{font-size:9px}
+  .shop-recommendation .shop-recommendation-copy p{flex-basis:100%}
+  .shop-recommendation #shop-show-recommendation{max-width:82px;white-space:normal;line-height:1.3;padding:8px 9px}
+}

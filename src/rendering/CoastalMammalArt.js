@@ -60,6 +60,8 @@ export function drawCoralDugong(ctx,primary,secondary,fin,t){
 }
 
 export function drawPacificOtter(ctx,primary,secondary,fin,t){
+  // Apply to the shared artwork so swimming fish and saved specimens match.
+  ctx.save();ctx.scale(.8,.8);
   ctx.lineCap='round';ctx.lineJoin='round';
   ctx.save();ctx.translate(-19,1);ctx.rotate(Math.sin(t*3)*.12);
   path(ctx,'M3-4C-4-5-9-3-15 2Q-18 5-14 6C-8 6-3 4 3 4Z',fin);
@@ -79,9 +81,9 @@ export function drawPacificOtter(ctx,primary,secondary,fin,t){
   oval(ctx,24.5,-1.4,.65,.35,'#9eaaa7');
   path(ctx,'M24.8 0v1.8m0 0q-1.7 1.5-3 0m3 0q1 1.3 2.1.3','#665b52',.65);
   oval(ctx,17.8,-.1,1.7,.8,'#d6a29b');
-  path(ctx,'M23 1L28 0M23 2l5.5 1M22.5 3l4.5 2','#a58e78',.5);
   path(ctx,'M4 5Q1 0 5-1Q7-3 9 0Q12 0 12 3L8 8Z','#b4d9cf');
   path(ctx,'M8 7L5 1m3 6V0m0 7 3-5','#6b9b98',.6);
   oval(ctx,1.8,5,3.2,2.3,primary,-.55);oval(ctx,11.5,5.7,3,2.3,primary,.25);
   path(ctx,'M1 4.5l1.8 1m7.8-.3 1.8.7',secondary,.7);
+  ctx.restore();
 }

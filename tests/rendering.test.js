@@ -859,6 +859,7 @@ test('Performance lag reduction, Realm 7 rainbow fish with selective stars, mobi
   const vesselCtx = new Proxy({}, {
     get: (target, key) => {
       if (key in target) return target[key];
+      if (key === 'createLinearGradient' || key === 'createRadialGradient') return () => ({ addColorStop() {} });
       return (...args) => vesselCalls.push({ key, args });
     },
     set: (target, key, val) => {

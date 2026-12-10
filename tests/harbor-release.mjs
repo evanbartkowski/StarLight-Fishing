@@ -9,7 +9,7 @@ try{for(const [width,height]of[[1366,900],[390,844],[320,568],[844,390]]){
  await page.route(/googleapis\.com|cloudfunctions\.net/,r=>r.abort());
  await page.route('**/src/main.js*',async route=>{const r=await route.fetch();await route.fulfill({response:r,body:await r.text()+'\nwindow.harborQA={save,uiManager,questSystem,gameLoop,npcSystem,companionSystem,mysteryCompanion,hook,oceanWorld};'});});
  await page.goto(process.env.GAME_TEST_URL||'http://127.0.0.1:5173/');await page.waitForFunction(()=>window.harborQA);
- await page.evaluate(()=>{harborQA.save.data.settings.hasSeenTutorial=true;harborQA.npcSystem.encounterCooldown=1e9;});
+ await page.evaluate(()=>{harborQA.save.data.settings.hasSeenTutorial=true;harborQA.save.save();harborQA.npcSystem.encounterCooldown=1e9;});
  const press=async selector=>phone?page.locator(selector).tap():page.locator(selector).click();
  await press('#btn-guest-start');await page.waitForFunction(()=>document.getElementById('welcome-popup').style.display==='none');
  await page.evaluate(()=>{const g=harborQA;g.gameLoop.stop();g.uiManager.closeModal();document.getElementById('voyage-objective-dismiss')?.click();});

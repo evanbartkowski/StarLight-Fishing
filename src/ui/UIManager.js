@@ -5786,7 +5786,7 @@ export class UIManager {
           </div>
         </div>
 
-        <div class="settings-section settings-card-elevated">
+        <div class="settings-section settings-card-elevated settings-preferences-card">
           <h3><span class="settings-sec-icon">${SETTINGS_ART.preferences}</span> Fishing Preferences</h3>
           <div class="setting-toggle-row">
             <label for="setting-always-ask">Always ask on catch (Keep / Sell modal)</label>
@@ -5810,7 +5810,8 @@ export class UIManager {
           </div>
         </div>
 
-        <div class="settings-section settings-card-elevated">
+        <div class="settings-captain-pair">
+        <div class="settings-section settings-card-elevated settings-captain-card settings-customization-card">
           <h3><span class="settings-sec-icon">${SETTINGS_ART.angler}</span> Vessel &amp; Angler Customization</h3>
           <p class="settings-subcopy">Customize boat paint colors, equip ship hulls unlocked from the Traveling Merchant, deck trinkets, and your captain look.</p>
           <div class="settings-btn-row">
@@ -5819,13 +5820,14 @@ export class UIManager {
           </div>
         </div>
 
-        <div class="settings-section settings-card-elevated">
+        <div class="settings-section settings-card-elevated settings-captain-card settings-account-card">
           <h3><span class="settings-sec-icon">${SETTINGS_ART.cloudSave}</span> ${accountManager.isGuest() ? 'Keep Your Voyage' : 'Your Captain Account'}</h3>
           <p id="cloud-save-status" class="settings-cloud-status">${escapeScoreboardText(accountManager.isGuest() ? 'Guest progress is saved locally in this browser.' : accountManager.cloudStatus)}</p>
           <div class="settings-btn-row">
             ${accountManager.isGuest() ? '<button class="btn btn-primary" id="btn-upgrade-guest">Create account &amp; keep progress</button>' : `<button class="btn btn-secondary" id="btn-recovery-email">Attach or change recovery email</button><button class="btn btn-primary" id="btn-cloud-save" ${accountManager.needsCloudSync() ? '' : 'hidden'}>${accountManager.cloudSession ? 'Sync pending progress' : 'Reconnect cloud save'}</button>`}
           </div>
           <p class="customize-note">${accountManager.isGuest() ? 'Convert this guest voyage into a captain account without starting over.' : 'Progress syncs automatically. Manual sync appears only when there is unsent progress or a connection needs attention.'}</p>
+        </div>
         </div>
 
         ${this.saveSystem.hasSeenEndgame() ? `

@@ -1,3 +1,5 @@
+import { drawHullCraftsmanship, drawSailCloth, drawVesselFittings } from './VesselCraftsmanship.js';
+
 // VesselRenderer.js — Modular, high-fidelity boat & ship rendering for all 9 Vessel Tiers
 // Shared between OceanWorld (surface open water) and UIManager (Custom Boat Yard studio preview)
 
@@ -350,256 +352,31 @@ function resolvePalette(v, skinOrOpts, customColors) {
   const hullCustom = partColors?.hull && partColors.hull !== 'default' ? partColors.hull : null;
   const trimCustom = partColors?.trim && partColors.trim !== 'default' ? partColors.trim : null;
   const sailCustom = partColors?.sails && partColors.sails !== 'default' ? partColors.sails : null;
+  // Exotic craft keep their own materials as the ship level grows. Finishes
+  // and player paint still override these defaults, just as on standard boats.
+  const themed = {
+    pirate: { hull:'#191e2b',trim:'#d9ac5b',sail:'#273144',secondary:'#8e3440',glow:'#ffc875' },
+    submarine: { hull:'#22434d',trim:'#d6ac66',sail:'#cbd5e1',secondary:'#8dc5c8',glow:'#e9f1a9' },
+    chinese_junk: { hull:'#742d2e',trim:'#e6c06a',sail:'#b63c43',secondary:'#b1654d',glow:'#ffcd79' },
+    viking: { hull:'#714327',trim:'#d7b37a',sail:'#eee5d3',secondary:'#bb8d58',glow:'#93d5ec' },
+    ghost_ship: { hull:'#0f292e',trim:'#66cdbb',sail:'rgba(153,246,228,.36)',secondary:'#235654',glow:'#9cfbe3' },
+    steampunk: { hull:'#51312c',trim:'#dca657',sail:'#dfc599',secondary:'#a37550',glow:'#7edce9' },
+    cavern_geode: { hull:'#152635',trim:'#65dac8',sail:'#c4b5fd',secondary:'#546588',glow:'#b8a2fc' },
+  }[hullStyle];
+  const base = { ...defaults, ...themed };
 
   return {
-    hull: hullCustom || (skinMeta?.hullTint || defaults.hull),
-    trim: trimCustom || skinColor || defaults.trim,
-    sail: sailCustom || (skinMeta?.sailTint || defaults.sail),
-    secondary: trimCustom || skinMeta?.secondaryColor || skinColor || defaults.secondary,
-    cabin: hullCustom ? defaults.cabin : defaults.cabin,
-    glow: trimCustom || skinMeta?.glow || skinColor || defaults.glow,
+    hull: hullCustom || (skinMeta?.hullTint || base.hull),
+    trim: trimCustom || skinColor || base.trim,
+    sail: sailCustom || (skinMeta?.sailTint || base.sail),
+    secondary: trimCustom || skinMeta?.secondaryColor || skinColor || base.secondary,
+    cabin: base.cabin,
+    glow: trimCustom || skinMeta?.glow || skinColor || base.glow,
     hasCustomAccent: Boolean(skinColor || trimCustom || hullCustom),
     skinId,
     skinEffect: skinMeta?.effect || 'classic',
     hullStyle,
   };
-}
-
-function applyShipFinishOverlay(ctx, pal, wScale, h, time) {
-  const effect = pal.skinEffect;
-  if (!effect || effect === 'classic') return;
-  const span = wScale;
-  ctx.save();
-  try {
-    switch (effect) {
-      case 'celestial_stars': {
-        // Shimmering nebula wash & pulsing twinkling constellation dots across hull
-        ctx.strokeStyle = '#c084fc';
-        ctx.globalAlpha = 0.45 + 0.25 * Math.sin(time * 2.4);
-        ctx.lineWidth = 4;
-        ctx.beginPath();
-        ctx.moveTo(-span * 0.9, -4);
-        ctx.quadraticCurveTo(0, 8, span * 0.92, -4);
-        ctx.stroke();
-
-        // Constellation connecting lines
-        ctx.strokeStyle = 'rgba(224, 231, 255, 0.55)';
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(-span * 0.62, 6);
-        ctx.lineTo(-span * 0.3, -2);
-        ctx.lineTo(0, 7);
-        ctx.lineTo(span * 0.35, -1);
-        ctx.lineTo(span * 0.65, 6);
-        ctx.stroke();
-
-        // Sparkling 4-point stars
-        const stars = [-0.62, -0.3, 0, 0.35, 0.65];
-        stars.forEach((sx, idx) => {
-          const px = span * sx;
-          const py = idx % 2 === 0 ? 6 : -1;
-          const pulse = 2.6 + Math.sin(time * 4 + idx * 1.4) * 1.1;
-          ctx.fillStyle = '#ffffff';
-          ctx.globalAlpha = 0.85;
-          ctx.beginPath();
-          ctx.moveTo(px, py - pulse);
-          ctx.lineTo(px + pulse * 0.35, py - pulse * 0.35);
-          ctx.lineTo(px + pulse, py);
-          ctx.lineTo(px + pulse * 0.35, py + pulse * 0.35);
-          ctx.lineTo(px, py + pulse);
-          ctx.lineTo(px - pulse * 0.35, py + pulse * 0.35);
-          ctx.lineTo(px - pulse, py);
-          ctx.lineTo(px - pulse * 0.35, py - pulse * 0.35);
-          ctx.closePath();
-          ctx.fill();
-        });
-        break;
-      }
-      case 'magma_cracks': {
-        // Jagged glowing lava fissure veins + rising embers
-        const glowPulse = 0.7 + 0.3 * Math.sin(time * 3.8);
-        ctx.strokeStyle = '#f97316';
-        ctx.globalAlpha = glowPulse * 0.55;
-        ctx.lineWidth = 4.5;
-        ctx.beginPath();
-        ctx.moveTo(-span * 0.72, 2);
-        ctx.lineTo(-span * 0.48, 12);
-        ctx.lineTo(-span * 0.28, 3);
-        ctx.lineTo(-span * 0.05, 14);
-        ctx.lineTo(span * 0.22, 2);
-        ctx.lineTo(span * 0.48, 13);
-        ctx.lineTo(span * 0.72, 1);
-        ctx.stroke();
-
-        ctx.strokeStyle = '#fde047';
-        ctx.globalAlpha = glowPulse;
-        ctx.lineWidth = 1.8;
-        ctx.stroke();
-
-        for (let e = 0; e < 5; e++) {
-          const cycle = (time * 0.9 + e * 0.23) % 1;
-          const ex = (-0.55 + e * 0.28) * span + Math.sin(time * 3 + e) * 4;
-          const ey = 6 - cycle * 32;
-          ctx.fillStyle = cycle < 0.5 ? '#fde047' : '#f97316';
-          ctx.globalAlpha = Math.max(0, 1 - cycle);
-          ctx.beginPath();
-          ctx.arc(ex, ey, 2.2 * (1 - cycle * 0.5), 0, Math.PI * 2);
-          ctx.fill();
-        }
-        break;
-      }
-      case 'gold_plate': {
-        // Heavy gilded hull bands, rivets, and moving glint
-        ctx.strokeStyle = '#fef08a';
-        ctx.lineWidth = 2.8;
-        ctx.beginPath();
-        ctx.moveTo(-span * 0.92, -3);
-        ctx.quadraticCurveTo(0, 8, span * 0.95, -3);
-        ctx.stroke();
-        ctx.strokeStyle = '#d97706';
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        ctx.moveTo(-span * 0.85, 8);
-        ctx.quadraticCurveTo(0, 18, span * 0.88, 8);
-        ctx.stroke();
-        for (let r = -3; r <= 3; r++) {
-          ctx.fillStyle = '#fef9c3';
-          ctx.beginPath();
-          ctx.arc(r * span * 0.24, 3 + Math.abs(r) * 1.2, 2.1, 0, Math.PI * 2);
-          ctx.fill();
-        }
-        const glintX = Math.sin(time * 1.6) * span * 0.7;
-        ctx.fillStyle = '#ffffff';
-        ctx.globalAlpha = 0.8;
-        ctx.beginPath();
-        ctx.arc(glintX, 4, 3, 0, Math.PI * 2);
-        ctx.fill();
-        break;
-      }
-      case 'pearl_prism': {
-        const shift = (Math.sin(time * 1.8) + 1) * 0.5;
-        const pGrad = ctx.createLinearGradient(-span, -6, span, 14);
-        pGrad.addColorStop(0, 'rgba(56, 189, 248, 0.55)');
-        pGrad.addColorStop(0.25 + shift * 0.25, 'rgba(244, 114, 182, 0.6)');
-        pGrad.addColorStop(0.65, 'rgba(167, 243, 208, 0.55)');
-        pGrad.addColorStop(1, 'rgba(199, 210, 254, 0.6)');
-        ctx.strokeStyle = pGrad;
-        ctx.lineWidth = 5;
-        ctx.beginPath();
-        ctx.moveTo(-span * 0.92, 0);
-        ctx.quadraticCurveTo(0, 12, span * 0.94, 0);
-        ctx.stroke();
-        break;
-      }
-      case 'neon_circuit': {
-        const pulse = 0.65 + 0.35 * Math.sin(time * 5);
-        ctx.strokeStyle = '#22d3ee';
-        ctx.globalAlpha = pulse;
-        ctx.lineWidth = 2.4;
-        ctx.beginPath();
-        ctx.moveTo(-span * 0.85, 0);
-        ctx.lineTo(-span * 0.45, 0);
-        ctx.lineTo(-span * 0.32, 9);
-        ctx.lineTo(span * 0.25, 9);
-        ctx.lineTo(span * 0.38, -1);
-        ctx.lineTo(span * 0.86, -1);
-        ctx.stroke();
-        for (const nx of [-0.45, -0.32, 0.25, 0.38]) {
-          ctx.fillStyle = '#cffafe';
-          ctx.beginPath();
-          ctx.arc(span * nx, (nx === -0.32 || nx === 0.25) ? 9 : 0, 2.2, 0, Math.PI * 2);
-          ctx.fill();
-        }
-        break;
-      }
-      case 'crimson_runes': {
-        const throb = 0.6 + 0.4 * Math.sin(time * 3);
-        ctx.strokeStyle = '#fb7185';
-        ctx.globalAlpha = throb;
-        ctx.lineWidth = 2;
-        for (let k = -2; k <= 2; k++) {
-          const rx = k * span * 0.3;
-          ctx.beginPath();
-          ctx.moveTo(rx - 5, 1);
-          ctx.lineTo(rx, 8);
-          ctx.lineTo(rx + 5, 1);
-          ctx.lineTo(rx, -4);
-          ctx.closePath();
-          ctx.stroke();
-        }
-        break;
-      }
-      case 'amethyst_facets': {
-        ctx.fillStyle = '#d8b4fe';
-        ctx.strokeStyle = '#6b21a8';
-        ctx.lineWidth = 1.2;
-        for (let c = -2; c <= 2; c++) {
-          const cx = c * span * 0.28;
-          ctx.beginPath();
-          ctx.moveTo(cx, -5);
-          ctx.lineTo(cx + 5, 3);
-          ctx.lineTo(cx, 11);
-          ctx.lineTo(cx - 5, 3);
-          ctx.closePath();
-          ctx.fill();
-          ctx.stroke();
-        }
-        break;
-      }
-      case 'emerald_bio': {
-        ctx.strokeStyle = '#34d399';
-        ctx.lineWidth = 2.4;
-        ctx.beginPath();
-        for (let sx = -span * 0.85; sx <= span * 0.85; sx += 14) {
-          const sy = 5 + Math.sin(sx * 0.08 + time * 2.5) * 4;
-          if (sx === -span * 0.85) ctx.moveTo(sx, sy);
-          else ctx.lineTo(sx, sy);
-        }
-        ctx.stroke();
-        break;
-      }
-      case 'indigo_vortex': {
-        ctx.strokeStyle = '#a5b4fc';
-        ctx.lineWidth = 2.6;
-        for (let i = -2; i <= 2; i++) {
-          const ix = i * span * 0.28;
-          ctx.beginPath();
-          ctx.moveTo(ix - 8, 8);
-          ctx.lineTo(ix, -1);
-          ctx.lineTo(ix + 8, 8);
-          ctx.stroke();
-        }
-        break;
-      }
-      case 'coral_bloom': {
-        for (let i = -3; i <= 3; i++) {
-          const bx = i * span * 0.24;
-          ctx.fillStyle = i % 2 === 0 ? '#fda4af' : '#fef08a';
-          ctx.beginPath();
-          ctx.arc(bx, 3 + Math.abs(i) * 1.1, 3, 0, Math.PI * 2);
-          ctx.fill();
-        }
-        break;
-      }
-      case 'rose_sheen': {
-        const rg = ctx.createLinearGradient(-span, -6, span, 14);
-        rg.addColorStop(0, '#fb7185');
-        rg.addColorStop(0.5, '#fef08a');
-        rg.addColorStop(1, '#fda4af');
-        ctx.strokeStyle = rg;
-        ctx.lineWidth = 3.2;
-        ctx.beginPath();
-        ctx.moveTo(-span * 0.9, 1);
-        ctx.quadraticCurveTo(0, 12, span * 0.9, 1);
-        ctx.stroke();
-        break;
-      }
-      default:
-        break;
-    }
-  } finally {
-    ctx.restore();
-  }
 }
 
 function drawGlowDot(ctx, x, y, r, color) {
@@ -633,7 +410,6 @@ export function drawVesselHull(ctx, vessel = 0, bW = 140, bH = 40, time = 0, ski
   const pal = resolvePalette(v, skinColor, customColors);
   const exW = EXOTIC_TIER_WIDTH[v] ?? 1;
   const exH = EXOTIC_TIER_HEIGHT[v] ?? 1;
-  const effectiveSpan = pal.hullStyle && pal.hullStyle !== 'standard' ? hw * 1.35 * exW : (hw * [0.92, 0.96, 1, 1.04, 1.08, 1.15, 1.2, 1.25, 1.35][v]);
 
   ctx.save();
   try {
@@ -653,9 +429,10 @@ export function drawVesselHull(ctx, vessel = 0, bW = 140, bH = 40, time = 0, ski
       ctx.lineTo(gw * 1.04, -16);
       ctx.closePath();
       ctx.fill();
+      drawHullCraftsmanship(ctx, pal, gw, h, time, v);
 
       // Blood crimson waterline stripe
-      ctx.fillStyle = '#7f1d1d';
+      ctx.fillStyle = 'rgba(127,29,29,.32)';
       ctx.beginPath();
       ctx.moveTo(-gw * 0.93, 2);
       ctx.lineTo(-gw * 0.88, h * 0.74);
@@ -730,6 +507,7 @@ export function drawVesselHull(ctx, vessel = 0, bW = 140, bH = 40, time = 0, ski
       ctx.moveTo(gw * 0.24, mTop); ctx.lineTo(gw * 0.72, mTop + 10);
       ctx.quadraticCurveTo(gw * 0.56 + pBillow, (mTop - 26) * 0.5, gw * 0.66, -26);
       ctx.lineTo(gw * 0.24, -28); ctx.closePath(); ctx.fill(); ctx.stroke();
+      drawSailCloth(ctx, gw * .24, gw * .76, mTop, -26, time);
       if (v >= 2) {
         const skX = gw * 0.48, skY = (mTop - 26) * 0.52;
         ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 3;
@@ -781,6 +559,7 @@ export function drawVesselHull(ctx, vessel = 0, bW = 140, bH = 40, time = 0, ski
       ctx.ellipse(0, 2, sw * 0.98, 22 * exH, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
+      drawHullCraftsmanship(ctx, pal, sw, h, time, v);
 
       // Aft Conning Tower / Sail Fin + Brass Periscope (Tier 3+, compact dorsal hatch on Tier 0-2)
       ctx.fillStyle = pal.hull === '#1c1917' ? '#0f172a' : pal.hull;
@@ -845,6 +624,7 @@ export function drawVesselHull(ctx, vessel = 0, bW = 140, bH = 40, time = 0, ski
       ctx.quadraticCurveTo(-jw * 0.6, -12, -jw * 1.04, -28);
       ctx.closePath();
       ctx.fill();
+      drawHullCraftsmanship(ctx, pal, jw, h, time, v);
 
       ctx.strokeStyle = pal.trim;
       ctx.lineWidth = 3.2;
@@ -906,6 +686,7 @@ export function drawVesselHull(ctx, vessel = 0, bW = 140, bH = 40, time = 0, ski
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
+      drawSailCloth(ctx, s.mx - 8, s.mx + s.wSail + s.sway, s.hTop + 6, -26, time);
 
         ctx.strokeStyle = '#fde047';
         ctx.lineWidth = 1.5;
@@ -945,6 +726,7 @@ export function drawVesselHull(ctx, vessel = 0, bW = 140, bH = 40, time = 0, ski
       ctx.quadraticCurveTo(0, -4, -vw * 0.96, -24);
       ctx.closePath();
       ctx.fill();
+      drawHullCraftsmanship(ctx, pal, vw, h, time, v);
 
       ctx.strokeStyle = 'rgba(0,0,0,0.4)';
       ctx.lineWidth = 1.6;
@@ -991,6 +773,7 @@ export function drawVesselHull(ctx, vessel = 0, bW = 140, bH = 40, time = 0, ski
       ctx.quadraticCurveTo(4 + vBillow, sailBot - 8, sailLeft + 6, sailBot);
       ctx.quadraticCurveTo(sailLeft + vBillow * 0.7, (sailTop + sailBot) * 0.5, sailLeft, sailTop);
       ctx.closePath(); ctx.fill(); ctx.stroke();
+      drawSailCloth(ctx, sailLeft, sailRight + vBillow, sailTop, sailBot, time);
 
       ctx.fillStyle = 'rgba(220, 38, 38, 0.82)';
       for (let k = -1; k <= 1; k += 2) {
@@ -1015,13 +798,14 @@ export function drawVesselHull(ctx, vessel = 0, bW = 140, bH = 40, time = 0, ski
         ctx.fillRect(-dw * 1.3, -150, dw * 2.6, 220);
       } catch (e) {}
 
-      ctx.fillStyle = '#0f292e';
+      ctx.fillStyle = pal.hull;
       ctx.strokeStyle = '#2dd4bf';
       ctx.lineWidth = 2.6;
       ctx.beginPath();
       ctx.moveTo(-dw, -16); ctx.lineTo(-dw * 0.88, h * 0.72);
       ctx.quadraticCurveTo(0, h * 0.96, dw * 0.92, h * 0.6);
       ctx.lineTo(dw * 1.04, -16); ctx.closePath(); ctx.fill(); ctx.stroke();
+      drawHullCraftsmanship(ctx, pal, dw, h, time, v);
 
       // Aft Spectral Deckhouse (Tier 5+)
       if (v >= 5) {
@@ -1049,13 +833,14 @@ export function drawVesselHull(ctx, vessel = 0, bW = 140, bH = 40, time = 0, ski
       ctx.beginPath(); ctx.moveTo(dw * 0.24, -18); ctx.lineTo(dw * 0.22, gTop); ctx.stroke();
 
       const gBillow = Math.sin(time * 1.4) * 15;
-      ctx.fillStyle = 'rgba(153, 246, 228, 0.36)';
+      ctx.fillStyle = pal.sail;
       ctx.strokeStyle = '#2dd4bf'; ctx.lineWidth = 1.6;
       ctx.beginPath();
       ctx.moveTo(dw * 0.22, gTop + 4); ctx.lineTo(dw * 0.72, gTop + 14);
       ctx.quadraticCurveTo(dw * 0.56 + gBillow, (gTop - 30) * 0.52, dw * 0.62, -30);
       ctx.lineTo(dw * 0.46, -24); ctx.lineTo(dw * 0.34, -36); ctx.lineTo(dw * 0.22, -26);
       ctx.closePath(); ctx.fill(); ctx.stroke();
+      drawSailCloth(ctx, dw * .22, dw * .75, gTop + 4, -24, time);
       ctx.restore();
 
     } else if (pal.hullStyle === 'steampunk') {
@@ -1075,6 +860,7 @@ export function drawVesselHull(ctx, vessel = 0, bW = 140, bH = 40, time = 0, ski
       ctx.lineTo(aw * 1.18, 2);
       ctx.lineTo(aw * 0.98, -16);
       ctx.closePath(); ctx.fill(); ctx.stroke();
+      drawHullCraftsmanship(ctx, pal, aw, h, time, v);
 
       // Aft Brass Cabin (Tier 3+)
       if (v >= 3) {
@@ -1142,6 +928,7 @@ export function drawVesselHull(ctx, vessel = 0, bW = 140, bH = 40, time = 0, ski
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
+      drawHullCraftsmanship(ctx, pal, cw, h, time, v);
       // Faceted glowing amethyst + teal geode spires on prow & aft
       const spireCoords = [[-cw * 0.7, -38, '#a855f7'], [-cw * 0.52, -46, '#2dd4bf'], [cw * 0.64, -34, '#38bdf8'], [cw * 0.82, -28, '#c084fc']];
       for (const [sx, topY, col] of spireCoords) {
@@ -1212,9 +999,10 @@ export function drawVesselHull(ctx, vessel = 0, bW = 140, bH = 40, time = 0, ski
       ctx.lineTo(gw * 1.04, -16);
       ctx.closePath();
       ctx.fill();
+      drawHullCraftsmanship(ctx, pal, gw, h, time, v);
 
       // Lower waterline band
-      ctx.fillStyle = 'rgba(127, 29, 29, 0.72)';
+      ctx.fillStyle = 'rgba(127, 29, 29, 0.28)';
       ctx.beginPath();
       ctx.moveTo(-gw * 0.93, 3);
       ctx.lineTo(-gw * 0.88, h * 0.72);
@@ -1344,6 +1132,7 @@ export function drawVesselHull(ctx, vessel = 0, bW = 140, bH = 40, time = 0, ski
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
+      drawSailCloth(ctx, -gw * .44, -gw * .04, -110, -26, time);
 
       // Main Sail
       ctx.beginPath();
@@ -1354,6 +1143,7 @@ export function drawVesselHull(ctx, vessel = 0, bW = 140, bH = 40, time = 0, ski
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
+      drawSailCloth(ctx, -10, gw * .42, -140, -26, time);
 
       // Royal Emblem on Mainsail
       ctx.fillStyle = pal.hull;
@@ -1375,6 +1165,7 @@ export function drawVesselHull(ctx, vessel = 0, bW = 140, bH = 40, time = 0, ski
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
+      drawSailCloth(ctx, gw * .36, gw * .85, -130, -26, time);
 
       // Fluttering Masthead Pennant
       const flap = Math.sin(time * 4) * 4;
@@ -1424,6 +1215,7 @@ export function drawVesselHull(ctx, vessel = 0, bW = 140, bH = 40, time = 0, ski
       ctx.lineTo(kw * 1.02, -14);
       ctx.closePath();
       ctx.fill();
+      drawHullCraftsmanship(ctx, pal, kw, h, time, v);
 
       // Runic Celestial Waterline Stripe (soft outer halo + core)
       ctx.strokeStyle = pal.trim;
@@ -1510,6 +1302,7 @@ export function drawVesselHull(ctx, vessel = 0, bW = 140, bH = 40, time = 0, ski
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
+      drawSailCloth(ctx, -18, 20, -106, -24, time);
 
       ctx.beginPath();
       ctx.moveTo(24, -128);
@@ -1519,6 +1312,7 @@ export function drawVesselHull(ctx, vessel = 0, bW = 140, bH = 40, time = 0, ski
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
+      drawSailCloth(ctx, 24, kw, -128, -26, time);
 
       // Constellation Sigil on Main Sail
       ctx.fillStyle = pal.hull;
@@ -1558,6 +1352,7 @@ export function drawVesselHull(ctx, vessel = 0, bW = 140, bH = 40, time = 0, ski
       ctx.lineTo(bw * 1.02, -14);
       ctx.closePath();
       ctx.fill();
+      drawHullCraftsmanship(ctx, pal, bw, h, time, v);
 
       // Double Gilded Waterline Trim
       ctx.strokeStyle = pal.trim;
@@ -1644,6 +1439,7 @@ export function drawVesselHull(ctx, vessel = 0, bW = 140, bH = 40, time = 0, ski
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
+      drawSailCloth(ctx, -20, 20, -102, -24, time);
 
       ctx.beginPath();
       ctx.moveTo(22, -124);
@@ -1653,6 +1449,7 @@ export function drawVesselHull(ctx, vessel = 0, bW = 140, bH = 40, time = 0, ski
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
+      drawSailCloth(ctx, 22, bw, -124, -26, time);
 
       // Crow's Nest + Lantern
       ctx.fillStyle = '#78350f';
@@ -1677,6 +1474,7 @@ export function drawVesselHull(ctx, vessel = 0, bW = 140, bH = 40, time = 0, ski
       ctx.strokeStyle = '#5c2d0a';
       ctx.lineWidth = 2;
       ctx.stroke();
+      drawHullCraftsmanship(ctx, pal, sw, h, time, v);
 
       ctx.strokeStyle = pal.trim;
       ctx.lineWidth = 3;
@@ -1742,6 +1540,7 @@ export function drawVesselHull(ctx, vessel = 0, bW = 140, bH = 40, time = 0, ski
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
+      drawSailCloth(ctx, -22, 18, -100, -24, time);
 
       const sBillow2 = Math.sin(time * 0.9 + 0.8) * 18;
       ctx.beginPath();
@@ -1752,6 +1551,7 @@ export function drawVesselHull(ctx, vessel = 0, bW = 140, bH = 40, time = 0, ski
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
+      drawSailCloth(ctx, 18, sw, -125, -26, time);
 
       ctx.fillStyle = '#78350f';
       ctx.fillRect(14, -132, 14, 8);
@@ -1788,6 +1588,7 @@ export function drawVesselHull(ctx, vessel = 0, bW = 140, bH = 40, time = 0, ski
       ctx.lineTo(tw * 0.6, -12);
       ctx.closePath();
       ctx.fill();
+      drawHullCraftsmanship(ctx, pal, tw * .6, h, time, v);
 
       ctx.strokeStyle = pal.trim;
       ctx.lineWidth = 2.8;
@@ -1861,6 +1662,7 @@ export function drawVesselHull(ctx, vessel = 0, bW = 140, bH = 40, time = 0, ski
       ctx.lineTo(cw * 0.56, -10);
       ctx.closePath();
       ctx.fill();
+      drawHullCraftsmanship(ctx, pal, cw * .56, h, time, v);
 
       // Gunwale rim + waterline trim
       ctx.strokeStyle = pal.secondary;
@@ -1919,6 +1721,7 @@ export function drawVesselHull(ctx, vessel = 0, bW = 140, bH = 40, time = 0, ski
       ctx.lineTo(dw * 0.54, -10);
       ctx.closePath();
       ctx.fill();
+      drawHullCraftsmanship(ctx, pal, dw * .54, h, time, v);
 
       ctx.strokeStyle = pal.secondary;
       ctx.lineWidth = 3;
@@ -1963,6 +1766,7 @@ export function drawVesselHull(ctx, vessel = 0, bW = 140, bH = 40, time = 0, ski
       ctx.lineTo(rw * 0.52, -8);
       ctx.closePath();
       ctx.fill();
+      drawHullCraftsmanship(ctx, pal, rw * .52, h, time, v);
 
       ctx.strokeStyle = 'rgba(0, 0, 0, 0.35)';
       ctx.lineWidth = 2;
@@ -2017,6 +1821,7 @@ export function drawVesselHull(ctx, vessel = 0, bW = 140, bH = 40, time = 0, ski
       ctx.lineTo(ow * 0.52, -8);
       ctx.closePath();
       ctx.fill();
+      drawHullCraftsmanship(ctx, pal, ow * .52, h, time, v);
 
       ctx.strokeStyle = 'rgba(0, 0, 0, 0.35)';
       ctx.lineWidth = 2;
@@ -2050,8 +1855,8 @@ export function drawVesselHull(ctx, vessel = 0, bW = 140, bH = 40, time = 0, ski
       ctx.fillRect(ow * 0.25, -10, 4, 3);
     }
 
-    // Apply dramatic Ship Finish overlay FX across any tier or exotic hull
-    applyShipFinishOverlay(ctx, pal, effectiveSpan, h, time);
+    // Fine fittings stay behind the angler, trinkets, and all companion families.
+    drawVesselFittings(ctx, pal, v, hw, h, time, exW, exH);
 
     // Lantern for tiers 0 through 4
     if (pal.hullStyle === 'standard' && v < 5) {

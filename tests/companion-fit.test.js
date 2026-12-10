@@ -4,7 +4,7 @@ import { ShipsCat, PerchingPelican, BackgroundDolphin } from '../src/entities/Bo
 import { getVesselLayout, getSubmarineCockpit } from '../src/rendering/VesselRenderer.js';
 
 test('crew has room beside the captain across every boat tier and hull', () => {
-  for (const style of ['standard', 'pirate', 'submarine', 'chinese_junk', 'viking', 'ghost_ship', 'steampunk']) {
+  for (const style of ['standard', 'pirate', 'submarine', 'chinese_junk', 'viking', 'ghost_ship', 'steampunk', 'cavern_geode']) {
     for (let tier = 0; tier <= 8; tier++) {
       const layout = getVesselLayout(tier, 140, 40, style);
       assert.ok(layout.catScale > 0 && layout.catScale <= 1, `${style}/${tier}: cat needs a boat-sized perch`);

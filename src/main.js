@@ -23,6 +23,7 @@ import './ui/CasinoNightlife.css';
 import './ui/VoyageAccountPolish.css';
 import './ui/JournalRefinement.css';
 import './ui/HarborRelease.css';
+import './ui/HarborCraftsmanship.css';
 import { GameLoop } from './GameLoop.js';
 import { soundManager } from './audio/SoundManager.js';
 import { saveSystem } from './systems/SaveSystem.js';
