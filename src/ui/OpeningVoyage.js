@@ -2,11 +2,12 @@ import {INTRO_CUES,INTRO_DIALOGUE} from '../systems/OpeningVoyage.js';
 import {VoyageSky} from '../rendering/VoyageSky.js';
 import {VoyageNarration} from '../audio/VoyageNarration.js';
 import {voyageSoundscape} from '../audio/VoyageSoundscape.js';
+import {descendWelcome} from './WelcomeDescent.js';
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const painted=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
 const soundArt='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m11 5-5 4H3v6h3l5 4ZM15 8q5 4 0 8m3-11q8 7 0 14"/></svg>';
 
-export function playOpeningVoyage({muted=false,musicVolume=.5,voiceVolume=.7,audioContext=null,reducedMotion=false,onReveal=null,prepare=null,src}={}){
+export function playOpeningVoyage({muted=false,musicVolume=.5,voiceVolume=.7,audioContext=null,reducedMotion=false,onReveal=null,prepare=null,welcomeElement=null,src}={}){
  return new Promise(resolve=>{
   const previousFocus=document.activeElement,dialog=document.createElement('dialog');
   dialog.id='opening-voyage';dialog.setAttribute('aria-label','Your voyage begins');dialog.setAttribute('aria-describedby','voyage-spoken-dialogue');
@@ -86,11 +87,12 @@ export function playOpeningVoyage({muted=false,musicVolume=.5,voiceVolume=.7,aud
   };
   dialog.addEventListener('cancel',event=>event.preventDefault());
   dialog.addEventListener('keydown',event=>{
+   if(dialog.classList.contains('voyage-entering')){if(event.key==='Tab')event.preventDefault();return;}
    if(event.key!=='Tab')return;const buttons=[...dialog.querySelectorAll('button')].filter(b=>!b.disabled&&b.getClientRects().length),first=buttons[0],last=buttons.at(-1);
    if(event.shiftKey&&document.activeElement===first){event.preventDefault();last?.focus();}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first?.focus();}
   });
-  syncAudio();toggle.focus({preventScroll:true});document.addEventListener('visibilitychange',visibility);window.addEventListener('resize',resize);motion.addEventListener?.('change',motionChange);
-  sky.renderLoading(0);dialog.dataset.phase='loading';raf=requestAnimationFrame(paintWaiting);
-  void Promise.allSettled([narration.load(),ambience.load()]).then(results=>{if(results[0].status==='rejected')narration.silentFallback=true;if(results[1].status==='rejected')ambience.silentFallback=true;loaded=true;if(!finished)void run();});
+  syncAudio();if(!welcomeElement)toggle.focus({preventScroll:true});document.addEventListener('visibilitychange',visibility);window.addEventListener('resize',resize);motion.addEventListener?.('change',motionChange);
+  sky.renderLoading(0);dialog.dataset.phase='loading';const entrance=welcomeElement?descendWelcome(dialog,welcomeElement,{reducedMotion:sky.reduced}):Promise.resolve();raf=requestAnimationFrame(paintWaiting);
+  void Promise.allSettled([narration.load(),ambience.load(),entrance]).then(results=>{if(results[0].status==='rejected')narration.silentFallback=true;if(results[1].status==='rejected')ambience.silentFallback=true;loaded=true;if(!finished){if(welcomeElement)toggle.focus({preventScroll:true});void run();}});
  });
 }

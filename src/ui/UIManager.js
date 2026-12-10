@@ -614,13 +614,13 @@ export class UIManager {
         if (opening) { this.introPlaying = true; soundManager.setMuted(true); soundManager.setMusicMode('none'); }
         // Mount the opaque cinematic before populating the selected account or
         // dismissing the welcome page; there is never an exposed game frame.
-        const introduction = opening ? this.introduceNewCaptain({ muted: originalMuted, musicMode: 'surface' }) : null;
+        const introduction = opening ? this.introduceNewCaptain({ muted: originalMuted, musicMode: 'surface', welcomeElement:welcomePopup }) : null;
         try { this.onAccountSwitched?.(); } catch (error) { console.warn('Account setup error:', error); }
         if (opening) { soundManager.setMuted(true); soundManager.setMusicMode('none'); }
         else soundManager.setMusicMode('surface');
         this._focusedCaptain = null;
-        await leaveWelcome(welcomePopup, { reducedMotion:!!globalThis.__starlightSettings?.reducedMotion });
         if (introduction) await introduction;
+        if (welcomePopup.style.display!=='none') await leaveWelcome(welcomePopup, { reducedMotion:!!globalThis.__starlightSettings?.reducedMotion });
         this.showAccountChat();
         this.voyageObjective.start();
       } finally { this._launchingGame = false; }
@@ -5746,7 +5746,7 @@ export class UIManager {
     });
   }
 
-  async introduceNewCaptain({muted=!!this.saveSystem.data.settings.isMuted,musicMode=soundManager.currentMusicMode||'surface',onReveal=null}={}) {
+  async introduceNewCaptain({muted=!!this.saveSystem.data.settings.isMuted,musicMode=soundManager.currentMusicMode||'surface',onReveal=null,welcomeElement=null}={}) {
     if(this._characterIntroductionOpen)return;
     this._characterIntroductionOpen=true;
     const previousModal=this.activeModal==='opening-voyage'?null:this.activeModal;
@@ -5754,7 +5754,7 @@ export class UIManager {
     soundManager.introSoundscape?.destroy();soundManager.introSoundscape=null;
     soundManager.setMuted(true);soundManager.setMusicMode('none');
     let reason='unavailable';
-    try{reason=await playOpeningVoyage({muted,musicVolume:this.saveSystem.data.settings.musicVolume??.5,voiceVolume:this.saveSystem.data.settings.sfxVolume??.7,audioContext:soundManager.audioCtx,reducedMotion:!!globalThis.__starlightSettings?.reducedMotion,prepare:()=>this.onIntroPrepare?.(),onReveal:async({soundscape}={})=>{
+    try{reason=await playOpeningVoyage({muted,musicVolume:this.saveSystem.data.settings.musicVolume??.5,voiceVolume:this.saveSystem.data.settings.sfxVolume??.7,audioContext:soundManager.audioCtx,reducedMotion:!!globalThis.__starlightSettings?.reducedMotion,welcomeElement,prepare:()=>this.onIntroPrepare?.(),onReveal:async({soundscape}={})=>{
       this.introRevealing=true;this.activeModal=previousModal;await onReveal?.();this.onIntroReveal?.();
       soundManager.introSoundscape=soundscape||null;soundManager.setMusicMode(musicMode,{fadeInMs:8000});soundManager.setMuted(muted);soundManager.unlockActiveMusicOnGesture?.();
     }});}

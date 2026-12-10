@@ -30,6 +30,7 @@ try {
   await page.waitForFunction(()=>document.getElementById('welcome-popup').style.display==='none');
   if(!pending){
    await page.locator('#opening-voyage').waitFor();
+   assert.equal(await page.locator('#opening-voyage').getAttribute('data-entry'),'welcome');
    assert.equal(await page.evaluate(()=>firstPlay.uiManager.introPlaying),true);
    if(register)await page.waitForFunction(()=>Number(document.querySelector('#opening-voyage')?.dataset.time)>.15);
    assert.equal(await page.locator('#voyage-skip, #voyage-pause').count(),0);

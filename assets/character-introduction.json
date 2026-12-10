@@ -55,6 +55,13 @@
   ],
   "timing": "Drone swells over 1.8 s. Horizon begins at 0.7 s and surf at 1.1 s; one far bell at 2.9 s. Meteor travels from 2.1 to 4.95 s; nebula enters from 4.35 s. Original speech begins at 5.4 s and ends around 17.2 s. The abyss descent starts 1.45 s before voice-media completion, lasts 3200 ms, then reveals the game over 1800 ms. Game music eases in over 8000 ms and remains quiet when the intro closes. Sea tail ends at 25 s.",
   "validation": "Unit checks cover scheduled starts, exact pause/resume positions, source cleanup and retaining the game fade during volume/mute restoration. Browser checks cover the loading star, sparse first horizon, delayed nebula, native sound playback, ending-wave overlap, preferences, gesture recovery and responsive layout. The two short recordings remain in the offline core.",
+  "entrance": {
+    "source": "src/ui/WelcomeDescent.js",
+    "durationMs": 3200,
+    "reducedMotionMs": 250,
+    "scope": "New-player departures and progress-reset departures from the welcome screen. Returning players keep their quick entry; in-game /intro replays do not restore the menu.",
+    "direction": "The actual responsive welcome screen and its ocean background sink into the same black abyss as the ending, with perspective, feathered edges and blue, violet and gold starlight trails. Narration and sea playback begin only after it completes."
+  },
   "referenceMix": {
     "defaultIntegratedLufs": -19.8,
     "defaultTruePeakDbfs": -5.4,

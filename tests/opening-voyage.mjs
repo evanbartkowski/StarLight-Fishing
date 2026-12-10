@@ -35,12 +35,21 @@ try{
   await page.evaluate(()=>{introGame.npcSystem.encounterCooldown=1e9;});
   const press=async s=>phone?page.locator(s).tap():page.locator(s).click();
   await press('#btn-guest-start');await page.locator('#opening-voyage').waitFor();
+  assert.equal(await page.locator('#opening-voyage').getAttribute('data-entry'),'welcome','new captains enter through the welcome-screen descent');
+  if(!reduced){
+   await page.waitForTimeout(900);
+   const entry=await page.locator('#opening-voyage').evaluate(n=>{const scene=n.querySelector('.voyage-entry-scene');return{phase:n.dataset.phase,time:Number(n.dataset.time||0),menu:!!scene?.querySelector('#welcome-popup'),y:scene?new DOMMatrixReadOnly(getComputedStyle(scene).transform).m42:0};});
+   assert.ok(entry.phase==='entering'&&entry.menu&&entry.y>25&&entry.time===0,'the actual menu sinks before the narrated timeline begins');
+   await page.screenshot({path:`.qa/intro-entry-${safari?'webkit':'chromium'}-${width}.png`});
+  }
   assert.equal(await page.locator('#voyage-pause, #voyage-skip').count(),0,'the introduction only exposes its sound control');
   assert.equal(await page.locator('video').count(),0);assert.deepEqual(movies,[]);
   assert.equal(await page.locator('#opening-voyage').evaluate(n=>Math.round(n.getBoundingClientRect().height)),height);
   assert.ok(await page.locator('#game-canvas').evaluate(n=>n.inert));
   if(blocked){await page.locator('#voyage-begin').waitFor();await page.evaluate(()=>{__introBlocked=false;});await press('#voyage-begin');}
   await page.waitForFunction(()=>Number(document.getElementById('opening-voyage')?.dataset.time)>.25).catch(async error=>{throw Error(error.message+' '+JSON.stringify(await page.evaluate(()=>({hidden:document.hidden,phase:document.getElementById('opening-voyage')?.dataset,contextState:introGame.soundManager.audioCtx?.state,contextTime:introGame.soundManager.audioCtx?.currentTime,decoded:__voiceDecoded,decodeError:__voiceDecodeError,media:__voiceElements.map(a=>({time:a.currentTime,paused:a.paused,error:a.error?.code}))}))));});
+  assert.equal(await page.locator('.voyage-entry-scene').count(),0,'the entry layer is released after its descent');
+  assert.equal(await page.locator('#welcome-popup').evaluate(n=>n.style.display),'none');
   if(natural)assert.ok(await page.evaluate(()=>__voiceDecoded.some(duration=>duration>19&&duration<19.2)||__voiceElements.some(audio=>audio.duration>19&&audio.currentTime>0)),`the supplied voice actually plays: ${await page.evaluate(()=>__voiceDecodeError)}`);
   if(natural)assert.ok(await page.evaluate(()=>__seaSources.some(item=>item.active&&item.source.context.currentTime>item.when)||__seaElements.some(audio=>!audio.paused&&audio.currentTime>0)),'the sea swell must actually play before the first spoken line');
   assert.equal(await page.evaluate(()=>introGame.soundManager.isMuted),true,'game audio cannot compete with the narration');
