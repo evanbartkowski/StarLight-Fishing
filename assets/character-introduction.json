@@ -2,18 +2,18 @@
   "name": "Your voyage begins",
   "created": "2026-12-08",
   "direction": "A single faint waiting star on pure black, a horizon and its reflection emerging with distant surf, one slow meteor during the silent lead-in, then the existing spare celestial sea. The narration is unchanged.",
-  "technicalFrame": "Canvas 2D and HTML dialogue; 570 desktop stars, 260 phone stars; backing resolution capped at 2 desktop and 1.5 phone; cached domain-warped nebulae and articulated silhouettes; static scene for reduced motion. No background image.",
+  "technicalFrame": "Canvas 2D and HTML dialogue; 570 desktop stars, 260 phone stars; backing resolution capped at 2 desktop and 1.5 phone; cached domain-warped nebulae and 1.5x celestial creature parts with independently articulated fins, tails and veils; 86 moving water glints spread across the sea; five separated flowing silk currents; static scene for reduced motion. No background image.",
   "assets": [
     {
-      "file": "public/audio/first-voyage-cedff4e142d5.mp3",
+      "file": "public/audio/first-voyage-c1ece0c6545a.mp3",
       "source": "User-supplied starlight intro voiceline.mov",
       "sourceSha256": "db7d749b197b4fb8950f10fbd06f1e281832c5b0af992127feed566540621e69",
       "license": "User-supplied narration",
-      "sha256": "cedff4e142d52c85f0e7f0e5233f103753d94b30aa7b18e3d426f1b692723341",
-      "processing": "45 Hz high-pass; +2.5 dB bass shelf at 155 Hz; +2 dB gain; limiter ceiling -1 dB; timing and speed preserved. Stereo 48000 Hz MP3, 160 kb/s.",
+      "sha256": "c1ece0c6545ad9fd47097d6e43a2d9b76b27524a2184d19a63b3fba08c92aeae",
+      "processing": "Remastered from the original: 45 Hz high-pass; +2.5 dB bass shelf at 155 Hz; +7 dB gain; 0.69 limiter ceiling, 5 ms attack, 90 ms release, latency compensation, no auto level. About 2.9 LU louder than the previous master, with full-volume voice plus sea bed measuring -1.3 dBTP. Timing and speed preserved. Stereo 48000 Hz MP3, 160 kb/s.",
       "durationSeconds": 19.104,
-      "integratedLufs": -18.4,
-      "truePeakDbfs": -1.4,
+      "integratedLufs": -15.5,
+      "truePeakDbfs": -3.1,
       "bytes": 382215
     },
     {
@@ -24,7 +24,7 @@
         "static reduced motion",
         "responsive layout"
       ],
-      "description": "Native stars, constellations, auroral ribbons, comet and meteor trails, whale, manta and celestial silhouette, water reflections and motes."
+      "description": "Native stars, constellations, five flowing auroral ribbons, comet and meteor trails. Original pearl-blue star whale, constellation manta and veiled celestial being in VoyageCreatures.js, with jointed fins, a swimming fluke, flowing tendrils and feather rays. Actual moving sky reflections and travelling water glints remain on a pure black sea."
     },
     {
       "source": "src/audio/VoyageSoundscape.js",
@@ -56,10 +56,10 @@
   "timing": "Drone swells over 1.8 s. Horizon begins at 0.7 s and surf at 1.1 s; one far bell at 2.9 s. Meteor travels from 2.1 to 4.95 s; nebula enters from 4.35 s. Original speech begins at 5.4 s and ends around 17.2 s. Natural blackout starts 1.45 s before voice-media completion; 700 ms cover, 1300 ms reveal, and 2400 ms eased game-music fade. Sea tail ends at 21.9 s.",
   "validation": "Unit checks cover scheduled starts, exact pause/resume positions, source cleanup and retaining the game fade during volume/mute restoration. Browser checks cover the loading star, sparse first horizon, delayed nebula, native sound playback, ending-wave overlap, preferences, gesture recovery and responsive layout. The two short recordings remain in the offline core.",
   "referenceMix": {
-    "defaultIntegratedLufs": -22.2,
-    "defaultTruePeakDbfs": -4.8,
-    "maximumPreferencesIntegratedLufs": -18.7,
-    "maximumPreferencesTruePeakDbfs": -1.5,
-    "method": "Local reference render of unchanged voice, new sea bed and the surface recording with the handoff envelope. Native playback timing and volume are checked separately in the browser."
+    "defaultIntegratedLufs": -19.2,
+    "defaultTruePeakDbfs": -5.0,
+    "maximumPreferencesIntegratedLufs": -15.8,
+    "maximumPreferencesTruePeakDbfs": -1.3,
+    "method": "Local reference render of the remastered voice, unchanged sea bed and the surface recording fading in at the 18.354 s scene handoff. Native playback timing and volume are checked separately in the browser."
   }
 }

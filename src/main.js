@@ -97,6 +97,12 @@ window.addEventListener('orientationchange', () => {
 // Core systems
 const save = saveSystem;
 save.load();
+// Choose the welcome playlist before zone setup can touch the game soundtrack.
+// Attempt playback on every load; browsers that require a gesture retry below.
+soundManager.setMusicVolume(save.data.settings.musicVolume ?? .5);
+soundManager.setSfxVolume(save.data.settings.sfxVolume ?? .7);
+soundManager.setMuted(!!save.data.settings.isMuted);
+soundManager.setMusicMode('menu');
 
 // Publish only after the chosen captain's save has finished account setup.
 // Local saving remains independent of the network.

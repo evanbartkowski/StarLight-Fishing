@@ -29,9 +29,12 @@ try{
   });
   await page.addInitScript(muted=>{if(!localStorage.getItem('seven_seas_fishing_save_v2'))localStorage.setItem('seven_seas_fishing_save_v2',JSON.stringify({settings:{isMuted:muted,musicVolume:.23,sfxVolume:.41}}));},muted);
   await page.goto(process.env.GAME_TEST_URL||'http://127.0.0.1:5173/');await page.waitForFunction(()=>window.introGame);
+  assert.equal(await page.evaluate(()=>introGame.soundManager.currentMusicMode),'menu','refresh selects the welcome playlist before any gesture');
+  assert.match(await page.evaluate(()=>introGame.soundManager.menuMusic.current.src),/viramiller-cosmic-serenade/);
   await page.evaluate(()=>{introGame.npcSystem.encounterCooldown=1e9;});
   const press=async s=>phone?page.locator(s).tap():page.locator(s).click();
   await press('#btn-guest-start');await page.locator('#opening-voyage').waitFor();
+  assert.equal(await page.locator('#voyage-pause, #voyage-skip').count(),0,'the introduction only exposes its sound control');
   assert.equal(await page.locator('video').count(),0);assert.deepEqual(movies,[]);
   assert.equal(await page.locator('#opening-voyage').evaluate(n=>Math.round(n.getBoundingClientRect().height)),height);
   assert.ok(await page.locator('#game-canvas').evaluate(n=>n.inert));
@@ -43,18 +46,18 @@ try{
   const casts=await page.evaluate(()=>introGame.save.data.stats.totalCasts);await page.locator('#game-canvas').evaluate(n=>n.click());assert.equal(await page.evaluate(()=>introGame.save.data.stats.totalCasts),casts);
   if(natural){
    await page.waitForFunction(()=>Number(document.getElementById('opening-voyage')?.dataset.time)>7);
-   await press('#voyage-pause');const time=await page.locator('#opening-voyage').getAttribute('data-time');await page.waitForTimeout(250);assert.equal(await page.locator('#opening-voyage').getAttribute('data-time'),time);
-   const paused=await page.locator('.voyage-sky').evaluate(c=>c.toDataURL());await page.waitForTimeout(150);assert.equal(await page.locator('.voyage-sky').evaluate(c=>c.toDataURL()),paused);
-   await press('#voyage-pause');
-   if(reduced){await page.waitForTimeout(250);assert.equal(await page.locator('.voyage-sky').evaluate(c=>c.toDataURL()),paused,'reduced motion keeps the entire scene still');}
+   const time=Number(await page.locator('#opening-voyage').getAttribute('data-time')),frame=await page.locator('.voyage-sky').evaluate(c=>c.toDataURL());
+   await page.keyboard.press('Escape');await page.waitForTimeout(350);
+   assert.ok(Number(await page.locator('#opening-voyage').getAttribute('data-time'))>time,'Escape does not skip or pause the narration');
+   assert.equal(await page.locator('.voyage-sky').evaluate(c=>c.toDataURL())===frame,reduced,'motion changes the scene while reduced motion stays completely still');
    await page.waitForFunction(()=>Number(document.getElementById('opening-voyage')?.dataset.time)>17.4);
    assert.equal(await page.locator('.voyage-word').evaluateAll(nodes=>nodes.filter(n=>Number(getComputedStyle(n).opacity)>.99).length),23);
    await page.screenshot({path:`.qa/intro-final-${safari?'webkit':'chromium'}-${width}.png`});
    await page.locator('#opening-voyage').waitFor({state:'detached',timeout:7000});
    const handoff=await page.evaluate(()=>__introClosedAt-__introEndingAt);assert.ok(reduced?handoff<1000:handoff>1800&&handoff<2600,'a smooth reveal overlaps the final wave without lingering in silence');
   }else{
-   await page.locator('#voyage-skip').focus();await page.keyboard.press('Tab');assert.ok(await page.locator('#voyage-sound').evaluate(n=>n===document.activeElement));
-   await press('#voyage-skip');await page.locator('#opening-voyage').waitFor({state:'detached'});
+   await page.locator('#voyage-sound').focus();await page.keyboard.press('Tab');assert.ok(await page.locator('#voyage-sound').evaluate(n=>n===document.activeElement));
+   await page.locator('#opening-voyage').waitFor({state:'detached',timeout:26000});
   }
   await page.waitForFunction(()=>!introGame.uiManager.introPlaying&&!introGame.uiManager._launchingGame);
   assert.equal(await page.locator('#game-canvas').evaluate(n=>n.inert),false);
@@ -62,7 +65,7 @@ try{
   assert.equal(await page.evaluate(()=>introGame.soundManager.isMuted),muted);
   assert.equal(await page.evaluate(()=>introGame.soundManager.currentMusicMode),'surface');
   await page.locator('#voyage-objective:not([hidden])').waitFor();
-  await page.reload();await press('#btn-guest-start');await page.waitForFunction(()=>document.getElementById('welcome-popup').style.display==='none');assert.equal(await page.locator('#opening-voyage').count(),0);
-  assert.deepEqual(errors,[]);console.log(`PASS ${safari?'WebKit':'Chromium'} ${width}x${height}: ${natural?'natural narration finish, synchronized words, pause/resume':'skip, keyboard focus'}, ${reduced?'static reduced-motion scene, ':''}${broken?'audio failure fallback, ':''}${blocked?'gesture recovery, ':''}safe scene handoff, saved audio preferences, no replay`);await context.close();
+  await page.reload();await page.waitForFunction(()=>window.introGame);assert.equal(await page.evaluate(()=>introGame.soundManager.currentMusicMode),'menu');await press('#btn-guest-start');await page.waitForFunction(()=>document.getElementById('welcome-popup').style.display==='none');assert.equal(await page.locator('#opening-voyage').count(),0);
+  assert.deepEqual(errors,[]);console.log(`PASS ${safari?'WebKit':'Chromium'} ${width}x${height}: ${natural?'natural narration finish, synchronized words, uninterrupted scene':'natural fallback finish, keyboard focus'}, ${reduced?'static reduced-motion scene, ':''}${broken?'audio failure fallback, ':''}${blocked?'gesture recovery, ':''}safe scene handoff, saved audio preferences, welcome music after refresh, no replay`);await context.close();
  }
 }finally{await browser.close();}

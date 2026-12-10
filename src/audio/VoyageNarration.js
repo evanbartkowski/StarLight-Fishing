@@ -1,5 +1,5 @@
 import {INTRO_DURATION} from '../systems/OpeningVoyage.js';
-export const INTRO_AUDIO_SRC='/audio/first-voyage-cedff4e142d5.mp3';
+export const INTRO_AUDIO_SRC='/audio/first-voyage-c1ece0c6545a.mp3';
 export function voyageMediaUrl(source,{pageUrl=globalThis.location?.href,online=globalThis.navigator?.onLine!==false}={}){
  if(!pageUrl||!online)return source;
  const page=new URL(pageUrl);

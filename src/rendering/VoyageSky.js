@@ -1,3 +1,4 @@
+import {createVoyageCreatures,drawVoyageCreature} from './VoyageCreatures.js';
 // Authored on a black canvas. Cached clouds and creature parts keep the moving
 // scene inexpensive; no background image is loaded or painted.
 const TAU=Math.PI*2;
@@ -25,28 +26,11 @@ function nebula(seed,colors){
   pixels.data[i+3]=clamp(density)*225+(rand()-.5)*2;
  }p.putImageData(pixels,0,0);return c;
 }
-function creature(kind,part='body'){
- const c=surface(480,240),p=c.getContext('2d');p.translate(240,120);
- const g=p.createLinearGradient(-140,-70,120,70);g.addColorStop(0,'#87c6e8');g.addColorStop(.45,'#283d69');g.addColorStop(1,'#0b1229');
- p.fillStyle=g;p.strokeStyle='#b2d5ef';p.lineWidth=.7;p.shadowColor='#79acdf';p.shadowBlur=9;let d;
- if(kind==='whale')d=part==='fin'?'M-29 12Q-5 29 32 69Q3 66-38 28Z':'M-143-7C-92-58 35-55 111-24Q147-8 143 9Q120 46 27 37Q-73 34-143-7L-175-39Q-186-13-156-7Q-190 0-181 29Z';
- else if(kind==='ray')d=part==='fin'?'M-12-18Q-69-65-159-30Q-89-9-28 41Q-8 53 0 16ZM12-18Q69-65 159-30Q89-9 28 41Q8 53 0 16Z':'M0-39Q-17-31-17-4L-8 28Q19 89-5 107Q8 73-1 27Q18 4 15-15Q13-34 0-39Z';
- else d=part==='fin'?'M-7-23Q-31-93-104-67Q-98-14-12 3Q-69-27-91 20Q-48 43-7 12ZM7-23Q31-93 104-67Q98-14 12 3Q69-27 91 20Q48 43 7 12Z':'M0-45Q-15-42-12-29Q-11-18-4-15L-11 8Q-26 17-24 23L-7 17Q-5 56-28 83Q-4 78 0 54Q4 78 28 83Q5 56 7 17L24 23Q26 17 11 8L4-15Q11-18 12-29Q15-42 0-45Z';
- const path=new Path2D(d);p.fill(path);p.globalAlpha=.5;p.stroke(path);p.shadowBlur=0;
- if(kind==='whale'&&part==='body'){
-  p.strokeStyle='#b2d5ef';p.globalAlpha=.28;for(let i=0;i<5;i++){p.beginPath();p.moveTo(12,16+i*3);p.quadraticCurveTo(69,33+i*2,126,9+i);p.stroke();}
-  p.globalAlpha=.85;glow(p,111,-6,4,'#ffe4a9');
- }
- p.globalAlpha=.5;p.fillStyle='#dfedff';const rand=random(kind==='whale'?5:19);
- for(let i=0;i<33;i++){const x=(rand()-.5)*190,y=(rand()-.5)*45;if(p.isPointInPath(path,x+240,y+120)){p.beginPath();p.arc(x,y,.5+rand(),0,TAU);p.fill();}}
- if(kind==='seraph'&&part==='body'){p.globalAlpha=.5;p.strokeStyle='#ead5a1';p.beginPath();p.ellipse(0,-55,18,4,0,0,TAU);p.stroke();}return c;
-}
-
 export class VoyageSky {
  constructor(canvas,{reducedMotion=false}={}){
   this.canvas=canvas;this.ctx=canvas.getContext('2d',{alpha:false});this.reduced=reducedMotion;this.ready=Promise.resolve();
   this.clouds=[nebula(815,['#5866b6','#a45ca8','#4784ac']),nebula(192,['#417dab','#6977d2','#b89063'])];
-  this.creatures=['whale','ray','seraph'].map(kind=>({body:creature(kind),fin:creature(kind,'fin')}));this.resize();
+  this.creatures=createVoyageCreatures();this.resize();
  }
  resize(){
   const box=this.canvas.getBoundingClientRect();this.w=Math.max(1,box.width);this.h=Math.max(1,box.height);this.horizon=this.h*.77;
@@ -54,14 +38,18 @@ export class VoyageSky {
   this.reflection=surface(Math.min(800,this.w),Math.min(500,this.horizon));
   const rand=random(1173);this.stars=Array.from({length:this.w<600?260:570},()=>({x:rand(),y:rand()*.97,r:.22+rand()*.72,phase:rand()*TAU,speed:.35+rand()*.85,gold:rand()<.15}));
   this.particles=Array.from({length:36},()=>({x:rand(),y:.05+rand()*.88,phase:rand()*TAU,r:.5+rand()*1.1}));
+  this.ripples=Array.from({length:86},(_,i)=>({x:rand(),z:(i+rand())/86,span:.006+rand()*.052,phase:rand()*TAU,speed:.65+rand()*.5,color:i%5}));
  }
  ribbons(p,t,emerge){
   p.save();p.globalCompositeOperation='screen';
-  for(let band=0;band<3;band++)for(let j=0;j<13;j++){
-   const w=this.w,h=this.h,y=h*(.16+band*.105),phase=t*.13+band*2,spread=(j-6)*h*.003;
-   p.globalAlpha=emerge*(1-Math.abs(j-6)/8)*.028;p.strokeStyle=['#7daee9','#a28edb','#e6c590'][band];p.lineWidth=j===6?1.2:2.5;
-   p.beginPath();p.moveTo(-w*.1,y+spread);p.bezierCurveTo(w*.18,h*(.02+band*.04)+Math.sin(phase)*h*.04+spread,w*.38,h*(.36-band*.04)+Math.cos(phase)*h*.04-spread,w*.67,h*(.055+band*.02)+spread);
-   p.bezierCurveTo(w*.83,-h*.02-spread,w*.93,h*.21+spread,w*1.1,h*(.1+band*.05));p.stroke();
+  for(let band=0;band<5;band++)for(let j=0;j<9;j++){
+   const w=this.w,h=this.h,y=h*(.025+band*.105),phase=t*.28+band*1.43,spread=(j-4)*h*.0022;
+   const colors=['#72b8ec','#baa0f1','#edcfa2','#849ce6','#7fdad0'];
+   p.globalAlpha=emerge*(1-Math.abs(j-4)/6)*.026;p.strokeStyle=colors[band];p.lineWidth=j===4?.85:2.7;
+   // Separated silk currents, each with a travelling fold and its own height.
+   p.beginPath();p.moveTo(-w*.1,y+Math.sin(phase)*h*.035+spread);
+   p.bezierCurveTo(w*.14,y-h*.11+Math.sin(phase+.6)*h*.065+spread,w*.3,y+h*.13+Math.sin(phase+1.7)*h*.07-spread,w*.53,y+Math.sin(phase+2.3)*h*.07+spread);
+   p.bezierCurveTo(w*.77,y-h*.16+Math.sin(phase+3.1)*h*.06-spread,w*.91,y+h*.1+Math.sin(phase+4.1)*h*.055+spread,w*1.1,y+h*.025);p.stroke();
   }p.restore();
  }
  sky(p,t,emerge){
@@ -90,10 +78,11 @@ export class VoyageSky {
    const age=(t+3.1+i*4.7)%9;if(age>1.25)continue;const x=w*(.11+i*.5)+age*w*.21,y=h*(.035+i*.1)+age*h*.12;
    const tail=p.createLinearGradient(x-85,y-28,x,y);tail.addColorStop(0,'#8cafe900');tail.addColorStop(1,'#dbecff');p.strokeStyle=tail;p.lineWidth=1;p.globalAlpha=emerge*Math.sin(age/1.25*Math.PI)*.65;p.beginPath();p.moveTo(x-85,y-28);p.lineTo(x,y);p.stroke();glow(p,x,y,4,'#b5d9ff');
   }
-  const places=w<600?[[.19,.23,.29],[.81,.62,.25],[.79,.16,.19]]:[[.14,.35,.24],[.83,.57,.21],[.77,.17,.15]];
+  const places=w<600?[[.12,.24,.38],[.86,.64,.32],[.79,.16,.27]]:[[.1,.35,.31],[.89,.57,.28],[.77,.17,.21]];
   for(let i=0;i<3;i++){
-   const [x,y,scale]=places[i],size=Math.min(w,h*1.5)*scale;p.save();p.translate(w*x+Math.sin(t*.11+i*2)*w*.025,h*y+Math.sin(t*.24+i)*h*.008);p.rotate(Math.sin(t*.18+i)*.055);
-   p.globalAlpha=emerge*(i===2?.28:.36);p.drawImage(this.creatures[i].body,-size/2,-size/4,size,size/2);p.scale(1,.82+Math.sin(t*.65+i)*.15);p.drawImage(this.creatures[i].fin,-size/2,-size/4,size,size/2);p.restore();
+   const [x,y,scale]=places[i],size=Math.min(w,h*1.5)*scale,drift=i===0?t*.0042:i===1?-t*.003:-t*.001;
+   p.save();p.translate(w*(x+drift)+Math.sin(t*.23+i)*w*.004,h*y+Math.sin(t*.31+i)*h*.012);p.rotate((i===1?-.12:0)+Math.sin(t*.31+i)*.035);
+   p.globalAlpha=emerge*(i===2?.43:.55);drawVoyageCreature(p,this.creatures[i],i,t+i*2.7,size);p.restore();
   }
   for(const part of this.particles){
    const x=part.x*w+Math.sin(t*.16+part.phase)*12,y=part.y*this.horizon+Math.cos(t*.12+part.phase)*6;p.globalAlpha=emerge*(.08+Math.pow(.5+.5*Math.sin(t*.65+part.phase),3)*.4);glow(p,x,y,part.r*3,part.phase>3?'#9dbcf2':'#e9cc91');
@@ -108,15 +97,22 @@ export class VoyageSky {
    const z=y/depth,sy=(1-z*.9)*ref.height-2,offset=Math.sin(y*.16-t*.8)*(2+z*11)+Math.sin(y*.053+t*.35)*4;p.globalAlpha=(.24-z*.13)*emerge;p.drawImage(ref,0,Math.max(0,sy),ref.width,2,offset,horizon+y,w,3);
   }
   p.globalCompositeOperation='screen';
-  for(let i=0;i<58;i++){
-   const z=i/58,y=horizon+z*z*depth,x=w*(.49+Math.sin(i*1.91+t*.35)*z*.12),span=2+z*z*w*.13;p.globalAlpha=emerge*(.035+(.5+.5*Math.sin(i*2.8-t*.8))*.14)*(1-z*.6);p.strokeStyle=i%5===0?'#e8c990':'#83b4e3';p.lineWidth=.5+z;
-   p.beginPath();p.moveTo(x-span,y);p.quadraticCurveTo(x,y+Math.sin(t*.45+i)*1.4,x+span,y);p.stroke();
-  }
+  this.waterLights(p,t,emerge);
   for(let i=0;i<24;i++){
    const z=i/24,y=horizon+z*z*depth;p.globalAlpha=emerge*(.018+z*.016);p.strokeStyle='#799dc9';p.lineWidth=.6;p.beginPath();
    for(let j=0;j<=32;j++){const x=j/32*w,wy=y+Math.sin(j*.8+t*.35+i)*(.3+z*2);p[j?'lineTo':'moveTo'](x,wy);}p.stroke();
   }
   p.globalAlpha=emerge*.18;p.strokeStyle='#6787b5';p.lineWidth=.6;p.beginPath();p.moveTo(0,horizon);p.bezierCurveTo(w*.3,horizon-1,w*.7,horizon+1,w,horizon);p.stroke();p.restore();
+ }
+ waterLights(p,t,level,opening=false){
+  const w=this.w,depth=this.h-this.horizon,colors=opening?['#a5c9e2','#d8c59b','#86b4d2']:['#92cafa','#b9a6ef','#e8ce9b','#8bd8d0','#afbbea'];
+  p.save();p.globalCompositeOperation='screen';
+  for(const wave of this.ripples){
+   const z=(wave.z+t*.014*wave.speed)%1,travel=Math.sin(t*.8+wave.phase),x=wave.x*w+travel*(3+z*9),y=this.horizon+z**1.65*depth+Math.sin(t*.68+wave.phase)*(.3+z*1.4),span=(1+z*z*w*wave.span)*(1+travel*.16),color=colors[wave.color%colors.length];
+   p.globalAlpha=level*(opening?.065:.13)*Math.sin(z*Math.PI)*(.55+.45*Math.sin(wave.phase+t*.9)**2);
+   const glint=p.createLinearGradient(x-span,0,x+span,0);glint.addColorStop(0,color+'00');glint.addColorStop(.3,color+'80');glint.addColorStop(.5,color);glint.addColorStop(.7,color+'80');glint.addColorStop(1,color+'00');
+   p.strokeStyle=glint;p.lineWidth=.45+z*.8;p.beginPath();p.moveTo(x-span,y);p.quadraticCurveTo(x,y+Math.sin(t*.9+wave.phase)*z*2,x+span,y);p.stroke();
+  }p.restore();
  }
  renderLoading(seconds=0){
   const p=this.ctx,w=this.w,h=this.h;p.setTransform(this.ratio,0,0,this.ratio,0,0);p.globalAlpha=1;p.fillStyle='#000';p.fillRect(0,0,w,h);
@@ -128,11 +124,7 @@ export class VoyageSky {
   p.save();p.globalAlpha=level*.35;glow(p,w*.53,h*.3,5,'#b8d2e9');
   const line=p.createLinearGradient(0,0,w,0);line.addColorStop(0,'#99b9d500');line.addColorStop(.5,'#bed9e9');line.addColorStop(1,'#99b9d500');
   p.globalAlpha=level*arrival*.32;p.strokeStyle=line;p.lineWidth=.65;p.beginPath();p.moveTo(0,horizon);p.lineTo(w,horizon);p.stroke();
-  for(let i=0;i<24;i++){
-   const z=i/24,y=horizon+Math.pow(z,1.7)*(h-horizon)*.92,span=1+z*z*w*.09;
-   p.globalAlpha=level*arrival*(.09+Math.sin(i*1.7+t*.42)*.035)*(1-z*.65);p.strokeStyle=i%5?'#86b4d2':'#d8c59b';p.lineWidth=.5+z*.6;
-   const x=w*.53+Math.sin(i*2+t*.25)*z*7;p.beginPath();p.moveTo(x-span,y);p.lineTo(x+span,y);p.stroke();
-  }
+  this.waterLights(p,t,level*arrival,true);
   if(!this.reduced&&t>2.1&&t<4.95){
    const age=(t-2.1)/2.85,x=w*(.29+age*.21),y=h*(.16+age*.085),length=Math.min(70,w*.13),tail=p.createLinearGradient(x-length,y-length*.27,x,y);
    tail.addColorStop(0,'#abc8e800');tail.addColorStop(1,'#cfdef0');p.globalAlpha=level*Math.sin(age*Math.PI)*.55;p.strokeStyle=tail;p.lineWidth=.8;p.beginPath();p.moveTo(x-length,y-length*.27);p.lineTo(x,y);p.stroke();glow(p,x,y,4,'#b5d3eb');
@@ -144,5 +136,5 @@ export class VoyageSky {
   const nebula=this.reduced?1:smooth((seconds-4.35)/3.4);this.opening(p,t,1-nebula);
   if(nebula){this.sky(p,t,nebula);this.water(p,t,nebula);}
  }
- destroy(){this.stars=[];this.particles=[];this.creatures=[];this.clouds=[];this.reflection.width=this.reflection.height=1;this.canvas.width=this.canvas.height=1;}
+ destroy(){this.stars=[];this.particles=[];this.ripples=[];this.creatures=[];this.clouds=[];this.reflection.width=this.reflection.height=1;this.canvas.width=this.canvas.height=1;}
 }

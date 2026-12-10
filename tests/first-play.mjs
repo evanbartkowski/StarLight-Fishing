@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import {chromium,webkit} from '@playwright/test';
 const base=process.env.GAME_TEST_URL||'http://127.0.0.1:5173/';
+// This suite checks account eligibility and handoff, with a short media fixture.
+// opening-voyage.mjs exercises the complete supplied narration and word clock.
+const shortVoice=Buffer.alloc(44+8000*2*3);shortVoice.write('RIFF');shortVoice.writeUInt32LE(shortVoice.length-8,4);shortVoice.write('WAVEfmt ',8);shortVoice.writeUInt32LE(16,16);shortVoice.writeUInt16LE(1,20);shortVoice.writeUInt16LE(1,22);shortVoice.writeUInt32LE(8000,24);shortVoice.writeUInt32LE(16000,28);shortVoice.writeUInt16LE(2,32);shortVoice.writeUInt16LE(16,34);shortVoice.write('data',36);shortVoice.writeUInt32LE(shortVoice.length-44,40);
 const safari=process.env.GAME_BROWSER_ENGINE==='webkit';
 const browser=await(safari?webkit:chromium).launch({...(safari?{}:{channel:'msedge'}),headless:true});
 try {
@@ -14,6 +17,7 @@ try {
   page.on('pageerror',e=>errors.push(e.message));
   page.on('request',r=>{if(r.url().includes('/videos/'))movies.push(r.url());});
   await page.route(/googleapis\.com|cloudfunctions\.net/,r=>r.abort());
+  await page.route('**/audio/first-voyage-*',r=>r.fulfill({status:200,contentType:'audio/wav',body:shortVoice}));
   await page.route('**/src/main.js*',async route=>{const r=await route.fetch();await route.fulfill({response:r,body:await r.text()+'\nwindow.firstPlay={save,accountManager,uiManager,hook,npcSystem,soundManager,getState:()=>gameState};'});});
   if(pending)await page.addInitScript(()=>localStorage.setItem('seven_seas_fishing_save_v2',JSON.stringify({coins:4321,settings:{openingVoyagePending:true,isMuted:true,musicVolume:.23},stats:{totalCasts:1}})));
   await page.goto(base);await page.waitForFunction(()=>window.firstPlay);
@@ -28,7 +32,7 @@ try {
    await page.locator('#opening-voyage').waitFor();
    assert.equal(await page.evaluate(()=>firstPlay.uiManager.introPlaying),true);
    if(register)await page.waitForFunction(()=>Number(document.querySelector('#opening-voyage')?.dataset.time)>.15);
-   await page.locator('#voyage-skip').click();
+   assert.equal(await page.locator('#voyage-skip, #voyage-pause').count(),0);
    await page.locator('#opening-voyage').waitFor({state:'detached'});
   }else assert.equal(await page.locator('#opening-voyage').count(),0,'a legacy voyage does not replay an introduction');
   assert.equal(await page.locator('video').count(),0);
