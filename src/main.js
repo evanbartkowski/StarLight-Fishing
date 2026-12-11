@@ -606,7 +606,8 @@ function handlePointerDown(e) {
 }
 
 function handlePointerMove(e) {
-  if (uiManager.introPlaying || uiManager.aquariumOpen) return;
+  if (uiManager.introPlaying || uiManager.aquariumOpen || uiManager.activeModal) return;
+  if (!e.touches && e.target !== canvas && !isMouseDown) return;
   if (gameState === 'ENDGAME_SCENE') return;
   const coords = getCanvasCoords(e);
   const deltaMove = Math.hypot(coords.x - lastPointerPos.x, coords.y - lastPointerPos.y);
@@ -711,23 +712,33 @@ const clearPetHover = () => {
 canvas.addEventListener('pointerleave', clearPetHover);
 canvas.addEventListener('mouseleave', clearPetHover);
 
-// Touch events for mobile/tablet: follow finger directly
+// Only the finger that began on the canvas owns a fishing gesture. HUD lists,
+// chat and other controls keep their native scrolling and do not steer the hook.
+let fishingTouchId = null;
+const cancelFishingTouch = () => {
+  fishingTouchId = null;
+  if (gameState === 'AIMING') gameState = 'SURFACE_IDLE';
+  pointerDownState = null; isMouseDown = false; clearPetHover();
+};
+const touchEventFor = touch => ({ touches: [touch], changedTouches: [touch] });
+const fishingTouchBlocked = () => uiManager.introPlaying || uiManager.aquariumOpen || Boolean(uiManager.activeModal)
+  || document.getElementById('welcome-popup')?.style.display !== 'none';
 canvas.addEventListener('touchstart', (e) => {
   e.preventDefault();
-  handlePointerDown(e);
+  if (fishingTouchId !== null || fishingTouchBlocked()) return;
+  const touch=e.changedTouches[0];
+  if (!touch) return;
+  fishingTouchId=touch.identifier;
+  handlePointerDown(touchEventFor(touch));
 }, { passive: false });
 
 window.addEventListener('touchmove', (e) => {
-  if (uiManager.introPlaying || uiManager.aquariumOpen) return;
-  const overlay = document.getElementById('modal-overlay');
-  const isModalOpen = uiManager && uiManager.activeModal && overlay && overlay.classList.contains('modal-overlay-visible');
-  const welcomePopup = document.getElementById('welcome-popup');
-  const isWelcomeOpen = welcomePopup && !welcomePopup.classList.contains('welcome-overlay-hidden') && welcomePopup.style.display !== 'none';
-
-  if (!isModalOpen && !isWelcomeOpen) {
-    if (e.cancelable) e.preventDefault();
-  }
-  handlePointerMove(e);
+  if (fishingTouchId === null) return;
+  const touch=Array.from(e.changedTouches).find(t=>t.identifier===fishingTouchId);
+  if (!touch) return;
+  if (fishingTouchBlocked()) { cancelFishingTouch(); return; }
+  if (e.cancelable) e.preventDefault();
+  handlePointerMove(touchEventFor(touch));
   if (gameState === 'DESCENDING' || gameState === 'REELING') {
     lastSteerMode = 'mouse';
     hook.setTargetX(mousePos.x, screenWidth);
@@ -735,11 +746,18 @@ window.addEventListener('touchmove', (e) => {
 }, { passive: false });
 
 window.addEventListener('touchend', (e) => {
-  handlePointerUp(e);
+  if (fishingTouchId === null) return;
+  const touch=Array.from(e.changedTouches).find(t=>t.identifier===fishingTouchId);
+  if (!touch) return;
+  if (fishingTouchBlocked()) { cancelFishingTouch(); return; }
+  fishingTouchId=null;
+  handlePointerUp(touchEventFor(touch));
 });
 
-window.addEventListener('touchcancel', () => { isMouseDown = false; clearPetHover(); });
-window.addEventListener('blur', () => { isMouseDown = false; clearPetHover(); Object.keys(keysDown).forEach(key => { keysDown[key] = false; }); });
+window.addEventListener('touchcancel', e => {
+  if (fishingTouchId !== null && Array.from(e.changedTouches).some(t=>t.identifier===fishingTouchId)) cancelFishingTouch();
+});
+window.addEventListener('blur', () => { if (fishingTouchId !== null) cancelFishingTouch(); isMouseDown = false; clearPetHover(); Object.keys(keysDown).forEach(key => { keysDown[key] = false; }); });
 
 // Keyboard controls
 window.addEventListener('keydown', (e) => {

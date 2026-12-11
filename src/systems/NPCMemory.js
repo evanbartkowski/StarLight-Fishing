@@ -5,19 +5,28 @@ import { FANTASY_SEAS } from '../entities/SeasData.js';
 const count=value=>Math.max(0,Math.min(1000000,Math.floor(Number(value)||0)));
 const location=raw=>raw&&Number.isFinite(raw.depth)&&raw.realmId>=1&&raw.realmId<=7
   ?{realmId:Math.floor(raw.realmId),depth:Math.max(8,Math.min(2990,Math.round(raw.depth))),visited:!!raw.visited}:null;
+const surveyReceipt=mark=>mark?.source==='alden-survey'&&Number.isSafeInteger(mark.issuedAt)&&mark.issuedAt>0
+  &&Number.isSafeInteger(mark.expiresAt)&&mark.expiresAt>mark.issuedAt&&mark.expiresAt-mark.issuedAt<=300000;
 export function normalizeNPCMemories(raw={}){
   raw=raw&&typeof raw==='object'?raw:{};
   const tip=location(raw.nell?.tip);
+  const mark=location(raw.alden?.mark);
+  if(mark&&surveyReceipt(raw.alden.mark))Object.assign(mark,{source:'alden-survey',issuedAt:raw.alden.mark.issuedAt,expiresAt:raw.alden.mark.expiresAt});
   return{
     version:1,nights:count(raw.nights),wasNight:typeof raw.wasNight==='boolean'?raw.wasNight:null,
     mara:{fish:typeof raw.mara?.fish==='string'?raw.mara.fish.slice(0,100):null},
-    alden:{mark:location(raw.alden?.mark)},
+    alden:{mark},
     curtis:{debt:raw.curtis?.debt===null||raw.curtis?.debt===undefined?null:Math.min(75,count(raw.curtis.debt)),paid:!!raw.curtis?.paid,skips:count(raw.curtis?.skips)},
     issara:{refusals:count(raw.issara?.refusals),pendingNight:raw.issara?.pendingNight==null?null:count(raw.issara.pendingNight),quietNight:raw.issara?.quietNight==null?null:count(raw.issara.quietNight),letterPending:!!raw.issara?.letterPending},
     nell:{tip:tip?{...tip,wrong:!!raw.nell.tip.wrong,speciesId:String(raw.nell.tip.speciesId||''),species:String(raw.nell.tip.species||'silver fish').slice(0,100)}:null},
   };
 }
 export function npcMemory(save){save.data ||= {};return save.data.npcMemories ||= normalizeNPCMemories();}
+// A remembered chart is permanent dialogue history, not a permanent world event.
+export function activeAldenMark(save,realmId,now=Date.now()){
+  const mark=save?.data?.npcMemories?.alden?.mark;
+  return mark&&!mark.visited&&mark.realmId===realmId&&surveyReceipt(mark)&&now>=mark.issuedAt&&now<mark.expiresAt?mark:null;
+}
 const realm=save=>save.getCurrentSea?.()||save.data.currentSea||1;
 const realmName=id=>FANTASY_SEAS.find(s=>s.id===id)?.name||'these waters';
 export function reachableNPCDepth(save){
@@ -76,7 +85,7 @@ export function withNPCMemory(npc,save){
     if(mark)greeting=mark.visited?`You followed my ink circle to ${mark.depth}m in ${realmName(mark.realmId)}. Good. A mark is only a guess until somebody puts a line through it. I've kept your sounding on the chart.`:`I still have your chart. That small ink circle at ${mark.depth}m in ${realmName(mark.realmId)}—I drew it twice so the tide couldn't rub it out. Have you reached it yet?`;
     const option=options.find(o=>o.id==='trade_fossil_notes');
     if(option){const action=option.action;option.desc+=' He will ink a specific sounding on your chart.';option.action=s=>{
-      const result=action(s);if(result.success){const depth=Math.max(12,Math.round(reachableNPCDepth(s)*.64));npcMemory(s).alden.mark={realmId:realm(s),depth,visited:false};s.save();result.message+=` Alden circles ${depth}m in ${realmName(realm(s))}.`;}
+      const result=action(s);if(result.success){const depth=Math.max(12,Math.round(reachableNPCDepth(s)*.64)),issuedAt=Date.now();npcMemory(s).alden.mark={realmId:realm(s),depth,visited:false,source:'alden-survey',issuedAt,expiresAt:issuedAt+300000};s.save();result.message+=` Alden circles ${depth}m in ${realmName(realm(s))}.`;}
       return result;
     };}
   }else if(npc.id==='ghost_smuggler'){

@@ -468,7 +468,56 @@ export const UNION_SIGNS = [
   'FAIR HOOK PAY',
   'NO CHEAP WORMS',
   'FISH UNION #404',
+  'Fish Lives Matter',
+  "Bro's using a fishing rod from Temu.",
+  'Imagine needing upgrades to catch me.',
+  'Catch these fins.',
+  'Make the Ocean Great Again.',
+  'Your bait sucks.',
+  'Get a reel job.',
+  "I'd rather be caught by someone with skill…",
+  'Free my boy, he aint do nothing wrong',
+  'Bro has legendary gear and still misses.',
+  'All that gold. Still no game.',
+  'My grandma dodges faster than you.',
+  'The bait has more personality.',
+  'You cast like a land mammal.',
+  'Legendary rod. Common technique.',
+  'That hook is a cry for help.',
+  'We saw your last cast. We laughed.',
+  'Nice rod. Does it come with aim?',
+  'Unhook your ego first.',
+  'Skill issue, captain.',
+  'I told the crab about your aim.',
+  'Born to swim. Forced to dodge.',
+  'No loot until morale improves.',
+  'My cousin is your personal best.',
+  'Please cast somewhere else.',
+  'You missed. The ocean is huge.',
+  'Fishing license? Try driving lessons.',
+  'Your hook has commitment issues.',
+  'Another upgrade will not fix this.',
+  'I dodged that on airplane mode.',
+  'The worms deserve a better agent.',
+  'Your aquarium has bad reviews.',
+  'We demand dental. We have teeth.',
+  'You cannot reel in respect.',
+  'Sorry, I only bite on weekdays.',
+  'We unionized while you were aiming.',
+  'No justice. No fish sticks.',
+  'The plankton asked me to roast you.',
 ];
+
+export function pickUnionSigns(count=3,random=Math.random){
+  const pool=[...UNION_SIGNS];
+  for(let i=pool.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}
+  return pool.slice(0,Math.max(0,count));
+}
+export function wrapProtestSign(text,measure,maxWidth=116){
+  const lines=[];let line='';
+  for(const word of text.split(/\s+/)){const next=line?`${line} ${word}`:word;if(line&&measure(next)>maxWidth){lines.push(line);line=word;}else line=next;}
+  if(line)lines.push(line);return lines;
+}
 
 export function renderFishEasterEggOverlay(ctx, fish, hook, cameraY) {
   if (!fish) return;
@@ -516,16 +565,17 @@ export function renderFishEasterEggOverlay(ctx, fish, hook, cameraY) {
 
     const signText = fish.unionSign || 'BETTER BAIT!';
     ctx.font = 'bold 9px Outfit, sans-serif';
-    const textW = Math.max(58, ctx.measureText(signText).width + 12);
-    ctx.fillStyle = '#fef3c7';
-    ctx.strokeStyle = '#dc2626';
-    ctx.lineWidth = 1.8;
-    ctx.fillRect(-textW * 0.5, -52, textW, 18);
-    ctx.strokeRect(-textW * 0.5, -52, textW, 18);
-    ctx.fillStyle = '#7f1d1d';
+    // Cache word layout on this actor; never grow a long joke across the phone screen.
+    if(fish._placardText!==signText){fish._placardText=signText;fish._placardLines=wrapProtestSign(signText,s=>ctx.measureText(s).width);fish._placardWidth=Math.max(64,...fish._placardLines.map(s=>ctx.measureText(s).width))+14;}
+    const lines=fish._placardLines,textW=fish._placardWidth,height=lines.length*11+12,top=-34-height;
+    ctx.fillStyle='#764b2e';ctx.fillRect(-textW/2-2,top-2,textW+4,height+4);
+    const paper=ctx.createLinearGradient(0,top,0,top+height);paper.addColorStop(0,'#fff4cb');paper.addColorStop(1,'#dcc28d');
+    ctx.fillStyle=paper;ctx.fillRect(-textW/2,top,textW,height);
+    ctx.strokeStyle='#b85847';ctx.lineWidth=1;ctx.strokeRect(-textW/2+3,top+3,textW-6,height-6);
+    ctx.fillStyle = '#633c37';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(signText, 0, -43);
+    lines.forEach((line,i)=>ctx.fillText(line,0,top+11+i*11));
     ctx.restore();
   }
 }

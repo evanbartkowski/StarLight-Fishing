@@ -227,23 +227,28 @@ export class UIManager {
       toggle.title = minimized ? 'Open Fleet Radio' : 'Minimize Fleet Radio';
       positionFleet();
       if (!minimized) {
-        panel.querySelector('input').focus();
+        if (!matchMedia('(pointer: coarse)').matches) panel.querySelector('input').focus({preventScroll:true});
         list.scrollTop = list.scrollHeight;
       }
     });
     const hud = document.getElementById('game-hud');
     const positionFleet = () => {
-      if(panel.classList.contains('fleet-minimized')){
-        const mute=document.getElementById('btn-mute');
-        const rect=mute?.getBoundingClientRect?.(),anchor=rect?.width?rect:null;
-        panel.style.top=`${(anchor?.bottom||hud.getBoundingClientRect().bottom)+6}px`;
-        panel.style.right=`${anchor?.width?Math.max(8,(globalThis.innerWidth||0)-anchor.right+(anchor.width-34)/2):12}px`;
-      }else{panel.style.top=`${hud.getBoundingClientRect().bottom+6}px`;panel.style.right='12px';}
+      // Both states share the icon's anchor. Secondary HUD rows must not move an open radio.
+      const anchor=['btn-mute','btn-mobile-menu-toggle','hud-level'].map(id=>document.getElementById(id)?.getBoundingClientRect()).find(r=>r?.width&&r.height);
+      const viewport=window.visualViewport,topEdge=viewport?.offsetTop||0,bottomEdge=topEdge+(viewport?.height||innerHeight);
+      const iconSize=matchMedia('(pointer: coarse)').matches?44:34;
+      const top=Math.max(topEdge+8,Math.min((anchor?.bottom||48)+6,bottomEdge-100));
+      panel.style.top=`${top}px`;
+      panel.style.right=`${Math.max(8,Math.min(innerWidth-52,innerWidth-(anchor?.right||innerWidth-12)+((anchor?.width||iconSize)-iconSize)/2))}px`;
+      panel.style.maxHeight=`${Math.max(80,bottomEdge-top-8)}px`;
     };
     this.positionFleet=positionFleet;
     this.fleetHudObserver = new ResizeObserver(positionFleet);
     this.fleetHudObserver.observe(hud);
     for(const id of ['btn-mute','btn-mobile-menu-toggle']){const node=document.getElementById(id);if(node)this.fleetHudObserver.observe(node);}
+    window.addEventListener('resize',positionFleet);
+    window.visualViewport?.addEventListener('resize',positionFleet);
+    window.visualViewport?.addEventListener('scroll',positionFleet);
     positionFleet();
     const list = panel.querySelector('#fleet-messages');
     manager.onMessagesChanged = messages => {
@@ -1024,9 +1029,9 @@ export class UIManager {
     if (!panel) return false;
     panel.hidden = false;
     panel.classList.remove('fleet-minimized');
-    this.positionFleet?.();
     const content = panel.querySelector('#fleet-content');
     if (content) content.hidden = false;
+    this.positionFleet?.();
     const toggle = panel.querySelector('#fleet-toggle');
     if (toggle) {
       toggle.textContent = '\u2212';

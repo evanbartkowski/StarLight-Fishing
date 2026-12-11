@@ -60,7 +60,6 @@ export class CompanionLifeUI {
     const s=this.service.state;if((!s?.discovery&&!this.service.pendingGift)||!s.revealed||!this.service.verified)return;
     const p=this.giftPose();ctx.save();ctx.translate(p.x,p.y-cameraY);if(!this.owner.reduced)ctx.rotate(Math.sin(this.owner.time*1.1)*.08);
     const kind=s.discovery?.kind||'memory_bottle';const image=companionSprite(`gift:${kind}`,()=>discoverySVG(kind));if(image.complete&&image.naturalWidth)ctx.drawImage(image,-18,-20,36,36);
-    ctx.fillStyle='#102a3b';ctx.strokeStyle='#f3dab0';ctx.lineWidth=1;ctx.beginPath();ctx.arc(11,10,7,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle='#fff0bc';ctx.font='bold 10px sans-serif';ctx.textAlign='center';ctx.fillText('+',11,14);
     if(!this.owner.reduced)this.owner.drawParticles(ctx,'#fff0bb',5,27);ctx.restore();
   }
   async collectDiscovery() {

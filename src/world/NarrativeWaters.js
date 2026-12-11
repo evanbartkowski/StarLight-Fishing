@@ -2,7 +2,7 @@ import { SUNKEN_PAGE_BY_ID, availableSunkenPages } from '../data/SunkenPages.js'
 import { SunkenPage } from '../entities/SunkenPage.js';
 import { Fish } from '../entities/Fish.js';
 import { FISH_SPECIES } from '../data/FishData.js';
-import { npcMemory, isQuietTide } from '../systems/NPCMemory.js';
+import { npcMemory, isQuietTide, activeAldenMark } from '../systems/NPCMemory.js';
 
 export function applyNarrativeWaters(world,save,maxDepth=60){
   const memory=npcMemory(save),sea=world.currentSeaId;
@@ -59,13 +59,13 @@ export function keepNellSoundingEmpty(world,save){
 
 export function renderNarrativeSoundings(c,world,cameraY,save){
   const memory=save?.data?.npcMemories;if(!memory)return;
-  const marks=[memory.alden?.mark,memory.nell?.tip];
+  const marks=[activeAldenMark(save,world.currentSeaId),memory.nell?.tip];
   c.save();
   try{
     marks.forEach((mark,i)=>{
       if(!mark||mark.realmId!==world.currentSeaId||mark.visited)return;
       const y=world.surfaceY+mark.depth*world.pixelsPerMeter-cameraY;
-      if(y<world.surfaceY+25||y>(world.canvas?.height||1000)-50)return;
+      if(y<Math.max(25,world.surfaceY-cameraY+25)||y>(world.worldHeight||1000)-25)return;
       c.font='11px Georgia';c.fillStyle=i?'#a7d4ce':'#dfcca0';c.globalAlpha=.8;
       c.fillText(`${i?"Nell’s sounding":"Alden’s mark"} · ${mark.depth}m`,28,y-9);
       c.strokeStyle=i?'#8ebdbb80':'#d4b77f70';c.lineWidth=1;c.setLineDash([3,7]);

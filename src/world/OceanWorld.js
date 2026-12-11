@@ -1,3 +1,4 @@
+import {drawSunlitRays} from '../rendering/SunlitRays.js';
 import {drawCosmeticSky} from '../rendering/CosmeticEffects.js';
 import {OceanOptics,surfaceChop} from '../rendering/OceanOptics.js';
 import {drawDriftingCasino,CASINO_VISIT_SECONDS} from '../rendering/DriftingCasinoArt.js';
@@ -19,7 +20,7 @@ import { drawVesselHull, drawVesselForeground, getVesselLayout, getVesselRig } f
 import { premiumLook, drawPremiumVessel } from '../rendering/GemShopArt.js';
 import { COSMETICS } from '../../functions/shared/GemShopCatalog.js';
 import { drawCollectionWater } from '../rendering/CollectionArtwork.js';
-import { renderMoonReflectionAndGhostShip, renderAlienUfoEvent, UNION_SIGNS } from '../systems/EasterEggs.js';
+import { renderMoonReflectionAndGhostShip, renderAlienUfoEvent, pickUnionSigns } from '../systems/EasterEggs.js';
 import {
   generateMerchantStock,
   hitTestTravelingMerchant,
@@ -529,8 +530,9 @@ export class OceanWorld {
       this.spawnUnionPicket = false;
       const basePickX = this.worldWidth * (0.28 + Math.random() * 0.44);
       const basePickY = this.surfaceY + Math.min(activeMaxDepth * 0.5, 16) * this.pixelsPerMeter;
+      const protestSigns = pickUnionSigns(3);
       for (let u = 0; u < 3; u++) {
-        const unionSign = UNION_SIGNS[(u + Math.floor(Math.random() * UNION_SIGNS.length)) % UNION_SIGNS.length];
+        const unionSign = protestSigns[u];
         const picketer = new Fish({
           id: `easter_union_fish_${u}`,
           name: 'Striking Union Perch',
@@ -549,7 +551,7 @@ export class OceanWorld {
           swimSpeed: 0.65,
           wiggleSpeed: 4,
           lore: `Picketed the surface reef waving a miniature sign reading "${unionSign}".`,
-        }, basePickX + (u - 1) * 75, basePickY + (u % 2) * 28, fishOptions);
+        }, Math.max(82,Math.min(this.worldWidth-82,basePickX+(u-1)*100)), basePickY+(u-1)*76, fishOptions);
         picketer.isUnionFish = true;
         picketer.unionSign = unionSign;
         this.entities.fish.push(picketer);
@@ -2668,7 +2670,7 @@ export class OceanWorld {
 
     // Sea 1: Sunlit Caustics & Reef Flora (0 - 45m)
     if (this.currentSeaId === 1) {
-      this.renderCaustics(ctx, topY);
+      this.renderCaustics(ctx, this.surfaceY - cameraY);
       this.renderSunlitReefFlora(ctx, cameraY, screenHeight);
     }
 
@@ -2841,44 +2843,11 @@ export class OceanWorld {
     ctx.restore();
   }
 
-  // Sea 1: Sunlit Caustics (soft feathered sunbeams reacting gently to time of day)
-  renderCaustics(ctx, topY) {
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    const sky = worldCycle.getSkyColors?.() || { isNight: false };
-    const beamAlpha = sky.isNight ? 0.018 : 0.034;
-    for (let i = 0; i < 7; i++) {
-      const xOffset = (i * 195 + Math.sin((this.causticTimer || 0) * 0.75 + i) * 32) % (this.worldWidth + 220) - 110;
-      const sway = Math.cos((this.causticTimer || 0) * 0.55 + i * 1.1) * 18;
-      try {
-        const outerGrad = ctx.createLinearGradient(xOffset, topY, xOffset + 190 + sway, topY + 520);
-        outerGrad.addColorStop(0, `rgba(224, 242, 254, ${(beamAlpha * 0.7).toFixed(3)})`);
-        outerGrad.addColorStop(0.45, `rgba(186, 230, 253, ${(beamAlpha * 0.35).toFixed(3)})`);
-        outerGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
-        ctx.fillStyle = outerGrad;
-        ctx.beginPath();
-        ctx.moveTo(xOffset - 18, topY);
-        ctx.lineTo(xOffset + 78, topY);
-        ctx.lineTo(xOffset + 280 + sway, topY + 520);
-        ctx.lineTo(xOffset + 115 + sway, topY + 520);
-        ctx.closePath();
-        ctx.fill();
-
-        const innerGrad = ctx.createLinearGradient(xOffset, topY, xOffset + 160 + sway, topY + 420);
-        innerGrad.addColorStop(0, `rgba(255, 255, 255, ${(beamAlpha * 0.85).toFixed(3)})`);
-        innerGrad.addColorStop(0.55, `rgba(224, 242, 254, ${(beamAlpha * 0.25).toFixed(3)})`);
-        innerGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
-        ctx.fillStyle = innerGrad;
-        ctx.beginPath();
-        ctx.moveTo(xOffset + 10, topY);
-        ctx.lineTo(xOffset + 46, topY);
-        ctx.lineTo(xOffset + 215 + sway, topY + 440);
-        ctx.lineTo(xOffset + 150 + sway, topY + 440);
-        ctx.closePath();
-        ctx.fill();
-      } catch (e) {}
-    }
-    ctx.restore();
+  // Surface-anchored light fades out with real depth instead of restarting at the camera.
+  renderCaustics(ctx, surfaceScreenY) {
+    drawSunlitRays(ctx,{surfaceY:surfaceScreenY,width:this.worldWidth,height:this.worldHeight,
+      time:this.causticTimer||0,night:worldCycle.getSkyColors().isNight,weather:worldCycle.weather,
+      reduced:!!globalThis.__starlightSettings?.reducedMotion});
   }
 
   // Layered coastal gardens share the water's clipping and remain behind all game entities.

@@ -197,14 +197,7 @@ export class WorldCycle {
         }
       }
     } else {
-      // Drain existing rain drops
-      for (let i = this.rainDrops.length - 1; i >= 0; i--) {
-        const drop = this.rainDrops[i];
-        drop.y += drop.speed * deltaSec;
-        if (drop.y >= surfaceY) {
-          this.rainDrops.splice(i, 1);
-        }
-      }
+      this.rainDrops.length = 0;
     }
 
     // Update surface ripples
@@ -389,21 +382,27 @@ export class WorldCycle {
     }
 
     // 2. Gentle Rain
-    if (this.rainDrops.length > 0 && cameraY < surfaceY + 150) {
+    if (this.weather === 'RAIN' && this.rainDrops.length > 0 && cameraY < surfaceY) {
       ctx.save();
       ctx.strokeStyle = 'rgba(186, 230, 253, 0.45)';
       ctx.lineWidth = 1.3;
       ctx.beginPath();
       this.rainDrops.forEach((drop) => {
         const dy = drop.y - cameraY;
-        if (dy > -20 && dy < screenHeight + 20) {
+        if (dy > -30 && dy < Math.min(screenHeight + 20, surfaceY - cameraY)) {
+          const visibleLength = Math.min(drop.len, surfaceY - drop.y);
           ctx.moveTo(drop.x, dy);
-          ctx.lineTo(drop.x - 3, dy + drop.len);
+          ctx.lineTo(drop.x - 3 * visibleLength / drop.len, dy + visibleLength);
         }
       });
       ctx.stroke();
 
-      // Rain ripples on water
+      ctx.restore();
+    }
+
+    // Landed drops may finish their short surface ripple after the rain stops.
+    if (this.surfaceRipples.length && Math.abs(surfaceY-cameraY)<screenHeight+20) {
+      ctx.save();
       this.surfaceRipples.forEach((rip) => {
         const ry = rip.y - cameraY;
         if (ry > -20 && ry < screenHeight + 20) {
