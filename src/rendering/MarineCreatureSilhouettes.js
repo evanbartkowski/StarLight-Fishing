@@ -1,3 +1,4 @@
+import {drawSalpChain,drawTrenchTardigrade} from './TrenchInvertebrateArt.js';
 import {drawJellyAnatomy} from './AquaticAnatomy.js';
 import {drawCoralDugong,drawPacificOtter} from './CoastalMammalArt.js';
 
@@ -44,32 +45,7 @@ export function drawMarineCreature(ctx, shape, primary, secondary, finColor, wig
       return true;
     }
 
-    case 'salp': {
-      // Barrel-shaped transparent tunicate with circular muscle bands and nucleus
-      ctx.save();
-      ctx.globalAlpha *= 0.72;
-      ctx.fillStyle = primary || 'rgba(186, 230, 253, 0.4)';
-      ctx.beginPath();
-      ctx.roundRect ? ctx.roundRect(-16, -9, 32, 18, 7) : ctx.rect(-16, -9, 32, 18);
-      ctx.fill();
-
-      // Translucent muscle bands (batched)
-      ctx.strokeStyle = secondary || '#38bdf8';
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      for (let b = -10; b <= 10; b += 5) {
-        ctx.ellipse(b, 0, 2, 8, 0, 0, Math.PI * 2);
-      }
-      ctx.stroke();
-
-      // Glowing nucleus
-      ctx.fillStyle = finColor || '#f43f5e';
-      ctx.beginPath();
-      ctx.arc(8, 2, 3.2, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-      return true;
-    }
+    case 'salp': { return drawSalpChain(ctx,fish?.options?.reducedMotion||globalThis.__starlightSettings?.reducedMotion?0:t); }
 
     case 'krill': {
       // Coordinated Swarm of Luminous Translucent Euphausiid Krill with waving pleopods, tail fans & photophores
@@ -1388,29 +1364,7 @@ export function drawMarineCreature(ctx, shape, primary, secondary, finColor, wig
       return true;
     }
 
-    case 'tardigrade': {
-      // Water bear segmented plump body with stubby clawed legs
-      ctx.beginPath();
-      ctx.ellipse(0, 0, 18, 11, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      // 4 Pairs of stubby clawed legs (batched)
-      const walk = Math.sin(t * 4.5) * 3;
-      ctx.fillStyle = finColor;
-      ctx.beginPath();
-      for (let leg = -2; leg <= 1; leg++) {
-        const lx = leg * 8 + 3;
-        ctx.rect(lx - 2.5, 9, 5, 5 + (leg % 2 ? walk : -walk));
-      }
-      ctx.fill();
-
-      // Cute snout
-      ctx.fillStyle = primary;
-      ctx.beginPath();
-      ctx.arc(17, 0, 4.5, 0, Math.PI * 2);
-      ctx.fill();
-      return true;
-    }
+    case 'tardigrade': { return drawTrenchTardigrade(ctx,globalThis.__starlightSettings?.reducedMotion?0:t); }
 
     case 'marine_worm': {
       // Hydrothermal vent tube worm (Riftia pachyptila):

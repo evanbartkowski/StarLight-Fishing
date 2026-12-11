@@ -7,7 +7,7 @@ export function opticalState({timer=60,cycleDuration=600,weather='CLEAR',event=n
  const phase=((timer/cycleDuration)%1+1)%1;
  const night=clamp(-Math.cos((phase-.37)*TAU)/.8);
  const dawn=Math.exp(-Math.pow((phase-.1)/.08,2)),dusk=Math.exp(-Math.pow((phase-.675)/.09,2));
- return{night,warm:clamp(dawn+dusk),storm:event==='abyssal_storm'?1:weather==='RAIN'?.48:0,blood:event==='blood_moon'?1:0,aurora:event==='aurora_borealis'?1:0};
+ return{night,warm:clamp(dawn+dusk),storm:event==='abyssal_storm'||weather==='STORM'?1:weather==='RAIN'?.48:0,blood:event==='blood_moon'?1:0,aurora:event==='aurora_borealis'?1:0};
 }
 export function depthOptics(depth,realm=1){
  const d=Math.max(0,Number.isFinite(depth)?depth:0),zones=getRealmDepthZones(realm),pressure=clamp(d/2800),trench=clamp((d-zones[1].minDepth)/Math.max(1,zones[3].minDepth-zones[1].minDepth));
@@ -20,11 +20,13 @@ function contour(c,w,y,t,wave,offset=0){c.beginPath();for(let x=0;x<=w+12;x+=12)
 
 export class OceanOptics{
  constructor(){this.state=opticalState();this.time=0;this.bursts=[];this.previous=null;this.realm=0;this.storm=0;}
+ get dramaticWater(){return this.state.storm>=.75;}
  update(world,dt,hook,cycle){
   const step=clamp(dt/1000,0,.05),event=cycle.getGlobalEvent?.();this.time+=step;
   this.state=opticalState({timer:cycle.timer,cycleDuration:cycle.cycleDuration,weather:cycle.weather,event:event?.active?event.id:null});this.storm+=(this.state.storm-this.storm)*Math.min(1,step*1.8);
   for(let i=this.bursts.length-1;i>=0;i--){this.bursts[i].age+=step;if(this.bursts[i].age>1.9)this.bursts.splice(i,1);}
   if(this.realm!==world.currentSeaId){this.realm=world.currentSeaId;this.previous=null;this.bursts.length=0;}
+  if(!this.dramaticWater){this.bursts.length=0;this.previous=hook?{y:hook.y}:null;return;}
   if(!hook)return;
   const previous=this.previous,y=hook.y,surface=world.surfaceY;
   if(previous&&Math.abs(y-previous.y)<160&&((previous.y<surface&&y>=surface&&['CASTING','DESCENDING'].includes(hook.state))||(previous.y>surface&&y<=surface&&['REELING','SURFACED'].includes(hook.state)))){
@@ -76,6 +78,7 @@ export class OceanOptics{
   let edges=0;for(const hazard of world.entities.hazards){if(edges>=6)break;const y=hazard.y-cameraY;if(y< -90||y>h+90)continue;for(const light of lights){const dist=Math.hypot(light.x-hazard.x,light.y-hazard.y);if(dist>light.r+(hazard.radius||20))continue;const a=(1-clamp(dist/(light.r+(hazard.radius||20))))*light.alpha;c.save();c.globalAlpha=a;c.strokeStyle=light.color;c.lineWidth=3;c.beginPath();c.arc(hazard.x,y,(hazard.radius||20)*.94,Math.atan2(light.y-hazard.y,light.x-hazard.x)-1,Math.atan2(light.y-hazard.y,light.x-hazard.x)+1);c.stroke();c.restore();edges++;break;}}
  }
  drawThermoclines(c,world,cameraY,h){
+  if(!this.dramaticWater)return;
   const w=world.worldWidth,t=globalThis.__starlightSettings?.reducedMotion?0:this.time,palette=palettes[world.currentSeaId]||palettes[1];c.save();
   const pressure=depthOptics(Math.max(0,(cameraY-world.surfaceY)/world.pixelsPerMeter),world.currentSeaId).pressure;
   if(pressure>.35){c.strokeStyle=palette[0];c.lineWidth=1;for(const side of[-1,1])for(let j=0;j<2;j++){c.globalAlpha=(pressure-.35)*(.07-j*.02);c.beginPath();for(let y=0;y<=h+24;y+=24){const x=(side<0?w*.025:w*.975)+side*j*8+Math.sin(y*.014+t*.25+j)*pressure*4;y?c.lineTo(x,y):c.moveTo(x,y);}c.stroke();}}
@@ -88,9 +91,9 @@ export class OceanOptics{
  }
  drawAstralRing(c,world,cameraY){
   if(world.currentSeaId!==7)return;const y=world.surfaceY-cameraY;if(y<25)return;const w=world.worldWidth,t=globalThis.__starlightSettings?.reducedMotion?0:this.time;
-  c.save();c.beginPath();c.rect(0,0,w,y-2);c.clip();const x=w*.72,cy=y*.48,r=Math.min(w*.2,y*.56);waterLight(c,x,cy,r*1.7,'#b7a7ea',.11,.6);
-  c.translate(x,cy);c.rotate(-.17);c.strokeStyle='#b6b1e666';c.lineWidth=1.3;c.beginPath();c.ellipse(0,0,r*1.55,r*.34,0,0,TAU);c.stroke();c.strokeStyle='#ead5b673';c.lineWidth=.7;c.beginPath();c.ellipse(0,0,r*1.7,r*.39,0,.05,Math.PI+.5);c.stroke();
-  c.strokeStyle='#d8c8f18c';c.lineWidth=1.5;c.beginPath();c.ellipse(0,0,r*1.55,r*.34,0,0,Math.PI);c.stroke();c.strokeStyle='#a7bde333';c.lineWidth=.6;c.beginPath();c.ellipse(0,0,r*1.39,r*.29,0,.1,Math.PI*1.2);c.stroke();
-  for(let i=0;i<17;i++){const a=i*2.4+t*.025;c.globalAlpha=.3+Math.sin(a*3)*.15;c.fillStyle=i%3?'#b6c5ec':'#f1dfb7';c.beginPath();c.arc(Math.cos(a)*r*1.65,Math.sin(a)*r*.38,.8,0,TAU);c.fill();}c.restore();
+  c.save();c.beginPath();c.rect(0,0,w,y-2);c.clip();const x=w*.74,cy=y*.52,r=Math.min(76,w*.105,y*.31);waterLight(c,x,cy,r*1.7,'#b7a7ea',.075,.46);
+  c.translate(x,cy);c.rotate(-.21);c.strokeStyle='#b6b1e64d';c.lineWidth=.7;c.beginPath();c.ellipse(0,0,r*1.55,r*.34,0,0,TAU);c.stroke();c.strokeStyle='#ead5b666';c.lineWidth=.5;c.beginPath();c.ellipse(0,0,r*1.7,r*.39,0,.05,Math.PI+.5);c.stroke();
+  c.strokeStyle='#e5d5ee99';c.lineWidth=.9;c.beginPath();c.ellipse(0,0,r*1.55,r*.34,0,.14,Math.PI*.84);c.stroke();c.strokeStyle='#a7bde333';c.lineWidth=.4;c.beginPath();c.ellipse(0,0,r*1.39,r*.29,0,.1,Math.PI*1.2);c.stroke();
+  for(let i=0;i<9;i++){const a=i*2.4+t*.025;c.globalAlpha=.3+Math.sin(a*3)*.12;c.fillStyle=i%3?'#b6c5ec':'#f1dfb7';c.beginPath();c.arc(Math.cos(a)*r*1.65,Math.sin(a)*r*.38,i===0?1.15:.55,0,TAU);c.fill();}c.restore();
  }
 }

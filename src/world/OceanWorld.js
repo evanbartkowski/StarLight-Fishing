@@ -353,7 +353,7 @@ export class OceanWorld {
 
   // Wave height at given X
   getWaveHeight(x, timer) {
-    return surfaceChop(x, globalThis.__starlightSettings?.reducedMotion ? 0 : timer, this.optics?.storm || 0);
+    return surfaceChop(x, globalThis.__starlightSettings?.reducedMotion ? 0 : timer, this.optics?.dramaticWater ? this.optics.storm : 0);
   }
 
   getWaveSlope(x, timer) {
@@ -2268,7 +2268,87 @@ export class OceanWorld {
     if (drawSurfaceY < -80 || drawSurfaceY > maxViewportH) return;
     const sea = getSeaById(this.currentSeaId) || FANTASY_SEAS[0];
 
-    this.optics.drawSurface(ctx, this, cameraY);
+    if(this.optics.dramaticWater){this.optics.drawSurface(ctx,this,cameraY);}else{
+    ctx.save();
+    let surfaceStyle = sea.waterSurfaceColor || 'rgba(56, 189, 248, 0.45)';
+    let crestStyle = sea.skyHorizon || '#e0f2fe';
+
+    // Undulating rainbow colored water for Sea 7 (Eldritch Chrono Void)
+    if (sea.id === 7) {
+      const t = globalThis.__starlightSettings?.reducedMotion ? 0 : this.waveTimer || 0;
+      const baseHue = (t * 35) % 360;
+      try {
+        const rainbowWater = ctx.createLinearGradient(0, drawSurfaceY, this.worldWidth, drawSurfaceY);
+        rainbowWater.addColorStop(0, `hsla(${baseHue}, 85%, 60%, 0.55)`);
+        rainbowWater.addColorStop(0.25, `hsla(${(baseHue + 70) % 360}, 90%, 65%, 0.55)`);
+        rainbowWater.addColorStop(0.5, `hsla(${(baseHue + 140) % 360}, 85%, 60%, 0.55)`);
+        rainbowWater.addColorStop(0.75, `hsla(${(baseHue + 210) % 360}, 90%, 65%, 0.55)`);
+        rainbowWater.addColorStop(1, `hsla(${(baseHue + 280) % 360}, 85%, 60%, 0.55)`);
+        surfaceStyle = rainbowWater;
+
+        const rainbowCrest = ctx.createLinearGradient(0, drawSurfaceY, this.worldWidth, drawSurfaceY);
+        rainbowCrest.addColorStop(0, `hsla(${(baseHue + 30) % 360}, 100%, 80%, 0.95)`);
+        rainbowCrest.addColorStop(0.33, `hsla(${(baseHue + 110) % 360}, 100%, 82%, 0.95)`);
+        rainbowCrest.addColorStop(0.66, `hsla(${(baseHue + 200) % 360}, 100%, 82%, 0.95)`);
+        rainbowCrest.addColorStop(1, `hsla(${(baseHue + 290) % 360}, 100%, 80%, 0.95)`);
+        crestStyle = rainbowCrest;
+      } catch (e) {}
+    }
+
+    ctx.fillStyle = surfaceStyle;
+    ctx.beginPath();
+    ctx.moveTo(0, drawSurfaceY);
+
+    for (let x = 0; x <= this.worldWidth; x += 8) {
+      const wy = drawSurfaceY + this.getWaveHeight(x, this.waveTimer);
+      ctx.lineTo(x, wy);
+    }
+    ctx.lineTo(this.worldWidth, drawSurfaceY + 14);
+    ctx.lineTo(0, drawSurfaceY + 14);
+    ctx.closePath();
+    ctx.fill();
+
+    // Subtle water surface reflections of sky & boat hull shimmer
+    try {
+      const reflSky = worldCycle.getSkyColors();
+      const reflGrad = ctx.createLinearGradient(0, drawSurfaceY, 0, drawSurfaceY + 34);
+      reflGrad.addColorStop(0, reflSky.isNight ? 'rgba(148, 163, 184, 0.16)' : 'rgba(224, 242, 254, 0.22)');
+      reflGrad.addColorStop(1, 'rgba(15, 23, 42, 0)');
+      ctx.fillStyle = reflGrad;
+      ctx.fillRect(0, drawSurfaceY + 2, this.worldWidth, 32);
+
+      const tWave = globalThis.__starlightSettings?.reducedMotion ? 0 : this.waveTimer || 0;
+      ctx.fillStyle = reflSky.isNight ? 'rgba(186, 230, 253, 0.12)' : 'rgba(255, 255, 255, 0.16)';
+      for (let r = 0; r < 6; r++) {
+        const rx = ((r * 210 + Math.sin(tWave * 0.9 + r) * 35) % (this.worldWidth + 100)) - 50;
+        const ry = drawSurfaceY + 6 + (r % 3) * 7 + Math.sin(tWave * 1.8 + r) * 1.5;
+        ctx.beginPath();
+        ctx.ellipse(rx, ry, 28 + (r % 2) * 18, 1.8, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      if (this.boat && Number.isFinite(this.boat.x)) {
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.14)';
+        for (let sh = 0; sh < 3; sh++) {
+          ctx.beginPath();
+          ctx.ellipse(this.boat.x + Math.sin(tWave * 2 + sh) * 8, drawSurfaceY + 8 + sh * 6, 48 - sh * 10, 2.4, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    } catch (e) {}
+
+    // Crest line matching sea horizon tint or undulating rainbow
+    ctx.strokeStyle = crestStyle;
+    ctx.lineWidth = sea.id === 7 ? 4 : 3;
+    ctx.beginPath();
+    for (let x = 0; x <= this.worldWidth; x += 8) {
+      const wy = drawSurfaceY + this.getWaveHeight(x, this.waveTimer);
+      if (x === 0) ctx.moveTo(x, wy);
+      else ctx.lineTo(x, wy);
+    }
+    ctx.stroke();
+    ctx.restore();
+
+    }
 
     // Moon Reflection column & Summoned Spectral Ghost Ship on Night horizon
     renderMoonReflectionAndGhostShip(ctx, this.worldWidth, this.surfaceY, cameraY, this.waveTimer || 0, worldCycle.getSkyColors(), this.ghostShipState);

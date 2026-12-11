@@ -1,3 +1,4 @@
+import './ui/HarborNoticeboard.css';
 import './ui/TideRenewal.css';
 import {FishNameplate,hoveredEntity} from './ui/FishNameplate.js';
 import { initializeInstallGame } from './ui/InstallGame.js';

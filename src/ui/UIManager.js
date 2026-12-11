@@ -1,3 +1,4 @@
+import {openHarborNotices} from './HarborNoticeboard.js';
 import {settingsView,bindSettingsCategories} from './SettingsView.js';
 import {showSaleNotice} from './SaleNotice.js';
 import {updateDailyHud,animateDailyClaim} from './DailyHud.js';
@@ -3007,117 +3008,7 @@ export class UIManager {
   }
 
   // Harbor Noticeboard Quests Modal
-  openQuestsModal() {
-    this.activeModal = 'quests';
-    if (!this.questSystem) return;
-
-    const quests = this.questSystem.getActiveQuests();
-    const completedTotal = this.saveSystem.data.quests?.completedCount || 0;
-
-    let questsHtml = `
-      <div class="quests-container" style="padding: 6px 0; max-width: 680px; margin: 0 auto; text-align: center;">
-        <div style="background: rgba(15, 23, 42, 0.7); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 10px; padding: 16px 20px; margin-bottom: 20px; display: flex; flex-direction: column; align-items: center; text-align: center; justify-content: center; gap: 10px;">
-          <div>
-            <h3 style="margin: 0; color: #f8fafc; font-size: 1.15rem; display: flex; align-items: center; justify-content: center; gap: 8px;">
-              <span class="quest-art-sm">${QUEST_ART.noticeboard}</span> Harbor Noticeboard
-            </h3>
-            <p style="margin: 4px 0 0 0; color: #94a3b8; font-size: 0.88rem; text-align: center;">Complete daily coastal tasks to earn gold, research XP, and unique loot rewards!</p>
-          </div>
-          <div style="background: rgba(30, 41, 59, 0.8); padding: 6px 16px; border-radius: 20px; font-size: 0.85rem; color: #fef08a; font-weight: 700; border: 1px solid rgba(254, 240, 138, 0.2); margin: 0 auto; display: inline-flex; align-items: center; gap: 6px;">
-            <span class="quest-art-xs">${MISC_ART.trophyCup}</span> ${completedTotal} Missions Completed
-          </div>
-        </div>
-
-        <div class="quests-grid" style="display: flex; flex-direction: column; align-items: center; gap: 14px; width: 100%;">
-    `;
-
-    quests.forEach((q) => {
-      const pct = Math.min(100, Math.round((q.current / q.target) * 100));
-      const isComplete = q.isComplete;
-      const qArt = QUEST_ART[q.category] || QUEST_ART.fishing;
-      const rArt = q.realmId && REALM_ART[q.realmId] ? `<span class="quest-art-xs">${REALM_ART[q.realmId]}</span>` : '';
-      const lootArt = q.rewardLoot
-        ? (q.rewardLoot.kind === 'crate' ? QUEST_ART.lootCrate : q.rewardLoot.kind === 'coins_bonus' ? QUEST_ART.lootGold : QUEST_ART.lootBuff)
-        : '';
-
-      questsHtml += `
-        <div class="quest-card" data-quest-card="${q.id}" data-claimable="${isComplete&&!q.claimed}" style="background: ${isComplete ? 'rgba(30, 41, 59, 0.95)' : 'rgba(15, 23, 42, 0.8)'}; border: 1px solid ${isComplete ? '#f59e0b' : 'rgba(255, 255, 255, 0.08)'}; border-radius: 12px; padding: 18px 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 14px; width: 100%; box-sizing: border-box; transition: all 0.2s;">
-          <div style="display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; width: 100%;">
-            <div class="quest-art-icon" style="background: rgba(0, 0, 0, 0.35); width: 58px; height: 58px; border-radius: 14px; display: flex; align-items: center; justify-content: center; margin: 0 auto; border: 1px solid rgba(56,189,248,0.22);">
-              ${qArt}
-            </div>
-            <div style="display: flex; flex-direction: column; align-items: center; text-align: center; width: 100%;">
-              <div style="display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap;">
-                <h4 style="margin: 0; color: #f8fafc; font-size: 1.05rem; text-align: center;">${q.title}</h4>
-                ${q.rarity === 'rare' ? `<span style="font-size: 0.75rem; text-transform: uppercase; background: rgba(240, 171, 252, 0.2); color: #f0abfc; border: 1px solid rgba(240, 171, 252, 0.4); padding: 2px 7px; border-radius: 4px; font-weight: 700;">RARE QUEST</span>` : ''}
-                <span style="font-size: 0.75rem; text-transform: uppercase; background: rgba(56, 189, 248, 0.15); color: #38bdf8; padding: 2px 7px; border-radius: 4px; font-weight: 700;">${q.category}</span>
-                <span style="font-size: 0.75rem; background: rgba(245, 158, 11, 0.15); color: #facc15; padding: 2px 7px; border-radius: 4px; font-weight: 700; display:inline-flex; align-items:center; gap:4px;">${rArt} Sea ${q.realmId}: ${q.realmName || 'Sunlit Shoals'}</span>
-              </div>
-              <p style="margin: 6px 0 10px 0; color: #cbd5e1; font-size: 0.88rem; line-height: 1.4; text-align: center; max-width: 520px;">${q.description}</p>
-
-              <div style="display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; max-width: 280px; margin: 0 auto;">
-                <div style="flex: 1; height: 8px; background: rgba(0, 0, 0, 0.5); border-radius: 999px; overflow: hidden;">
-                  <div style="height: 100%; width: ${pct}%; background: ${isComplete ? '#22c55e' : '#38bdf8'}; transition: width 0.3s;"></div>
-                </div>
-                <span style="font-size: 0.82rem; color: #94a3b8; font-weight: 700;">${q.current} / ${q.target}${q.unit || ''}</span>
-              </div>
-            </div>
-          </div>
-
-          <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; width: 100%;">
-            <div style="font-size: 0.95rem; color: #fef08a; font-weight: 700; text-align: center;">
-              +$${q.rewardCoins.toLocaleString()} Coins • +${q.rewardXp} XP ${q.rewardGems ? `• <span style="color:#f0abfc;">+${q.rewardGems} Gem${q.rewardGems > 1 ? 's' : ''}</span>` : ''}
-              ${q.realmId > 1 ? `<span style="display: block; font-size: 0.76rem; color: #38bdf8; font-weight: 600; margin-top: 2px;">Scaled for ${q.realmName}</span>` : ''}
-            </div>
-            ${q.rewardLoot ? `
-              <div class="quest-loot-pill" title="${q.rewardLoot.desc}">
-                <span class="quest-art-xs">${lootArt}</span>
-                <strong>${q.rewardLoot.name}</strong>
-                <span class="quest-loot-sub">· ${q.rewardLoot.desc}</span>
-              </div>
-            ` : ''}
-            ${
-              isComplete
-                ? `<button class="btn btn-primary btn-claim-quest" data-quest="${q.id}" style="padding: 9px 24px; font-size: 0.92rem; font-weight: 700; background: #f59e0b; border-color: #d97706; color: #1e293b; margin: 0 auto;">
-                    Claim Reward
-                   </button>`
-                : `<button class="btn btn-disabled" disabled style="padding: 8px 20px; font-size: 0.85rem; opacity: 0.6; margin: 0 auto;">In Progress (${pct}%)</button>`
-            }
-          </div>
-        </div>
-      `;
-    });
-
-    questsHtml += `
-        </div>
-        <div style="margin-top: 18px; text-align: center; color: #94a3b8; font-size: 0.85rem; background: rgba(15, 23, 42, 0.5); padding: 10px; border-radius: 8px;">
-          <em>When you claim a mission, a new harbor notice will take its place immediately!</em>
-        </div>
-      </div>
-    `;
-
-    this.openModal("Harbor Noticeboard Quests", questsHtml);
-
-    document.querySelectorAll('.btn-claim-quest').forEach((btn) => {
-      const handleClaim = (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        const qId = e.currentTarget.dataset.quest;
-        const claimed = this.questSystem.claimQuest(qId);
-        if (claimed) {
-          soundManager.playQuestComplete();
-          const gemsText = claimed.rewardGems ? ` • +${claimed.rewardGems} Gems` : '';
-          const lootText = claimed.rewardLoot ? ` • ${claimed.rewardLoot.icon} ${claimed.rewardLoot.name}` : '';
-          this.showToast(`🎉 Quest Claimed! ${claimed.title} (+$${claimed.rewardCoins.toLocaleString()} • +${claimed.rewardXp} XP${gemsText}${lootText})!`);
-          this.openQuestsModal();
-        }
-      };
-      btn.addEventListener('click', handleClaim);
-      btn.addEventListener('pointerdown', (e) => e.stopPropagation());
-      btn.addEventListener('mousedown', (e) => e.stopPropagation());
-      btn.addEventListener('touchstart', (e) => e.stopPropagation(), { passive: true });
-    });
-  }
+  openQuestsModal() { return openHarborNotices(this); }
 
   // Shared workshop keeps pointer, keyboard, and saved restoration progress together.
   openRestorationDesk(relicItem, onDone) {

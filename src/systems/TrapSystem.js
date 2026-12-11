@@ -61,8 +61,8 @@ export class TrapSystem {
     const capacity = this.getStorageCapacity();
     const items = this.getStoredItems();
 
-    // Accumulate time (supports tab being backgrounded!)
-    this.cycleTimer += elapsedSeconds;
+    // A full holding net cannot bank more catches while the player is away.
+    this.cycleTimer = items.length >= capacity ? 0 : this.cycleTimer + elapsedSeconds;
 
     const cyclesToRun = Math.floor(this.cycleTimer / this.cycleTimeSeconds);
     if (cyclesToRun > 0 && items.length < capacity) {
@@ -78,6 +78,7 @@ export class TrapSystem {
           caughtAt: Date.now(),
         });
       }
+      if (items.length >= capacity) this.cycleTimer = 0;
       this.saveSystem.save();
     }
 
@@ -150,6 +151,8 @@ export class TrapSystem {
 
     // Clear holding net
     this.saveSystem.data.traps.items = [];
+    this.cycleTimer = 0;
+    this.lastTickTime = Date.now();
     this.saveSystem.addCoins(totalGold);
     this.saveSystem.addXp(totalXp);
     this.saveSystem.data.stats.totalTrapsHarvested = (this.saveSystem.data.stats.totalTrapsHarvested || 0) + harvestedList.length;

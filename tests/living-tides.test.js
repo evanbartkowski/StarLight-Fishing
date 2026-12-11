@@ -3,7 +3,7 @@ import {REALM_CINEMATICS} from '../src/data/RealmCinematics.js';
 import * as behavior from '../src/rendering/SanctuaryFishBehavior.js';
 import * as water from '../src/rendering/SanctuaryWater.js';
 import {DriftItemManager} from '../src/entities/DriftItems.js';
-test('all seven ceremonies are shorter and bring the perk reveal forward',()=>{for(const c of Object.values(REALM_CINEMATICS)){assert.ok(c.duration<=16);assert.ok(c.revealAt>=5&&c.revealAt<=8);assert.ok(c.duration-c.revealAt>=6);}});
+test('all seven ceremonies hold their opening long enough to read and preserve a full perk reveal',()=>{for(const c of Object.values(REALM_CINEMATICS)){assert.ok(c.duration<=18);assert.ok(c.titleFadeAt>=8);assert.ok(c.revealAt>=9&&c.revealAt<=10);assert.ok(c.titleFadeAt+1<c.revealAt);assert.ok(c.duration-c.revealAt>=6);}});
 test('aquarium daylight blends continuously through dawn, noon, sunset and midnight',()=>{
  assert.equal(typeof water.aquariumDaylight,'function');const cycle=720000;
  const night=water.aquariumDaylight(0),day=water.aquariumDaylight(cycle*.5),sunset=water.aquariumDaylight(cycle*.75);

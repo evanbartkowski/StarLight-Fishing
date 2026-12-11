@@ -1,3 +1,4 @@
+import {CEREMONY_DURATION,CEREMONY_REVEAL,CEREMONY_MUSIC} from './RealmCeremonyMusic.js';
 import {ZONE_ALMANAC_DATA} from './almanac.config.js';
 import {REALM_SCORE_ASSETS} from './RealmScoreAssets.js';
 const chapters=[
@@ -9,4 +10,4 @@ const chapters=[
  {ordinal:'sixth',scene:'hellfire',quote:'The deep does not kindle its fires to end the world, but to teach it how to begin again.',colors:['#160e1c','#733637','#f7cd8c','#d57754'],creatures:['grotto_mythic_phoenix','realm_6_volcanic_glass_ray','realm_6_brimstone_seahorse']},
  {ordinal:'seventh',scene:'chrono',quote:'At the edge of every ending, the tide keeps one more beginning in its hands.',colors:['#040a1d','#262351','#e1cef8','#81c7d7'],creatures:['chrono_whale','realm_7_visitor_0','realm_7_quantum_veil_ray']},
 ];
-export const REALM_CINEMATICS=Object.fromEntries(chapters.map((chapter,index)=>{const id=index+1,zone=ZONE_ALMANAC_DATA[`sea_${id}`];return[id,{id,...chapter,name:zone.name,perk:zone.perk,title:`Congratulations on conquering the ${chapter.ordinal} realm, ${zone.name}.`,score:REALM_SCORE_ASSETS[id],duration:16,revealAt:7.6}];}));
+export const REALM_CINEMATICS=Object.fromEntries(chapters.map((chapter,index)=>{const id=index+1,zone=ZONE_ALMANAC_DATA[`sea_${id}`];return[id,{id,...chapter,name:zone.name,perk:zone.perk,title:`Congratulations on conquering the ${chapter.ordinal} realm, ${zone.name}.`,score:REALM_SCORE_ASSETS[id],music:CEREMONY_MUSIC[id],duration:CEREMONY_DURATION,revealAt:CEREMONY_REVEAL,titleFadeAt:8.1}];}));

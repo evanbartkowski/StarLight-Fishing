@@ -101,7 +101,9 @@ export class Fish {
     this.species = species;
     this.speciesId = species.id;
     this.artworkBounds = species.previewBounds || (species.shape === 'mermaid' ? MERMAID_PREVIEW_BOUNDS
-      : species.shape === 'seahorse' ? { width: 60, height: 84 } : null);
+      : species.shape === 'seahorse' ? { width: 60, height: 84 }
+      : species.shape === 'salp' ? {width:90,height:40}
+      : species.shape === 'tardigrade' ? {width:66,height:50} : null);
     this.isMisleadingMonster = species.id === 'easter_misleading_monster';
     this.isIllusion = !!species.isIllusion || species.id === 'moonlit_koi';
     this.name = species.name.replace(/^(?:sea|realm)[_ ]*\d+[_ :?-]+/i, '');

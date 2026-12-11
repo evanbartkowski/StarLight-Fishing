@@ -1,4 +1,4 @@
-// Seven original sixteen-second orchestral finales. GeneralUser GS instruments;
+// Seven original eighteen-second orchestral finales. GeneralUser GS instruments;
 // the existing instrument license is shipped beside the scores.
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import {execFileSync} from 'node:child_process';
@@ -7,39 +7,12 @@ import path from 'node:path';
 const options=Object.fromEntries(process.argv.slice(2).reduce((a,v,i,all)=>i%2===0?[...a,[v.replace(/^--/,''),all[i+1]]]:a,[]));
 if(!options.synth||!options.soundfont||!options.ffmpeg)throw Error('Use --synth PATH --soundfont PATH --ffmpeg PATH');
 const scratch=path.resolve('.qa/realm-score'),out=path.resolve('public/audio/realm-mastery');await mkdir(scratch,{recursive:true});
-const TPQ=480,BAR=1920,BPM=126;
-const vlq=n=>{const result=[n&127];while(n>>=7)result.unshift((n&127)|128);return result;};
-const u32=n=>{const b=Buffer.alloc(4);b.writeUInt32BE(n);return b;};
-function score(realm){
- const root=[50,52,57,48,53,50,52][realm-1],minor=[2,6,7].includes(realm),events=[];
- const emit=(tick,bytes)=>events.push([Math.max(0,Math.round(tick)),bytes]);
- emit(0,[255,81,3,...Buffer.from(Math.round(60000000/BPM).toString(16).padStart(6,'0'),'hex')]);
- const programs=[48,52,42,60,73,46,8,49,47],pans=[28,92,44,77,103,22,108,70,60];
- programs.forEach((program,ch)=>{emit(0,[192|ch,program]);for(const[cc,value]of[[10,pans[ch]],[91,90],[7,[90,57,77,83,65,69,52,68,72][ch]]])emit(0,[176|ch,cc,value]);});
- const note=(ch,key,at,length,velocity)=>{emit(at,[144|ch,Math.max(0,Math.min(127,key)),Math.max(1,Math.min(127,Math.round(velocity)))]);emit(at+length,[128|ch,key,0]);};
- const chords=[[0,minor?3:4,7,14],[-3,0,4,7],[-5,0,minor?3:4,9],[-5,2,7,12],[0,4,7,14],[-5,0,4,9],[2,7,11,14],[0,4,7,14]];
- const motifs=[[7,9,12,16,14,12],[7,10,14,15,14,12],[7,11,14,19,16,14],[4,7,12,14,16,12],[12,16,19,21,19,16],[0,7,10,14,15,12],[7,14,15,19,16,12]];
- for(let beat=0;beat<34;beat++){const expression=beat<=16?32+beat*4.2:103-(beat-16)*3.7;for(const ch of[0,1,2,3,7])emit(beat*TPQ,[176|ch,11,Math.round(Math.max(26,Math.min(115,expression)))]);}
- chords.forEach((chord,bar)=>{
-  const at=bar*BAR,velocity=[42,48,57,69,96,81,72,58][bar];
-  chord.forEach((tone,i)=>{note(0,root+12+tone,at+i*8,BAR+100,velocity-i*3);if(bar>=2)note(7,root+24+tone,at+24+i*8,BAR+100,velocity*.52);if(bar>=3)note(1,root+12+tone,at+22,BAR+160,velocity*.54);});
-  note(2,root+chord[0]-12,at,BAR+50,velocity*.77);
-  for(let step=0;step<(bar<3?8:16);step++){const tone=chord[(step+realm%3)%4];note(5,root+12+tone+(step%8>=4?12:0),at+step*BAR/(bar<3?8:16),TPQ*.9,velocity*.39+step%4*2);}
-  for(let step=0;step<3;step++)note(bar<3||realm===5?4:3,root+12+motifs[realm-1][(bar+step)%6],at+step*TPQ*1.25,TPQ*1.12,velocity*.75);
-  if([2,3,5,7].includes(realm))for(let step=0;step<4;step++)note(6,root+24+chord[(step+realm)%4],at+step*TPQ+70,TPQ*1.4,velocity*.3);
-  if([3,4,6].includes(bar))for(const tone of chord.slice(0,3))note(3,root+tone,at,TPQ*3.5,velocity*.72);
- });
- for(let i=0;i<16;i++)note(8,root-12,BAR*4-TPQ*1.8+i*TPQ*.11,TPQ*.19,24+i*2.8);
- note(9,49,BAR*4,TPQ*4,46);note(8,root-12,BAR*4,TPQ*2,82);
- for(const tone of[0,7,12,16])note(6,root+24+tone,BAR*4+tone*3,TPQ*3.2,37);
- const track=[];let previous=0;for(const[tick,bytes]of events.sort((a,b)=>a[0]-b[0])){track.push(...vlq(tick-previous),...bytes);previous=tick;}track.push(0,255,47,0);
- return Buffer.concat([Buffer.from('MThd'),u32(6),Buffer.from([0,0,0,1,1,224]),Buffer.from('MTrk'),u32(track.length),Buffer.from(track)]);
-}
+import {ceremonyMidi} from './lib/realm-finale-score.mjs';
 const assets={};
 for(let realm=1;realm<=7;realm++){
- const midi=path.join(scratch,`finale-${realm}.mid`),wav=path.join(scratch,`finale-${realm}.wav`),mp3=path.join(scratch,`finale-${realm}.mp3`);await writeFile(midi,score(realm));
+ const midi=path.join(scratch,`finale-${realm}.mid`),wav=path.join(scratch,`finale-${realm}.wav`),mp3=path.join(scratch,`finale-${realm}.mp3`);await writeFile(midi,ceremonyMidi(realm));
  execFileSync(options.synth,['-ni','-g','.55','-r','44100','-o','synth.reverb.room-size=.86','-o','synth.reverb.damp=.3','-o','synth.reverb.level=.45','-F',wav,options.soundfont,midi],{stdio:'pipe'});
- execFileSync(options.ffmpeg,['-y','-v','error','-i',wav,'-t','16','-af','afade=t=in:d=0.9,afade=t=out:st=13.2:d=2.8,loudnorm=I=-21.5:TP=-1.8:LRA=10','-codec:a','libmp3lame','-b:a','160k',mp3],{stdio:'pipe'});
+ execFileSync(options.ffmpeg,['-y','-v','error','-i',wav,'-t','18','-af','apad=whole_dur=18,afade=t=in:d=1.1,afade=t=out:st=15.1:d=2.9,loudnorm=I=-21.5:TP=-1.8:LRA=10,aresample=44100,apad=whole_dur=18,atrim=duration=18','-ar','44100','-codec:a','libmp3lame','-b:a','160k',mp3],{stdio:'pipe'});
  const data=await readFile(mp3),digest=createHash('sha256').update(data).digest('hex').slice(0,12),name=`finale-${realm}-${digest}.mp3`;await writeFile(path.join(out,name),data);assets[realm]='/audio/realm-mastery/'+name;console.log(`Rendered realm ${realm}: ${name}`);
 }
 await writeFile('src/data/RealmScoreAssets.js','// Generated by scripts/render-realm-scores.mjs\nexport const REALM_SCORE_ASSETS='+JSON.stringify(assets,null,2)+';\n');

@@ -1,4 +1,5 @@
 // EasterEggs.js — Whimsical hidden easter eggs across the Seven Seas
+import {waterLight} from '../rendering/WaterLight.js';
 
 export const CONSTELLATION_FISH_STARS = [
   { id: 'nose', nx: 1, ny: .5, label: 'Snout Star' },
@@ -40,6 +41,7 @@ export function renderFishConstellation(ctx, state, screenWidth, surfaceY, camer
   ctx.save();
   try {
     ctx.globalAlpha *= fadeAlpha;
+    if(solved){drawCompletedConstellation(ctx,pts,state,time);return;}
     // Faint guide lines between already-lit adjacent stars (or full silhouette when solved)
     ctx.lineCap = 'round';
     for (const [aIdx, bIdx] of CONSTELLATION_EDGES) {
@@ -105,6 +107,23 @@ export function renderFishConstellation(ctx, state, screenWidth, surfaceY, camer
   }
 }
 
+function drawCompletedConstellation(c,pts,state,time){
+ const reduced=!!globalThis.__starlightSettings?.reducedMotion,t=reduced?0:time,p=reduced?1:Math.min(1,(state.revealAge??2)/1.8),ease=p*p*(3-2*p),left=pts[3].x,right=pts[0].x,w=right-left,top=pts[1].y,h=pts[4].y-top,cy=pts[0].y;
+ // The completed fish glides away from the right-hand horizon landmarks; targets stay put until solved.
+ c.translate(-Math.min(w*.7,Math.max(0,left-20))*ease,0);
+ const outline=q=>{q.moveTo(right,cy);q.bezierCurveTo(left+w*.87,top+h*.07,left+w*.64,top-h*.05,left+w*.35,cy-h*.12);q.lineTo(left,top);q.quadraticCurveTo(left+w*.08,cy,left,top+h);q.lineTo(left+w*.35,cy+h*.11);q.bezierCurveTo(left+w*.56,top+h*1.1,left+w*.83,top+h*.82,right,cy);};
+ waterLight(c,left+w*.57,cy,w*.64,'#a9b8ed',.12+ease*.11,.35);
+ c.save();c.beginPath();outline(c);c.clip();const silk=c.createLinearGradient(left,top,right,top+h);silk.addColorStop(0,'#a3e8df12');silk.addColorStop(.5,'#aba0e455');silk.addColorStop(1,'#f3d8ad22');c.fillStyle=silk;c.fillRect(left-5,top-10,w+10,h+20);
+ for(let i=0;i<6;i++){const x=left+w*(.13+i*.14),y=cy+Math.sin(t*.18+i*1.4)*h*.21;waterLight(c,x,y,w*.25,['#51b7d8','#8d55c8','#c66baf'][i%3],(.25+ease*.18),.7);}
+ for(let i=0;i<28;i++){const x=left+((i*47.13)%w),y=top+((i*23.77)%h)+Math.sin(t*.25+i)*1.3;c.globalAlpha=(.4+Math.sin(t*.7+i)*.22)*ease;c.fillStyle=i%3?'#ddf5f1':'#f7dfb5';c.beginPath();c.arc(x,y,i%7===0?1.4:.65,0,Math.PI*2);c.fill();}c.restore();
+ const edge=c.createLinearGradient(left,top,right,top+h);edge.addColorStop(0,'#a7dfed');edge.addColorStop(.45,'#c4b9f2');edge.addColorStop(1,'#f0ddb9');c.strokeStyle=edge;c.lineWidth=.7+ease*.45;c.beginPath();outline(c);c.stroke();
+ c.globalAlpha*=.42;for(const[a,b]of CONSTELLATION_EDGES){c.beginPath();c.moveTo(pts[a].x,pts[a].y);c.lineTo(pts[b].x,pts[b].y);c.stroke();}c.globalAlpha/=.42;
+ c.lineWidth=.75;c.beginPath();c.moveTo(left+w*.69,top+h*.19);c.quadraticCurveTo(left+w*.52,cy,left+w*.7,top+h*.84);c.moveTo(left+w*.49,top+h*.72);c.quadraticCurveTo(left+w*.58,top+h*.97,left+w*.6,top+h*.65);c.stroke();
+ for(let i=0;i<pts.length;i++){const n=pts[i],r=2.6+ease*.8+Math.sin(t*.8+i)*.25;waterLight(c,n.x,n.y,13+ease*5,i%2?'#adc4ed':'#efd7ac',.48);c.fillStyle='#fff2d5';c.beginPath();c.moveTo(n.x-r*1.8,n.y);c.quadraticCurveTo(n.x-r*.15,n.y-r*.2,n.x,n.y-r*1.8);c.quadraticCurveTo(n.x+r*.15,n.y-r*.2,n.x+r*1.8,n.y);c.quadraticCurveTo(n.x+r*.15,n.y+r*.2,n.x,n.y+r*1.8);c.quadraticCurveTo(n.x-r*.15,n.y+r*.2,n.x-r*1.8,n.y);c.fill();}
+ const eyeX=right-w*.14,eyeY=cy-h*.1;c.fillStyle='#f9f6df';c.beginPath();c.arc(eyeX,eyeY,2,0,Math.PI*2);c.fill();
+ if(ease<1){c.globalAlpha*=(1-ease)*.6;c.strokeStyle='#d4e5f6';c.lineWidth=.7;c.beginPath();c.ellipse(left+w*.56,cy,w*(.51+ease*.2),h*(.64+ease*.4),-.08,0,Math.PI*2);c.stroke();}
+}
+
 export function handleConstellationClick(state, clickX, clickY, screenWidth, surfaceY, cameraY) {
   if (!state?.active || state.solved || cameraY >= surfaceY || state.alpha <= .01 || !Number.isFinite(clickX) || !Number.isFinite(clickY)) return { hit: false };
   const pts = getConstellationScreenCoords(screenWidth, surfaceY, cameraY);
@@ -120,7 +139,7 @@ export function handleConstellationClick(state, clickX, clickY, screenWidth, sur
     const wasNew = !state.clicked.has(star.id);
     state.clicked.add(star.id);
     const completed = state.clicked.size >= pts.length;
-    if (completed) state.solved = true;
+    if (completed) {state.solved=true;state.revealAge=0;state.remainingSec=Math.max(state.remainingSec||0,12);}
     return { hit: true, wasNew, star, completed, clickedCount: state.clicked.size, total: pts.length };
   }
   return { hit: false };

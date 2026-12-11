@@ -97,10 +97,12 @@ export class WorldCycle {
       this.constellationState.active = spawn;
       this.constellationState.clicked = new Set();
       this.constellationState.solved = false;
+      this.constellationState.revealAge = 0;
       this.constellationState.remainingSec = spawn ? Math.min(180, Math.max(1, this.cycleDuration - this.timer - 5)) : 0;
       this.constellationState.alpha = 1;
     }
     if (this.constellationState.active && deltaSec > 0) {
+      if(this.constellationState.solved)this.constellationState.revealAge=(this.constellationState.revealAge||0)+deltaSec;
       this.constellationState.remainingSec = Math.max(0, (this.constellationState.remainingSec || 0) - deltaSec);
       this.constellationState.alpha = this.constellationState.remainingSec < 15
         ? Math.max(0, this.constellationState.remainingSec / 15)
