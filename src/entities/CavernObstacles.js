@@ -1,3 +1,4 @@
+import {drawCrabAnatomy,drawJellyAnatomy} from '../rendering/AquaticAnatomy.js';
 // Living Cave Obstacles & Interactive Cavern Discoveries
 // Stationary Jellyfish, Territorial Crabs, Carnivorous Plants, Giant Clams, Explorer Journal Pages & Mysterious Eggs
 import { drawThreatAura } from '../rendering/ThreatAura.js';
@@ -395,7 +396,6 @@ export class CavernLivingObstacle {
     }
 
     if (this.kind === 'jellyfish') {
-      const pulse = 1 + Math.sin(t * 2.8) * 0.08;
       // Venomous trailing sting trail for sting-bearing cavern jellies
       if (this.hasStingTrail && this.stingTrail?.length) {
         c.save();
@@ -419,28 +419,7 @@ export class CavernLivingObstacle {
       c.fillStyle = aura;
       c.beginPath(); c.arc(0, -4, 36, 0, TAU); c.fill();
 
-      // Trailing sting tentacles
-      for (let i = -3; i <= 3; i++) {
-        c.strokeStyle = i % 2 ? this.accent : this.color;
-        c.lineWidth = i === 0 ? 2 : 1.4;
-        c.beginPath();
-        c.moveTo(i * 4, 2);
-        c.bezierCurveTo(i * 5 + Math.sin(t * 3 + i) * 5, 13, i * 3 - Math.cos(t * 2.5 + i) * 6, 22, i * 4 + Math.sin(t * 2 + i) * 4, 30);
-        c.stroke();
-      }
-      // Dome bell
-      c.fillStyle = this.color;
-      c.strokeStyle = '#ffffffaa';
-      c.lineWidth = 1.4;
-      c.beginPath();
-      c.ellipse(0, -4, 18 * pulse, 13 / pulse, 0, Math.PI, TAU);
-      c.quadraticCurveTo(0, 4, -18 * pulse, -4);
-      c.fill(); c.stroke();
-      // Bell photophore spots
-      c.fillStyle = this.accent;
-      for (const sx of [-7, 0, 7]) {
-        c.beginPath(); c.arc(sx, -8, 2.2, 0, TAU); c.fill();
-      }
+      c.save();c.scale(1,.9);drawJellyAnatomy(c,{name:this.name},this.color,this.accent,'#91b5c7',t);c.restore();
     } else if (this.kind === 'crab') {
       const facing = this.side === 'right' ? -1 : 1;
       const crouchScaleY = this.crabAmbushPhase === 'crouch' ? 0.78 : this.crabAmbushPhase === 'telegraph' ? .86 : this.crabAmbushPhase === 'lunge' ? 1.06 : 1;
@@ -450,30 +429,7 @@ export class CavernLivingObstacle {
       c.beginPath(); c.ellipse(-10, 12, 22, 8, 0, 0, TAU); c.fill();
       c.fillStyle = '#334155';
       c.beginPath(); c.ellipse(2, 12, 20, 6.5, 0, 0, TAU); c.fill();
-      // Scuttling armored legs
-      c.strokeStyle = '#fb7185';
-      c.lineWidth = 2.6;
-      for (const lx of [-14, -7, 7, 14]) {
-        const lift = Math.sin(t * 7 + lx) * 2.5;
-        c.beginPath(); c.moveTo(lx * 0.6, 4); c.lineTo(lx, 10 + lift); c.stroke();
-      }
-      // Snapping pincers raised when alert
-      const clawRaise = this.alert * 7 + Math.sin(t * 5) * 2;
-      c.fillStyle = '#f43f5e'; c.strokeStyle = '#fecdd3'; c.lineWidth = 1.3;
-      for (const sx of [-17, 17]) {
-        c.beginPath();
-        c.arc(sx, -4 - clawRaise, 6.5, 0.4, TAU - 0.4);
-        c.lineTo(sx, -4 - clawRaise);
-        c.closePath(); c.fill(); c.stroke();
-      }
-      // Carapace shell & crystal barnacles
-      c.fillStyle = '#e11d48';
-      c.beginPath(); c.ellipse(0, 1, 16, 10, 0, 0, TAU); c.fill(); c.stroke();
-      c.fillStyle = this.accent;
-      c.beginPath(); c.arc(-4, -2, 3, 0, TAU); c.arc(4, 0, 2.2, 0, TAU); c.fill();
-      // Angry stalked eyes
-      c.fillStyle = '#fde047';
-      c.beginPath(); c.arc(-6, -9, 2.5, 0, TAU); c.arc(6, -9, 2.5, 0, TAU); c.fill();
+      c.save();c.scale(.75,.62);drawCrabAnatomy(c,{name:this.name,eyeColor:'#dfcc9b'},'#9b626d',this.accent,'#775a70',t,{ambushState:this.crabAmbushPhase});c.restore();
     } else if (this.kind === 'carnivore') {
       const facing = this.side === 'right' ? -1 : 1;
       const headDx = (this.headX ?? this.x) - this.x;

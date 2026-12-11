@@ -1,3 +1,4 @@
+import {drawJellyAnatomy} from '../rendering/AquaticAnatomy.js';
 import {drawMutantThreat} from '../rendering/TrenchRevivalArtwork.js';
 import { drawCrabAmbush, drawJellyStingBellAccents } from '../rendering/StingAndAmbushArt.js';
 function drawStar4(ctx, cx, cy, outerR, innerR) {
@@ -774,17 +775,7 @@ export function drawMarineThreat(ctx, threat) {
     if (isVoidRealm) {
       drawHourglassJelly(ctx, threat, r, t);
     } else {
-      for (let i = 0; i < 6; i++) {
-        const x = (i - 2.5) * r * 0.22;
-        ctx.beginPath(); ctx.moveTo(x, 0);
-        ctx.bezierCurveTo(x + Math.sin(t + i) * 12, r * .3, x - 10, r * .6, x + Math.sin(t * .7 + i) * 9, r * .9);
-        ctx.stroke();
-      }
-      ctx.globalAlpha *= .85;
-      ctx.beginPath(); ctx.ellipse(0, -r * .2, r * .75, r * .55, 0, Math.PI, Math.PI * 2);
-      ctx.quadraticCurveTo(0, r * .15, -r * .75, -r * .2); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#e0f2fe';
-      ctx.beginPath(); ctx.ellipse(-r * .2, -r * .45, r * .18, r * .09, -.4, 0, Math.PI * 2); ctx.fill();
+      ctx.save();ctx.translate(0,-r*.12);ctx.scale(r/24,r/39);drawJellyAnatomy(ctx,{name:threat.name},threat.color||'#729dab',threat.glow||'#cae5dc','#6d9fb2',t);ctx.restore();
       drawJellyStingBellAccents(ctx, threat, r, t);
     }
   } else if (threat.marineKind === 'crab') {

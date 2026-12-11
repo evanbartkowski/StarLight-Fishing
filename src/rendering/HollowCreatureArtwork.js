@@ -1,3 +1,4 @@
+import {drawEelAnatomy,drawRayAnatomy,drawCrabAnatomy} from './AquaticAnatomy.js';
 import { HOLLOW_FISH_BY_ID } from "../../functions/shared/HollowCatalog.js";
 import { drawSalamanderArtwork } from "./SalamanderArtwork.js";
 const TAU = Math.PI * 2;
@@ -130,7 +131,8 @@ export function drawHollowFish(ctx, species, time = 0, instance = {}) {
   gradient.addColorStop(1, accent);
   const body = (rx = 25, ry = 12) =>
     oval(ctx, 0, 0, rx, ry, gradient, secondary + "a8");
-  if (["eel", "serpent", "dragon"].includes(shape)) {
+  if(shape === "eel"){drawEelAnatomy(ctx,{...meta,shape},primary,secondary,accent,t,instance);}
+  else if (["serpent", "dragon"].includes(shape)) {
     const points = [];
     for (let i = 0; i < 14; i++) {
       const x = -60 + i * 6;
@@ -156,9 +158,6 @@ export function drawHollowFish(ctx, species, time = 0, instance = {}) {
     );
     oval(ctx, 21, 0, 15, shape === "dragon" ? 8 : 6, gradient, secondary);
     eyes(ctx, 28, -2, 1.8);
-    if (shape === "eel")
-      for (let i = 0; i < 7; i++)
-        oval(ctx, -42 + i * 9, Math.sin(t * 2 + i * 0.6) * 4, 1, 1, "#c4efff");
     if (shape === "serpent")
       for (let i = 0; i < 10; i++)
         crystal(
@@ -257,101 +256,9 @@ export function drawHollowFish(ctx, species, time = 0, instance = {}) {
     );
     oval(ctx, 0, -9, 3.5, 3.5, "#9afbe5");
     sparkle(ctx, 0, -9, 2, "#fffef0");
-  } else if (shape === "crab") {
-    for (const sign of [-1, 1])
-      for (let i = 0; i < 4; i++)
-        ribbon(
-          ctx,
-          [
-            [sign * (8 + i * 2), 4],
-            [sign * (23 + i * 2), 9 + i * 2],
-            [sign * (26 + i * 3), 18 + i],
-          ],
-          1.8,
-          accent,
-        );
-    oval(ctx, 0, 1, 23, 14, gradient, secondary);
-    for (const sign of [-1, 1]) {
-      ribbon(
-        ctx,
-        [
-          [sign * 16, -5],
-          [sign * 29, -13],
-          [sign * 34, -10],
-        ],
-        4,
-        primary,
-      );
-      ctx.beginPath();
-      ctx.arc(sign * 34, -13, 8, sign < 0 ? 0.4 : 2.4, sign < 0 ? 5.9 : 8.2);
-      ctx.strokeStyle = accent;
-      ctx.lineWidth = 5;
-      ctx.stroke();
-      ribbon(
-        ctx,
-        [
-          [sign * 10, -8],
-          [sign * 13, -17],
-        ],
-        1.4,
-        primary,
-      );
-      eyes(ctx, sign * 13, -18, 1.6);
-    }
-    ribbon(
-      ctx,
-      [
-        [-7, -3],
-        [0, -9],
-        [8, -3],
-        [0, 4],
-        [-7, -3],
-      ],
-      1,
-      secondary,
-    );
-    ribbon(
-      ctx,
-      [
-        [0, -9],
-        [0, 8],
-      ],
-      1,
-      secondary,
-    );
-  } else if (["salamander", "axolotl"].includes(shape)) {
+  } else if (shape === "crab") {drawCrabAnatomy(ctx,{...meta,shape},primary,secondary,accent,t,instance);} else if (["salamander", "axolotl"].includes(shape)) {
     drawSalamanderArtwork(ctx, { ...meta, shape }, primary, secondary, accent, t);
-  } else if (shape === "ray") {
-    ctx.beginPath();
-    ctx.moveTo(24, 0);
-    ctx.bezierCurveTo(5, -12, -15, -38 - w * 5, -35, -29);
-    ctx.quadraticCurveTo(-24, -7, -25, 0);
-    ctx.quadraticCurveTo(-25, 8, -37, 30 + w * 4);
-    ctx.bezierCurveTo(-10, 37, 9, 10, 24, 0);
-    ctx.closePath();
-    ctx.fillStyle = gradient;
-    ctx.fill();
-    ctx.strokeStyle = secondary;
-    ctx.lineWidth = 1;
-    ctx.stroke();
-    ribbon(
-      ctx,
-      [
-        [-21, 0],
-        [-45, 3 + w * 3],
-        [-71, 15 + w * 5],
-      ],
-      1.9,
-      accent,
-    );
-    oval(ctx, 0, 0, 19, 7, primary);
-    eyes(ctx, 13, -4, 1.6);
-    for (let i = 0; i < 9; i++) {
-      const x = Math.sin(i * 2.1) * 22,
-        y = Math.cos(i * 1.7) * 20;
-      oval(ctx, x, y, 1.2, 1.2, secondary);
-    }
-  } else if (shape === "nautilus") {
+  } else if (shape === "ray") {drawRayAnatomy(ctx,{...meta,shape},primary,secondary,accent,t,instance);} else if (shape === "nautilus") {
     oval(ctx, -7, -2, 23, 24, gradient, secondary);
     ctx.beginPath();
     for (let i = 0; i < 80; i++) {

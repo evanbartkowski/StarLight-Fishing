@@ -1,3 +1,5 @@
+import {seahorseSpiral} from './CreatureKinematics.js';
+import {drawRibbon,ribbonEdges} from './AquaticAnatomy.js';
 ﻿import { shape, oval, line, linear } from './CreatureInk.js';
 
 // Original reference-inspired artwork in the existing 60 x 84 local frame.
@@ -31,12 +33,12 @@ export function drawSeahorse(c, s, t = 0, fish = null) {
   const primary = fish?.isShiny ? fish.shinyColors[0] : palette[0];
   const light = palette[1], fin = fish?.isShiny ? fish.shinyColors[2] : palette[2];
   const gold = /golden|crested|brimstone/.test(s.id), ink = gold ? '#462d25' : '#1e304c';
-  const { head, curl, flutter, frond } = seahorsePose(t, fish?.options?.reducedMotion || globalThis.__starlightSettings?.reducedMotion);
+  const { head, flutter, frond } = seahorsePose(t, fish?.options?.reducedMotion || globalThis.__starlightSettings?.reducedMotion);
   const leafy = /glowroot/.test(s.id), cloud = /cloudlace/.test(s.id), sundial = /sundial/.test(s.id);
   c.save();
   try {
     c.lineCap = 'round'; c.lineJoin = 'round';
-    if (s.id === 'realm_7_visitor_2') c.scale(1, -1);
+
     if (sundial) {
       line(c, q => q.arc(-4, -3, 20, -2.2, 1.65), '#dcc17f', .7);
       for (let i = 0; i < 9; i++) {
@@ -44,30 +46,17 @@ export function drawSeahorse(c, s, t = 0, fish = null) {
         line(c, q => { q.moveTo(-4 + Math.cos(a) * 18, -3 + Math.sin(a) * 18); q.lineTo(-4 + Math.cos(a) * 22, -3 + Math.sin(a) * 22); }, '#e6d19b', .8);
       }
     }
-    // Fast dorsal propulsion behind a stable upright torso.
-    c.save(); c.translate(-13, -5); c.scale(.8 + flutter * .18, 1);
-    shape(c, q => { q.moveTo(1, -8); q.lineTo(-5, -11); q.quadraticCurveTo(-12, -10, -9, -5);
-      q.quadraticCurveTo(-15, -1, -10, 2); q.quadraticCurveTo(-13, 7, -7, 10); q.lineTo(0, 9); q.closePath(); }, fin + 'bb', ink, 1.1);
-    for (let i = 0; i < 5; i++) line(c, q => { q.moveTo(1, -5 + i * 2.5); q.lineTo(-8 - Math.sin(i * .8) * 2, -8 + i * 4); }, light + 'c9', .7);
-    c.restore();
-    // A thick continuous tail spirals inward; the tip slowly tightens its grip.
-    shape(c, q => { q.moveTo(-11, 7); q.bezierCurveTo(-14, 20, -4, 34, 9, 31);
-      q.bezierCurveTo(21 + curl, 29, 22 + curl, 13, 12 + curl, 13);
-      q.bezierCurveTo(3 + curl, 12, 2 + curl, 24, 11 + curl, 24);
-      q.lineTo(12 + curl, 21); q.bezierCurveTo(7 + curl, 22, 8 + curl, 17, 12 + curl, 17);
-      q.bezierCurveTo(17 + curl, 18, 16 + curl, 26, 8, 27);
-      q.bezierCurveTo(1, 28, -2, 17, 2, 11); q.closePath(); }, primary, ink, 1.7);
-    shape(c, q => { q.moveTo(-9, 14); q.quadraticCurveTo(-7, 29, 8, 29);
-      q.quadraticCurveTo(17 + curl, 28, 18 + curl, 20); q.quadraticCurveTo(15 + curl, 27, 7, 26);
-      q.quadraticCurveTo(0, 26, -5, 13); q.closePath(); }, light);
-    for (const [x, y, dx, dy] of [[-9,17,5,-2],[-6,23,5,-3],[0,28,1,-4],[8,29,-1,-3],[15,26,-3,-2],[18,20,-4,0]]) {
-      const shift = x > 10 ? curl : 0;
-      line(c, q => { q.moveTo(x + shift, y); q.lineTo(x + dx + shift, y + dy); }, fin, 1.3);
-    }
+    // Dorsal membrane has a full spine insertion; only its outer edge beats.
+    const flutterWidth=8+flutter*1.5;
+    shape(c,q=>{q.moveTo(-12,-14);q.bezierCurveTo(-15-flutterWidth,-17,-19-flutterWidth,-5,-16-flutterWidth,2);q.quadraticCurveTo(-17-flutterWidth,10,-15,10);q.quadraticCurveTo(-18,-1,-12,-14);q.closePath();},fin+'aa',ink,.75);
+    for(let i=0;i<6;i++){const y=-12+i*3.8,x=-12-Math.sin(i/5*Math.PI)*3;line(c,q=>{q.moveTo(x,y);q.quadraticCurveTo(x-flutterWidth*.5,y-1,x-flutterWidth,y-2);},light,.45);}
+    // One tapering spiral ribbon, with continuous cross-sectional armor rings.
+    const tail=seahorseSpiral(t,fish?.options?.reducedMotion||globalThis.__starlightSettings?.reducedMotion),edges=drawRibbon(c,tail,linear(c,-10,12,14,28,primary,fin),ink,.85);
+    for(let i=2;i<edges.length-2;i+=3){const p=edges[i],a=p.a,b=p.b;line(c,q=>{q.moveTo(a.x,a.y);q.quadraticCurveTo(p.x-p.ny*1.2,p.y+p.nx*1.2,b.x,b.y);},fin,.65);line(c,q=>{q.moveTo(a.x,a.y);q.quadraticCurveTo(p.x-p.ny*.6,p.y+p.nx*.6,p.x,p.y);},light,.45);}
     // Round chest, angular back and pale, individually separated belly plates.
     shape(c, q => { q.moveTo(-5, -19); q.lineTo(-12, -14); q.lineTo(-16, -4);
       q.quadraticCurveTo(-18, 7, -8, 15); q.quadraticCurveTo(-1, 18, 4, 9);
-      q.quadraticCurveTo(10, 0, 1, -7); q.lineTo(-1, -14); q.closePath(); }, linear(c, -13, -5, 7, 5, fin, primary), ink, 1.7);
+      q.quadraticCurveTo(10, 0, 1, -7); q.lineTo(-1, -14); q.closePath(); }, linear(c, -13, -5, 7, 5, fin, primary), ink, 1.0);
     shape(c, q => { q.moveTo(-2, -12); q.lineTo(2, -7); q.quadraticCurveTo(9, 0, 3, 10);
       q.lineTo(-2, 14); q.lineTo(-8, 11); q.lineTo(-10, 6); q.lineTo(-8, 0); q.closePath(); }, light, ink, .9);
     for (let i = 0; i < 5; i++) {
@@ -85,7 +74,7 @@ export function drawSeahorse(c, s, t = 0, fish = null) {
     shape(c, q => { q.moveTo(-9, -10); q.lineTo(-9, -18); q.lineTo(-5, -24);
       q.lineTo(-3, -31); q.lineTo(1, -35); q.lineTo(9, -34); q.lineTo(13, -29);
       q.lineTo(12, -24); q.lineTo(26, -21); q.lineTo(26, -16); q.lineTo(12, -18);
-      q.lineTo(7, -16); q.lineTo(2, -19); q.lineTo(-2, -12); q.lineTo(-2, -7); q.closePath(); }, primary, ink, 1.7);
+      q.lineTo(7, -16); q.lineTo(2, -19); q.lineTo(-2, -12); q.lineTo(-2, -7); q.closePath(); }, primary, ink, 1.0);
     shape(c, q => { q.moveTo(-4, -26); q.lineTo(-5, -34); q.lineTo(-2, -40);
       q.lineTo(8, -40); q.lineTo(6, -36); q.lineTo(0, -31); q.closePath(); }, primary, ink, 1.5);
     line(c, q => { q.moveTo(-3, -34); q.lineTo(0, -38); q.lineTo(6, -38); }, light, 1.5);

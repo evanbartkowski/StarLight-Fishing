@@ -1,3 +1,4 @@
+import {drawEelAnatomy,drawRayAnatomy,drawJellyAnatomy} from './AquaticAnatomy.js';
 import { drawSalamanderArtwork } from './SalamanderArtwork.js';
 
 const TAU = Math.PI * 2;
@@ -399,63 +400,10 @@ export function drawCavernFish(c, s, time = 0, item = {}) {
     return;
   }
 
-  if (shape === 'cave_jelly') {
-    const pulse = 1 + Math.sin(t * 2.5) * 0.08;
-    c.save();
-    c.scale(pulse, 1 / pulse);
-    for (let i = -3; i <= 3; i++) {
-      line(c, i % 2 ? light : edge, i % 2 ? 1.3 : 1.9, () => {
-        c.moveTo(i * 4, 4);
-        c.bezierCurveTo(i * 5 - 3, 15, i * 4 + Math.sin(t * 2.4 + i) * 6, 26, i * 3 + Math.sin(t * 3 + i) * 5, 34);
-      });
-    }
-    const bell = c.createRadialGradient(0, -8, 2, 0, -4, 18);
-    bell.addColorStop(0, '#ffffff');
-    bell.addColorStop(0.45, light);
-    bell.addColorStop(1, primary);
-    c.fillStyle = bell;
-    c.beginPath();
-    c.arc(0, 2, 16, Math.PI, 0);
-    c.bezierCurveTo(16, 8, -16, 8, -16, 2);
-    c.fill();
-    oval(c, 0, -4, 5.5, 4.2, '#fef08a');
-    for (let r = -2; r <= 2; r++) oval(c, r * 4.5, 2, 1.5, 1.5, edge);
-    c.restore();
-    c.restore();
-    return;
-  }
+  const anatomical = {eel:drawEelAnatomy,ray:drawRayAnatomy,cave_jelly:drawJellyAnatomy}[shape];
+  if(anatomical){anatomical(c,{...s,shape:shape==='cave_jelly'?'jellyfish':shape},primary,light,edge,t,item);c.restore();return;}
 
   // Upgraded Classic Cavern Shapes
-  if (shape === 'eel') {
-    const points = Array.from({ length: 19 }, (_, i) => ({ x: -49 + i * 4.5, y: Math.sin(i * 0.5 - t * 2.2) * 5.2 * (1 - i / 22) }));
-    line(c, edge, 16, () => points.forEach((p, i) => (i ? c.lineTo(p.x, p.y - 3) : c.moveTo(p.x, p.y - 3))));
-    line(c, body, 10.5, () => points.forEach((p, i) => (i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y))));
-    line(c, light, 1.5, () => points.forEach((p, i) => (i ? c.lineTo(p.x, p.y + 1.5) : c.moveTo(p.x, p.y + 1.5))));
-    for (let i = 3; i < 16; i += 3) oval(c, points[i].x, points[i].y - 1.5, 1.5, 1.5, '#ffffffaa');
-    oval(c, 29, 0, 11.5, 6.4, body);
-    drawCuteEye(c, 34, -2, 2.2, '#102e42', '#e0f2fe');
-    c.restore();
-    return;
-  }
-
-  if (shape === 'ray') {
-    line(c, primary, 3.2, () => { c.moveTo(-8, 3); c.bezierCurveTo(-26, 13, -41, -6, -55, Math.sin(t) * 6); });
-    for (const side of [-1, 1]) {
-      c.fillStyle = body;
-      c.beginPath();
-      c.moveTo(20, 0);
-      c.bezierCurveTo(2, side * 15, -10, side * (33 + Math.sin(t * 2) * 3.2), -24, side * 24);
-      c.quadraticCurveTo(-15, side * 7, -18, 0);
-      c.closePath();
-      c.fill();
-      line(c, light, 1.2, () => { c.moveTo(10, side * 4); c.quadraticCurveTo(-8, side * 11, -19, side * 23); });
-      for (let i = 0; i < 5; i++) oval(c, -10 + i * 5, side * (8 + Math.sin(i) * 5), 1.4, 1.4, '#e0f2fe99');
-    }
-    oval(c, 7, 0, 21, 10.2, body);
-    drawCuteEye(c, 17, -4.5, 2.1, '#18384c', '#e0f2fe');
-    c.restore();
-    return;
-  }
 
   if (shape === 'shrimp') {
     for (let i = 0; i < 7; i++) {

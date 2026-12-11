@@ -1,3 +1,4 @@
+import {drawJellyAnatomy} from './AquaticAnatomy.js';
 import {drawCoralDugong,drawPacificOtter} from './CoastalMammalArt.js';
 
 // Specialized high-performance silhouette rendering for all distinct marine life forms:
@@ -1571,45 +1572,7 @@ export function drawMarineCreature(ctx, shape, primary, secondary, finColor, wig
       return true;
     }
 
-    case 'jellyfish': {
-      // Pulsating bell dome with margin lobes
-      const pulse = 0.9 + Math.abs(Math.sin(t * 2.4)) * 0.2;
-      ctx.save();
-      ctx.globalAlpha *= 0.85;
-
-      // Bell dome
-      ctx.beginPath();
-      ctx.ellipse(0, -4 * pulse, 18 * pulse, 15 * pulse, 0, Math.PI, 0);
-      ctx.quadraticCurveTo(0, 4 * pulse, -18 * pulse, -4 * pulse);
-      ctx.closePath();
-      ctx.fill();
-
-      // Radial canals (batched)
-      ctx.strokeStyle = secondary;
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      for (let c = -1; c <= 1; c++) {
-        ctx.moveTo(c * 7 * pulse, -16 * pulse);
-        ctx.quadraticCurveTo(c * 8 * pulse, -9 * pulse, c * 7 * pulse, -4 * pulse);
-      }
-      ctx.stroke();
-
-      // Oral arms & trailing tentacles (batched in single path)
-      ctx.strokeStyle = primary;
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      for (let tn = -2; tn <= 2; tn++) {
-        const tx = tn * 6 * pulse;
-        ctx.moveTo(tx, -4 * pulse);
-        ctx.quadraticCurveTo(
-          tx + Math.sin(t * 2.6 + tn) * 6, 12,
-          tx + Math.cos(t * 2 + tn) * 8, 26
-        );
-      }
-      ctx.stroke();
-      ctx.restore();
-      return true;
-    }
+    case 'jellyfish': return drawJellyAnatomy(ctx,species||{shape},primary,secondary,finColor,t,fish);
 
     case 'plankton': {
       // Luminous microscopic radiolarian with glass spines and core

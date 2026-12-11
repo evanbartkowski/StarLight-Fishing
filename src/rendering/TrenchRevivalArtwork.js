@@ -1,3 +1,8 @@
+import {drawPincer} from './AquaticAnatomy.js';
+import {muscle} from './ArticulatedLimbs.js';
+import {drawSalamanderArtwork} from './SalamanderArtwork.js';
+import {amphibianRig} from './CreatureKinematics.js';
+import {drawAmphibianLimb} from './ArticulatedLimbs.js';
 // Original Canvas anatomy in fish-local coordinates; no external textures or timers.
 const TAU=Math.PI*2;
 function path(c,draw,fill,stroke='#163746',width=1){c.beginPath();draw(c);if(fill){c.fillStyle=fill;c.fill();}if(stroke){c.strokeStyle=stroke;c.lineWidth=width;c.stroke();}}
@@ -15,122 +20,57 @@ export function drawTrenchFishArtwork(c,s,time){
 }
 
 export function drawAbyssalFrog(c,time=0){
- const reduced=globalThis.__starlightSettings?.reducedMotion,t=reduced?0:time;
- const breath=Math.sin(t*1.6)*.8,kick=Math.sin(t*2.1)*1.8;
+ const t=globalThis.__starlightSettings?.reducedMotion?0:Number.isFinite(time)?time:0,rig=amphibianRig('frog',t),breath=rig.breath;
  c.save();try{
-  // Far-side shadowed forelimb & hind foot for genuine amphibian depth
-  path(c,p=>{
-   p.moveTo(8,6);p.quadraticCurveTo(15,12,13,18);p.lineTo(18,17);p.lineTo(19,21);p.lineTo(13,20);p.closePath();
-  },'#163547','#4d8992',.65);
-  path(c,p=>{
-   p.moveTo(-12,7);p.quadraticCurveTo(-22,12,-28,15);p.lineTo(-33,14);p.lineTo(-31,18);p.lineTo(-22,15);p.closePath();
-  },'#153244','#457f88',.6);
-
-  // Far eye bulge peeking behind brow ridge
-  oval(c,18,-10.5,4.2,4.4,'#274b5e','#7eb9bc',.7);
-  eye(c,18.5,-10.8,2.5,'#c8de9c');
-
-  // Arched amphibian frog torso: humped back, tapered rump, sloped snout, soft throated vocal sac
-  path(c,p=>{
-   p.moveTo(-25,4);
-   p.bezierCurveTo(-22,-11,-4,-14,12,-8);
-   p.quadraticCurveTo(24,-5,28,1);
-   p.quadraticCurveTo(27,9,17,12+breath*.5);
-   p.bezierCurveTo(6,15+breath,-12,13,-24,8);
-   p.closePath();
-  },gradient(c,0,-14,0,16,'#315f73','#133146'),'#86c4c6',.9);
-
-  // Soft pale bioluminescent underside & throat sac (pulses gently as it breathes)
-  path(c,p=>{
-   p.moveTo(-19,8);p.quadraticCurveTo(-2,13+breath*.8,16,11.5+breath*.6);
-   p.quadraticCurveTo(24,9,25,4);p.quadraticCurveTo(10,7,-14,5);p.closePath();
-  },'#6bb3b0',null);
-
-  // Near muscular Z-folded Hind Leg (rounded thigh -> bent knee -> shin -> webbed frog toes)
-  path(c,p=>{
-   // Thigh sweeping backward from hip to rounded knee
-   p.moveTo(-11,3);
-   p.bezierCurveTo(-24,-2,-28,5,-21,11);
-   p.quadraticCurveTo(-15,13,-8,9);
-   p.closePath();
-  },gradient(c,-26,0,-10,12,'#2d596e','#173c50'),'#84c2c1',.85);
-  // Lower shin angling forward to ankle & elongated webbed swimming foot
-  path(c,p=>{
-   p.moveTo(-22,6);
-   p.quadraticCurveTo(-25,13,-14,17+kick*.35);
-   p.lineTo(-27,18+kick);
-   p.lineTo(-35,15+kick);
-   p.quadraticCurveTo(-32,19+kick,-36,20+kick);
-   p.quadraticCurveTo(-30,22+kick,-31,24+kick);
-   p.quadraticCurveTo(-22,22+kick,-12,19+kick*.35);
-   p.quadraticCurveTo(-16,13,-17,8);
-   p.closePath();
-  },'#244e63','#82c1bf',.8);
-  // Translucent webbing across hind toes
-  path(c,p=>{
-   p.moveTo(-25,18+kick);p.lineTo(-34,15+kick);p.quadraticCurveTo(-31,18+kick,-35,20+kick);
-   p.quadraticCurveTo(-29,21+kick,-30,24+kick);p.lineTo(-24,20+kick);p.closePath();
-  },'#76c6bfaa',null);
-
-  // Broad frog head, tympanic ear patch, wide frog smile & near raised bulging eye
-  path(c,p=>{p.moveTo(10,3.5);p.quadraticCurveTo(19,6,27,1.5);},null,'#0d2636',1.35);
-  path(c,p=>{p.moveTo(25,-1.5);p.arc(25,-1.5,.9,0,TAU);},'#8ed6ce',null); // nostril
-  oval(c,5,-2,2.8,2.8,'#1b3e50','#6daea9',.65); // frog tympanum behind eye
-  oval(c,10,-11.5,5.4,5.8,'#2c5569','#8dc7c2',.8);
-  eye(c,10.5,-12,3.6,'#d2e69c');
-  // Horizontal frog pupil highlight
-  oval(c,11,-12,1.9,1.05,'#0b2230',null);
-  oval(c,11.6,-12.8,.75,.75,'#ffffff',null);
-
-  // Near sculpted Forelimb (shoulder -> bent elbow -> forearm -> splayed frog toes)
-  path(c,p=>{
-   p.moveTo(4,5);
-   p.quadraticCurveTo(0,13,6,17);
-   p.lineTo(13,18);
-   p.lineTo(18,16.5);
-   p.lineTo(15,19.5);
-   p.lineTo(19,21.5);
-   p.lineTo(14,21);
-   p.lineTo(13,23.5);
-   p.lineTo(10,20);
-   p.quadraticCurveTo(4,19,1,13);
-   p.quadraticCurveTo(2,8,4,5);
-   p.closePath();
-  },'#2d596e','#88c6c2',.8);
-
-  // Bioluminescent dorsal pores & delicate glowing spore lantern arching above brow
-  for(const [x,y,r]of[[-16,-6,1.6],[-9,-8,1.3],[-2,-7,1.1],[-19,-1,1.3],[2,-7,1.0]]){
-   oval(c,x,y,r,r,'#8be3d8');
-  }
-  path(c,p=>{p.moveTo(-2,-11);p.bezierCurveTo(-5,-25,7,-29,12,-23);},null,'#86bcc0',.9);
-  oval(c,12,-23,3.6,3.8,'#8ef0e5','#e2fff6',.75);
-  oval(c,12.8,-24,1.1,1.1,'#ffffff');
+  rig.limbs.filter(l=>l.far).forEach(l=>drawAmphibianLimb(c,l,'#284e60','#609f9f','#183949','#6bb5ad66'));
+  path(c,p=>{p.moveTo(-25,5);p.bezierCurveTo(-27,-7,-12,-15,2,-11);p.quadraticCurveTo(15,-10,26,-2);p.quadraticCurveTo(33,3,25,9);p.bezierCurveTo(10,17+breath,-13,15,-25,5);p.closePath();},gradient(c,0,-13,0,16,'#3e7680','#204457'),'#173745',.9);
+  c.save();c.clip();path(c,p=>{p.moveTo(-23,7);p.quadraticCurveTo(3,12+breath,28,4);p.quadraticCurveTo(26,15,-2,17);p.lineTo(-24,11);p.closePath();},'#77b2ab');c.restore();
+  // Dorsal lantern grows from a visible socket; stalk and bulb share the same endpoint.
+  const tip={x:8+Math.sin(t*.8)*.8,y:-24+Math.sin(t*.7)*.5};
+  oval(c,-10,-9,2,1.4,'#579896','#9ccebd',.5);
+  path(c,p=>{p.moveTo(-10,-9);p.bezierCurveTo(-16,-26,-1,-31,tip.x,tip.y);},null,'#2b5b68',1.7);
+  path(c,p=>{p.moveTo(-10,-9);p.bezierCurveTo(-16,-26,-1,-31,tip.x,tip.y);},null,'#9acfc4',.65);
+  oval(c,tip.x,tip.y,3.1,3.5,'#a9eee0','#e8f4d4',.65);oval(c,tip.x+.8,tip.y-1,1,1,'#f3fff4');
+  for(const [x,y,r]of[[-19,-2,1.1],[-14,-6,1.4],[-6,-7,1.1],[0,-5,1.2],[-17,4,.7]])oval(c,x,y,r,r*.7,'#91cfc1');
+  // Both orbital mounds are attached to the head and painted after its surface.
+  path(c,p=>{p.moveTo(16,-4);p.quadraticCurveTo(15,-13,21,-11);p.quadraticCurveTo(26,-9,24,-4);p.closePath();},'#3b6e79','#245261',.65);
+  oval(c,20.6,-7.4,2.6,2.8,'#b7ce93','#1b3e47',.55);oval(c,21,-7.4,1.6,.65,'#14303e');oval(c,21.4,-8.2,.6,.6,'#f5fff1');
+  path(c,p=>{p.moveTo(5,-4);p.quadraticCurveTo(5,-17,12,-16);p.quadraticCurveTo(19,-15,17,-5);p.closePath();},'#427784','#2c5663',.7);
+  oval(c,11.9,-10.6,3.7,3.9,'#c8dba1','#163948',.65);oval(c,12.3,-10.4,2.3,.95,'#0e2e3e');oval(c,13.1,-11.7,.8,.8,'#fcfff3');
+  path(c,p=>{p.moveTo(11,3);p.quadraticCurveTo(24,7,29,1);},null,'#173948',.85);oval(c,25.8,-1.6,.8,.5,'#193b48');oval(c,3.6,-.8,2.6,2.8,'#315f6b','#639c9e',.5);
+  rig.limbs.filter(l=>!l.far).forEach(l=>drawAmphibianLimb(c,l,'#376779','#87bdb5','#1a3f50','#80c8ba88'));
  }finally{c.restore();}
 }
 
 export function drawGoldenCoelacanth(c,time=0){
- const flutter=Math.sin(time*1.8)*1.4;
+ const t=globalThis.__starlightSettings?.reducedMotion?0:Number.isFinite(time)?time:0,flutter=Math.sin(t*1.4)*.07;
+ const fin=(x,y,angle,length,near=true)=>{c.save();c.translate(x,y);c.rotate(angle);if(!near)c.globalAlpha*=.75;
+  path(c,p=>{p.moveTo(-2,-2);p.bezierCurveTo(-5,-4,-10,-1,-8,2);p.bezierCurveTo(-6,6,-2,4,1,2);p.quadraticCurveTo(2,0,-2,-2);p.closePath();},'#b48740','#785e32',.6);
+  path(c,p=>{p.moveTo(-7,0);p.bezierCurveTo(-14,-4,-length-4,1,-length,6);p.quadraticCurveTo(-14,13,-7,4);p.closePath();},gradient(c,-length,0,-6,9,'#dec087','#ab7b34'),'#e7c98d',.65);
+  for(let i=0;i<4;i++)path(c,p=>{p.moveTo(-7,2);p.quadraticCurveTo(-13,1+i,-length+2+i*1.5,2+i*2);},null,'#f3dca3',.45);c.restore();};
  c.save();try{
-  // The diagnostic three-lobed caudal fin and fleshy fin stems.
-  path(c,p=>{p.moveTo(-22,-4);p.lineTo(-39,-17);p.quadraticCurveTo(-33,-5,-38,-2);p.lineTo(-47,0);p.lineTo(-37,4);p.quadraticCurveTo(-34,9,-39,17);p.lineTo(-21,5);p.closePath();},'#c38b37','#ffe3a4',1);
-  for(const y of [-11,-6,0,6,11])path(c,p=>{p.moveTo(-25,0);p.lineTo(-38,y);},null,'#f4cb78',.65);
-  for(const [x,side]of[[-12,-1],[7,-1],[-12,1],[4,1]]){
-   path(c,p=>{p.moveTo(x,side*6);p.lineTo(x-2,side*15);p.quadraticCurveTo(x-11,side*(25+flutter),x-15,side*17);p.lineTo(x-10,side*7);p.closePath();},'#c89545','#f9dda1',.8);
-   for(let j=0;j<3;j++)path(c,p=>{p.moveTo(x-3,side*12);p.lineTo(x-5-j*4,side*(20+flutter*.5));},null,'#e9c583',.55);
+  // A muscular caudal peduncle supports three separate rounded lobes.
+  path(c,p=>{p.moveTo(-22,-5);p.quadraticCurveTo(-29,-5,-36,-3);p.lineTo(-37,3);p.quadraticCurveTo(-28,5,-22,5);p.closePath();},'#ac7a31','#e5c48b',.65);
+  for(const side of[-1,1]){
+   path(c,p=>{p.moveTo(-32,side*2);p.bezierCurveTo(-36,side*5,-37,side*15,-46,side*15);p.quadraticCurveTo(-51,side*9,-42,side*3);p.quadraticCurveTo(-37,side*1,-32,side*2);p.closePath();},'#c39851','#ead49b',.7);
+   for(let i=0;i<4;i++)path(c,p=>{p.moveTo(-34-i*.7,side*2);p.quadraticCurveTo(-40,side*(4+i),-45-i*.5,side*(6+i*2));},null,'#f0d8a0',.45);
   }
-  path(c,p=>{p.moveTo(-27,-3);p.bezierCurveTo(-19,-18,8,-19,24,-10);p.quadraticCurveTo(34,-5,30,6);p.quadraticCurveTo(17,18,-8,13);p.quadraticCurveTo(-23,12,-27,-3);},gradient(c,0,-18,0,15,'#e9bc61','#936326'),'#ffe6a8',1.1);
-  // Overlapping ancient armor scales, each with a worn opalescent edge.
-  for(let row=0;row<3;row++)for(let col=0;col<5;col++){
-   const x=-19+col*6+(row%2)*2.8,y=-9+row*6;
-   path(c,p=>p.arc(x,y,4.2,-.1,Math.PI-.1),null,row===0?'#fff0c0':'#bd8f45',.7);
-  }
-  path(c,p=>{p.moveTo(15,-12);p.quadraticCurveTo(11,-2,16,10);},null,'#845d29',1.3);
-  path(c,p=>{p.moveTo(18,-10);p.quadraticCurveTo(14,-2,19,8);},null,'#f5d28c',.65);
-  oval(c,22,-5,5,5,'#c39242','#ffe8b5',.7);eye(c,23,-5,3.1,'#5d9f99');
-  path(c,p=>{p.moveTo(25,5);p.quadraticCurveTo(30,4,31,1);},null,'#5e4d2b',1);
-  path(c,p=>{p.moveTo(3,2);p.bezierCurveTo(-4,3,-8,14,-1,20+flutter);p.quadraticCurveTo(8,22+flutter,12,11);p.lineTo(10,4);},'#b17c37','#ffe3a1',.9);
-  for(let i=0;i<4;i++)path(c,p=>{p.moveTo(6,6);p.lineTo(-1+i*3,17+flutter);},null,'#e4bd70',.6);
-  for(const [x,y]of[[-14,-9],[-2,-10],[8,-7]])oval(c,x,y,1,1,'#fff3c6');
+  path(c,p=>{p.moveTo(-36,-2.3);p.quadraticCurveTo(-46,-5,-54,0);p.quadraticCurveTo(-46,5,-36,2.3);p.closePath();},'#d7b26b','#f0dda6',.7);
+  for(const y of[-1.2,1.2])path(c,p=>{p.moveTo(-37,y);p.lineTo(-51,y*.5);},null,'#f0d8a0',.4);
+  fin(-12,-7,-.75-flutter,17,false);fin(7,-9,.9+flutter,15,false);fin(-15,7,-.6+flutter,15,false);
+  // First dorsal fin has multiple insertions along the spine, with independently supported rays.
+  path(c,p=>{p.moveTo(-15,-10);p.quadraticCurveTo(-16,-27,-7,-22);p.quadraticCurveTo(0,-20,3,-12);p.closePath();},'#c69b51','#ebd091',.65);
+  for(let i=0;i<5;i++)path(c,p=>{p.moveTo(-14+i*3,-11);p.lineTo(-13+i*2.8,-22+i*.9);},null,'#efdaa7',.45);
+  const body=p=>{p.moveTo(-27,-2);p.bezierCurveTo(-23,-14,-4,-17,15,-12);p.bezierCurveTo(28,-11,34,-4,30,5);p.bezierCurveTo(23,14,-5,14,-22,7);p.quadraticCurveTo(-27,4,-27,-2);p.closePath();};
+  path(c,body,gradient(c,0,-15,0,14,'#dfb86c','#a37b3b'),'#ead29a',.85);
+  // Scale rows are clipped to the body surface and stagger around its curvature.
+  c.save();c.beginPath();body(c);c.clip();
+  for(let row=0;row<4;row++)for(let col=0;col<6;col++){const x=-22+col*6+(row%2)*3,y=-11+row*6;path(c,p=>{p.moveTo(x-3,y);p.quadraticCurveTo(x-1,y+4,x+3,y+2);},null,row<2?'#f1d8a2':'#bc934e',.55);}
+  c.restore();
+  path(c,p=>{p.moveTo(13,-11);p.quadraticCurveTo(9,0,15,10);p.moveTo(16,-10);p.quadraticCurveTo(12,0,18,8);},null,'#886a35',.7);
+  // Near paired lobed fins articulate from a fleshy shoulder, rather than pasted diamonds.
+  fin(-11,7,-.25-flutter,17);fin(9,5,-.75+flutter,17);
+  eye(c,25,-3.6,2.7,'#6d9f91');path(c,p=>{p.moveTo(26,4);p.quadraticCurveTo(31,4,32,.3);},null,'#614f2c',.8);oval(c,30,-1.5,.6,.45,'#7b632f');
  }finally{c.restore();}
 }
 
@@ -161,21 +101,14 @@ export function drawMutantThreat(c,threat,r,t){
  c.save();try{
   c.scale(r/75,r/75);const sway=Math.sin(t*.55)*2;
   if(form==='carapace'){
-   for(const side of [-1,1])for(let i=0;i<3;i++)path(c,p=>{p.moveTo(-22+i*20,side*16);p.lineTo(-29+i*21,side*(37+i*2));p.lineTo(-18+i*20,side*(47+i*2+sway));},null,'#618c85',5);
-   for(const side of [-1,1]){path(c,p=>{p.moveTo(28,side*13);p.quadraticCurveTo(58,side*18,56,side*37);},null,'#3c6672',9);path(c,p=>{p.moveTo(48,side*34);p.quadraticCurveTo(68,side*25,77,side*41);p.lineTo(61,side*41);p.lineTo(73,side*52);p.quadraticCurveTo(51,side*58,48,side*34);},'#466f79','#a7ca9a',1.5);}
+   for(const side of[-1,1])for(let i=0;i<4;i++){const x=-30+i*17,a={x,y:side*27},b={x:x-9+Math.sin(t+i)*2,y:side*(42+i*.8)},d={x:x-5,y:side*(54+i*.6)};muscle(c,a,b,8,5,'#547a7e','#284754','#8aa99b');muscle(c,b,d,5,1.5,'#41656f','#284754','#8aa99b');}
+   for(const side of[-1,1]){muscle(c,{x:28,y:side*17},{x:47,y:side*34},10,7,'#41656f','#284754','#8aa99b');c.save();c.translate(49,side*35);c.scale(1.7,1.7);drawPincer(c,0,0,side,.12+(.5+.5*Math.sin(t*.8))*.5,'#466f79','#a7ca9a','#3b626e');c.restore();}
    path(c,p=>{p.moveTo(-47,0);p.quadraticCurveTo(-48,-30,-12,-36);p.quadraticCurveTo(27,-36,43,-10);p.lineTo(38,19);p.quadraticCurveTo(-13,44,-47,0);},gradient(c,0,-35,0,33,'#547680','#273e58'),'#87aaa0',1.6);
    for(let i=0;i<4;i++){const x=-34+i*18;path(c,p=>{p.moveTo(x,-20);p.lineTo(x+4,-46-i%2*8);p.lineTo(x+12,-18);},'#7bac83','#c5e7a3',1);path(c,p=>{p.moveTo(x+4,-32);p.lineTo(x+7,-23);},null,'#e1f1bd',1);}
    for(const x of [24,37]){path(c,p=>{p.moveTo(x,-15);p.lineTo(x+2,-28);},null,'#729d9c',3);eye(c,x+2,-29,4,'#d1ea8d');}
    oval(c,-6,-2,16,12,'#587b64','#9ed19f',1);for(let i=0;i<3;i++)path(c,p=>{p.arc(-6,-2,9,-1+i*TAU/3,-.25+i*TAU/3);},null,'#cceaaa',2);
   }else if(form==='axolotl'){
-   path(c,p=>{p.moveTo(-19,0);p.bezierCurveTo(-48,-22,-80,22+sway,-86,3);p.bezierCurveTo(-64,33,-35,8,-12,12);},'#646a8c','#a5c6b0',1.5);
-   oval(c,-6,1,40,22,gradient(c,0,-20,0,20,'#727f97','#354867'),'#a9c7b9',1.3);
-   for(const side of [-1,1]){
-    for(let i=0;i<3;i++)path(c,p=>{p.moveTo(23,side*6);p.quadraticCurveTo(11-i*6,side*(22+i*7),24-i*7,side*(40+sway));},null,i%2?'#c4de98':'#7ebba4',3);
-    path(c,p=>{p.moveTo(-11,side*10);p.lineTo(-21,side*32);p.lineTo(-8,side*37);p.moveTo(-9,side*35);p.lineTo(0,side*40);},null,'#8b9eac',5);
-   }
-   oval(c,30,0,25,19,'#6b8390','#bdd5bc',1.3);eye(c,39,-7,4.6,'#c8e68a');path(c,p=>{p.moveTo(35,9);p.quadraticCurveTo(47,12,51,4);},null,'#243b52',1.6);
-   for(let i=0;i<7;i++)oval(c,-32+i*9,-7+Math.sin(i)*4,2,2,'#c7e5aa');
+   c.scale(1.95,1.95);drawSalamanderArtwork(c,{name:'Radspine Abyssal Axolotl',shape:'axolotl',eyeColor:'#c8e68a'},'#727e98','#b1c7bc','#91b6a0',t);
   }else{
    path(c,p=>{p.moveTo(-35,0);p.lineTo(-72,-28+sway);p.lineTo(-59,1);p.lineTo(-73,29+sway);p.lineTo(-32,12);},'#3a6d65','#8bbca3',1.5);
    path(c,p=>{p.moveTo(-42,-2);p.quadraticCurveTo(-30,-42,10,-35);p.quadraticCurveTo(45,-32,57,-1);p.quadraticCurveTo(46,35,-2,27);p.quadraticCurveTo(-36,30,-42,-2);},gradient(c,0,-35,0,30,'#587c66','#253e4c'),'#9bc7a3',1.4);
