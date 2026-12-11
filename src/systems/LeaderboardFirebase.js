@@ -3,6 +3,7 @@ import { initializeApp, getApps } from 'firebase/app';
 import { initializeAuth, browserLocalPersistence, signInAnonymously } from 'firebase/auth';
 import { getFirestore, collection, doc, setDoc, deleteDoc, getDocs, query, where, orderBy, limit, serverTimestamp } from 'firebase/firestore/lite';
 import { requireOfficialSite } from '../platform/itchHost.js';
+import {getFunctions,httpsCallable} from 'firebase/functions';
 
 // Public web configuration. Access control lives in firestore.rules.
 const config = {
@@ -13,6 +14,8 @@ const config = {
 };
 const clients = new Map();
 const migrated = new Set();
+const appearanceCache=new Map();
+let appearanceRetryAt=0;
 
 function client(name) {
   if (!clients.has(name)) {
@@ -76,5 +79,13 @@ export async function readScores(mode,derby) {
   requireOfficialSite('Leaderboards');
   const { db } = client('public-scoreboard');
   const result = await getDocs(buildLeaderboardQuery(db,mode,derby));
-  return result.docs.map(doc => ({ ...doc.data(), id: doc.id }));
+  const entries=result.docs.map(doc => ({ ...doc.data(), id: doc.id }));
+  // A display-only failure must never hide scores. The callable strips private
+  // data and checks paid cosmetics against each captain's canonical wallet.
+  try{
+    const app=getApps().find(app=>app.name==='public-scoreboard');
+    const now=Date.now(),ids=entries.filter(entry=>now-(appearanceCache.get(entry.id)?.at||0)>300000).map(entry=>entry.id);
+    if(ids.length&&now>=appearanceRetryAt){const response=await httpsCallable(getFunctions(app,'us-central1'),'captainAppearances',{timeout:3000})({ids});for(const id of ids)appearanceCache.set(id,{at:now,look:response.data?.[id]||null});if(appearanceCache.size>300)for(const[key,value]of appearanceCache)if(now-value.at>300000)appearanceCache.delete(key);}
+  }catch{appearanceRetryAt=Date.now()+60000;}
+  return entries.map(entry=>({...entry,...(appearanceCache.get(entry.id)?.look?{profileAppearance:appearanceCache.get(entry.id).look}:{})}));
 }

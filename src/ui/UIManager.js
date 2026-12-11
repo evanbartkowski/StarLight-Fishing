@@ -1,10 +1,12 @@
-import {openCaptainProfile} from './CaptainProfile.js';
+import {openCaptainProfile,openWardrobe} from './CaptainProfile.js';
+import {updateProgressionUI,decorateCustomization,bindProgressionReview,bindProfileMotion} from './ProgressionUI.js';
+import {equipmentArtwork,profileMeta} from './ProfileArtwork.js';
 import {aquariumLinkTarget} from '../systems/FleetLinks.js';
 import {playCrateCelebration,stopCrateCelebration} from './CrateCelebration.js';
 import {canUnlockLegacy} from '../../functions/shared/EndgameCatalog.js';
 import {playTreasureCosmetic,stopCosmeticPresentation} from './CosmeticPresentation.js';
 import {premiumLook} from '../rendering/GemShopArt.js';
-import { premiumTitleMeta, captainCosmeticsMarkup } from './PremiumProfile.js';
+import { premiumTitleMeta, captainCosmeticsMarkup, scoreboardCosmeticsMarkup, profileSelection } from './PremiumProfile.js';
 import {openPasswordRecovery, openGuestUpgrade, openRecoveryEmail} from './CaptainAccountUI.js';
 import {playRealmCinematic} from './RealmCinematic.js';
 import { skeletonAssemblySVG, skeletonPieceSVG, FOSSIL_ASSEMBLIES } from './FossilArtwork.js';
@@ -140,6 +142,8 @@ export class UIManager {
     this.createDomElements();
     this.voyageObjective = new VoyageObjective(this);
     this.bindEvents();
+    this.saveSystem.onProgressionChange=()=>updateProgressionUI(this);
+    updateProgressionUI(this);
     this.initWelcomePopup();
 
     this.saveSystem.onAchievementUnlocked = (achievement) => {
@@ -1479,6 +1483,7 @@ export class UIManager {
     soundManager.playButtonClick();
     document.getElementById('modal-title').textContent = title;
     document.getElementById('modal-content').innerHTML = contentHtml;
+    document.getElementById('modal-content').classList?.remove('captain-customization-content');
     container?.classList.toggle('catch-summary-modal', layout === 'catch-summary');
     container?.classList.toggle('bottle-letter-modal', layout === 'bottle-letter');
     container?.classList.toggle('sunken-page-modal', layout === 'sunken-page');
@@ -1739,6 +1744,7 @@ export class UIManager {
     const save = this.saveSystem;
     this.openModal('Starlight Shop', renderProgressionShop(save));
     bindShopBrowse(this);
+    bindProgressionReview(this);
     document.getElementById('shop-show-recommendation')?.addEventListener('click', e => {
       document.querySelector('.progression-shop')?.dispatchEvent(new Event('shop-reveal-recommendation'));
       const card = document.querySelector('[data-upgrade-card="' + e.currentTarget.dataset.target + '"]');
@@ -3693,14 +3699,14 @@ export class UIManager {
       <p class="skeleton-header-tip">Your vessel companions. Bring a friend aboard, or choose a new skin for your next voyage. Purchased skins are yours to reuse.</p>
       <div class="crew-grid">${Object.values(PET_DEFINITIONS).map(pet => {
         const unlocked = save.hasPet(pet.id), aboard = save.isPetEquipped(pet.id), skinId = save.getPetSkin(pet.id);
-        return `<article class="crew-card ${unlocked ? '' : 'crew-locked'}">
+        return `<article data-unlock-id="pet:${pet.id}" class="crew-card ${unlocked ? '' : 'crew-locked'}">
           <div class="crew-card-top"><span>${pet.species}</span><span>${unlocked ? aboard ? 'Aboard' : 'Resting' : 'Undiscovered'}</span></div>
           <div class="crew-art-portrait">${crewPortrait(pet.id, skinId)}</div><h3>${pet.name}</h3>
           <p>${pet.lore}</p><p class="crew-perk">${unlocked ? pet.perk : pet.unlockHint}</p>
           ${unlocked ? `<button class="btn btn-secondary" data-equip-pet="${pet.id}" aria-pressed="${aboard}">${aboard ? 'Let rest ashore' : 'Bring aboard'}</button>` : ''}
           <div class="crew-wardrobe"><h4>Companion Skins</h4><div class="crew-skin-grid">${Object.values(PET_SKINS[pet.id]).map(look => {
             const owned = save.hasPetSkin(pet.id, look.id), equipped = look.id === skinId;
-            return `<div class="crew-skin-card ${equipped ? 'is-equipped' : ''}">
+            return `<div data-unlock-id="petSkin:${pet.id}:${look.id}" class="crew-skin-card ${equipped ? 'is-equipped' : ''}">
               <div class="crew-skin-art">${crewPortrait(pet.id, look.id)}</div>
               <strong>${look.label}</strong><p>${look.desc}</p>
               <button type="button" class="btn btn-secondary" data-pet-skin="${look.id}" data-pet-id="${pet.id}" aria-pressed="${equipped}" ${!unlocked || equipped ? 'disabled' : ''}>
@@ -3813,7 +3819,7 @@ export class UIManager {
         } finally { this._petSkinBusy = false; if (button.isConnected) button.disabled = false; }
       }));
     };
-    if (defaultSubTab === 'crew') bindCrewEvents();
+    if (defaultSubTab === 'crew') {bindCrewEvents();bindProgressionReview(this);}
     const bindAlmanacEvents = () => {
       document.querySelectorAll('.almanac-pill-btn').forEach((btn) => {
         btn.addEventListener('click', (e) => {
@@ -4112,14 +4118,14 @@ export class UIManager {
                 </tr>
               </thead>
               <tbody>
-                ${standings.slice(0, 50).map((entry, idx) => `
-                  <tr class="scoreboard-row ${idx === 0 ? 'row-top-1' : idx === 1 ? 'row-top-2' : idx === 2 ? 'row-top-3' : ''} ${entry.isCurrent ? 'row-current-user' : ''}">
+                ${standings.slice(0, 50).map((entry, idx) => {const own=entry.isCurrent&&this.saveSystem?profileSelection(this.saveSystem):null;const appearance=own?{background:own.background,borderStyle:own.border,title:own.title,anglerTitle:own.legacyTitle,appearance:this.saveSystem.data.appearance}:entry.profileAppearance;const custom=appearance?scoreboardCosmeticsMarkup({...entry,profileAppearance:appearance}):null;return `
+                  <tr class="scoreboard-row ${idx === 0 ? 'row-top-1' : idx === 1 ? 'row-top-2' : idx === 2 ? 'row-top-3' : ''} ${entry.isCurrent ? 'row-current-user' : ''} ${custom?.customBackground?'has-custom-profile':''}" ${custom?.customBackground?`style="--score-profile:${profileMeta(appearance.background||appearance.profile)?.colors?.[1]||'#18344c'}"`:''}>
                     <td style="text-align:center;">${idx < 3 ? `<span class="rank-medal">${simpleIcon(['medal','medal_silver','medal_bronze'][idx])} ${idx + 1}</span>` : `#${idx + 1}`}</td>
-                    <td style="text-align:left;"><strong>${escapeScoreboardText(entry.username)}</strong> ${entry.isCurrent ? '<span class="badge-you">YOU</span>' : ''}</td>
+                    <td style="text-align:left;">${custom?`<div class="scoreboard-cosmetic-profile">${custom.markup}</div>`:`<strong>${escapeScoreboardText(entry.username)}</strong>`} ${entry.isCurrent ? '<span class="badge-you">YOU</span>' : ''}</td>
                     <td style="text-align:center;color:#facc15;font-weight:800;">${Number(entry.score || 0).toLocaleString()} ${derby.unit}</td>
                     <td style="text-align:right;color:#93c5fd;">${entry.bestCatchName ? escapeScoreboardText(entry.bestCatchName) : '—'}</td>
                   </tr>
-                `).join('')}
+                `;}).join('')}
               </tbody>
             </table>
           </div>
@@ -4247,13 +4253,17 @@ export class UIManager {
           ? `<span class="coin-muted-tag">${simpleIcon('coin')} ${item.coins.toLocaleString()}</span>`
           : `<span class="level-badge-tag">Lv. ${item.level}</span>`;
 
+        const ownStyle=item.isCurrent&&this.saveSystem?profileSelection(this.saveSystem):null;
+        const appearance=ownStyle?{background:ownStyle.background,borderStyle:ownStyle.border,title:ownStyle.title,anglerTitle:ownStyle.legacyTitle,appearance:this.saveSystem.data.appearance}:item.profileAppearance;
+        const custom=appearance?scoreboardCosmeticsMarkup({...item,profileAppearance:appearance}):null;
         html += `
-          <tr class="${rowClass}">
+          <tr class="${rowClass}${custom?.customBackground?' has-custom-profile':''}" ${custom?.customBackground?`style="--score-profile:${profileMeta(appearance.background||appearance.profile)?.colors?.[1]||'#18344c'}"`:''}>
             <td style="text-align: center;">${rankBadge}</td>
             <td style="text-align: left;">
               <div class="captain-cell">
+                ${custom?`<div class="scoreboard-cosmetic-profile">${custom.markup}</div>`:`
                 <span class="captain-avatar">${simpleIcon('captain')}</span>
-                <span class="captain-username">${escapeScoreboardText(item.username)}</span>${item.id ? `<button class="btn btn-secondary btn-sm" data-visit-aquarium="${escapeScoreboardText(item.id)}" data-visit-username="${escapeScoreboardText(item.username)}">Visit</button>` : ''}
+                <span class="captain-username">${escapeScoreboardText(item.username)}</span>`}${item.id ? `<button class="btn btn-secondary btn-sm" data-visit-aquarium="${escapeScoreboardText(item.id)}" data-visit-username="${escapeScoreboardText(item.username)}">Visit</button>` : ''}
                 ${item.isCurrent ? '<span class="badge-you">YOU</span>' : ''}
               </div>
             </td>
@@ -4278,6 +4288,7 @@ export class UIManager {
 
     container.innerHTML = html;
     container.querySelectorAll('[data-visit-aquarium]').forEach(button => { button.onclick = () => visitAquarium(this, button.dataset.visitAquarium, button.dataset.visitUsername); });
+    bindProfileMotion(this,container);
 
     // Bind events for sorting & account buttons
     container.querySelector('#btn-scoreboard-refresh')?.addEventListener('click', () => this.renderScoreboardTab(sortMode));
@@ -5101,7 +5112,7 @@ export class UIManager {
       const lockedCls = unlocked ? '' : 'merchant-locked';
       const disabledAttr = unlocked ? '' : 'disabled';
       const titleText = unlocked ? label : `${label} (Sold exclusively by the Traveling Merchant)`;
-      const text = value.startsWith('#') ? '<span class="swatch-check" aria-hidden="true">&#10003;</span>' : (unlocked ? label : `🔒 ${label} (Merchant)`);
+      const text = value.startsWith('#') ? '<span class="swatch-check" aria-hidden="true">&#10003;</span>' : `<span class="equipment-option-art">${equipmentArtwork('hat',value,look)}</span><span>${label}</span>${unlocked?'':'<small>Traveling Merchant</small>'}`;
       return `<button type="button" class="appearance-choice ${value.startsWith('#') ? 'appearance-swatch' : 'appearance-hat'} ${lockedCls}" data-look-key="${key}" data-look-value="${value}" title="${titleText}" aria-label="${titleText}" aria-pressed="${look[key] === value}" ${disabledAttr} ${value.startsWith('#') ? `style="--swatch:${value}"` : ''}>${text}</button>`;
     }).join('')}</div></fieldset>`).join('');
     const rodControls = `<fieldset class="appearance-group"><legend>Fishing Rod Skin <span data-rod-label=""></span></legend><div class="appearance-choices">${Object.values(ROD_SKINS).map(rod => {
@@ -5110,7 +5121,7 @@ export class UIManager {
       const disabledAttr = unlocked ? '' : 'disabled';
       const sourceLabel = rod.caveUnlocked ? 'Cave Mastery' : 'Traveling Merchant';
       const titleText = unlocked ? `${rod.label} — ${rod.desc}` : `${rod.label} (${sourceLabel})`;
-      const text = unlocked ? `🎣 ${rod.label}` : `🔒 ${rod.label} (${rod.caveUnlocked ? 'Cave' : 'Merchant'})`;
+      const text = `<span class="equipment-option-art">${equipmentArtwork('rod',rod.id)}</span><span>${rod.label}</span>${unlocked?'':`<small>${sourceLabel}</small>`}`;
       return `<button type="button" class="appearance-choice appearance-hat ${lockedCls}" data-rod-skin="${rod.id}" title="${titleText}" aria-label="${titleText}" aria-pressed="${draftRodSkin === rod.id}" ${disabledAttr}>${text}</button>`;
     }).join('')}</div></fieldset>`;
     const draftTitle = this.saveSystem.getPlayerTitle ? this.saveSystem.getPlayerTitle() : 'none';
@@ -5118,14 +5129,13 @@ export class UIManager {
       const unlocked = !this.saveSystem.hasPlayerTitle || this.saveSystem.hasPlayerTitle(t.id);
       const lockedCls = unlocked ? '' : 'merchant-locked';
       const disabledAttr = unlocked ? '' : 'disabled';
-      const badgeStr = t.badge ? `${t.badge} ` : '';
-      const text = unlocked ? `${badgeStr}${t.label}` : `🔒 ${t.label} (Cave)`;
+      const text = `<span class="equipment-option-art">${equipmentArtwork('title',t.id)}</span><span>${t.label}</span>${unlocked?'':'<small>Cave mastery</small>'}`;
       return `<button type="button" class="appearance-choice appearance-hat ${lockedCls}" data-player-title="${t.id}" title="${t.desc}" aria-label="${t.label}" aria-pressed="${draftTitle === t.id}" ${disabledAttr}>${text}</button>`;
     }).join('')}</div></fieldset>`;
     this.openModal('Your Angler', `<div class="appearance-studio">
       <div class="appearance-preview-panel"><canvas id="angler-preview" width="340" height="300" aria-label="Live preview of your angler"></canvas><h3>Ready for the next cast</h3><p id="appearance-status" role="status">Choose your look, unlocked hats, and fishing rod skins—exclusives are sold by the Traveling Merchant.</p><div class="appearance-presets"><button class="btn btn-secondary btn-sm" data-outfit="classic">Classic</button><button class="btn btn-secondary btn-sm" data-outfit="coastal">Coastal</button><button class="btn btn-secondary btn-sm" data-outfit="sunset">Sunset</button></div></div>
       <div class="appearance-controls">${controls}${rodControls}${titleControls}<div class="appearance-actions"><button class="btn btn-secondary" id="appearance-random">Shuffle outfit</button><button class="btn btn-outline" id="appearance-reset">Reset look</button></div></div>
-      <div class="appearance-footer"><span id="appearance-price"></span><button class="btn btn-secondary" id="appearance-goto-boat">⛵ Boat Studio</button><button class="btn btn-primary" id="appearance-buy">Wear this look</button><button class="btn btn-primary" id="appearance-back">Done</button></div></div>`);
+      <div class="appearance-footer"><span id="appearance-price"></span><button class="btn btn-secondary" id="appearance-goto-boat">Vessel studio</button><button class="btn btn-primary" id="appearance-buy">Wear this look</button><button class="btn btn-secondary" id="appearance-back">Back to profile</button></div></div>`);
     const preview = document.getElementById('angler-preview');
     const ctx = preview.getContext('2d');
     const redraw = () => {
@@ -5177,7 +5187,7 @@ export class UIManager {
     document.querySelectorAll('[data-rod-skin]').forEach(button => button.addEventListener('click', () => {
       if (button.disabled) {
         const rod = ROD_SKINS[button.dataset.rodSkin];
-        this.showToast(rod?.caveUnlocked ? '🦇 Unlocked via Cave Mastery across all 7 realms!' : '⛵ Sold exclusively by the rare Traveling Merchant!');
+        this.showToast(rod?.caveUnlocked ? 'Unlocked via Cave Mastery across all 7 realms!' : 'Sold exclusively by the Traveling Merchant.');
         return;
       }
       const nextSkin = button.dataset.rodSkin;
@@ -5219,6 +5229,7 @@ export class UIManager {
     document.getElementById('appearance-goto-boat')?.addEventListener('click', () => this.openBoatCustomization());
     document.getElementById('appearance-back').addEventListener('click', () => this.openCaptainProfile());
     redraw();
+    decorateCustomization(this);
   }
 
   openBoatCustomization(initialTab = 'colors') {
@@ -5274,8 +5285,8 @@ export class UIManager {
       let badge = '';
       if (isEquipped) badge = '<span class="boat-badge boat-badge-equipped">Equipped</span>';
       else if (isOwned) badge = '<span class="boat-badge boat-badge-owned">Owned</span>';
-      else if (h.caveUnlocked) badge = '<span class="boat-badge boat-badge-locked">🦇 Cave Mastery</span>';
-      else badge = '<span class="boat-badge boat-badge-locked">🔒 Traveling Merchant</span>';
+      else if (h.caveUnlocked) badge = `<span class="boat-badge boat-badge-locked">${simpleIcon('cavern')} Cave Mastery</span>`;
+      else badge = `<span class="boat-badge boat-badge-locked">${simpleIcon('lock')} Traveling Merchant</span>`;
 
       return `
         <div class="boat-custom-card ${isSelected ? 'selected' : ''} ${isLocked ? 'merchant-locked' : ''}" data-boat-type="hull" data-boat-id="${h.id}" tabindex="0" role="button">
@@ -5300,7 +5311,7 @@ export class UIManager {
       let badge = '';
       if (isEquipped) badge = '<span class="boat-badge boat-badge-equipped">Equipped</span>';
       else if (isOwned) badge = '<span class="boat-badge boat-badge-owned">Owned</span>';
-      else if (t.merchantOnly) badge = '<span class="boat-badge boat-badge-locked">🔒 Traveling Merchant</span>';
+      else if (t.merchantOnly) badge = `<span class="boat-badge boat-badge-locked">${simpleIcon('lock')} Traveling Merchant</span>`;
       else badge = `<span class="boat-badge boat-badge-price"><span class="inline-svg-xs">${BOAT_UI_ART.gemIcon}</span> ${t.cost}</span>`;
 
       return `
@@ -5325,8 +5336,8 @@ export class UIManager {
       let badge = '';
       if (isEquipped) badge = '<span class="boat-badge boat-badge-equipped">Equipped</span>';
       else if (isOwned) badge = '<span class="boat-badge boat-badge-owned">Owned</span>';
-      else if (s.caveUnlocked) badge = '<span class="boat-badge boat-badge-locked">🦇 Cave Mastery</span>';
-      else if (s.merchantOnly) badge = '<span class="boat-badge boat-badge-locked">🔒 Traveling Merchant</span>';
+      else if (s.caveUnlocked) badge = `<span class="boat-badge boat-badge-locked">${simpleIcon('cavern')} Cave Mastery</span>`;
+      else if (s.merchantOnly) badge = `<span class="boat-badge boat-badge-locked">${simpleIcon('lock')} Traveling Merchant</span>`;
       else badge = `<span class="boat-badge boat-badge-price"><span class="inline-svg-xs">${BOAT_UI_ART.gemIcon}</span> ${s.cost}</span>`;
 
       const bgCol = s.hullTint || '#78350f';
@@ -5337,7 +5348,7 @@ export class UIManager {
       return `
         <div class="boat-custom-card ${isSelected ? 'selected' : ''} ${isLocked ? 'merchant-locked' : ''}" data-boat-type="skin" data-boat-id="${s.id}" tabindex="0" role="button">
           <div class="boat-card-header">
-            <span class="boat-card-icon boat-svg-icon">${swatchHtml}</span>
+            <span class="boat-card-icon boat-svg-icon boat-finish-art">${equipmentArtwork('finish',s.id)}</span>
             <div class="boat-card-info">
               <strong class="boat-card-title">${s.label}</strong>
               ${badge}
@@ -5415,14 +5426,14 @@ export class UIManager {
             <div class="boat-footer-actions">
               <button class="btn btn-secondary" id="btn-boat-goto-angler"><span class="inline-svg-sm">${BOAT_UI_ART.anglerIcon}</span> Angler Look</button>
               <button class="btn btn-primary" id="btn-boat-apply">Save Boat Paint</button>
-              <button class="btn btn-outline" id="btn-boat-done">Done</button>
+              <button class="btn btn-outline" id="btn-boat-done">Back to profile</button>
             </div>
           </div>
         </div>
       </div>
     `;
 
-    this.openModal('Custom Boat Yard', modalBody);
+    this.openModal('Custom Boatyard', modalBody);
 
     const canvas = document.getElementById('boat-studio-canvas');
     if (!canvas) return;
@@ -5778,6 +5789,7 @@ export class UIManager {
       if (animFrame) cancelAnimationFrame(animFrame);
       this.openAppearance();
     });
+    decorateCustomization(this);
   }
 
   async introduceNewCaptain({muted=!!this.saveSystem.data.settings.isMuted,musicMode=soundManager.currentMusicMode||'surface',onReveal=null,welcomeElement=null,newCharacter=false}={}) {
@@ -5832,6 +5844,7 @@ export class UIManager {
   }
 
   openCaptainProfile(){return openCaptainProfile(this);}
+  openWardrobe(){return openWardrobe(this);}
 
   openSettings() {
     this.activeModal = 'settings';

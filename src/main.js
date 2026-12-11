@@ -32,6 +32,7 @@ import './ui/CaptainWelcome.css';
 import './ui/HarborSignals.css';
 import './ui/EndgameShop.css';
 import './ui/RealmCinematic.css';
+import './ui/CaptainStudio.css';
 import { GameLoop } from './GameLoop.js';
 import { soundManager } from './audio/SoundManager.js';
 import { saveSystem } from './systems/SaveSystem.js';

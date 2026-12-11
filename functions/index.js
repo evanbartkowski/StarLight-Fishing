@@ -15,6 +15,7 @@ import { purchasePremium } from './premium.js';
 import { companionAction as resolveCompanionAction } from './companion.js';
 import {claimCaptainName, loginCaptain, recoverCaptain, resetCaptainPassword, resetCaptainFromEmailLink, limitCaptainAttempts} from './captainAccounts.js';
 import {AQUARIUM_SPECIES} from './shared/AquariumSpecies.js';
+import {readCaptainAppearances} from './profileAppearance.js';
 
 initializeApp();
 const options = { region: 'us-central1', maxInstances: 3 };
@@ -50,6 +51,10 @@ export const claimGemShopGift = onCall(options, async request => {
 });
 
 export const serverClock = onCall(options, () => ({ now: Date.now() }));
+export const captainAppearances = onCall(options, async request => {
+  try{return await readCaptainAppearances(getFirestore(),request.data);}
+  catch(error){throw new HttpsError(error.message==='invalid-argument'?'invalid-argument':'unavailable','Captain appearances could not be loaded.');}
+});
 
 export const captainAccount = onCall({...options, timeoutSeconds:60}, async request => {
   const {action,username,identifier,password,legacy,passwordVersion,code,email,kind} = request.data || {};

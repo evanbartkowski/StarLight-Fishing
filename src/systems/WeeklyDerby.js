@@ -118,6 +118,8 @@ export function getLocalDerbyStandings(saveSystem, remoteEntries = [], now = Dat
         score: row.weeklyDerby.score,
         bestCatchName: row.weeklyDerby.bestCatchName || null,
         isCurrent: !!row.isCurrent,
+        level: row.level,
+        profileAppearance: row.profileAppearance,
       });
     }
   }

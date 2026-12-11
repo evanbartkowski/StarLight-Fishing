@@ -23,6 +23,8 @@ import { accountManager } from './AccountManager.js';
 import { normalizeNPCMemories } from './NPCMemory.js';
 import { SUNKEN_PAGE_BY_ID, normalizeSunkenPages, normalizeSunkenPageRolls } from '../data/SunkenPages.js';
 import { normalizePremium } from '../../functions/shared/GemShopCatalog.js';
+import {PROFILE_COSMETICS} from '../../functions/shared/ProfileCosmetics.js';
+import {syncProgression,progressionEntries} from './ProgressionNotices.js';
 
 const STORAGE_KEY = 'seven_seas_fishing_save_v2';
 const LEGACY_STORAGE_KEY = 'fishing_game_save_v1';
@@ -48,7 +50,10 @@ export class SaveSystem {
     return {
       level: 0,
       gems: 0,
-      dailyLogin: { lastDay: null, streak: 0 },
+      dailyLogin: { lastDay: null, streak: 0, totalClaims: 0 },
+      profileCosmetics: [],
+      profileCustomization: {border:'matching',background:null},
+      progressionNotices: null,
       ownedAppearance: [],
       gemEconomyVersion: 1,
       achievementClaimVersion: 1,
@@ -331,6 +336,8 @@ export class SaveSystem {
 
       if (!raw) {
         this.data = this.getDefaultData();
+        syncProgression(this.data);
+        this.onProgressionChange?.();
         return this.data;
       }
 
@@ -424,6 +431,7 @@ export class SaveSystem {
       const letters = [...(Array.isArray(parsed.bottleMessages) ? parsed.bottleMessages : []),
         ...this.data.inventory.filter(item => item.isBottle).map(item => item.bottleMessage)];
       this.data.bottleMessages = archiveBottleMessages(letters);
+      syncProgression(this.data,{legacy:!parsed.progressionNotices});
       this.syncEchoesCollection();
 
       let migratedEconomy = false;
@@ -467,24 +475,52 @@ export class SaveSystem {
       this.data.aquarium.tier = aqLvl;
       this.data.aquarium.maxCapacity = aqTier?.capacity || 0;
       this.reconcileRealmMastery({legacy:!parsed.realmMastery});
+      if(!parsed.progressionNotices){
+        this.data.progressionNotices=null;syncProgression(this.data,{legacy:true});
+        const previousCosmetics=new Set([...(Array.isArray(parsed.profileCosmetics)?parsed.profileCosmetics:[]),parsed.profileCustomization?.border]);
+        this.data.progressionNotices.unseen=this.data.profileCosmetics.filter(id=>!previousCosmetics.has(id)).map(id=>'profile:'+id);
+      }
     } catch (e) {
       console.error('Failed to load save game:', e);
       this.data = this.getDefaultData();
     }
     recoverCasinoRound(this);
     this.applyRuntimeSettings();
+    this.onProgressionChange?.();
     return this.data;
   }
 
   save() {
     this.applyRuntimeSettings();
     if (this._batchSave) return;
+    syncProgression(this.data);
     try {
       const storageKey = this.getActiveStorageKey();
       localStorage.setItem(storageKey, JSON.stringify(this.data));
     } catch (e) {
       console.error('Failed to save game to localStorage:', e);
     }
+    this.onProgressionChange?.();
+  }
+
+  getUnseenProgression() {
+    const unseen=new Set(this.data.progressionNotices?.unseen||[]);
+    return progressionEntries(this.data).filter(entry=>unseen.has(entry.id));
+  }
+
+  markProgressionSeen(ids=[]) {
+    const seen=new Set(ids),old=this.data.progressionNotices;
+    if(!old?.unseen?.some(id=>seen.has(id)))return false;
+    old.unseen=old.unseen.filter(id=>!seen.has(id));this.save();return true;
+  }
+
+  setProfileCosmetic(slot,id) {
+    if(!['border','background'].includes(slot))return false;
+    syncProgression(this.data);
+    if(id&&!(['matching','none'].includes(id)&&slot==='border')&&(!this.data.profileCosmetics.includes(id)||PROFILE_COSMETICS[id]?.slot!==slot))return false;
+    this.data.profileCustomization[slot]=id||(slot==='border'?'matching':null);
+    if(slot==='background')this.data.premiumLoadout.profile=null;
+    this.save();return true;
   }
 
   mutateAtomically(mutator) {
@@ -1516,9 +1552,12 @@ export class SaveSystem {
         ...this.data.dailyLogin,
         lastDay: utcDay(now),
         streak: status.nextStreak,
+        totalClaims: Math.max(this.data.dailyLogin.totalClaims||0,this.data.dailyLogin.streak||0)+1,
         lastReward: reward,
         pendingCrates: [...(this.data.dailyLogin.pendingCrates || []), ...reward.crates],
       };
+      const month=new Date(now).getUTCMonth();
+      if(month===11||month===0)this.data.profileEvents={...this.data.profileEvents,winter:true};
       this.data.gems += reward.gems + (reward.extraGems || 0);
       if (reward.coins) this.data.coins = (this.data.coins || 0) + reward.coins;
       if (reward.xp) this.addXp(reward.xp);

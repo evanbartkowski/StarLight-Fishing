@@ -37,7 +37,8 @@ export function renderProgressionShop(save) {
     const current=e.tiers[e.currentLevel]||e.tiers[0],next=e.nextTier;
     const goldReady=e.unlocked&&save.data.coins>=next.cost;
     const gemCost=next?Math.max(1,Math.ceil(next.cost/600)):0;
-    return `<article tabindex="-1" data-upgrade-card="${e.id}" data-equipment-group="${e.group}" class="shop-card ${!next?'shop-card-max':!e.unlocked?'shop-card-locked':''}">
+    const notice=save.data.progressionNotices?.unseen?.find(id=>id===`available:${e.id}:${e.currentLevel+1}`||id===`upgrade:${e.id}:${e.currentLevel}`)||'';
+    return `<article tabindex="-1" data-unlock-id="${notice}" data-upgrade-card="${e.id}" data-equipment-group="${e.group}" class="shop-card ${!next?'shop-card-max':!e.unlocked?'shop-card-locked':''}">
       <div class="shop-card-header"><span class="shop-icon">${SHOP_ART[e.id]||e.icon}</span><div class="shop-info"><h3>${e.name}</h3><span class="shop-tier-label">Tier ${e.currentLevel} / ${e.tiers.length-1}</span></div></div><p class="shop-desc">${e.description}</p>
       <div class="shop-tier-track" aria-hidden="true"><i style="width:${e.currentLevel/(e.tiers.length-1)*100}%"></i></div>
       <div class="shop-stat"><div class="stat-perk"><small>Equipped</small><span class="perk-highlight">${current.label}</span></div>${next?`<div class="stat-next"><small>Next upgrade</small><span>${next.label}</span></div>`:'<div class="stat-max">Fully upgraded</div>'}</div>
