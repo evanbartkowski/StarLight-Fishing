@@ -13,9 +13,9 @@ Previously claimed legacy perks migrate as already celebrated; completed but
 unclaimed realms receive their perk and a queued ceremony. Playback waits for
 the surface and an unobstructed game screen, preserving the completed-dive flow.
 
-`/realm1` through `/realm7` exist only in Vite development builds. They use the
+`/realm1` through `/realm7` are available in production as local cinematic previews. They use the
 same presentation without reconciling collections, awarding perks or recording
-completion. Normal production builds reject these commands locally.
+completion. Commands are handled locally and never broadcast to chat.
 
 The renderer caches environment geometry and eight animation frames per creature,
 caps pixel density, and refracts the actual scene into horizontal water bands.

@@ -1,3 +1,6 @@
+import {openCaptainProfile} from './CaptainProfile.js';
+import {playCrateCelebration,stopCrateCelebration} from './CrateCelebration.js';
+import {canUnlockLegacy} from '../../functions/shared/EndgameCatalog.js';
 import {playTreasureCosmetic,stopCosmeticPresentation} from './CosmeticPresentation.js';
 import {premiumLook} from '../rendering/GemShopArt.js';
 import { premiumTitleMeta, captainCosmeticsMarkup } from './PremiumProfile.js';
@@ -340,7 +343,7 @@ export class UIManager {
     hud.id = 'game-hud';
     hud.innerHTML = `
       <div class="hud-left">
-        <div class="level-display" id="hud-level" title="Angler Level & XP">
+        <div class="level-display" id="hud-level" role="button" tabindex="0" title="Your profile" aria-label="Open your captain profile">
           <span class="level-badge" id="level-badge-num">Lv. 0</span>
           <div class="xp-container">
             <div class="xp-bar-track">
@@ -351,7 +354,7 @@ export class UIManager {
         </div>
 
         <div class="hud-wallet">
-        <div class="coin-display" id="hud-coins">
+        <div class="coin-display" id="hud-coins" role="button" tabindex="0" title="Enter Starlight Emporium" aria-label="Enter Starlight Emporium">
           <span class="coin-icon">${simpleIcon('coin')}</span>
           <span id="coin-amount">$0</span>
         </div>
@@ -878,6 +881,7 @@ export class UIManager {
     document.getElementById('btn-aquarium-hud')?.addEventListener('click', () => this.openAquariumModal());
     document.getElementById('btn-achievements')?.addEventListener('click', () => this.openJournalLogbook('logbook'));
     document.getElementById('btn-radio-hud')?.addEventListener('click', () => this.openRadio());
+    for(const[id,action]of [['hud-level',()=>this.openCaptainProfile()],['hud-coins',()=>this.saveSystem.gemShop?.open('gems')]]){const el=document.getElementById(id);el?.addEventListener('click',action);el?.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();action();}});}
     document.getElementById('btn-settings')?.addEventListener('click', () => this.openSettings());
     document.getElementById('btn-tutorial')?.addEventListener('click', () => this.openTutorial());
     document.getElementById('btn-traps-hud')?.addEventListener('click', () => this.handleTrapClick());
@@ -1452,7 +1456,7 @@ export class UIManager {
   }
 
   openModal(title, contentHtml, layout = '') {
-    stopCosmeticPresentation();
+    stopCosmeticPresentation();stopCrateCelebration();
     if (this.aquariumOpen) {
       const intendedModal = this.activeModal;
       this.sanctuaryPage?.close(true);
@@ -1496,7 +1500,7 @@ export class UIManager {
   }
 
   closeModal() {
-    stopCosmeticPresentation();
+    stopCosmeticPresentation();stopCrateCelebration();
     if (this.aquariumOpen) { this.sanctuaryPage?.close(); return; }
     if (this.activeModal === 'sunkenPage' && this._sunkenPageReturnAction) {
       const returnAction = this._sunkenPageReturnAction;
@@ -1753,7 +1757,7 @@ export class UIManager {
         const upg = UPGRADE_DEFINITIONS[upgId];
         const nextTier = upg.tiers[currentLvl + 1];
 
-        if (nextTier && save.data.level >= nextTier.reqLevel && save.spendCoins(nextTier.cost)) {
+        if (nextTier && canUnlockLegacy(save.data,upgId) && save.data.level >= nextTier.reqLevel && save.spendCoins(nextTier.cost)) {
           save.setUpgradeLevel(upgId, currentLvl + 1);
 
           // If seabedTraps was upgraded, sync trap count and storage
@@ -2452,18 +2456,11 @@ export class UIManager {
     const preview = getCrateDropPreview(rank, this.saveSystem);
 
     const modalBody = `
-      <p>Epic pity: ${preview.pityCount}/10 · Guaranteed within ${10 - preview.pityCount} opens</p><progress max="10" value="${preview.pityCount}" aria-label="Epic pity"></progress><div class="crate-unboxing-panel" style="text-align: center; padding: 20px 10px;">
+      <div class="crate-unboxing-panel" style="text-align:center;padding:20px 10px">
         <div style="font-size: 0.85rem; text-transform: uppercase; color: ${RARITY_CONFIG[rankInfo.rarity]?.color || '#cbd5e1'}; font-weight: 800; letter-spacing: 1px; margin-bottom: 6px;">
           Rank ${rankInfo.rank} Mystery Crate (${crates.length} Remaining)
         </div>
         <h3 style="margin: 0 0 12px 0; color: #f8fafc; font-size: 1.35rem;">${currentCrate.name || rankInfo.name}</h3>
-
-        <!-- Interactive Drop Preview Pill -->
-        <div style="margin-bottom: 14px;">
-          <button class="btn btn-secondary btn-sm" id="btn-inspect-crate-drops" style="font-size: 0.82rem; padding: 5px 14px; border-radius: 999px;">
-            🔍 Inspect Drop Table (${preview.rates.superGood.toFixed(2)}% Jackpot · ${preview.rates.fair.toFixed(2)}% Fair · ${preview.rates.superBad.toFixed(2)}% Hazard)
-          </button>
-        </div>
 
         <div id="crate-display-stage" style="margin: 20px auto; width: 140px; height: 140px; background: radial-gradient(circle, rgba(245, 158, 11, 0.2) 0%, rgba(15, 23, 42, 0) 70%); display: flex; align-items: center; justify-content: center; border-radius: 50%;">
           <span id="crate-icon-anim" style="font-size: 4.8rem; filter: drop-shadow(0 6px 16px rgba(0,0,0,0.6)); transition: transform 0.2s;">
@@ -2493,7 +2490,7 @@ export class UIManager {
             🔓 Unlock & Open Crate!
           </button>
         </div>
-        <details class="crate-preview"><summary>Potential rewards & exact odds</summary>${crateRewardGallery(rank, this.saveSystem)}</details>
+        <details class="crate-preview"><summary>Potential rewards</summary>${crateRewardGallery(rank, this.saveSystem)}</details><details class="crate-preview crate-drop-inspect"><summary>Inspect drop table</summary><div class="crate-odds-table"><table><thead><tr><th>Reward</th><th>Chance</th><th>Gold</th><th>XP</th></tr></thead><tbody>${Object.values(preview.tables).flatMap(items=>items.map(item=>`<tr><td>${item.name}</td><td>${item.chance.toFixed(4)}%</td><td>${item.coins.toLocaleString()}</td><td>${item.xp}</td></tr>`)).join('')}</tbody></table></div></details>
       </div>
     `;
 
@@ -2570,12 +2567,12 @@ export class UIManager {
         if (loot.isDivine) this.saveSystem.data.lastRarePull = { id: crypto.randomUUID(), name: loot.name };
         return loot;
         });
-        // Generate 35 items for the CS:GO carousel reel strip with winning item at index 28
-        const winningIndex = 28;
+        // A longer reel leaves room for the extended deceleration.
+        const winningIndex = 44;
         const stripItems = [];
         const allPossible = [...preview.tables.superGood, ...preview.tables.fair, ...preview.tables.superBad];
 
-        for (let i = 0; i < 35; i++) {
+        for (let i = 0; i < 55; i++) {
           if (i === winningIndex) {
             stripItems.push(loot);
           } else {
@@ -2607,11 +2604,12 @@ export class UIManager {
         const winnerCenter = winner && track ? winner.getBoundingClientRect().left - track.getBoundingClientRect().left + winner.getBoundingClientRect().width / 2 : winningIndex * cardWidth;
         const targetScroll = winnerCenter - viewportWidth / 2;
 
+        document.getElementById('gacha-reel-viewport')?.classList.add('crate-spinning');
         soundManager.playCast();
         let scrollPos = 0;
         let lastTickCard = -1;
         const startTime = Date.now();
-        const spinDuration = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 3200; // ~3.8 seconds suspenseful deceleration
+        const spinDuration = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 5400;
 
         const spinInterval = setInterval(() => {
           const elapsed = Date.now() - startTime;
@@ -2635,6 +2633,8 @@ export class UIManager {
           if (progress >= 1) {
             clearInterval(spinInterval);
 
+            document.getElementById('gacha-reel-viewport')?.classList.remove('crate-spinning');
+            playCrateCelebration(loot,rank,winner);
             winner?.classList.add('gacha-winning-card');
             // Reel stopped on winner!
             const isJackpot = loot.grade === 'super_good';
@@ -2647,7 +2647,7 @@ export class UIManager {
             let gradeTag = '';
             let borderColor = 'rgba(255, 255, 255, 0.15)';
             let bgGlow = 'rgba(15, 23, 42, 0.8)';
-            if (isJackpot) {
+            if(loot.isDivine){gradeTag='<span class="crate-divine-title">DIVINE STARLIGHT</span>';borderColor='#f6df9b';bgGlow='rgba(199,170,90,.2)';}else if (isJackpot) {
               gradeTag = '<span style="background: #eab308; color: #1e293b; font-weight: 800; padding: 4px 14px; border-radius: 999px; font-size: 0.85rem; letter-spacing: 0.5px;">⭐ SUPER GOOD LOOT! ⭐</span>';
               borderColor = '#f59e0b';
               bgGlow = 'rgba(245, 158, 11, 0.18)';
@@ -2707,7 +2707,7 @@ export class UIManager {
             }
           }
         }, 16);
-        this._activeModalCleanup = () => clearInterval(spinInterval);
+        this._activeModalCleanup = () => {clearInterval(spinInterval);stopCrateCelebration();};
       };
     }
   }
@@ -5221,7 +5221,7 @@ export class UIManager {
       document.getElementById('appearance-status').textContent = 'Look saved! These styles are now yours to reuse.';
     });
     document.getElementById('appearance-goto-boat')?.addEventListener('click', () => this.openBoatCustomization());
-    document.getElementById('appearance-back').addEventListener('click', () => this.openSettings());
+    document.getElementById('appearance-back').addEventListener('click', () => this.openCaptainProfile());
     redraw();
   }
 
@@ -5775,7 +5775,7 @@ export class UIManager {
 
     document.getElementById('btn-boat-done')?.addEventListener('click', () => {
       if (animFrame) cancelAnimationFrame(animFrame);
-      this.openSettings();
+      this.openCaptainProfile();
     });
 
     document.getElementById('btn-boat-goto-angler')?.addEventListener('click', () => {
@@ -5835,6 +5835,8 @@ export class UIManager {
     return true;
   }
 
+  openCaptainProfile(){return openCaptainProfile(this);}
+
   openSettings() {
     this.activeModal = 'settings';
     const stats = this.saveSystem.data.stats;
@@ -5879,15 +5881,6 @@ export class UIManager {
         </div>
 
         <div class="settings-captain-pair">
-        <div class="settings-section settings-card-elevated settings-captain-card settings-customization-card">
-          <h3><span class="settings-sec-icon">${SETTINGS_ART.angler}</span> Vessel &amp; Angler Customization</h3>
-          <p class="settings-subcopy">Customize boat paint colors, equip ship hulls unlocked from the Traveling Merchant, deck trinkets, and your captain look.</p>
-          <div class="settings-btn-row">
-            <button class="btn btn-primary" id="btn-customize-boat"><span class="inline-svg-sm">${BOAT_UI_ART.tabHulls}</span> Customize Boat &amp; Hulls</button>
-            <button class="btn btn-secondary" id="btn-customize-angler"><span class="inline-svg-sm">${BOAT_UI_ART.anglerIcon}</span> Customize Angler</button>
-          </div>
-        </div>
-
         <div class="settings-section settings-card-elevated settings-captain-card settings-account-card">
           ${captainCosmeticsMarkup(this.saveSystem,accountManager.getCurrentUser()||'Guest captain')}
           <h3><span class="settings-sec-icon">${SETTINGS_ART.cloudSave}</span> ${accountManager.isGuest() ? 'Keep Your Voyage' : 'Your Captain Account'}</h3>
@@ -5899,6 +5892,7 @@ export class UIManager {
         </div>
         </div>
 
+<div class="settings-section settings-section-wide settings-epilogue-card"><h3>Opening voyage</h3><p class="settings-subcopy">Return to the starlit sea and the first words of your journey.</p><button class="btn btn-primary" id="btn-rewatch-intro">Rewatch Introduction</button></div>
         ${this.saveSystem.hasSeenEndgame() ? `
         <div class="settings-section settings-section-wide settings-epilogue-card">
           <h3><span class="settings-sec-icon">${BOAT_UI_ART.tabSkins}</span> Abyss Epilogue &amp; End Credits</h3>
@@ -5906,30 +5900,6 @@ export class UIManager {
           <button class="btn btn-primary" id="btn-rewatch-endgame">Rewatch End Credits</button>
         </div>
         ` : ''}
-
-        <div class="settings-section settings-section-wide career-section">
-          <h3><span class="settings-sec-icon">${SETTINGS_ART.trophyRecords}</span> Career Records</h3>
-          <div class="career-grid">
-            ${[
-              [SETTINGS_ART.level, 'Angler Level', `Lv. ${this.saveSystem.data.level}`],
-              [SETTINGS_ART.fishCount, 'Fish Caught', stats.totalFishCaught.toLocaleString()],
-              [SETTINGS_ART.depth, 'Max Depth', `${stats.maxDepthReached}m`],
-              [SETTINGS_ART.gold, 'Gold Earned', `$${stats.totalGoldEarned.toLocaleString()}`],
-              [SETTINGS_ART.species, 'Species Found', `${stats.uniqueSpeciesCaught} / ${FISH_SPECIES.length + LEGENDARY_SPECIES.length}`],
-              [SETTINGS_ART.fossil, 'Fossils', `${stats.totalFossilsCollected} / ${TREASURE_ITEMS.filter(item => item.category === 'fossil').length}`],
-              [SETTINGS_ART.goldCrown, 'Gold Crowns', stats.goldCrowns || 0],
-              [SETTINGS_ART.silverCrown, 'Silver Crowns', stats.silverCrowns || 0],
-              [SETTINGS_ART.mythicTitan, 'Mythic Titans', stats.mythicsCaught || 0],
-            ].map(([iconArt, label, value]) => `<div class="career-tile"><span class="career-icon">${iconArt}</span><strong>${value}</strong><small>${label}</small></div>`).join('')}
-          </div>
-          <div class="career-record">
-            <div style="display:flex;align-items:center;gap:8px;">
-              <span class="career-icon" style="width:20px;height:20px;display:inline-flex;">${SETTINGS_ART.biggestCatch}</span>
-              <span>Biggest Catch: <strong>${escapeScoreboardText(stats.biggestCatchName || 'None yet')}</strong></span>
-            </div>
-            <span>${stats.biggestCatchCm} cm · ${stats.heaviestCatchKg} kg</span>
-          </div>
-        </div>
 
         <div class="settings-section settings-section-wide settings-danger-card">
           <h3><span class="settings-sec-icon">${SETTINGS_ART.danger}</span> Save Data Management</h3>
@@ -5941,7 +5911,7 @@ export class UIManager {
       </div>
     `;
 
-    this.openModal('Settings & Career Records', modalBody);
+    this.openModal('Settings', modalBody);
     const unwatchCloud=accountManager.watchCloud(()=>{
       const button=document.getElementById('btn-cloud-save'),status=document.getElementById('cloud-save-status');
       if(button){button.hidden=!accountManager.needsCloudSync();button.textContent=accountManager.cloudSession?'Sync pending progress':'Reconnect cloud save';}
@@ -5963,6 +5933,7 @@ export class UIManager {
 
     document.getElementById('btn-customize-boat')?.addEventListener('click', () => this.openBoatCustomization());
     document.getElementById('btn-customize-angler')?.addEventListener('click', () => this.openAppearance());
+    document.getElementById('btn-rewatch-intro')?.addEventListener('click',()=>{this.closeModal();void this.introduceNewCaptain();});
     document.getElementById('btn-rewatch-endgame')?.addEventListener('click', () => {
       this.closeModal();
       this.triggerEndgameScene(() => {

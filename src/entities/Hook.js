@@ -1,8 +1,9 @@
+import {drawDominionAura} from '../rendering/DominionArtwork.js';
 import {COSMETICS} from '../../functions/shared/GemShopCatalog.js';
 import {drawCosmeticMoment,drawLineParticles} from '../rendering/CosmeticEffects.js';
 import { UPGRADE_DEFINITIONS } from '../data/UpgradesData.js';
 import { soundManager } from '../audio/SoundManager.js';
-import {awakenAncientTreasure,echoLandedHaul} from '../systems/EndgameUpgrades.js';
+import {awakenAncientTreasure,echoLandedHaul,hasSevenfoldDominion} from '../systems/EndgameUpgrades.js';
 import {realmPerkBonuses} from '../systems/RealmMastery.js';
 import { premiumLook, drawPremiumHook, drawFishingEffect } from '../rendering/GemShopArt.js';
 
@@ -97,6 +98,7 @@ export class Hook {
     const armorTier = UPGRADE_DEFINITIONS.lineArmor?.tiers?.[getLvl('lineArmor')] || { shields: 0 };
     this.initialShields = armorTier.shields || 0;
     this.shields = this.initialShields;
+    this.hasDominion=hasSevenfoldDominion(saveSystem);
     this.hasChronosFavor = getLvl('chronosFavor') > 0;
   }
 
@@ -148,7 +150,7 @@ export class Hook {
 
   cast(startX, startY, velocityX, velocityY) {
     this.chronosUsed = false;
-    this.endgameHaulResolved = false;
+    this.endgameHaulResolved = false;this.dominionWardNotified=false;
     this.x = startX;
     this.y = startY;
     this.prevX = startX;
@@ -295,6 +297,7 @@ export class Hook {
 
   takeHazardHit(hazard, particles) {
     if (this.hazardCooldown > 0 && !hazard.piercesCooldown) return;
+    if(this.hasDominion){if(!this.dominionWardNotified){particles?.addFloatingText?.('THE SEVEN SEAS BOW',this.x,this.y-35,'#fff0b5',19);this.dominionWardNotified=true;}return false;}
     if (this.hasChronosFavor && !this.chronosUsed) {
       this.chronosUsed = true;
       this.hazardCooldown = 1.2;
@@ -609,6 +612,7 @@ export class Hook {
     this.cosmeticCatches=(this.cosmeticCatches||[]).filter(b=>now-b.at<(reduced?.4:1.35));
     for(const b of this.cosmeticCatches)drawCosmeticMoment(ctx,b.id,'catch',b.x,b.y-cameraY,48,reduced?.4:(now-b.at)/1.35);
     const drawY = this.y - cameraY;
+    if(this.hasDominion)drawDominionAura(ctx,this.x,drawY,reduced?0:now);
     const deployed = !['SURFACE_IDLE', 'AIMING'].includes(this.state);
     const cosmeticTime = globalThis.__starlightSettings?.reducedMotion ? 0 : performance.now() / 1000;
     const fishingEffect = premiumLook(this.saveSystem, 'fishing');

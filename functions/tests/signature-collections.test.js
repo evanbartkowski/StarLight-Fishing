@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {COLLECTION_BY_ID,showcaseWindow} from '../shared/CelestialCollections.js';
 import {COSMETICS,shopOffers,normalizePremium} from '../shared/GemShopCatalog.js';
 import {readShop} from '../gemShop.js';
-const ids=['celestial-voyager','eternal-sakura','abyssal-sovereign','heavens-embrace','dreams-of-atlantis'],now=Date.UTC(2026,11,10,12);
+const ids=['celestial-voyager','eternal-sakura','abyssal-sovereign','heavens-embrace','dreams-of-atlantis'],now=Date.UTC(2026,4,15,12);
 test('five signature collections unlock complete matching loadouts and the requested exclusive titles',()=>{
  const titles=['Starbound Voyager','Keeper of Eternal Spring','Sovereign of the Abyss','Blessed by the Heavens','Heir of the Lost Kingdom'];
  ids.forEach((id,i)=>{const c=COLLECTION_BY_ID[id];assert.ok(c,'signature collection exists');assert.equal(Object.keys(c.pieces).length,8);assert.equal(COSMETICS[c.pieces.title].name,titles[i]);const d=normalizePremium({ownedPremiumCosmetics:Object.values(c.pieces),premiumLoadout:c.pieces});for(const[slot,piece]of Object.entries(c.pieces))assert.equal(d.premiumLoadout[slot],piece);});

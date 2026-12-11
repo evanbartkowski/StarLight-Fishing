@@ -1,3 +1,4 @@
+import {canUnlockLegacy} from './shared/EndgameCatalog.js';
 // @ts-check
 import { UPGRADE_DEFINITIONS } from './shared/UpgradesData.js';
 import { CRATE_RANKS, CRATE_GEM_PRICES } from './shared/CrateData.js';
@@ -33,7 +34,7 @@ export async function purchasePremium(db, uid, input, fieldValue) {
       const level = state.upgrades[input.key] || 0;
       const definitions = /** @type {Record<string, { tiers: Array<{ cost: number, reqLevel: number, capacity?: number, trapCount?: number, maxStorage?: number }> }>} */ (UPGRADE_DEFINITIONS);
       const tier = definitions[input.key].tiers[level + 1];
-      if (!tier || state.level < tier.reqLevel) throw new Error('failed-precondition');
+      if (!tier || state.level < tier.reqLevel || definitions[input.key].goldOnly || !canUnlockLegacy(state,input.key)) throw new Error('failed-precondition');
       cost = Math.max(1, Math.ceil(tier.cost / 600));
       state.upgrades[input.key] = level + 1;
       if (input.key === 'personalAquarium') Object.assign(state.aquarium, { isUnlocked: true, tier: level + 1, maxCapacity: tier.capacity });

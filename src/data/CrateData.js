@@ -1325,12 +1325,12 @@ export function rollCrateLoot(crateRank, saveSystem = null) {
   const rankConfig = CRATE_RANKS.find((r) => r.rank === rank) || CRATE_RANKS[0];
   const tables = CRATE_LOOT_TABLES[rank] || CRATE_LOOT_TABLES[1];
 
-  const pityTriggered = (saveSystem?.data?.cratePityCount || 0) >= 9;
+  const pityTriggered = false;
   const rawRoll = Math.random();
   const divine = rawRoll < .001;
   const rand = (rawRoll - .001) / .999;
   let grade = 'fair';
-  if (pityTriggered || divine) {
+  if (divine) {
     grade = 'super_good';
   } else if (rand < rankConfig.badChance) {
     grade = 'super_bad';
@@ -1360,10 +1360,6 @@ export function rollCrateLoot(crateRank, saveSystem = null) {
   if (item.bonusSkeleton && saveSystem && typeof saveSystem.awardSkeletonPiece === 'function') {
     skeletonAwarded = saveSystem.awardSkeletonPiece(item.bonusSkeleton.target);
   }
-  if (saveSystem?.data) {
-    saveSystem.data.cratePityCount = grade === 'super_good' ? 0 : (saveSystem.data.cratePityCount || 0) + 1;
-    saveSystem.save?.();
-  }
 
   return {
     crate: rankConfig,
@@ -1392,7 +1388,7 @@ export function getCrateDropPreview(crateRank, saveSystem = null) {
   const rank = Math.min(maxRank, Math.max(1, parseInt(crateRank, 10) || 1));
   const rankConfig = CRATE_RANKS.find((r) => r.rank === rank) || CRATE_RANKS[0];
   const tables = CRATE_LOOT_TABLES[rank] || CRATE_LOOT_TABLES[1];
-  const guaranteed = (saveSystem?.data?.cratePityCount || 0) >= 9;
+  const guaranteed = false;
   const badPct = guaranteed ? 0 : rankConfig.badChance * 99.9;
   const goodPct = guaranteed ? 100 : rankConfig.superGoodChance * 99.9 + .1;
   const fairPct = Math.max(0, 100 - badPct - goodPct);
@@ -1401,7 +1397,7 @@ export function getCrateDropPreview(crateRank, saveSystem = null) {
   return {
     rankConfig,
     pityCount,
-    pityThreshold: 10,
+    pityThreshold: null,
     rates: {
       superGood: goodPct,
       fair: fairPct,

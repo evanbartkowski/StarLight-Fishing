@@ -1,6 +1,7 @@
 import {VoyageNarration} from './VoyageNarration.js';
 export const INTRO_SEA_SRC='/audio/voyage-sea-bed-40295b294d45.mp3';
-export const INTRO_MIX_GAIN=.9;
+export const INTRO_MIX_GAIN=.82;
+export const INTRO_VOICE_GAIN=.98;
 
 // One authored sea recording in both playback paths. Its swell, distant bell,
 // speech duck and last wave share the narration clock, including after a pause.

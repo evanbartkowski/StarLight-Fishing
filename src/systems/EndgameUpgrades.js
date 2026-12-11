@@ -1,11 +1,13 @@
-import {ENDGAME_RULES} from '../../functions/shared/EndgameCatalog.js';
+import {canUnlockLegacy,ENDGAME_RULES} from '../../functions/shared/EndgameCatalog.js';
 import {Fish} from '../entities/Fish.js';
 import {isSalvageSpecies} from '../data/RealmContent.js';
 
 export const ownsEndgameUpgrade=(save,id)=>(save?.getUpgradeLevel?.(id) ?? save?.data?.upgrades?.[id] ?? 0)>0;
+export const hasSevenfoldDominion=save=>ownsEndgameUpgrade(save,'sevenfoldDominion')&&canUnlockLegacy(save?.data,'sevenfoldDominion');
 export function endgameBonuses(save) {
+ const dominion=hasSevenfoldDominion(save);
  const multiplier=ownsEndgameUpgrade(save,'starlightAscension')?1+ENDGAME_RULES.ascensionBonus:1;
- return {luck:multiplier,treasure:multiplier,fishValue:multiplier,celestialChance:ownsEndgameUpgrade(save,'heartOcean')?ENDGAME_RULES.celestialChance:0};
+ return {luck:multiplier,treasure:multiplier,fishValue:multiplier*(dominion?7:1),celestialChance:dominion?1:ownsEndgameUpgrade(save,'heartOcean')?ENDGAME_RULES.celestialChance:0};
 }
 const ancientLore=[
  'A tide-priest scratched seven stars into its underside. The eighth was left unfinished, as though the maker heard someone call from the water.',
@@ -28,13 +30,16 @@ const echoTraits=['name','lore','size','weight','weightClass','mutation','value'
 export function echoLandedHaul(hook,save,particles,random=Math.random) {
  if(hook.endgameHaulResolved)return 0;
  hook.endgameHaulResolved=true;
- if(!ownsEndgameUpgrade(save,'echoesAbyss'))return 0;
+ const dominion=hasSevenfoldDominion(save);
+ if(!dominion&&!ownsEndgameUpgrade(save,'echoesAbyss'))return 0;
  const echoes=[];
  for(const fish of [...hook.caughtItems]){
-  if(!fish.species||fish.isTreasure||fish.isRelic||fish.isEcho||fish._recordedInInventory||isSalvageSpecies(fish.species)||random()>=ENDGAME_RULES.echoChance)continue;
+  if(!fish.species||fish.isTreasure||fish.isRelic||fish.isEcho||fish._recordedInInventory||isSalvageSpecies(fish.species)||(!dominion&&random()>=ENDGAME_RULES.echoChance))continue;
+  for(let copy=0;copy<(dominion?2:1);copy++){
   const echo=new Fish(fish.species,fish.x,fish.y,{disableSpecialRolls:true,shinyChance:0});
   for(const key of echoTraits)if(fish[key]!==undefined)echo[key]=Array.isArray(fish[key])?[...fish[key]]:fish[key]&&typeof fish[key]==='object'?{...fish[key]}:fish[key];
   echo.isEcho=true;echo._broadcastedGodTier=true;echo.hookTo(hook,hook.caughtItems.length);hook.caughtItems.push(echo);echoes.push(echo);
+  }
  }
  if(echoes.length)particles?.addFloatingText?.(`THE ABYSS ECHOES ${echoes.length} CATCH${echoes.length===1?'':'ES'}`,hook.x,hook.y-45,'#c5c3ff',18,'#7065ac');
  return echoes.length;

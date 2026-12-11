@@ -1,0 +1,12 @@
+let active=null;
+export function stopCrateCelebration(){active?.();active=null;}
+export const crateWinTier=loot=>loot.isDivine?'divine':loot.grade==='super_good'?'jackpot':loot.grade==='super_bad'?'hazard':'fair';
+export function playCrateCelebration(loot,rank,target){
+ stopCrateCelebration();if(!target)return()=>{};const tier=crateWinTier(loot),colors={divine:['#fff1ac','#e5c5ff','#9cf3ff'],jackpot:['#e0b9ff','#ffdc82','#b5ddff'],fair:['#72ddff','#a3fff0','#d4ebff'],hazard:['#ff6e80','#f6a66f','#9f91c7']}[tier],reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
+ target.dataset.winTier=tier;target.classList.add('crate-win-reveal');const canvas=document.createElement('canvas');canvas.className='crate-celebration';canvas.setAttribute('aria-hidden','true');canvas.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:100010';document.body.append(canvas);const c=canvas.getContext('2d');if(!c){canvas.remove();return()=>{};}const w=innerWidth,h=innerHeight,dpr=Math.min(devicePixelRatio||1,1.5);canvas.width=w*dpr;canvas.height=h*dpr;const rect=target.getBoundingClientRect(),x=rect.left+rect.width/2,y=rect.top+Math.min(rect.height/2,140),started=performance.now();let frame,stopped=false;
+ const stop=()=>{if(stopped)return;stopped=true;cancelAnimationFrame(frame);canvas.remove();if(active===stop)active=null;};active=stop;
+ const draw=now=>{if(stopped)return;const p=(now-started)/(reduced?350:tier==='divine'?2800:1900);if(p>=1||!target.isConnected){stop();return;}c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h);const t=reduced?.4:p;c.globalAlpha=1-t;
+  const count=tier==='divine'?72:tier==='jackpot'?50:32;
+  for(let i=0;i<count;i++){const a=i*2.399,spread=(tier==='hazard'?80:130+rank*5)*t,xx=x+Math.cos(a)*spread*(1+i%3*.17),yy=y+Math.sin(a)*spread*(tier==='fair'?.65:1)+t*t*40;c.fillStyle=colors[i%3];c.strokeStyle=colors[i%3];c.lineWidth=.7;c.beginPath();if(tier==='hazard'){c.moveTo(xx-3,yy-5);c.lineTo(xx+3,yy+5);c.moveTo(xx+3,yy-5);c.lineTo(xx-3,yy+5);c.stroke();}else if(tier==='fair'){c.arc(xx,yy,2+i%3,0,Math.PI*2);c.stroke();}else{const r=i%5===0?5:2;c.moveTo(xx,yy-r);c.lineTo(xx+1,yy-1);c.lineTo(xx+r,yy);c.lineTo(xx+1,yy+1);c.lineTo(xx,yy+r);c.lineTo(xx-1,yy+1);c.lineTo(xx-r,yy);c.lineTo(xx-1,yy-1);c.fill();}}
+  if(tier==='divine'){c.strokeStyle='#fff0b5';c.beginPath();c.ellipse(x,y,30+t*150,13+t*36,-.2,0,Math.PI*2);c.stroke();}frame=requestAnimationFrame(draw);};draw(started);return stop;
+}

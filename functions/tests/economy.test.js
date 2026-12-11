@@ -102,7 +102,7 @@ test('public aquariums preserve displayed fossils and selected decor without pri
 });
 
 test('endgame gem purchases enforce every milestone level and charge exactly once',async()=>{
- for(const upgrade of Object.values(ENDGAME_UPGRADES)){
+ for(const upgrade of Object.values(ENDGAME_UPGRADES).filter(upgrade=>!upgrade.goldOnly)){
   const db=database(),tier=upgrade.tiers[1],cost=Math.ceil(tier.cost/600),state={coins:0,gems:cost+2,level:tier.reqLevel-1,upgrades:{},inventory:[],aquarium:{},traps:{}};
   db.records.set('captainSaves/visitor',{snapshot:JSON.stringify(state),revision:1});
   const input={kind:'upgrade',key:upgrade.id,requestId:'endgame-milestone',revision:1};
@@ -117,4 +117,8 @@ test('endgame gem purchases enforce every milestone level and charge exactly onc
 
 test('gem bundle prices cover all four required USD amounts', () => {
   assert.deepEqual(Object.values(GEM_PACKAGES).map(bundle => bundle.amount), [199, 499, 999, 1999]);
+});
+
+test('the unknown legacy cannot be bought with gems even after completing every almanac',async()=>{
+ const{ALMANAC_REQUIREMENTS}=await import('../shared/AlmanacRequirements.js');const db=database(),state={level:100,coins:1e9,gems:1e9,upgrades:{},journal:Object.fromEntries(Object.values(ALMANAC_REQUIREMENTS).flat().map(id=>[id,{count:1}]))};db.records.set('captainSaves/visitor',{snapshot:JSON.stringify(state),revision:1});const before=structuredClone(db.records);await assert.rejects(purchasePremium(db,'visitor',{kind:'upgrade',key:'sevenfoldDominion',requestId:'secret_gem_guard',revision:1},fv),/failed-precondition/);assert.deepEqual(db.records,before);
 });

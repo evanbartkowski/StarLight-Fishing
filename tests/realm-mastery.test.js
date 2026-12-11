@@ -26,12 +26,12 @@ test('legacy claimed perks are preserved without replaying seven old ceremonies'
  delete save.data.realmMastery;save.save();save.load();assert.equal(typeof save.reconcileRealmMastery,'function');
  assert.equal(save.data.realmMastery[2].pending,false);assert.equal(save.hasZonePerk(perk),true);
 });
-test('realm previews are developer-only, stay local, and never mutate progression or grant rewards',async()=>{
+test('realm previews are public, stay local, and never mutate progression or grant rewards',async()=>{
  const save=new SaveSystem(),client=new ChatManager(save),before=JSON.stringify(save.data);let calls=[];
  client.loadBackend=()=>{throw Error('Previews must never publish to Fleet Radio');};client.onRealmPreview=id=>{calls.push(id);return true;};
- client.developerCommandsEnabled=false;let result=await client.sendMessage('/realm1');assert.equal(result.command,'realm-preview');assert.equal(result.success,false);assert.equal(calls.length,0);
+ client.developerCommandsEnabled=false;let result=await client.sendMessage('/realm1');assert.equal(result.command,'realm-preview');assert.equal(result.success,true);assert.equal(calls.length,1);
  client.developerCommandsEnabled=true;for(let id=1;id<=7;id++){result=await client.sendMessage(` /REALM${id} `);assert.equal(result.success,true);}
- assert.deepEqual(calls,[1,2,3,4,5,6,7]);assert.equal(JSON.stringify(save.data),before);
+ assert.deepEqual(calls,[1,1,2,3,4,5,6,7]);assert.equal(JSON.stringify(save.data),before);
  assert.equal((await client.sendMessage('/realm8')).success,false);assert.equal((await client.sendMessage('/realm1 extra')).success,false);
 });
 test('awarded reel and agility perks are derived once and sale perks follow the catch origin',()=>{

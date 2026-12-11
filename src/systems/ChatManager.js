@@ -10,7 +10,7 @@ export class ChatManager {
     this.loadBackend = () => import('./FleetFirebase.js');
     this.retryAt = 0;
     this._sendTimestamps = [];
-    this.developerCommandsEnabled = import.meta.env?.DEV === true;
+
   }
 
   async connect() {
@@ -34,8 +34,8 @@ export class ChatManager {
       const clean = text.trim().toLowerCase();
       if (/^\/realm[1-7]$/.test(clean)) {
         const realmId=Number(clean.slice(6));
-        const success=this.developerCommandsEnabled&&!!this.onRealmPreview?.(realmId);
-        return {secret:true,command:'realm-preview',success,message:!this.developerCommandsEnabled?'Realm previews are available only in development builds.':success?`Previewing realm ${realmId}. No progression or rewards will change.`:'A cinematic cannot start during the current scene.'};
+        const success=!!this.onRealmPreview?.(realmId);
+        return {secret:true,command:'realm-preview',success,message:success?`Previewing realm ${realmId}. No progression or rewards will change.`:'A cinematic cannot start during the current scene.'};
       }
       if (clean === '/intro') {
         const success = !!this.onIntroCommand?.();

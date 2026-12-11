@@ -1,3 +1,4 @@
+import {canUnlockLegacy} from '../../functions/shared/EndgameCatalog.js';
 import { accountManager } from './AccountManager.js';
 import { buyPremium } from './SocialFirebase.js';
 import { CRATE_RANKS, CRATE_GEM_PRICES } from '../data/CrateData.js';
@@ -45,6 +46,7 @@ export async function premiumPurchase(ui, input) {
         const currentLvl = save.getUpgradeLevel(input.key);
         const nextTier = upg.tiers[currentLvl + 1];
         if (!nextTier) throw new Error('Max level reached.');
+        if(upg.goldOnly||!canUnlockLegacy(save.data,input.key))throw new Error('This legacy must be awakened with gold after all seven almanacs are complete.');
         if (save.data.level < nextTier.reqLevel) throw new Error(`Unlocks at Level ${nextTier.reqLevel}.`);
         const cost = Math.max(1, Math.ceil(nextTier.cost / 600));
         if ((save.data.gems || 0) < cost) return shortfall(cost);

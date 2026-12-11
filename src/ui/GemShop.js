@@ -16,7 +16,7 @@ const labels = { vessel:'Vessel finish', hook:'Hook design', companion:'Companio
 
 export class GemShop {
   constructor(save, ui) {
-    this.save=save; this.ui=ui; this.balance=0; this.ready=false; this.busy=false; this.tab='featured'; this.generation=0;
+    this.save=save; this.ui=ui; this.balance=0; this.ready=false; this.busy=false; this.tab='gems'; this.generation=0;
     this.backend=import('../systems/GemWalletFirebase.js');
     this.backend.then(b => { this.stop=b.watchWallet(w=>this.receive(w),()=>{this.ready=false;}); }).catch(()=>{this.ready=false;});
   }
@@ -97,12 +97,12 @@ export class GemShop {
       if(!accountManager.isGuest()){this.save.save();await accountManager.syncCloudSave();}
       const data=await(await this.backend).shopCall('gemShopOffers',{catalogVersion:4});
       if(request!==this.refreshRequest||generation!==this.generation||key!==this.save.getActiveStorageKey())return;
-      this.clock={server:data.serverNow,local:performance.now()};this.checkoutAvailable=data.checkoutAvailable===true;this.offers=data.offers;this.pending=data.pending;this.dailyGift=data.dailyGift;this.firstPurchaseEligible=data.firstPurchaseEligible;this.showcase=data.showcase;this.authoritative=true;
+      this.clock={server:data.serverNow,local:performance.now()};this.checkoutAvailable=data.checkoutAvailable===true;this.event=data.event||null;this.offers=data.offers;this.pending=data.pending;this.dailyGift=data.dailyGift;this.firstPurchaseEligible=data.firstPurchaseEligible;this.showcase=data.showcase;this.authoritative=true;
       if(this.ui.activeModal==='gem-shop')this.render();
       else if(this.ui.activeModal==='gem-shop-preview'){if(this.previewCollectionId&&String(this.previewOfferId).startsWith('preview_'))previewCollection(this,this.previewCollectionId,this.previewOnly);else this.preview(this.previewOfferId,this.previewOnly);}
     }catch{if(request===this.refreshRequest&&generation===this.generation){this.authoritative=false;document.querySelectorAll('.celestial-emporium [data-buy],#gem-preview-buy,#celestial-claim-gift').forEach(button=>button.disabled=true);const el=document.getElementById('gem-store-status');if(el)el.textContent='Browsing collection · connect to load current offers and secure checkout.';}}
   }
-  open(){this.generation++;this.ui.activeModal='gem-shop';this.render();document.getElementById('modal-content').scrollTop=0;this.refresh();if(this.returnSession)this.verifyReturn();}
+  open(tab='gems'){this.tab=tab;this.generation++;this.ui.activeModal='gem-shop';this.render();document.getElementById('modal-content').scrollTop=0;this.refresh();if(this.returnSession)this.verifyReturn();}
   offerList(){return this.offers||shopOffers(this.save.data,Date.now(),{cosmetics:(this.save.data.ownedPremiumCosmetics||[]).map(id=>`premium:${id}`)});}
   card(o){
     const first=COSMETICS[o.rewards.cosmetics[0]],theme=first?.theme||(o.productId==='armory'?'sun':o.productId==='vault'?'violet':'moon');

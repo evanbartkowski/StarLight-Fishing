@@ -42,6 +42,10 @@ Water effects and aquarium ornaments are visual layers, not production upgrades.
 
 ## Rotation and prices
 
+Seasonal sale prices, sale countdowns and the new Treasury entry flow are documented
+in [Tide Renewal](TIDE_RENEWAL.md). The prices below are the ordinary catalog anchors;
+the server can apply larger event discounts to the remaining unowned pieces.
+
 Two collections feature during each fixed 48-hour UTC Showcase window: one realm
 collection and one returning seasonal collection. The pool repeats, rather than
 claiming permanent scarcity. Seasonal sets are purchasable during their actual

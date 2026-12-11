@@ -11,6 +11,12 @@
 .endgame-art-stage { padding:5px 12px 0; min-width:0; background:radial-gradient(ellipse at center,#c9bcf015,transparent 68%); }
 .endgame-art { width:100%; height:128px; display:block; overflow:visible; }
 .endgame-emblem { filter:drop-shadow(0 0 9px #b9a8ef55); }
+.endgame-chains{filter:drop-shadow(0 4px 3px #020714cc)}
+.endgame-secret{background:radial-gradient(ellipse at 50% 22%,#7662be77,transparent 65%),linear-gradient(145deg,#25203d,#0d1930);border-color:#d6b98199;box-shadow:inset 0 0 34px #a07dce22,0 0 22px #a68bdf22}
+.endgame-secret .endgame-art-stage{background:radial-gradient(ellipse,#e9ca8c33,transparent 70%)}
+.endgame-secret.endgame-awakened .endgame-emblem{animation:dominion-radiance 4s ease-in-out infinite}
+@keyframes dominion-radiance{50%{filter:drop-shadow(0 0 17px #ffe5a7);transform:translateY(-3px)}}
+@media(prefers-reduced-motion:reduce){.endgame-secret .endgame-emblem{animation:none}}
 .endgame-locked .endgame-emblem { opacity:.3; filter:grayscale(.6); }
 .endgame-card-copy { flex:1; display:flex; flex-direction:column; padding:0 15px 20px; text-align:center; }
 .endgame-level { color:#c0ae87; text-transform:uppercase; letter-spacing:.16em; font-size:10px; }

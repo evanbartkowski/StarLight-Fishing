@@ -48,7 +48,7 @@ test('sealed crates survive save reload and bulk selling', () => {
   assert.ok(restored.getInventory().some(item => item.instanceId === crate.instanceId && !item.unboxed));
 });
 
-test('crate item odds sum to 100 and tenth pull guarantees Epic or better', () => {
+test('crate odds sum to 100 and remain independent of obsolete pity counters', () => {
   for (let rank = 1; rank <= 5; rank++) {
     for (const count of [0, 8, 9]) {
       const save = new SaveSystem(); save.data.cratePityCount = count;
@@ -56,12 +56,8 @@ test('crate item odds sum to 100 and tenth pull guarantees Epic or better', () =
       const all = Object.values(preview.tables).flat();
       assert.ok(Math.abs(all.reduce((sum, item) => sum + item.chance, 0) - 100) < 1e-9);
       assert.equal(all.find(item => item.id === 'divine_starlight').chance, .1);
-      if (count === 9) {
-        assert.equal(preview.rates.superGood, 100);
-        assert.equal(rollCrateLoot(rank, save).grade, 'super_good');
-        assert.equal(save.data.cratePityCount, 0);
-        save.load(); assert.equal(save.data.cratePityCount, 0);
-      }
+      assert.deepEqual(preview.rates,getCrateDropPreview(rank,new SaveSystem()).rates);
+      assert.equal(save.data.cratePityCount,count);
     }
   }
 });

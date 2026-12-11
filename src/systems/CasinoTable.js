@@ -22,6 +22,10 @@ function credit(save,payout,currency) {
 const snapshot=round=>round?structuredClone(round):null;
 const transact=(save,callback)=>save.mutateAtomically?save.mutateAtomically(callback):callback();
 
+function recordCasino(save,result){
+ const stats=save.data.stats||={},ledger=stats.casino||={since:Date.now()};const currency=result.currency||'coins',r=ledger[currency]||={rounds:0,won:0,lost:0,wagered:0,returned:0,wins:0,losses:0,pushes:0};const net=result.payout-result.stake;
+ r.rounds++;r.wagered+=result.stake;r.returned+=result.payout;r.won+=Math.max(0,net);r.lost+=Math.max(0,-net);r[net>0?'wins':net<0?'losses':'pushes']++;save.save();
+}
 export class CasinoTable {
   constructor(save,rng=Math.random){this.save=save;this.rng=rng;}
   get round(){return this.save.data.casinoRound || null;}
@@ -35,6 +39,7 @@ export class CasinoTable {
     // The financial result is committed before its visual reveal, so closing or
     // refreshing during a spin never drops a winning payout or replays it.
     credit(this.save,result.payout,currency);
+    recordCasino(this.save,result);
     return result;
     });
   }
@@ -56,7 +61,7 @@ export class CasinoTable {
     const round=this.round;if(!round)return null;
     const result=resolveBlackjackRound(round.player,round.dealer,round.stake,round.currency);
     this.save.data.casinoRound=null;
-    credit(this.save,result.payout,round.currency);this.save.save();
+    credit(this.save,result.payout,round.currency);recordCasino(this.save,{...result,stake:round.stake,currency:round.currency});this.save.save();
     return {...result,round:snapshot(round)};
     });
   }

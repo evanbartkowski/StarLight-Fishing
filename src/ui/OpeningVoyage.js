@@ -1,7 +1,7 @@
 import {INTRO_CUES,INTRO_DIALOGUE} from '../systems/OpeningVoyage.js';
 import {VoyageSky} from '../rendering/VoyageSky.js';
 import {VoyageNarration} from '../audio/VoyageNarration.js';
-import {INTRO_MIX_GAIN,voyageSoundscape} from '../audio/VoyageSoundscape.js';
+import {INTRO_VOICE_GAIN,voyageSoundscape} from '../audio/VoyageSoundscape.js';
 import {descendWelcome} from './WelcomeDescent.js';
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const painted=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
@@ -26,7 +26,7 @@ export function playOpeningVoyage({muted=false,musicVolume=.5,voiceVolume=.7,aud
   const toggle=dialog.querySelector('#voyage-sound'),begin=dialog.querySelector('#voyage-begin'),gesture=dialog.querySelector('.voyage-gesture');
   let finished=false,loaded=false,visibilityPaused=false,raf=0,lastFrame=-1,started=false,starting=false;
   const ambience=voyageSoundscape(audioContext,{muted,musicVolume});
-  const narration=new VoyageNarration(audioContext,{src,muted,volume:voiceVolume*INTRO_MIX_GAIN,onEnded:()=>void finish('ended')});
+  const narration=new VoyageNarration(audioContext,{src,muted,volume:voiceVolume*INTRO_VOICE_GAIN,onEnded:()=>void finish('ended')});
   const ready=Promise.race([Promise.allSettled([sky.ready,Promise.resolve().then(()=>prepare?.()),document.fonts?.ready]),wait(7000)]);
   const syncAudio=()=>{toggle.setAttribute('aria-label',muted?'Unmute introduction':'Mute introduction');toggle.setAttribute('aria-pressed',String(!muted));toggle.classList.toggle('voyage-muted',muted);};
   const waitingStart=performance.now();

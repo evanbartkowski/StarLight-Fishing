@@ -23,7 +23,8 @@ level, behavior, name and benefits are preserved.
 Standalone cosmetic prices are vessel $8.00, companion $5.00, hook $3.00,
 trail $3.00, water $2.50, title $1.50, profile $3.50 and aquarium $3.50: $30 total.
 During its Showcase window, a full bundle is 20% below the actual unowned
-standalone values ($24.00 when none are owned). Credit owned pieces first, then
+standalone values ($24.00 when none are owned). Seasonal events can increase this
+to 40% ($18.00); the server supplies the actual price and expiration. Credit owned pieces first, then
 apply the discount. The existing quote, receipt, duplicate-refund and ownership
 protections also cover these bundles.
 
@@ -40,7 +41,7 @@ fulfillment; Gems credit the private wallet, and gold is applied through the
 revisioned save claim. Retries never repeat delivery. If all cosmetic pieces are
 already owned, the bundle is marked collected and cannot create a zero-price
 currency checkout. Existing bundles, free gifts and first-purchase gifts retain
-their contents and prices. No signature cosmetic changes stats, luck, fish value,
+their contents; seasonal prices follow the event calendar. No signature cosmetic changes stats, luck, fish value,
 loot odds, aquarium production or other gameplay rules.
 
 ## Rotation and compatibility

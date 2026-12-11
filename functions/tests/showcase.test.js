@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { COLLECTIONS, COSMETIC_SLOTS, FIRST_PURCHASE_SET, FREE_COLLECTION, collectionPrice, showcaseWindow } from '../shared/CelestialCollections.js';
 import { COSMETICS, shopOffers, normalizePremium, DAY } from '../shared/GemShopCatalog.js';
 import { readShop, createShopCheckout, fulfillShopCheckout, claimDailyShopGift, claimShopRewards } from '../gemShop.js';
-const now=Date.UTC(2026,11,10,12),uid='captain',fields={serverTimestamp:()=> 'server-time'};
+const now=Date.UTC(2026,4,15,12),uid='captain',fields={serverTimestamp:()=> 'server-time'};
 function database(){
  const records=new Map([['captainSaves/captain',{revision:1,snapshot:JSON.stringify({level:100,unlockedSeas:[1,2,3,4,5,6,7],gems:0,coins:100})}],['players/captain',{gems:0,cosmetics:[]}]]);let queue=Promise.resolve();
  const snap=value=>({exists:value!==undefined,data:()=>value});

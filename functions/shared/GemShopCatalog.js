@@ -1,3 +1,4 @@
+import {activeShopEvent} from './ShopEvents.js';
 import { COLLECTION_COSMETICS, COLLECTION_BY_ID, COSMETIC_SLOTS, collectionProducts, collectionPrice, showcaseWindow } from './CelestialCollections.js';
 // Shared display catalog. Only the server can authorize a checkout or award items.
 export const CATALOG_VERSION = 4;
@@ -47,6 +48,7 @@ export function scaledGold(units, state) {
   return Math.round(Math.min(500000, (180 + 22 * level ** 2) * (1 + .12 * (realm - 1))) * units / 10) * 10;
 }
 export function shopOffers(state = {}, now = Date.now(), { owned = [], createdAt = null, cosmetics = [] } = {}) {
+  const eventSale=activeShopEvent(now);
   const utc = new Date(now), year = utc.getUTCFullYear(), month = utc.getUTCMonth();
   const cycle = Math.floor(now / (3 * DAY)), rotating = ['winter', 'spring', 'eclipse'];
   const featured = rotating[cycle % rotating.length];
@@ -65,9 +67,9 @@ export function shopOffers(state = {}, now = Date.now(), { owned = [], createdAt
     if (product.collectionId) {
       const c=COLLECTION_BY_ID[product.collectionId],showcase=showcaseWindow(now),featured=showcase.collections.includes(c.id),active=c.signature?featured:!c.season||c.season===season||featured;
       let returnsAt=null;if(c.signature&&!active){for(let n=1;n<=5;n++){const next=showcaseWindow(showcase.endsAt+(n-1)*2*DAY);if(next.collections.includes(c.id)){returnsAt=next.startsAt;break;}}}
-      const piece=!!product.pieceSlot,discount=piece?0:featured?20:(c.baseDiscount??15),pricing=collectionPrice(c,cosmetics,discount,product.pieceSlot||null);
+      const piece=!!product.pieceSlot,discount=piece?0:!active?0:c.signature?eventSale.signatureDiscount:c.moments?(c.id===['moonlit-reverie','ember-overture','aurora-depths'][eventSale.momentIndex]?eventSale.momentDiscount:(eventSale.promotional?35:15)):c.season?eventSale.collectionDiscount:featured?20:(c.baseDiscount??15),pricing=collectionPrice(c,cosmetics,discount,product.pieceSlot||null);
       const section=piece?'pieces':c.supporter?'supporter':featured?'showcase':c.season?'collections-season':c.moments?'moments':c.signature?'signature':'realms';
-      const endsAt=featured?showcase.endsAt:c.season===season?seasonEnd:null;
+      const originalEnd=featured?showcase.endsAt:c.season===season?seasonEnd:null;const endsAt=discount?Math.min(originalEnd||Infinity,eventSale.endsAt):originalEnd;
       return {productId:product.id,offerId:endsAt?`${product.id}_${section}_${endsAt}`:product.id,name:product.name,description:product.description,section,collectionId:c.id,pieceSlot:product.pieceSlot||null,signature:!!c.signature,returnsAt,season:c.season||null,amount:pricing.total,regularAmount:pricing.subtotal,discount,currency:'usd',endsAt,available:active,eligible:active&&(!c.realm||(Array.isArray(state.unlockedSeas)?state.unlockedSeas:[1]).includes(c.realm)),requirement:!active?'Returns in a future Showcase':c.realm?`Discover ${c.realmName}`:null,owned:owned.includes(product.id)||pricing.total===0,repeatable:false,pricing,rewards:{gems:piece?0:(c.gems||0),gold:piece?0:Math.min(c.goldCap||500000,scaledGold(c.goldUnits||0,state)),cosmetics:pricing.newItems}};
     }
     const pack = !product.cosmetics.length;
@@ -78,6 +80,7 @@ export function shopOffers(state = {}, now = Date.now(), { owned = [], createdAt
     else if (product.id === featured) { section = 'tides'; discount = 10; endsAt = (cycle + 1) * 3 * DAY; }
     // A season must never hide the rotating shelf entirely.
     else if (featured === season && product.id === rotating[(cycle + 1) % 3]) { section = 'tides'; discount = 10; endsAt = (cycle + 1) * 3 * DAY; }
+    if(eventSale.promotional){discount=pack?eventSale.gemDiscount:Math.max(discount,product.id==='winter'?45:20);endsAt=Math.min(endsAt||Infinity,eventSale.endsAt);}
     const ownership=new Set(cosmetics),included=product.cosmetics.filter(id=>ownership.has(`premium:${id}`));
     const ownedCredit=product.cosmetics.length?Math.round(product.amount*.5*included.length/product.cosmetics.length):0;
     const subtotal=product.amount-ownedCredit;
@@ -101,8 +104,10 @@ export function normalizePremium(state) {
 }
 export function publicPremiumAppearance(state={},tokens=[]){
   const owned=new Set(tokens);
-  return Object.fromEntries(['title','profile','aquarium'].flatMap(slot=>{
+  const appearance=Object.fromEntries(['title','profile','aquarium'].flatMap(slot=>{
     const id=state.premiumLoadout?.[slot];
     return Object.hasOwn(COSMETICS,id)&&COSMETICS[id].slot===slot&&owned.has(`premium:${id}`)?[[slot,id]]:[];
   }));
+  if(['starlight','silver','aurora','none'].includes(state.profileCustomization?.border))appearance.borderStyle=state.profileCustomization.border;
+  return appearance;
 }

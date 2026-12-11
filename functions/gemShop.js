@@ -1,3 +1,4 @@
+import {activeShopEvent} from './shared/ShopEvents.js';
 import { createHash } from 'node:crypto';
 import { CATALOG_VERSION, COSMETICS, shopOffers, normalizePremium } from './shared/GemShopCatalog.js';
 import { COSMETIC_PRICES } from './shared/CosmeticPrices.js';
@@ -27,7 +28,7 @@ export async function readShop(db, uid, input = {}, now = Date.now(), createdAt 
   const offers=shopOffers(state,now,{owned:wallet.bundleProducts||[],cosmetics:wallet.cosmetics||[],createdAt})
     .filter(offer=>!offer.collectionId||(input.catalogVersion>=2&&(!COLLECTION_BY_ID[offer.collectionId]?.moments||input.catalogVersion>=3)&&(!COLLECTION_BY_ID[offer.collectionId]?.signature||input.catalogVersion>=4)))
     .map(offer=>({...offer,quoteId:hash([offer.offerId,offer.amount,offer.rewards])}));
-  return { serverNow: now, catalogVersion: CATALOG_VERSION, offers, pending: wallet.pendingBundles || [], receipt,
+  return { serverNow: now, catalogVersion: CATALOG_VERSION,event:activeShopEvent(now), offers, pending: wallet.pendingBundles || [], receipt,
     showcase:{...showcaseWindow(now),collections:showcaseWindow(now).collections.filter(id=>!COLLECTION_BY_ID[id].signature||input.catalogVersion>=4)},dailyGift:dailyGiftStatus(daily,now),firstPurchaseEligible:!wallet.firstPurchaseBonused };
 }
 

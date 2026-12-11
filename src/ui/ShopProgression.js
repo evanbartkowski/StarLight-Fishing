@@ -12,7 +12,7 @@ export const EQUIPMENT_GROUPS = [
 ];
 const retiredCaveGear = new Set(['hollowLine','hollowLantern','crystalLure','echoLure','hollowPressure','hollowReel']);
 export function shopInventory(data) {
-  const entries=Object.values(UPGRADE_DEFINITIONS).filter(upgrade=>!retiredCaveGear.has(upgrade.id)).map(upgrade=>{
+  const entries=Object.values(UPGRADE_DEFINITIONS).filter(upgrade=>!upgrade.endgame&&!retiredCaveGear.has(upgrade.id)).map(upgrade=>{
     const currentLevel=data.upgrades?.[upgrade.id]||0;
     const nextTier=upgrade.tiers[currentLevel+1]||null;
     const unlocked=!!nextTier && data.level>=nextTier.reqLevel;

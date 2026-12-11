@@ -6,7 +6,7 @@ import {claimDailyShopGift,createShopCheckout,fulfillShopCheckout,readShop,claim
 import {COLLECTIONS} from '../shared/CelestialCollections.js';
 import Stripe from 'stripe';
 if(!process.env.FIRESTORE_EMULATOR_HOST)throw Error('Use the isolated demo Firestore emulator.');
-const now=Date.UTC(2026,11,10,12),uid='showcase-sdk-captain';let app,db;
+const now=Date.UTC(2026,4,15,12),uid='showcase-sdk-captain';let app,db;
 before(async()=>{app=initializeApp({projectId:'demo-starlight-fishing'},'showcase-commerce-sdk');db=getFirestore(app);await db.doc(`captainSaves/${uid}`).set({revision:1,snapshot:JSON.stringify({level:100,unlockedSeas:[1,2,3,4,5,6,7],gems:0,coins:100})});});
 after(async()=>{await db?.recursiveDelete(db.collection('players'));await db?.recursiveDelete(db.collection('gemShopDaily'));await db?.recursiveDelete(db.collection('gemShopGiftReceipts'));await deleteApp(app);});
 test('real Firestore transactions serialize competing free claims and preserve midnight receipt replay',async()=>{

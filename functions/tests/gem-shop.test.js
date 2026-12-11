@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { shopOffers, scaledGold, COSMETICS } from '../shared/GemShopCatalog.js';
 import { createShopCheckout, fulfillShopCheckout, claimShopRewards, readShop, purchaseStyles } from '../gemShop.js';
 
-const now = Date.UTC(2026, 11, 10, 12), uid = 'captain';
+const now = Date.UTC(2026, 4, 15, 12), uid = 'captain';
 const fields = { serverTimestamp: () => 'server-time' };
 function database(state = { level: 35, unlockedSeas: [1, 2, 3, 4], coins: 100, gems: 5 }) {
   const records = new Map([['captainSaves/captain', { snapshot: JSON.stringify(state), revision: 1 }], ['players/captain', { gems: 20, cosmetics: [] }]]);
@@ -38,7 +38,7 @@ test('catalog has real deterministic UTC rotations, seasonal deadlines and bound
   const list = shopOffers({ level: 0, unlockedSeas: [1] }, now);
   assert.ok(['starter', 'advanced', 'master', 'celestial'].every(id => list.some(o => o.productId === id)));
   assert.equal(list.find(o => o.productId === 'master').eligible, false);
-  assert.ok(list.some(o => o.season === 'winter' && o.endsAt > now));
+  assert.ok(shopOffers({},Date.UTC(2026,11,10)).some(o=>o.season==='winter'&&o.endsAt>Date.UTC(2026,11,10)));
   assert.deepEqual(list, shopOffers({ level: 0, unlockedSeas: [1] }, now));
   const rotating = list.find(o => o.section === 'tides');
   assert.ok(rotating.endsAt > now);
@@ -167,8 +167,8 @@ test('legacy paid gem receipts remain readable without a second gold delivery',a
 
 test('personal anniversary uses trusted account creation time and seasonal savings end at exact UTC boundaries',()=>{
  const born='2025-12-10T10:00:00Z';
- const a=shopOffers({},now,{createdAt:born}).find(o=>o.productId==='anniversary');assert.equal(a.endsAt,Date.UTC(2026,11,17));
+ const a=shopOffers({},Date.UTC(2026,11,10,12),{createdAt:born}).find(o=>o.productId==='anniversary');assert.equal(a.endsAt,Date.UTC(2026,11,17));
  assert.ok(!shopOffers({},Date.UTC(2026,11,17),{createdAt:born}).some(o=>o.productId==='anniversary'));
- const winter=shopOffers({},Date.UTC(2027,0,5,23,59)).find(o=>o.productId==='winter');assert.equal(winter.discount,20);
+ const winter=shopOffers({},Date.UTC(2027,0,5,23,59)).find(o=>o.productId==='winter');assert.equal(winter.discount,45);
  assert.notEqual(shopOffers({},Date.UTC(2027,0,6)).find(o=>o.productId==='winter').section,'season');
 });

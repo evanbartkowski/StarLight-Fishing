@@ -50,12 +50,12 @@ test('a finished soundscape releases its source without replaying or retaining a
 test('the quieter intro mix survives volume changes, mute and the closing fade in both audio paths',async t=>{
  const {INTRO_MIX_GAIN,voyageSoundscape}=await import('../src/audio/VoyageSoundscape.js');
  const ctx=context(),sea=voyageSoundscape(ctx,{musicVolume:.4});
- assert.equal(INTRO_MIX_GAIN,.9);
- assert.equal(ctx.gain.value,.4*.9);
- sea.setMusicVolume(.6);assert.equal(ctx.gain.value,.6*.9);
+ assert.equal(INTRO_MIX_GAIN,.82);
+ assert.equal(ctx.gain.value,.4*.82);
+ sea.setMusicVolume(.6);assert.equal(ctx.gain.value,.6*.82);
  sea.setMuted(true);assert.equal(ctx.gain.value,0);
- sea.setMuted(false);assert.equal(ctx.gain.value,.6*.9);
- sea.fadeLevel=.5;sea.applyMix();assert.equal(ctx.gain.value,.6*.5*.9);sea.destroy();
+ sea.setMuted(false);assert.equal(ctx.gain.value,.6*.82);
+ sea.fadeLevel=.5;sea.applyMix();assert.equal(ctx.gain.value,.6*.5*.82);sea.destroy();
  const previous=globalThis.Audio;
  globalThis.Audio=class{
   constructor(){this.events=new Map();this.duration=25;this.currentTime=0;}
@@ -64,9 +64,9 @@ test('the quieter intro mix survives volume changes, mute and the closing fade i
  };
  t.after(()=>{if(previous)globalThis.Audio=previous;else delete globalThis.Audio;});
  const native=voyageSoundscape(null,{musicVolume:.4});await native.load();
- assert.equal(native.element.volume,.4*.9);
- native.setMusicVolume(.6);assert.equal(native.element.volume,.6*.9);
- native.fadeLevel=.5;native.applyMix();assert.equal(native.element.volume,.6*.5*.9);
+ assert.equal(native.element.volume,.4*.82);
+ native.setMusicVolume(.6);assert.equal(native.element.volume,.6*.82);
+ native.fadeLevel=.5;native.applyMix();assert.equal(native.element.volume,.6*.5*.82);
  native.setMuted(true);assert.equal(native.element.muted,true);
  native.setMuted(false);assert.equal(native.element.muted,false);native.destroy();
 });

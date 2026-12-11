@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {COLLECTION_BY_ID,collectionPrice} from '../shared/CelestialCollections.js';
 import {COSMETICS,normalizePremium,shopOffers} from '../shared/GemShopCatalog.js';
 import {readShop} from '../gemShop.js';
-const now=Date.UTC(2026,11,10,12);
+const now=Date.UTC(2026,4,15,12);
 test('moment sets deliver five equipable visual effects without changing existing collection contents or prices',()=>{
  for(const id of ['moonlit-reverie','ember-overture','aurora-depths']){
   const c=COLLECTION_BY_ID[id];assert.ok(c,'new effects collection is available');
