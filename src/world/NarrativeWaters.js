@@ -23,19 +23,26 @@ export function applyNarrativeWaters(world,save,maxDepth=60){
     }
   }
   const cast=save.data.stats?.totalCasts||0;
-  const force=isQuietTide(save)&&memory.issara.letterPending&&!save.data.sunkenPages?.issara_unwritten_song;
-  const key=`${sea}:${cast}:${Object.keys(save.data.sunkenPages||{}).length}:${force}`;
-  if(world._sunkenPageRoll?.key!==key){
-    const pool=availableSunkenPages(save.data,sea,maxDepth);
+  if(world.entities.treasures.some(t=>t.isSunkenPage))return;
+  const pool=availableSunkenPages(save.data,sea,maxDepth);
+  if(!pool.length)return;
+  const letter=pool.find(page=>page.id==='issara_unwritten_song');
+  const force=!!letter&&isQuietTide(save)&&memory.issara.letterPending;
+  // Keep one result per realm and completed voyage, including failed searches.
+  // Reopening a menu, changing equipment or reloading cannot roll another chance.
+  const rolls=save.data.sunkenPageRolls||={};
+  let selected=rolls[sea]?.cast===cast?rolls[sea]:null;
+  if(!selected||(force&&!selected.pageId)){
     const since=cast-(save.data.lastSunkenPageCast||0);
-    const find=force||(pool.length&&(since>=6||(cast>=2&&Math.random()<.24)));
-    const page=force?SUNKEN_PAGE_BY_ID.get('issara_unwritten_song'):find?pool[Math.floor(Math.random()*pool.length)]:null;
-    world._sunkenPageRoll={key,page,depth:page?(force?Math.min(16,maxDepth-5):page.minDepth+Math.random()*Math.max(1,Math.min(maxDepth-6,page.minDepth+36)-page.minDepth)):0};
+    const find=force||(cast>=6&&since>=6&&Math.random()<.03);
+    const page=force?letter:find?pool[Math.floor(Math.random()*pool.length)]:null;
+    const depth=page?page.minDepth+Math.random()*Math.max(0,Math.min(maxDepth-8,page.minDepth+90+sea*12)-page.minDepth):0;
+    selected={cast,pageId:page?.id||null,depth};rolls[sea]=selected;save.save?.();
   }
-  const selected=world._sunkenPageRoll;
-  if(selected.page&&!world.entities.treasures.some(t=>t.isSunkenPage&&t.pageId===selected.page.id)&&!save.data.sunkenPages?.[selected.page.id]){
-    const x=world.boat.x+(force?0:(Math.random()-.5)*Math.min(world.worldWidth*.6,320));
-    world.entities.treasures.push(new SunkenPage(selected.page,Math.max(32,Math.min(world.worldWidth-32,x)),world.surfaceY+selected.depth*world.pixelsPerMeter,sea,selected.depth));
+  const page=SUNKEN_PAGE_BY_ID.get(selected.pageId);
+  if(page&&page.realmId===sea&&selected.depth>=page.minDepth&&selected.depth<=maxDepth-8&&!save.data.sunkenPages?.[page.id]){
+    const x=world.boat.x+(Math.random()-.5)*Math.min(world.worldWidth*.6,320);
+    world.entities.treasures.push(new SunkenPage(page,Math.max(32,Math.min(world.worldWidth-32,x)),world.surfaceY+selected.depth*world.pixelsPerMeter,sea,selected.depth));
   }
 }
 

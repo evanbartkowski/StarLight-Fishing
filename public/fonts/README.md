@@ -1,5 +1,16 @@
 Outfit is distributed under the SIL Open Font License in [OFL.txt](OFL.txt).
 
+Caveat and Uncial Antiqua provide distinct original hands for sunken manuscripts.
+The self-hosted Latin WOFF2 subsets were retrieved December 11, 2026, from the
+official Google Fonts CSS API. Their combined size is 68,732 bytes.
+
+- Caveat v23: `caveat-d0b7b931b898.woff2`, SHA-256 `d0b7b931b8980049327e8f8f9ac264617c8200b8422d62e886473d3d9527bad3`, [source](https://fonts.gstatic.com/s/caveat/v23/WnznHAc5bAfYB2QRah7pcpNvOx-pjfJ9eIWpYQ.woff2), [license](Caveat-OFL.txt).
+- Uncial Antiqua v22: `uncial-antiqua-4aad6ac5e672.woff2`, SHA-256 `4aad6ac5e6726069edbaafc10323af511baca1f1c9cc2b29c3f4ec601ba06284`, [source](https://fonts.gstatic.com/s/uncialantiqua/v22/N0bM2S5WOex4OUbESzoESK-i-MfWQZQ.woff2), [license](UncialAntiqua-OFL.txt).
+
+Both use the SIL Open Font License 1.1. Corresponding license texts were obtained
+from the [Caveat](https://github.com/google/fonts/tree/main/ofl/caveat) and
+[Uncial Antiqua](https://github.com/google/fonts/tree/main/ofl/uncialantiqua) source directories.
+
 The variable Latin WOFF2 is self-hosted from the official Google Fonts Outfit v15 distribution, retrieved November 29, 2026:
 https://fonts.gstatic.com/s/outfit/v15/QGYvz_MVcBeNP4NJtEtq.woff2
 

@@ -21,7 +21,7 @@ import { calculateGradeTier, claimZonePerk } from '../data/almanac.config.js';
 import {normalizeRealmMastery,reconcileRealmMastery,claimRealmCinematic,realmSaleMultiplier} from './RealmMastery.js';
 import { accountManager } from './AccountManager.js';
 import { normalizeNPCMemories } from './NPCMemory.js';
-import { SUNKEN_PAGE_BY_ID, normalizeSunkenPages } from '../data/SunkenPages.js';
+import { SUNKEN_PAGE_BY_ID, normalizeSunkenPages, normalizeSunkenPageRolls } from '../data/SunkenPages.js';
 import { normalizePremium } from '../../functions/shared/GemShopCatalog.js';
 
 const STORAGE_KEY = 'seven_seas_fishing_save_v2';
@@ -126,6 +126,7 @@ export class SaveSystem {
       premiumLoadout: { vessel: null, hook: null, companion: null, fishing: null, water:null, title:null, profile:null, aquarium:null, catch:null, line:null, transition:null, treasure:null, sky:null },
       sunkenPages: {},
       lastSunkenPageCast: 0,
+      sunkenPageRolls: {},
       npcMemories: normalizeNPCMemories(),
       echoesRewardUnlocked: false,
       aquarium: {
@@ -397,6 +398,7 @@ export class SaveSystem {
         ...normalizePremium({ownedPremiumCosmetics:parsed.ownedPremiumCosmetics,premiumLoadout:parsed.premiumLoadout}),
         sunkenPages: normalizeSunkenPages(parsed.sunkenPages),
         lastSunkenPageCast: Math.max(0, Math.floor(Number(parsed.lastSunkenPageCast) || 0)),
+        sunkenPageRolls: normalizeSunkenPageRolls(parsed.sunkenPageRolls),
         npcMemories: normalizeNPCMemories(parsed.npcMemories),
         hollow: normalizeHollow(parsed.hollow, def.hollow.seed),
         caverns: normalizeCavernState(parsed.caverns,parsed.hollow?.seed||def.hollow.seed),
@@ -1312,7 +1314,7 @@ export class SaveSystem {
 
   isItemSellable(item) {
     if (!item) return false;
-    return !(item.isRelic || item.type === 'relic' || item.nonSellable);
+    return !(item.isSunkenPage || item.category === 'sunken_page' || item.isRelic || item.type === 'relic' || item.nonSellable);
   }
 
   sellInventoryItem(instanceId, multiplier = 1) {

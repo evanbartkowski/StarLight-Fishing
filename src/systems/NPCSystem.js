@@ -401,7 +401,7 @@ export class NPCSystem {
       const night = advanceNPCNight(this.saveSystem, isNight);
       if (night.quiet) {
         this.context.world?.refreshNarrativeWater?.(this.saveSystem);
-        this.uiManager?.showToast('A quiet tide follows your refusal. Issara keeps her distance tonight; a silver page waits beneath your boat.');
+        this.uiManager?.showToast('A quiet tide follows your refusal. Issara keeps her distance tonight. Her silver manuscript belongs to the deeper waters of Astral Shimmerfall.');
       }
     }
     // Closing a popup without choosing an option must not block future visitors.

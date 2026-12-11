@@ -1,5 +1,7 @@
 @font-face{font-family:'Sea Manuscript';src:url('/fonts/quintessential-regular.ttf') format('truetype');font-style:normal;font-weight:400;font-display:swap}
 @font-face{font-family:'Sea Antiqua';src:url('/fonts/im-fell-english.ttf') format('truetype');font-style:normal;font-weight:400;font-display:swap}
+@font-face{font-family:'Page Hand';src:url('/fonts/caveat-d0b7b931b898.woff2') format('woff2');font-style:normal;font-weight:400;font-display:swap}
+@font-face{font-family:'Page Uncial';src:url('/fonts/uncial-antiqua-4aad6ac5e672.woff2') format('woff2');font-style:normal;font-weight:400;font-display:swap}
 .sunken-dive-finds{padding:21px;margin:4px 0 20px;border:1px solid #ccba8f42;border-radius:16px;background:radial-gradient(ellipse at 80% 0,#88725021,transparent 65%),#152b37}
 .sunken-dive-finds>header,.sunken-archive-heading{display:flex;align-items:center;gap:12px;text-align:left}
 .sunken-dive-finds>header>svg{width:46px;height:46px;flex:none}
@@ -76,3 +78,44 @@
 }
 @media(prefers-reduced-motion:reduce){.sunken-unfurl,.sunken-find-paper,.sunken-find-copy,.sunken-manuscript-heading,.sunken-page-illustration,.sunken-page-writing{animation:none}}
 html[data-reduced-motion="true"] .sunken-unfurl,html[data-reduced-motion="true"] .sunken-find-paper{animation:none}
+
+/* Different objects rescued from the sea, rather than one paper recolored. */
+.sunken-reader[data-paper] .sunken-manuscript,.sunken-find[data-paper] .sunken-find-paper,.sunken-archive-card[data-paper]{
+  background:radial-gradient(ellipse at 0 28%,#61472820,transparent 43%),radial-gradient(ellipse at 100% 87%,#69513b25,transparent 53%),linear-gradient(98deg,var(--page-edge),var(--page-light) 7%,var(--page-mid) 43%,var(--page-light) 93%,var(--page-edge));color:var(--ink)
+}
+.sunken-reader[data-paper] .sunken-manuscript:before{border-color:var(--page-accent);opacity:.32}
+.sunken-reader[data-paper] .sunken-manuscript:after{opacity:.7;background-image:var(--wear-image,none),var(--surface-image,repeating-linear-gradient(7deg,transparent 0 6px,#80613909 7px,transparent 8px));}
+.sunken-reader[data-paper] .sunken-paper-roll,.sunken-find[data-paper] .sunken-find-paper:before,.sunken-find[data-paper] .sunken-find-paper:after{background:linear-gradient(var(--page-edge),var(--page-light) 32%,var(--page-mid) 68%,var(--page-edge))}
+.sunken-reader[data-paper] .sunken-page-date,.sunken-reader[data-paper] .sunken-archive-number,.sunken-reader[data-paper] .sunken-conservator-note,.sunken-reader[data-paper] .sunken-conservator-note>span,.sunken-find[data-paper] .sunken-find-copy>small,.sunken-find[data-paper] .sunken-find-copy>span,.sunken-archive-card[data-paper] .sunken-archive-card-copy>span,.sunken-archive-card[data-paper] .sunken-archive-card-copy>small{color:var(--page-muted)}
+.sunken-reader[data-paper] .sunken-page-signature,.sunken-reader[data-paper] .sunken-conservator-note{border-color:var(--page-accent)}
+.sunken-archive-card[data-paper]{border-color:var(--page-edge)}.sunken-archive-card[data-paper] .sunken-archive-card-copy>strong{color:var(--ink)}
+.sunken-archive-card[data-script=ancient] .sunken-archive-card-copy>strong,.sunken-find[data-script=ancient] .sunken-find-copy>strong{font-family:'Page Uncial','Sea Antiqua',serif;font-size:20px;line-height:1.4}
+.sunken-archive-card[data-script=hand] .sunken-archive-card-copy>strong,.sunken-find[data-script=hand] .sunken-find-copy>strong{font-family:'Page Hand','Sea Manuscript',cursive;font-size:27px;line-height:1.1}
+.sunken-reader[data-paper=chart]{--surface-image:repeating-linear-gradient(0deg,transparent 0 34px,#32575315 35px,transparent 36px),repeating-linear-gradient(90deg,transparent 0 34px,#32575312 35px,transparent 36px)}
+.sunken-reader[data-paper=field]{--surface-image:repeating-linear-gradient(0deg,transparent 0 32px,#586e7915 33px,transparent 34px)}
+.sunken-reader[data-paper=fiber]{--surface-image:repeating-linear-gradient(89deg,transparent 0 5px,#5d4b3210 6px,transparent 8px),repeating-linear-gradient(3deg,transparent 0 13px,#fff9df17 14px,transparent 16px)}
+.sunken-reader[data-paper=moon]{--surface-image:radial-gradient(ellipse at 83% 13%,#faf3ff38,transparent 35%),repeating-linear-gradient(91deg,transparent 0 11px,#eee6ff13 12px,transparent 13px)}
+.sunken-reader[data-paper=dark]{--surface-image:radial-gradient(ellipse at 43% 38%,#d0bb8f0d,transparent 55%),repeating-linear-gradient(9deg,transparent 0 6px,#ffffff08 7px,transparent 8px)}
+.sunken-reader[data-paper=edict] .sunken-manuscript:before{border-style:double;border-width:3px;inset:17px}
+.sunken-reader[data-paper=airmail] .sunken-manuscript:before{border-style:dashed;border-width:1px;inset:18px;transform:rotate(.1deg)}
+.sunken-reader[data-wear=folded]{--wear-image:linear-gradient(90deg,transparent 48.8%,#58432c19 49.7%,#ffffe92e 50%,transparent 51%),linear-gradient(0deg,transparent 58%,#4a38291a 58.3%,#fffae42a 58.5%,transparent 59%)}
+.sunken-reader[data-wear=foxed]{--wear-image:radial-gradient(ellipse at 6% 9%,#75462d30 0 4px,transparent 16px),radial-gradient(ellipse at 89% 6%,#79523729 0 6px,transparent 19px),radial-gradient(ellipse at 95% 67%,#6e482c25 0 5px,transparent 22px),radial-gradient(ellipse at 6% 88%,#79502e25 0 7px,transparent 22px)}
+.sunken-reader[data-wear=salt]{--wear-image:radial-gradient(ellipse at 0 29%,#e6ebde4a,transparent 27%),radial-gradient(ellipse at 100% 83%,#dce6da40,transparent 25%),linear-gradient(87deg,#d5d9cd28,transparent 13%,transparent 89%,#dae5dc29)}
+.sunken-reader[data-wear=waterline]{--wear-image:linear-gradient(0deg,#74849224,transparent 21%,#5d6d7c22 21.3%,transparent 22%),radial-gradient(ellipse at 97% 18%,#74818c24,transparent 41%)}
+.sunken-reader[data-wear=scorched]{--wear-image:radial-gradient(circle at 0 0,#1b1514b3,transparent 53px),radial-gradient(circle at 100% 100%,#211610b3,transparent 62px),linear-gradient(90deg,#3d281a6b,transparent 14px,transparent calc(100% - 14px),#291c175e)}
+.sunken-reader[data-wear=repaired] .sunken-manuscript:before,.sunken-reader[data-wear=stitched] .sunken-manuscript:before{border-style:dashed;opacity:.46;transform:rotate(-.15deg)}
+.sunken-reader[data-wear=repaired]{--wear-image:linear-gradient(94deg,transparent 3%,#f4dfad33 3.3%,#f4dfad33 5%,transparent 5.3%),radial-gradient(ellipse at 96% 66%,#7a4b2829,transparent 25%)}
+.sunken-reader[data-wear=stitched]{--wear-image:radial-gradient(circle at 8% 16%,#667b9940 0 1px,transparent 2px),radial-gradient(circle at 92% 28%,#667b9940 0 1px,transparent 2px),radial-gradient(ellipse at 2% 85%,#b3a38735,transparent 23%)}
+.sunken-reader[data-wear=gilded] .sunken-manuscript:before{border-style:double;border-width:3px;opacity:.6}
+.sunken-reader[data-wear=gilded]{--wear-image:radial-gradient(circle at 6% 3%,#f0dc9a66 0 2px,transparent 3px),radial-gradient(circle at 94% 3%,#f0dc9a66 0 2px,transparent 3px),radial-gradient(ellipse at 50% 3%,#d3ba6a15,transparent 34%)}
+.sunken-reader[data-wear=torn] .sunken-manuscript{clip-path:polygon(0 0,97% .1%,100% 0,99.5% 8%,100% 17%,99.6% 48%,100% 73%,99.5% 95%,100% 99.5%,87% 99.9%,71% 99.5%,57% 100%,32% 99.7%,19% 100%,0 99.6%,.5% 86%,0 62%,.4% 39%,0 22%,.5% 9%)}
+.sunken-reader[data-script=hand] .sunken-page-writing,.sunken-reader[data-script=hand] .sunken-page-signature{font-family:'Page Hand','Sea Manuscript',cursive;font-size:26px;line-height:1.5}
+.sunken-reader[data-script=serif] .sunken-page-writing{font-family:'Sea Antiqua',Georgia,serif;font-size:22px;line-height:1.75}
+.sunken-reader[data-script=ledger] .sunken-page-writing{font-family:'Courier New',monospace;font-size:17px;line-height:1.9;letter-spacing:-.015em}
+.sunken-reader[data-script=ledger] .sunken-manuscript-heading h3,.sunken-reader[data-script=ancient] .sunken-manuscript-heading h3{font-family:'Page Uncial','Sea Antiqua',serif;font-size:29px;line-height:1.35}
+.sunken-reader[data-script=ancient] .sunken-page-writing{font-family:'Page Uncial','Sea Antiqua',serif;font-size:19px;line-height:1.95;letter-spacing:.01em}
+.sunken-reader[data-script=field] .sunken-page-writing{font-family:Georgia,serif;font-style:italic;font-size:19px;line-height:1.85}
+.sunken-reader[data-script=hand] .sunken-page-writing p:first-child:first-letter{font-family:'Page Hand',cursive;font-size:53px;padding-top:3px}
+.sunken-reader.is-print[data-script] .sunken-page-writing{font-family:'Sea Antiqua',Georgia,serif;font-style:normal;font-size:21px;line-height:1.7;letter-spacing:0}
+.sunken-reader.is-print[data-script] .sunken-page-writing p:first-child:first-letter{font-family:'Sea Antiqua',Georgia,serif}
+@media(max-width:600px){.sunken-reader[data-script=hand] .sunken-page-writing{font-size:25px}.sunken-reader[data-script=ancient] .sunken-page-writing{font-size:18px;line-height:1.9}.sunken-reader[data-script=ledger] .sunken-page-writing{font-size:16px}.sunken-reader[data-script=serif] .sunken-page-writing{font-size:21px}.sunken-reader[data-script=field] .sunken-page-writing{font-size:18px}.sunken-reader[data-script=ledger] .sunken-manuscript-heading h3,.sunken-reader[data-script=ancient] .sunken-manuscript-heading h3{font-size:24px}}

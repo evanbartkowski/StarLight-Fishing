@@ -27,7 +27,34 @@ forge, duplicated fish beside a fractured clock, and a crown encircled by seven
 fish seals. They replace the cooking pot, cup, shopping-list clock and ordinary
 window. The parchment, handwriting/print control and unfurl remain in place.
 
-Manuscript IDs, collection order, realms, minimum depths, discovery rolls and
-rewards are unchanged. Historical identifiers such as `kitchen_second_bowl` are
+Manuscript IDs, collection order, realms and rewards are unchanged. Historical identifiers such as `kitchen_second_bowl` are
 kept as internal save keys. Existing discoveries automatically display the new
 title, writing and illustration without being lost or awarded again.
+
+## Material and discovery update
+
+Each of the 19 manuscripts now has its own palette and a combination of paper,
+wear and original lettering. Materials include cold chart stock, fibrous paper,
+ivory vellum, moon-tinted sheets and dark folios. Fold lines, foxing, salt washes,
+waterlines, stitched repairs, torn edges, scorch marks and gilded borders vary by
+document. Six writing styles include the self-hosted Caveat and Uncial Antiqua
+faces, the existing calligraphy/antique serif, a ledger hand and italic field notes.
+Clear print remains available. The pickup, found-page cards, archive and reader
+use the same document palette.
+
+Random discoveries have a 3% chance per eligible completed voyage, with at least
+six completed dives before/between ordinary finds. The old six-dive guarantee is
+removed. One roll per realm/voyage, including an unsuccessful roll, persists in
+the save, so reloading, reopening menus or rebuilding the world does not reroll it.
+New minimum depths range from 60m in the Shoals to 820m in the Chrono Void; pages
+always remain within the equipped line's reach. Already collected pages retain
+their original discovery metadata.
+
+Issara's one-time quiet-night letter belongs to Astral Shimmerfall and its deeper
+water. The quiet tide still follows refusal in other realms, without moving her
+manuscript into the Shoals. A voyage contains at most one sunken page.
+
+Bulk summary sales use one atomic save and one continuation. The page stays in
+the archive while eligible fish are sold. A page-only haul offers Continue fishing
+instead of a disabled Sell All button. Older page tags are also explicitly excluded
+from inventory sales even when they lack the nonSellable flag.

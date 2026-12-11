@@ -35,8 +35,8 @@ test('Nell’s wrong sounding stays empty while a correct sounding adds the prom
  applyNarrativeWaters(w,s,60);assert.equal(w.entities.fish.length,3);assert.ok(w.entities.fish.every(f=>f.species.id===species.id));
 });
 test('a quiet following night leaves Issara’s physical, catchable manuscript and never duplicates it',()=>{
- const s=fresh(),w=water();advanceNPCNight(s,false);dismissRememberedNPC(s,'blind_siren');advanceNPCNight(s,true);
- applyNarrativeWaters(w,s,60);applyNarrativeWaters(w,s,60);const pages=w.entities.treasures.filter(t=>t.isSunkenPage);
- assert.equal(pages.length,1);assert.equal(pages[0].pageId,'issara_unwritten_song');assert.ok(pages[0].foundDepth<60);
+ const s=fresh(),w=water();w.currentSeaId=3;s.data.currentSea=3;advanceNPCNight(s,false);dismissRememberedNPC(s,'blind_siren');advanceNPCNight(s,true);
+ applyNarrativeWaters(w,s,300);applyNarrativeWaters(w,s,300);const pages=w.entities.treasures.filter(t=>t.isSunkenPage);
+ assert.equal(pages.length,1);assert.equal(pages[0].pageId,'issara_unwritten_song');assert.ok(pages[0].foundDepth>=140&&pages[0].foundDepth<=292);
  s.recordCatchItem(pages[0]);w.entities.treasures=[];applyNarrativeWaters(w,s,60);assert.equal(w.entities.treasures.some(t=>t.pageId==='issara_unwritten_song'),false);
 });

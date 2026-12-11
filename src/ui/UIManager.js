@@ -2083,7 +2083,7 @@ export class UIManager {
           </div>
           <div class="summary-actions">
             <button class="btn btn-primary" id="btn-keep-all-catches"><span class="summary-btn-art">${MISC_ART.keepAll}</span> ${pagesOnly ? 'Continue fishing' : 'Keep All'}</button>
-            <button class="btn btn-buy" id="btn-sell-all-catches" ${pagesOnly ? 'disabled' : ''}><span class="summary-btn-art">${MISC_ART.sellAll}</span> Sell All</button>
+            ${pagesOnly ? '' : `<button class="btn btn-buy" id="btn-sell-all-catches"><span class="summary-btn-art">${MISC_ART.sellAll}</span> Sell All</button>`}
             <button class="btn btn-secondary" id="btn-summary-inventory"><span class="summary-btn-art">${MISC_ART.viewInventory}</span> View Inventory</button>
           </div>
         </div>
@@ -2363,12 +2363,8 @@ export class UIManager {
         soundManager.playCoin();
         this.showToast(`⚠️ Tackle box full! Auto-sold ${autoSoldCount} overflow catches for +$${autoSoldTotal.toLocaleString()}!`, { dismissOnFishing: true });
       }
-      const cont = onContinue;
-      this._onCatchSummaryContinue = null;
+      // closeModal owns the one continuation and suppresses the generic reset.
       this.closeModal();
-      if (typeof cont === 'function') {
-        cont();
-      }
     });
 
     // Sell All Catches Now (never sells unique non-sellable Relics)
@@ -2376,8 +2372,9 @@ export class UIManager {
       let soldCount = 0;
       let totalSoldGold = 0;
       let totalSoldGems = 0;
+      this.saveSystem.mutateAtomically(() => {
       hook.caughtItems.forEach((item, itemIdx) => {
-        if (item.isCrate || item.isRelic || item.category === 'relic' || (this.saveSystem.isItemSellable && !this.saveSystem.isItemSellable(item))) return;
+        if (item.isSunkenPage || item.isCrate || item.isRelic || item.category === 'relic' || (this.saveSystem.isItemSellable && !this.saveSystem.isItemSellable(item))) return;
         const instId = item.inventoryRef?.instanceId || item.instanceId || item._summaryId || (`catch_${itemIdx}`);
         if (soldIds.has(instId) || item._isSold) return;
 
@@ -2410,6 +2407,7 @@ export class UIManager {
           totalSoldGems += gems;
         }
       });
+      });
       if (soldCount > 0) {
         this.voyageObjective?.action('sell');
         soundManager.playCoin();
@@ -2420,12 +2418,8 @@ export class UIManager {
       } else if (hook.caughtItems.some(i => i.isCrate && i.unboxed)) {
         this.showToast('🪙 Crate loot has been claimed and added to your purse!');
       }
-      const cont = onContinue;
-      this._onCatchSummaryContinue = null;
+      // closeModal owns the one continuation and suppresses the generic reset.
       this.closeModal();
-      if (typeof cont === 'function') {
-        cont();
-      }
     });
 
     // View Inventory (remember return callback so X inside Inventory brings player back to Dive Completed)

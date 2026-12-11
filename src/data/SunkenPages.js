@@ -4,7 +4,7 @@ export const SUNKEN_PAGES = [
   {
     "id": "kitchen_second_bowl",
     "realmId": 1,
-    "minDepth": 8,
+    "minDepth": 60,
     "motif": "leviathan",
     "ink": "#48625b",
     "title": "The Night Aurelia Opened Her Eye",
@@ -22,7 +22,7 @@ export const SUNKEN_PAGES = [
   {
     "id": "alden_eraser",
     "realmId": 1,
-    "minDepth": 15,
+    "minDepth": 82,
     "motif": "chart",
     "ink": "#405c60",
     "title": "The Island the Admiralty Erased",
@@ -40,7 +40,7 @@ export const SUNKEN_PAGES = [
   {
     "id": "curtis_last_receipt",
     "realmId": 1,
-    "minDepth": 22,
+    "minDepth": 105,
     "motif": "ledger",
     "ink": "#595064",
     "title": "The Debt That Drowned a Fleet",
@@ -58,7 +58,7 @@ export const SUNKEN_PAGES = [
   {
     "id": "shoals_bell",
     "realmId": 1,
-    "minDepth": 10,
+    "minDepth": 72,
     "motif": "bell",
     "ink": "#5b6257",
     "title": "The Bell Beneath the Sun",
@@ -76,7 +76,7 @@ export const SUNKEN_PAGES = [
   {
     "id": "shoals_ropewalk",
     "realmId": 1,
-    "minDepth": 18,
+    "minDepth": 125,
     "motif": "knots",
     "ink": "#71614d",
     "title": "The Knot That Bound a Sea God",
@@ -94,7 +94,7 @@ export const SUNKEN_PAGES = [
   {
     "id": "nell_echo",
     "realmId": 2,
-    "minDepth": 12,
+    "minDepth": 95,
     "motif": "jelly",
     "ink": "#395d68",
     "title": "The Choir That Was Only One Mouth",
@@ -112,7 +112,7 @@ export const SUNKEN_PAGES = [
   {
     "id": "trench_lantern",
     "realmId": 2,
-    "minDepth": 20,
+    "minDepth": 130,
     "motif": "lantern",
     "ink": "#3c6264",
     "title": "Lux and the Stolen Dawn",
@@ -130,7 +130,7 @@ export const SUNKEN_PAGES = [
   {
     "id": "trench_garden",
     "realmId": 2,
-    "minDepth": 30,
+    "minDepth": 165,
     "motif": "garden",
     "ink": "#48655e",
     "title": "The Nursery of Unborn Leviathans",
@@ -148,7 +148,7 @@ export const SUNKEN_PAGES = [
   {
     "id": "issara_unwritten_song",
     "realmId": 3,
-    "minDepth": 9,
+    "minDepth": 140,
     "motif": "siren",
     "ink": "#585782",
     "title": "The Note That Would Unmake the Moon",
@@ -159,14 +159,14 @@ export const SUNKEN_PAGES = [
       "My first teacher kept the last note of every song locked in a shell. She said a siren should always leave the world something to resist. I thought her frightened of her own gift.",
       "When the hunters chained her beneath their ship, I sang the complete song. The moon's reflection split open. Something reached through the water and closed its fingers around the keel. The hunters vanished with the ship, and for a moment I could see the stars through a hole in the moon itself.",
       "My teacher survived. She never sang again. When I asked what had answered, she placed my hand against the empty shell. Something inside it was trying to learn my voice. I carried that sound for a hundred nights before I understood her silence.",
-      "You refused my song. I felt the old anger rise, quick and bright: all that power, and still I could not make someone wish to hear it. I let it pass. Tomorrow night I shall keep my distance. The water will carry this page beneath your boat.",
+      "You refused my song. I felt the old anger rise, quick and bright: all that power, and still I could not make someone wish to hear it. I let it pass. Tomorrow night I shall keep my distance. I will leave this page in the deeper silver currents of Astral Shimmerfall.",
       "There is danger in these seas that a blessing cannot bargain away. Keep the silence if it serves you. I have left the final stave empty. Whatever waits inside the shell will have to go on learning without my help."
     ]
   },
   {
     "id": "astral_meteor",
     "realmId": 3,
-    "minDepth": 23,
+    "minDepth": 190,
     "motif": "meteor",
     "ink": "#655480",
     "title": "Asterion’s Wounded Star",
@@ -184,7 +184,7 @@ export const SUNKEN_PAGES = [
   {
     "id": "astral_mender",
     "realmId": 3,
-    "minDepth": 35,
+    "minDepth": 230,
     "motif": "thread",
     "ink": "#655580",
     "title": "The Fish Sewn into the Night",
@@ -202,7 +202,7 @@ export const SUNKEN_PAGES = [
   {
     "id": "atlantis_door",
     "realmId": 4,
-    "minDepth": 18,
+    "minDepth": 210,
     "motif": "door",
     "ink": "#3b6459",
     "title": "What Thalassa Sealed Below the Throne",
@@ -220,7 +220,7 @@ export const SUNKEN_PAGES = [
   {
     "id": "atlantis_orchestra",
     "realmId": 4,
-    "minDepth": 32,
+    "minDepth": 270,
     "motif": "harp",
     "ink": "#4a695c",
     "title": "The Anthem That Kept the Dead Asleep",
@@ -238,7 +238,7 @@ export const SUNKEN_PAGES = [
   {
     "id": "aether_post",
     "realmId": 5,
-    "minDepth": 15,
+    "minDepth": 320,
     "motif": "birds",
     "ink": "#5d6480",
     "title": "The King’s Letter to a Dead Star",
@@ -256,7 +256,7 @@ export const SUNKEN_PAGES = [
   {
     "id": "aether_anchor",
     "realmId": 5,
-    "minDepth": 28,
+    "minDepth": 390,
     "motif": "anchor",
     "ink": "#666181",
     "title": "The Anchor in Seraph’s Heart",
@@ -274,7 +274,7 @@ export const SUNKEN_PAGES = [
   {
     "id": "hellfire_cup",
     "realmId": 6,
-    "minDepth": 18,
+    "minDepth": 470,
     "motif": "sunforge",
     "ink": "#834c3c",
     "title": "The Vessel That Held a Captive Sun",
@@ -292,7 +292,7 @@ export const SUNKEN_PAGES = [
   {
     "id": "hellfire_whale",
     "realmId": 6,
-    "minDepth": 33,
+    "minDepth": 560,
     "motif": "whale",
     "ink": "#81503f",
     "title": "The Furnace Below the World’s Bones",
@@ -310,7 +310,7 @@ export const SUNKEN_PAGES = [
   {
     "id": "void_tomorrow",
     "realmId": 7,
-    "minDepth": 15,
+    "minDepth": 680,
     "motif": "paradox",
     "ink": "#625773",
     "title": "The Angler Who Returned Before He Left",
@@ -328,7 +328,7 @@ export const SUNKEN_PAGES = [
   {
     "id": "void_window",
     "realmId": 7,
-    "minDepth": 30,
+    "minDepth": 820,
     "motif": "crown",
     "ink": "#655081",
     "title": "The Eighth Reflection",
@@ -358,5 +358,15 @@ export function normalizeSunkenPages(raw){
   return archive;
 }
 export function availableSunkenPages(data,realmId,maxDepth){
-  return SUNKEN_PAGES.filter(page=>page.realmId===realmId&&page.minDepth<maxDepth-3&&!data.sunkenPages?.[page.id]);
+  return SUNKEN_PAGES.filter(page=>page.realmId===realmId&&page.minDepth<=maxDepth-8&&!data.sunkenPages?.[page.id]);
+}
+export function normalizeSunkenPageRolls(raw){
+  const result={};if(!raw||typeof raw!=='object'||Array.isArray(raw))return result;
+  for(let realm=1;realm<=7;realm++){
+    const entry=raw[realm];if(!entry||!Number.isSafeInteger(entry.cast)||entry.cast<0)continue;
+    const page=SUNKEN_PAGE_BY_ID.get(entry.pageId);
+    if(entry.pageId!==null&&(!page||page.realmId!==realm||!Number.isFinite(entry.depth)||entry.depth<page.minDepth||entry.depth>3000))continue;
+    result[realm]={cast:entry.cast,pageId:page?.id||null,depth:page?entry.depth:0};
+  }
+  return result;
 }
