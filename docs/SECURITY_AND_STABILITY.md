@@ -14,6 +14,7 @@ It is not a claim that all bugs have been eliminated or that the site is unhacka
   message. Client-supplied sender labels cannot create system badges, and only
   Admin-written `event` records with `senderId: server` receive those badges.
   Existing captains establish their identity automatically before their next send.
+  Malformed encoded aquarium links remain plain text instead of throwing when clicked.
 - Cloud saves start at revision 1 and advance exactly one revision per write.
   Reused/skipped revisions, cross-account writes and rapid consecutive writes are
   rejected. Paid wallets, payment receipts, identities and rate budgets remain

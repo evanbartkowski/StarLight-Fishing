@@ -1,4 +1,5 @@
 import {openCaptainProfile} from './CaptainProfile.js';
+import {aquariumLinkTarget} from '../systems/FleetLinks.js';
 import {playCrateCelebration,stopCrateCelebration} from './CrateCelebration.js';
 import {canUnlockLegacy} from '../../functions/shared/EndgameCatalog.js';
 import {playTreasureCosmetic,stopCosmeticPresentation} from './CosmeticPresentation.js';
@@ -257,10 +258,10 @@ export class UIManager {
         }
         const separator = isAnnouncement ? ' ' : ': ';
         row.append(profile, document.createTextNode(`${separator}${msg.text}`));
-        const aquarium = msg.text.match(/[?&]aquarium=([^&\s]+)/);
+        const aquarium = aquariumLinkTarget(msg.text);
         if (aquarium) {
           const visit = document.createElement('button'); visit.className = 'btn btn-secondary btn-sm'; visit.textContent = 'Visit Aquarium';
-          visit.onclick = () => visitAquarium(this, decodeURIComponent(aquarium[1])); row.appendChild(visit);
+          visit.onclick = () => visitAquarium(this, aquarium); row.appendChild(visit);
         }
         return row;
       }));
