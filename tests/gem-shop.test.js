@@ -17,6 +17,13 @@ function fixture() {
   return { save, shop };
 }
 
+test('an authoritative browse-only catalog clearly reports that purchases are unavailable',()=>{
+ const {shop}=fixture();shop.authoritative=true;shop.checkoutAvailable=false;
+ assert.equal(shop.shopStatus(),'Purchases are currently unavailable. You can preview designs and equip owned cosmetics.');
+ shop.checkoutAvailable=true;assert.ok(shop.shopStatus().includes('Secure checkout with Stripe'));
+ shop.authoritative=false;assert.ok(shop.shopStatus().startsWith('Loading'));
+});
+
 test('wallet updates affect only the matching loaded captain and clear on sign-out', () => {
   const { save, shop } = fixture();
   save.data.gems = 2;
