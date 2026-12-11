@@ -13,11 +13,19 @@ function stripe(){const calls=[],refundCalls=[];return{calls,refundCalls,refunds
 const checkout=(db,pay,offerId,requestId='request_0001',quoteId)=>createShopCheckout(db,pay,uid,{offerId,requestId,quoteId},{APP_URL:'https://starlightfishing.com'},fields,now);
 const paid=(pay,index=0)=>{const c=pay.calls[index];return{...c.input,id:c.id,payment_status:'paid',currency:'usd',amount_total:c.input.line_items[0].price_data.unit_amount,payment_intent:'pi_test'};};
 
-test('matching collections cover all seven realms, supporter and seasons with eight usable cosmetic slots',()=>{
- assert.equal(COSMETIC_SLOTS.length,8);for(let realm=1;realm<=7;realm++)assert.ok(COLLECTIONS.some(c=>c.realm===realm));
+test('matching collections cover all seven realms and preserve each set of usable cosmetic slots',()=>{
+ assert.equal(COSMETIC_SLOTS.length,13);for(let realm=1;realm<=7;realm++)assert.ok(COLLECTIONS.some(c=>c.realm===realm));
  assert.ok(COLLECTIONS.some(c=>c.id==='keepers-lantern'));assert.ok(COLLECTIONS.some(c=>c.season==='winter'));
- for(const c of COLLECTIONS){assert.deepEqual(Object.keys(c.pieces).sort(),[...COSMETIC_SLOTS].sort());for(const[slot,id]of Object.entries(c.pieces)){assert.equal(COSMETICS[id]?.slot,slot);assert.ok(!COSMETICS[id].bonus);}}
- const d=normalizePremium({ownedPremiumCosmetics:Object.values(COLLECTIONS[0].pieces),premiumLoadout:COLLECTIONS[0].pieces});assert.deepEqual(d.premiumLoadout,COLLECTIONS[0].pieces);
+ for(const c of COLLECTIONS){assert.deepEqual(Object.keys(c.pieces).sort(),[...c.slots].sort());for(const[slot,id]of Object.entries(c.pieces)){assert.equal(COSMETICS[id]?.slot,slot);assert.ok(!COSMETICS[id].bonus);}}
+ const d=normalizePremium({ownedPremiumCosmetics:Object.values(COLLECTIONS[0].pieces),premiumLoadout:COLLECTIONS[0].pieces});for(const[slot,id]of Object.entries(COLLECTIONS[0].pieces))assert.equal(d.premiumLoadout[slot],id);for(const slot of ['catch','line','transition','treasure','sky'])assert.equal(d.premiumLoadout[slot],null);
+});
+test('a moments purchase delivers the five quoted effects once with no currency or progression bonus',async()=>{
+ const db=database(),pay=stripe(),before=structuredClone(db.records.get('captainSaves/captain'));
+ const catalog=await readShop(db,uid,{catalogVersion:3},now),offer=catalog.offers.find(o=>o.productId==='moonlit-reverie');
+ await checkout(db,pay,offer.offerId,'moments_purchase',offer.quoteId);assert.equal(pay.calls[0].input.line_items[0].price_data.unit_amount,850);
+ assert.equal(await fulfillShopCheckout(db,pay,paid(pay),'evt_moments',fields),'credited');assert.equal(await fulfillShopCheckout(db,pay,paid(pay),'evt_moments_retry',fields),'duplicate');
+ const wallet=db.records.get('players/captain');assert.equal(wallet.gems,0);assert.equal(wallet.cosmetics.length,13);for(const id of offer.rewards.cosmetics)assert.ok(wallet.cosmetics.includes(`premium:${id}`));
+ assert.deepEqual(db.records.get('captainSaves/captain'),before);assert.equal(db.records.get('stripeReceipts/cs_test_1').rewards.gold,0);
 });
 test('ownership credit is deducted before a genuine set discount, complete ownership costs zero',()=>{
  const c=COLLECTIONS.find(c=>c.realm===1),full=collectionPrice(c,[],15),partial=collectionPrice(c,[`premium:${c.pieces.vessel}`],15);

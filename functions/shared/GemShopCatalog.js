@@ -1,6 +1,6 @@
 import { COLLECTION_COSMETICS, COLLECTION_BY_ID, COSMETIC_SLOTS, collectionProducts, collectionPrice, showcaseWindow } from './CelestialCollections.js';
 // Shared display catalog. Only the server can authorize a checkout or award items.
-export const CATALOG_VERSION = 2;
+export const CATALOG_VERSION = 3;
 export const DAY = 86400000;
 const cosmetic = (id, name, slot, theme, description, colors) => Object.freeze({ id, name, slot, theme, description, colors });
 export const COSMETICS = Object.freeze(Object.fromEntries([
@@ -65,7 +65,7 @@ export function shopOffers(state = {}, now = Date.now(), { owned = [], createdAt
     if (product.collectionId) {
       const c=COLLECTION_BY_ID[product.collectionId],showcase=showcaseWindow(now),featured=showcase.collections.includes(c.id),active=!c.season||c.season===season||featured;
       const piece=!!product.pieceSlot,discount=piece?0:featured?20:(c.baseDiscount??15),pricing=collectionPrice(c,cosmetics,discount,product.pieceSlot||null);
-      const section=piece?'pieces':c.supporter?'supporter':featured?'showcase':c.season?'collections-season':'realms';
+      const section=piece?'pieces':c.supporter?'supporter':featured?'showcase':c.season?'collections-season':c.moments?'moments':'realms';
       const endsAt=featured?showcase.endsAt:c.season===season?seasonEnd:null;
       return {productId:product.id,offerId:endsAt?`${product.id}_${section}_${endsAt}`:product.id,name:product.name,description:product.description,section,collectionId:c.id,pieceSlot:product.pieceSlot||null,season:c.season||null,amount:pricing.total,regularAmount:pricing.subtotal,discount,currency:'usd',endsAt,available:active,eligible:active&&(!c.realm||(Array.isArray(state.unlockedSeas)?state.unlockedSeas:[1]).includes(c.realm)),requirement:!active?'Returns in a future Showcase':c.realm?`Discover ${c.realmName}`:null,owned:owned.includes(product.id)||pricing.total===0,repeatable:false,pricing,rewards:{gems:0,gold:0,cosmetics:pricing.newItems}};
     }

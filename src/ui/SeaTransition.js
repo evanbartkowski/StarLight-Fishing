@@ -1,3 +1,4 @@
+import {drawCosmeticPortal} from '../rendering/CosmeticEffects.js';
 import { SANCTUARY_REALMS } from '../../functions/shared/SanctuaryCatalog.js';
 
 let active = null;
@@ -78,11 +79,11 @@ export function playSeaTransition(realm, onMidpoint, onComplete) {
   return playTransition('aquarium', realm, onMidpoint, onComplete);
 }
 
-export function playRealmCloudTransition(realm, onMidpoint, onComplete) {
-  return playTransition('cloud', realm, onMidpoint, onComplete);
+export function playRealmCloudTransition(realm, onMidpoint, onComplete, cosmeticId=null) {
+  return playTransition('cloud', realm, onMidpoint, onComplete,cosmeticId);
 }
 
-function playTransition(kind, realm, onMidpoint, onComplete) {
+function playTransition(kind, realm, onMidpoint, onComplete,cosmeticId=null) {
   active?.finish();
   const palette = TRANSITION_PALETTES[realm];
   const sanctuaryColors = SANCTUARY_REALMS[realm]?.colors || SANCTUARY_REALMS[1].colors;
@@ -125,10 +126,15 @@ function playTransition(kind, realm, onMidpoint, onComplete) {
   }
   document.body.append(el);
 
-  let mid = false, done = false, midTimer, endTimer;
+  let mid = false, done = false, midTimer, endTimer, cosmeticFrame;
+  if(cosmeticId&&kind==='cloud'){
+    const canvas=document.createElement('canvas'),w=window.innerWidth,h=window.innerHeight,dpr=Math.min(devicePixelRatio||1,1.3);canvas.className='cosmetic-realm-portal';canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none';canvas.width=w*dpr;canvas.height=h*dpr;el.append(canvas);const c=canvas.getContext('2d'),started=performance.now();
+    const paint=now=>{if(done||!c)return;c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h);drawCosmeticPortal(c,cosmeticId,w,h,reduced?.5:Math.min(1,(now-started)/1250));if(!reduced)cosmeticFrame=requestAnimationFrame(paint);};paint(started);
+  }
   const finish = () => {
     if (done) return;
     done = true;
+    cancelAnimationFrame(cosmeticFrame);
     clearTimeout(midTimer);
     clearTimeout(endTimer);
     if (!mid) { mid = true; onMidpoint?.(); }

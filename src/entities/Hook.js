@@ -1,3 +1,5 @@
+import {COSMETICS} from '../../functions/shared/GemShopCatalog.js';
+import {drawCosmeticMoment,drawLineParticles} from '../rendering/CosmeticEffects.js';
 import { UPGRADE_DEFINITIONS } from '../data/UpgradesData.js';
 import { soundManager } from '../audio/SoundManager.js';
 import {awakenAncientTreasure,echoLandedHaul} from '../systems/EndgameUpgrades.js';
@@ -225,6 +227,8 @@ export class Hook {
 
     if (entity.species) particles?.emitHitMarker?.(entity.x, entity.y, entity.rarity === 'legendary' ? '#ece3ff' : '#d6f4ff');
 
+    const catchStyle=entity.species&&premiumLook(this.saveSystem,'catch');
+    if(catchStyle)this.cosmeticCatches=[...(this.cosmeticCatches||[]).slice(-3),{id:catchStyle,x:this.x,y:this.y,at:performance.now()/1000}];
     this.caughtItems.push(entity);
     this.diveCombo = (this.diveCombo || 0) + 1;
     entity.hookTo(this, this.caughtItems.length - 1);
@@ -568,13 +572,14 @@ export class Hook {
 
     ctx.save();
     try {
+      const from={x:tipX,y:drawRodY},to={x:hookX,y:drawHookY};let control;
       ctx.beginPath();
 
       if (this.state === 'CASTING') {
         const midX = (tipX + hookX) / 2;
         const midY = Math.min(drawRodY, drawHookY) - 30;
         ctx.moveTo(tipX, drawRodY);
-        ctx.quadraticCurveTo(midX, midY, hookX, drawHookY);
+        control={x:midX,y:midY};ctx.quadraticCurveTo(midX, midY, hookX, drawHookY);
       } else {
         // Natural fluid hydrodynamics: curve smoothly against velocity with gentle micro-drift
         const dragOffset = Math.max(-45, Math.min(45, -(this.vx || 0) * 0.035));
@@ -585,19 +590,24 @@ export class Hook {
         const sagX = (tipX + hookX) / 2 + dragOffset + microSway;
         const sagY = (drawRodY + drawHookY) / 2;
         ctx.moveTo(tipX, drawRodY);
-        ctx.quadraticCurveTo(sagX, sagY, hookX, drawHookY);
+        control={x:sagX,y:sagY};ctx.quadraticCurveTo(sagX, sagY, hookX, drawHookY);
       }
 
       // High-visibility braided line with subtle clean sheen
-      ctx.strokeStyle = 'rgba(240, 249, 255, 0.9)';
+      const lineStyle=premiumLook(this.saveSystem,'line');
+      ctx.strokeStyle = lineStyle?COSMETICS[lineStyle].colors[0]:'rgba(240, 249, 255, 0.9)';
       ctx.lineWidth = 1.6;
       ctx.stroke();
+      if(lineStyle)drawLineParticles(ctx,lineStyle,from,control,to,globalThis.__starlightSettings?.reducedMotion?0:performance.now()/1000);
     } finally {
       ctx.restore();
     }
   }
 
   render(ctx, cameraY = 0) {
+    const now=performance.now()/1000,reduced=globalThis.__starlightSettings?.reducedMotion;
+    this.cosmeticCatches=(this.cosmeticCatches||[]).filter(b=>now-b.at<(reduced?.4:1.35));
+    for(const b of this.cosmeticCatches)drawCosmeticMoment(ctx,b.id,'catch',b.x,b.y-cameraY,48,reduced?.4:(now-b.at)/1.35);
     const drawY = this.y - cameraY;
     const deployed = !['SURFACE_IDLE', 'AIMING'].includes(this.state);
     const cosmeticTime = globalThis.__starlightSettings?.reducedMotion ? 0 : performance.now() / 1000;

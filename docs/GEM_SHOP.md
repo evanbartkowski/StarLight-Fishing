@@ -102,3 +102,6 @@ firebase emulators:exec --only firestore --project demo-starlight-fishing --conf
 The tests cover price tampering, eligibility, UTC expiry, bounded gold, revision
 conflicts, concurrent webhook retries, late payments, duplicate refunds and their
 retry, legacy receipts, private records, and direct-wallet-write rejection.
+
+The Moments & atmosphere expansion adds independently equipable catch, line,
+realm travel, treasure and sky cosmetics: [COSMETIC_MOMENTS.md](COSMETIC_MOMENTS.md).

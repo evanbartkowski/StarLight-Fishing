@@ -22,7 +22,7 @@ collections. Never copy Stripe secret keys into the frontend or Firestore.
 | `premiumReceipts/{uid}_{requestId}` | `uid`, `kind`, `cost`, `earnedSpent`, `paidSpent`, `createdAt`. Created in same transaction as debit and delivery. Durable idempotency marker. |
 | `gemShopDaily/{uid}` | Server-only last claimed UTC day and cumulative free-shop visit count. |
 | `gemShopGiftReceipts/{uid}_{requestId}` | Server-only daily reward receipt, including cross-midnight retry recovery. |
-| Snapshot cosmetic loadout | Known owned IDs in eight slots: vessel, companion, hook, fishing, water, title, profile, aquarium. Shared profile/aquarium appearances are validated against wallet ownership. |
+| Snapshot cosmetic loadout | Known owned IDs in 13 slots: vessel, companion, hook, fishing, water, title, profile, aquarium, catch, line, transition, treasure, sky. Shared profile/aquarium appearances are validated against wallet ownership. |
 | `gemShopOrders/{uid}_{requestId}` | Server-only immutable catalog quote, rewards, Stripe URL/session and fulfillment flag. |
 | `gemShopClaims/{uid}_{productId}` | Server-only one-time reservation and delivered session; retained permanently. |
 | `gemShopLimits/{uid}` | Server-only checkout creation rate window and count. |

@@ -88,6 +88,7 @@
 .celestial-preview-zoom>span{text-align:right;max-width:300px}
 .celestial-preview-toolbar>label[hidden],.celestial-preview-zoom[hidden]{display:none}
 .celestial-preview.is-motion-paused .celestial-profile *{animation-play-state:paused}
+.celestial-preview.is-motion-paused .celestial-profile::after{animation-play-state:paused}
 .celestial-piece-heading{display:flex;align-items:baseline;justify-content:space-between;gap:15px;padding-top:15px;border-top:1px solid #a8c0cc26}
 .celestial-piece-heading h3{font-size:27px}
 .celestial-piece-heading p{font-size:11px;color:#8cabbc}
@@ -112,7 +113,11 @@
 .celestial-earned-explanation h3{font-size:26px}
 .celestial-earned-explanation p{font-size:12px;color:#a6c1cf;line-height:1.9;max-width:750px}
 .celestial-profile{display:flex;align-items:center;gap:17px;padding:17px 21px;min-height:108px;position:relative;isolation:isolate;overflow:hidden;border:1px solid color-mix(in srgb,var(--profile-gold) 55%,transparent);border-radius:9px;background:#122335;color:#e7dfcd;margin:14px 0}
-.celestial-profile-art{position:absolute;inset:0;z-index:-1;opacity:.32;pointer-events:none}
+.celestial-profile-art{position:absolute;inset:-5%;z-index:-1;opacity:.32;pointer-events:none;animation:celestial-profile-tide 22s ease-in-out infinite}
+.celestial-profile::after{content:'';position:absolute;inset:0;pointer-events:none;border-radius:inherit;box-shadow:inset 0 0 16px color-mix(in srgb,var(--profile-gold) 18%,transparent);animation:celestial-profile-border 8s ease-in-out infinite}
+@keyframes celestial-profile-tide{0%,100%{transform:translateX(-1.5%) scale(1.03)}50%{transform:translateX(1.5%) scale(1.07)}}
+@keyframes celestial-profile-border{0%,100%{opacity:.3}50%{opacity:1}}
+@media(prefers-reduced-motion:reduce){.celestial-profile::after{animation:none}}
 .celestial-profile-art>.celestial-poster{width:100%;height:100%;object-fit:cover}
 .celestial-profile-avatar{width:58px;height:69px;flex-shrink:0;filter:drop-shadow(0 0 10px #e6d8aa22)}
 .celestial-profile-avatar svg,.celestial-profile-avatar img{width:100%;height:100%;object-fit:contain}

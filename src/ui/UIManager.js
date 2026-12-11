@@ -1,3 +1,5 @@
+import {playTreasureCosmetic,stopCosmeticPresentation} from './CosmeticPresentation.js';
+import {premiumLook} from '../rendering/GemShopArt.js';
 import { premiumTitleMeta, captainCosmeticsMarkup } from './PremiumProfile.js';
 import {openPasswordRecovery, openGuestUpgrade, openRecoveryEmail} from './CaptainAccountUI.js';
 import {playRealmCinematic} from './RealmCinematic.js';
@@ -330,7 +332,7 @@ export class UIManager {
   }
 
   playCloudTransition(onMidpoint, onComplete) {
-    return playRealmCloudTransition(this.saveSystem.data.currentSea || 1, onMidpoint, onComplete);
+    return playRealmCloudTransition(this.saveSystem.data.currentSea || 1, onMidpoint, onComplete,premiumLook(this.saveSystem,'transition'));
   }
 
   createDomElements() {
@@ -1450,6 +1452,7 @@ export class UIManager {
   }
 
   openModal(title, contentHtml, layout = '') {
+    stopCosmeticPresentation();
     if (this.aquariumOpen) {
       const intendedModal = this.activeModal;
       this.sanctuaryPage?.close(true);
@@ -1493,6 +1496,7 @@ export class UIManager {
   }
 
   closeModal() {
+    stopCosmeticPresentation();
     if (this.aquariumOpen) { this.sanctuaryPage?.close(); return; }
     if (this.activeModal === 'sunkenPage' && this._sunkenPageReturnAction) {
       const returnAction = this._sunkenPageReturnAction;
@@ -2636,6 +2640,7 @@ export class UIManager {
             const isJackpot = loot.grade === 'super_good';
             const isBad = loot.grade === 'super_bad';
             soundManager.playChestOpen(isJackpot);
+            playTreasureCosmetic(this.saveSystem,winner||document.getElementById('crate-icon-anim'));
 
             if (descEl) descEl.style.display = 'none';
 
@@ -2937,6 +2942,7 @@ export class UIManager {
           const goldPayout = 450 + Math.floor(Math.random() * 350);
           this.saveSystem.addCoins(goldPayout);
           safeItem.unlocked = true;
+          playTreasureCosmetic(this.saveSystem,document.getElementById('lockpick-canvas'));
 
           const statusEl = document.getElementById('lockpick-status');
           if (statusEl) {

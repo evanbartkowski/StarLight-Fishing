@@ -1,6 +1,8 @@
-export const COSMETIC_SLOTS = Object.freeze(['vessel','companion','hook','fishing','water','title','profile','aquarium']);
-export const SLOT_LABELS = Object.freeze({vessel:'Vessel skin',companion:'Companion skin',hook:'Hook',fishing:'Fishing trail',water:'Water effect',title:'Player title',profile:'Profile decoration',aquarium:'Aquarium collection'});
-export const SLOT_PRICES = Object.freeze({vessel:500,companion:300,hook:250,fishing:200,water:200,title:100,profile:200,aquarium:250});
+export const SET_SLOTS = Object.freeze(['vessel','companion','hook','fishing','water','title','profile','aquarium']);
+export const MOMENT_SLOTS = Object.freeze(['catch','line','transition','treasure','sky']);
+export const COSMETIC_SLOTS = Object.freeze([...SET_SLOTS,...MOMENT_SLOTS]);
+export const SLOT_LABELS = Object.freeze({vessel:'Vessel skin',companion:'Companion skin',hook:'Hook',fishing:'Fishing trail',water:'Water effect',title:'Player title',profile:'Profile decoration',aquarium:'Aquarium collection',catch:'Catch animation',line:'Fishing line',transition:'Realm transition',treasure:'Treasure opening',sky:'Sky effect'});
+export const SLOT_PRICES = Object.freeze({vessel:500,companion:300,hook:250,fishing:200,water:200,title:100,profile:200,aquarium:250,catch:200,line:150,transition:200,treasure:200,sky:250});
 export const FIRST_PURCHASE_SET = 'dawn-navigator';
 export const FREE_COLLECTION = 'tideglass';
 const definition=(id,name,motif,colors,story,names,options={})=>({id,name,motif,colors,story,names,...options});
@@ -27,17 +29,23 @@ const definitions=[
   ['The Velvet Eclipse','Astral Court','Eclipse Reliquary','The Maskmaker’s Dust','The Rosegold Undertow','Guest of the Midnight Court','The Eclipse Cameo','The Twilight Ballroom'],{season:'eclipse',aliases:{hook:'eclipse',companion:'astral-court'}}),
  definition('keepers-lantern','The Supporter’s Collection','lantern',['#f2e6c2','#74899e','#f4cf81','#1c2d3e','#adbec8'],'For the captains who keep a light burning for the next boat on the horizon.',
   ['The Lighthouse Keeper','Harborlight Velvet','The Guiding Lantern','Little Lights of Home','The Beacon’s Reflection','Keeper of the Light','The Harborlight Medallion','The Keeper’s Conservatory'],{supporter:true,prices:{vessel:625,companion:375,hook:300,fishing:250,water:250,title:125,profile:250,aquarium:325},baseDiscount:20}),
+ definition('moonlit-reverie','Moonlit Reverie','orrery',['#dbedff','#6e82bb','#e9d7ac','#152640','#a8bddc'],'Silver orbits unfold around each little triumph, from a first catch to a new horizon.',
+  ['The Silver Convergence','Moonthread Filament','The Astral Passage','The Moonseal Unfolding','The Silver Ephemeris'],{moments:true,slots:MOMENT_SLOTS}),
+ definition('ember-overture','Ember Overture','ember',['#ffe1bf','#b86a61','#f4c77c','#332137','#de9772'],'Warm phoenix feathers and copper fire turn the everyday voyage into a quiet celebration.',
+  ['Phoenix Flourish','The Copper Filament','The Embergate','The Cinderheart Coffer','The Firebird’s Veil'],{moments:true,slots:MOMENT_SLOTS}),
+ definition('aurora-depths','Aurora of the Deep','medusa',['#c5f7ec','#6474b4','#e8d8ba','#122c40','#7cd6c5'],'Jelly lanterns rise in slow jade spirals beneath a sky woven from the deepest water.',
+  ['The Lantern Bloom','Glowtide Filament','The Jellylight Crossing','The Pearl Lantern Coffer','The Aurora Canopy'],{moments:true,slots:MOMENT_SLOTS}),
  definition(FIRST_PURCHASE_SET,'Dawn Navigator','dawn',['#fff0d4','#b4b3cc','#ecd39d','#303248','#ced5e2'],'Your first contribution leaves a small, lasting light on the water.',
   ['The First Dawn','Dawnwoven Silk','The Morning Compass','First-Light Ribbons','The Pearlwater Wake','Navigator of the Dawn','The Dawnstar Seal','The First-Light Atrium'],{firstPurchase:true,earned:true}),
  definition(FREE_COLLECTION,'Tideglass Keepsakes','glass',['#d2f1eb','#7eb9b5','#e8d7b3','#1d3845','#a2d9cc'],'The sea smooths every edge with time. Little visits become a collection of their own.',
   ['The Tideglass Boat','Sea-Glass Silk','The Beachcomber’s Needle','Tumbled Starlight','The Glasswater Ripple','Friend of the Tide','The Beachglass Cameo','The Tideglass Nursery'],{free:true,earned:true}),
 ];
-export const COLLECTIONS=Object.freeze(definitions.map(c=>Object.freeze({...c,pieces:Object.freeze(Object.fromEntries(COSMETIC_SLOTS.map((slot,i)=>[slot,c.aliases?.[slot]||`${c.id}-${slot}`]))),pieceNames:Object.freeze(Object.fromEntries(COSMETIC_SLOTS.map((slot,i)=>[slot,c.names[i]])))})));
+export const COLLECTIONS=Object.freeze(definitions.map(c=>Object.freeze({...c,slots:Object.freeze(c.slots||SET_SLOTS),pieces:Object.freeze(Object.fromEntries((c.slots||SET_SLOTS).map((slot,i)=>[slot,c.aliases?.[slot]||`${c.id}-${slot}`]))),pieceNames:Object.freeze(Object.fromEntries((c.slots||SET_SLOTS).map((slot,i)=>[slot,c.names[i]])))})));
 export const COLLECTION_BY_ID=Object.freeze(Object.fromEntries(COLLECTIONS.map(c=>[c.id,c])));
-const details={vessel:'An enamel hull, engraved inlay and a living figurehead. Fits every vessel level and hull.',companion:'A matching coat and animated diadem for crew pets; the diadem also adorns lifelong companions.',hook:'A finely worked hook with an animated ornament. Appearance only.',fishing:'A restrained, animated trail follows your deployed hook.',water:'An animated reflection and wake beneath your vessel. No change to fishing conditions.',title:'A permanent captain title, displayed beside your level.',profile:'An illustrated frame and animated crest for your captain profile.',aquarium:'A living ornamental backdrop for your aquarium. No comfort or production bonuses.'};
-export const COLLECTION_COSMETICS=Object.freeze(COLLECTIONS.flatMap(c=>COSMETIC_SLOTS.filter(slot=>!c.aliases?.[slot]).map(slot=>Object.freeze({id:c.pieces[slot],name:c.pieceNames[slot],slot,theme:c.motif,motif:c.motif,collectionId:c.id,colors:c.colors,description:details[slot],badge:slot==='title'?'✧':undefined}))));
+const details={catch:'A brief animated flourish around your fish when it is caught. No change to rarity or value.',line:'An illuminated fishing line with drifting particles. No change to handling or strength.',transition:'An ornamental portal accompanies realm travel. Timing and destinations stay the same.',treasure:'A custom animated coffer and reveal flourish when treasure opens. Loot and odds stay the same.',sky:'A flowing daytime veil and nighttime aurora. Does not change the world clock, weather or fish spawns.',vessel:'An enamel hull, engraved inlay and a living figurehead. Fits every vessel level and hull.',companion:'A matching coat and animated diadem for crew pets; the diadem also adorns lifelong companions.',hook:'A finely worked hook with an animated ornament. Appearance only.',fishing:'A restrained, animated trail follows your deployed hook.',water:'An animated reflection and wake beneath your vessel. No change to fishing conditions.',title:'A permanent captain title, displayed beside your level.',profile:'An illustrated frame and animated crest for your captain profile.',aquarium:'A living ornamental backdrop for your aquarium. No comfort or production bonuses.'};
+export const COLLECTION_COSMETICS=Object.freeze(COLLECTIONS.flatMap(c=>c.slots.filter(slot=>!c.aliases?.[slot]).map(slot=>Object.freeze({id:c.pieces[slot],name:c.pieceNames[slot],slot,theme:c.motif,motif:c.motif,collectionId:c.id,colors:c.colors,description:details[slot],badge:slot==='title'?'✧':undefined}))));
 export function collectionPrice(collection,tokens=[],discount=collection.baseDiscount??15,only=null){
- const owned=new Set(Array.isArray(tokens)?tokens:[]),slots=only?[only]:COSMETIC_SLOTS,weight=collection.priceWeight||1;
+ const owned=new Set(Array.isArray(tokens)?tokens:[]),slots=only?[only]:collection.slots,weight=collection.priceWeight||1;
  const price=slot=>collection.prices?.[slot]??Math.round(SLOT_PRICES[slot]*weight);
  const listSubtotal=slots.reduce((sum,slot)=>sum+price(slot),0);
  const ownedItems=slots.filter(slot=>owned.has(`premium:${collection.pieces[slot]}`)).map(slot=>collection.pieces[slot]);
@@ -53,7 +61,7 @@ export function collectionProducts(){
  const result=[],seen=new Set();
  for(const c of COLLECTIONS.filter(c=>!c.earned)){
   result.push({id:c.id,name:c.name,gems:0,goldUnits:0,amount:collectionPrice(c).total,cosmetics:Object.values(c.pieces),description:c.story,collectionId:c.id,requiredRealm:c.realm||null,supporter:!!c.supporter,season:c.season||null});
-  for(const slot of COSMETIC_SLOTS){const id=c.pieces[slot];if(seen.has(id))continue;seen.add(id);result.push({id:`piece_${id}`,name:c.pieceNames[slot],gems:0,goldUnits:0,amount:c.prices?.[slot]??Math.round(SLOT_PRICES[slot]*(c.priceWeight||1)),cosmetics:[id],description:details[slot],collectionId:c.id,requiredRealm:c.realm||null,pieceSlot:slot,season:c.season||null,supporter:!!c.supporter});}
+  for(const slot of c.slots){const id=c.pieces[slot];if(seen.has(id))continue;seen.add(id);result.push({id:`piece_${id}`,name:c.pieceNames[slot],gems:0,goldUnits:0,amount:c.prices?.[slot]??Math.round(SLOT_PRICES[slot]*(c.priceWeight||1)),cosmetics:[id],description:details[slot],collectionId:c.id,requiredRealm:c.realm||null,pieceSlot:slot,season:c.season||null,supporter:!!c.supporter});}
  }return result;
 }
 export function dailyGiftStatus(daily={},now=Date.now()){

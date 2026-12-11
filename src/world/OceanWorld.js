@@ -1,3 +1,4 @@
+import {drawCosmeticSky} from '../rendering/CosmeticEffects.js';
 import {drawDriftingCasino,CASINO_VISIT_SECONDS} from '../rendering/DriftingCasinoArt.js';
 import { drawShoalsGarden } from '../rendering/ShoalsGarden.js';
 import {drawCalderaThermalVents,calderaSmokeColor} from '../rendering/CalderaAtmosphere.js';
@@ -1050,6 +1051,8 @@ export class OceanWorld {
       });
     }
     ctx.restore();
+
+    ctx.save();ctx.translate(0,-cameraY);drawCosmeticSky(ctx,premiumLook(this.saveSystem,'sky'),this.worldWidth,this.surfaceY,globalThis.__starlightSettings?.reducedMotion?0:this.waveTimer||0,sky.isNight);ctx.restore();
 
     // Realm-specific surface atmospheric effects
     this.renderSeaAtmosphere(ctx, sea, skyHeight, cameraY);

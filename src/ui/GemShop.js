@@ -95,7 +95,7 @@ export class GemShop {
     if(ITCH_BUILD)return;const generation=this.generation,key=this.save.getActiveStorageKey(),request=(this.refreshRequest||0)+1;this.refreshRequest=request;
     try{
       if(!accountManager.isGuest()){this.save.save();await accountManager.syncCloudSave();}
-      const data=await(await this.backend).shopCall('gemShopOffers',{catalogVersion:2});
+      const data=await(await this.backend).shopCall('gemShopOffers',{catalogVersion:3});
       if(request!==this.refreshRequest||generation!==this.generation||key!==this.save.getActiveStorageKey())return;
       this.clock={server:data.serverNow,local:performance.now()};this.checkoutAvailable=data.checkoutAvailable===true;this.offers=data.offers;this.pending=data.pending;this.dailyGift=data.dailyGift;this.firstPurchaseEligible=data.firstPurchaseEligible;this.showcase=data.showcase;this.authoritative=true;
       if(this.ui.activeModal==='gem-shop')this.render();

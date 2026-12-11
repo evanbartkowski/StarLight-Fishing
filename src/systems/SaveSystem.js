@@ -123,7 +123,7 @@ export class SaveSystem {
       inventory: [],
       bottleMessages: [],
       ownedPremiumCosmetics: [],
-      premiumLoadout: { vessel: null, hook: null, companion: null, fishing: null, water:null, title:null, profile:null, aquarium:null },
+      premiumLoadout: { vessel: null, hook: null, companion: null, fishing: null, water:null, title:null, profile:null, aquarium:null, catch:null, line:null, transition:null, treasure:null, sky:null },
       sunkenPages: {},
       lastSunkenPageCast: 0,
       npcMemories: normalizeNPCMemories(),
