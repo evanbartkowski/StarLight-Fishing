@@ -70,11 +70,10 @@ try {
     await page.waitForSelector('#shop-gems');
     await page.evaluate(async () => {
       const { GemShop } = await import('/src/ui/GemShop.js');
-      const shop = Object.create(GemShop.prototype);
-      Object.assign(shop, { ui: window.smokeUI, save: window.smokeUI.saveSystem, matchesUser: () => false });
+      const shop = new GemShop(window.smokeUI.saveSystem,window.smokeUI);
       shop.open();
     });
-    assert.equal(await page.locator('[data-gem-package]').count(), 3);
+    assert.equal(await page.locator('.emporium-renewed[data-shop-tab="gems"] .gem-card').count(), 4);
     await page.evaluate(async () => {
       const { accountManager } = await import('/src/systems/AccountManager.js');
       const guest = accountManager.isGuest, captain = accountManager.getCurrentUser;
@@ -117,7 +116,9 @@ try {
     assert.ok(await page.locator('.crate-reward').count() > 10);
     const openBounds = await page.locator('#btn-crack-crate').boundingBox();
     assert.ok(openBounds.y >= 0 && openBounds.y + openBounds.height < viewport.height, 'Crate open button must be visible without scrolling');
-    assert.equal(await page.locator('.crate-preview').getAttribute('open'), null);
+    assert.equal(await page.locator('.crate-preview').count(), 2);
+    assert.equal(await page.locator('.crate-preview').first().getAttribute('open'), null);
+    assert.equal(await page.locator('.crate-preview').last().getAttribute('open'), null);
     if (await page.locator('#btn-store-crate').count() > 0) {
       await page.locator('#btn-store-crate').click();
     } else {

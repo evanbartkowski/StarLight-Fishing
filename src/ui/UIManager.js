@@ -239,8 +239,9 @@ export class UIManager {
     manager.onMessagesChanged = messages => {
       list.replaceChildren(...messages.map(msg => {
         const row = document.createElement('p');
-        const isFleetAnnouncement = msg.sender === '[Fleet Radio]' || (typeof msg.text === 'string' && msg.text.startsWith('[Fleet Radio]'));
-        const isGlobalAnnouncement = msg.sender === '[Global]' || (typeof msg.text === 'string' && msg.text.startsWith('[Global]'));
+        const trustedEvent = msg.kind === 'event' && msg.senderId === 'server';
+        const isGlobalAnnouncement = trustedEvent && msg.sender === '[Global]';
+        const isFleetAnnouncement = trustedEvent && !isGlobalAnnouncement;
         const isAnnouncement = isFleetAnnouncement || isGlobalAnnouncement;
 
         if (isFleetAnnouncement) row.className = 'chat-announcement chat-announcement-fleet';

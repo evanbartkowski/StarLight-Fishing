@@ -66,7 +66,7 @@ test('/lvl25 and /lvl35 persist the requested level before notifying progression
   globalThis.localStorage = { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value), removeItem: key => storage.delete(key) };
   const { SaveSystem } = await import('../src/systems/SaveSystem.js');
   const { ChatManager } = await import('../src/systems/ChatManager.js');
-  const save = new SaveSystem(), chat = new ChatManager(save);
+  const save = new SaveSystem(), chat = new ChatManager(save);chat.developerCommandsEnabled=true;
   chat.loadBackend = () => { throw Error('commands cannot go to radio'); };
   for (const level of [25, 35, 25, 35]) {
     const result = await chat.sendMessage(`/lvl${level}`);

@@ -2,6 +2,18 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 const api = await import('../captainAccounts.js').catch(()=>({}));
 
+test('captain name claims bind a server-owned chat identity and cannot switch it',async()=>{
+ const records=new Map(),snapshot=ref=>({exists:records.has(ref.path),data:()=>records.get(ref.path)});
+ const db={doc:path=>({path,get:async()=>snapshot({path})}),runTransaction:async fn=>fn({get:async ref=>snapshot(ref),set:(ref,data)=>records.set(ref.path,data)})};
+ const user={uid:'owner',displayName:'Honest Captain',email:'honest@example.test',providerData:[{providerId:'password'}]};
+ const auth={getUser:async()=>user,getUserByEmail:async()=>{throw Object.assign(Error(),{code:'auth/user-not-found'});},setCustomUserClaims:async()=>{}};
+ await api.claimCaptainName(db,auth,'owner','Honest Captain');
+ assert.deepEqual(records.get('captainProfiles/owner'),{username:'Honest Captain'});
+ user.displayName='Impostor';const before=structuredClone(records);
+ await assert.rejects(api.claimCaptainName(db,auth,'owner','Impostor'));
+ assert.deepEqual(records,before);
+});
+
 test('password verification supports reset passwords and legacy prefixed credentials without accepting bad passwords', async()=>{
   assert.equal(typeof api.verifyCaptainPassword,'function');
   const attempts=[];

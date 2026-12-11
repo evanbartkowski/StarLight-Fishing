@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+if(!process.env.FIRESTORE_EMULATOR_HOST)throw Error('Only run on the isolated emulator.');
+process.env.GCLOUD_PROJECT='demo-starlight-fishing';
+const {announceCatch}=await import('../index.js'),{getFirestore}=await import('firebase-admin/firestore');
+const db=getFirestore(),uid='announcement-'+Date.now();await db.doc(`captainProfiles/${uid}`).set({username:'Rate Budget Captain'});
+const event=i=>({params:{uid},data:{before:{exists:true,data:()=>({snapshot:'{}'})},after:{exists:true,data:()=>({snapshot:JSON.stringify({inventory:[{instanceId:`rare-${i}`,speciesId:'realm_1_deity',name:'Untrusted text and links',isGodTier:true}]})})}}});
+const previous=await db.collection('fleetMessages').where('text','==','Rate Budget Captain discovered Aurelia, Heart of the Reef!').get();const countBefore=previous.size;
+await Promise.all(Array.from({length:8},(_,i)=>announceCatch.run(event(i))));
+const messages=await db.collection('fleetMessages').where('text','==','Rate Budget Captain discovered Aurelia, Heart of the Reef!').get();
+assert.equal(messages.size-countBefore,3,'one captain may publish at most three rare-catch events per minute');
+await Promise.all(Array.from({length:8},(_,i)=>announceCatch.run(event(i))));
+assert.equal((await db.collection('fleetMessages').where('text','==','Rate Budget Captain discovered Aurelia, Heart of the Reef!').get()).size-countBefore,3,'retrying changes must not publish duplicates or bypass the rate budget');
+console.log('PASS malformed-save isolation and concurrent rare-announcement rate budget');

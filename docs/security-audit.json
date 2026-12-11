@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-10",
+  "score": 3,
+  "summary": "Reproduced crashes, identity spoofing, revision bypasses and announcement flooding are fixed. Payment and ownership boundaries were tested. Client-reported progression remains a game-integrity limitation; this is not a complete penetration-test certification.",
+  "findings": [
+    {"check":"Authority source","severity":"major","status":"fixed","issue":"Chat accepted a caller-selected sender name and styled system messages using untrusted text.","recommendation":"Keep immutable server identity binding, authenticated captain writes, Firestore identity checks and event-metadata-based styling."},
+    {"check":"Update bypass","severity":"moderate","status":"fixed","issue":"Cloud saves permitted reused and skipped revision numbers.","recommendation":"Require revision one on create and exactly previous plus one on update."},
+    {"check":"Type safety and resource exhaustion","severity":"moderate","status":"fixed","issue":"Malformed inventories could repeatedly fail the retrying catch trigger, and catch messages lacked a server budget.","recommendation":"Retain structural validation, canonical text, receipt deduplication and transactional per-captain limits."},
+    {"check":"Public projection type safety","severity":"minor","status":"fixed","issue":"Malformed aquarium offspring, nests and parent entries could crash visitors.","recommendation":"Filter structural types before projection and keep private fields excluded."},
+    {"check":"Script execution","severity":"moderate","status":"hardened","issue":"Hosting allowed arbitrary inline executable JavaScript.","recommendation":"Keep script-src free of unsafe-inline, block script attributes, and verify deployed CSP alongside actual browser flows."},
+    {"check":"Authority source for gameplay","severity":"major","status":"remaining","issue":"Offline progression, earned currency and scoreboard totals remain client-reported; owners can modify their own game state.","recommendation":"Use server-authoritative reward events and an earned-currency ledger before claiming resistance to progression or economy cheating."},
+    {"check":"Automated abuse","severity":"moderate","status":"remaining","issue":"App Check attestation is not configured/enforced. Existing attempt limits do not eliminate bot or multi-account abuse.","recommendation":"Configure and stage attestation enforcement with monitoring and retain server-side rate limits."}
+  ]
+}

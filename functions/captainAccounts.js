@@ -92,9 +92,12 @@ export async function claimCaptainName(db,auth,uid,username,legacy = false,passw
   const prior = await resolveCaptain(db,auth,username);
   if (prior && prior.uid!==uid) throw Object.assign(Error('Name already registered'),{code:'already-exists'});
   await db.runTransaction(async tx=>{
-    const ref = db.doc(`captainNames/${nameKey(username)}`), existing=await tx.get(ref);
+    const ref = db.doc(`captainNames/${nameKey(username)}`), profileRef=db.doc(`captainProfiles/${uid}`);
+    const [existing,profile]=await Promise.all([tx.get(ref),tx.get(profileRef)]);
     if (existing.exists && existing.data().uid!==uid) throw Object.assign(Error('Name already registered'),{code:'already-exists'});
+    if (profile.exists && profile.data().username!==username) throw invalid();
     tx.set(ref,{uid,username});
+    tx.set(profileRef,{username});
   });
   // Legacy migration uses the prefixed credential only for existing local users.
   if (!legacy) await auth.setCustomUserClaims(uid,{...user.customClaims,passwordVersion:passwordVersion===3?3:2});

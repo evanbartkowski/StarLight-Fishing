@@ -335,12 +335,17 @@ export class SaveSystem {
 
       const parsed = JSON.parse(raw);
       const def = this.getDefaultData();
+      const recoveredUpgrades={...def.upgrades,...parsed.upgrades};
+      for(const [id,definition] of Object.entries(UPGRADE_DEFINITIONS)){
+        const tier=recoveredUpgrades[id];
+        recoveredUpgrades[id]=Number.isFinite(tier)?Math.max(0,Math.min(definition.tiers.length-1,Math.floor(tier))):0;
+      }
 
       // Deep merge with defaults to avoid null references
       this.data = {
         ...def,
         ...parsed,
-        level: (parsed.level === 1 && (!parsed.xp || parsed.xp === 0) && (!parsed.stats?.totalFishCaught || parsed.stats.totalFishCaught === 0)) ? 0 : Math.max(0, parsed.level ?? 0),
+        level: (parsed.level === 1 && (!parsed.xp || parsed.xp === 0) && (!parsed.stats?.totalFishCaught || parsed.stats.totalFishCaught === 0)) ? 0 : Number.isFinite(parsed.level)?Math.max(0,Math.floor(parsed.level)):0,
         gems: Number.isFinite(parsed.gems) ? Math.max(0, Math.floor(parsed.gems)) : 0,
         dailyLogin: { ...def.dailyLogin, ...(parsed.dailyLogin || {}) },
         ownedAppearance: Array.isArray(parsed.ownedAppearance) ? parsed.ownedAppearance : [],
@@ -355,9 +360,9 @@ export class SaveSystem {
         ownedRodSkins: Array.isArray(parsed.ownedRodSkins) ? [...new Set(['classic', ...parsed.ownedRodSkins])] : ['classic'],
         playerTitle: PLAYER_TITLES[parsed.playerTitle] ? parsed.playerTitle : 'none',
         unlockedTitles: Array.isArray(parsed.unlockedTitles) ? [...new Set(['none', ...parsed.unlockedTitles])] : ['none'],
-        xp: Math.max(0, parsed.xp || 0),
-        coins: Math.max(0, parsed.coins || 0),
-        upgrades: { ...def.upgrades, ...(parsed.upgrades || {}) },
+        xp: Number.isFinite(parsed.xp)?Math.max(0,parsed.xp):0,
+        coins: Number.isFinite(parsed.coins)?Math.max(0,parsed.coins):0,
+        upgrades: recoveredUpgrades,
         traps: { ...def.traps, ...(parsed.traps || {}) },
         pets: { ...def.pets, ...(parsed.pets || {}) },
         ...normalizePetLooks(parsed.ownedPetSkins, parsed.petSkins),

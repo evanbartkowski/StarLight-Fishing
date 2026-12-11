@@ -1260,6 +1260,7 @@ const update = (rawDt) => {
       hook.firstCatchItems = firstCatchItems;
 
       let ranOutOfStorage = false;
+      save.mutateAtomically(() => {
       hook.caughtItems.forEach((item) => {
         if (!item._recordedInInventory) {
           save.recordCatchItem(item);
@@ -1280,6 +1281,7 @@ const update = (rawDt) => {
           }
           item._recordedInInventory = true;
         }
+      });
       });
 
       if (ranOutOfStorage) {

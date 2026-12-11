@@ -14,6 +14,7 @@ import { sanctuaryAction, sanctuarySocial } from './sanctuary.js';
 import { purchasePremium } from './premium.js';
 import { companionAction as resolveCompanionAction } from './companion.js';
 import {claimCaptainName, loginCaptain, recoverCaptain, resetCaptainPassword, resetCaptainFromEmailLink, limitCaptainAttempts} from './captainAccounts.js';
+import {AQUARIUM_SPECIES} from './shared/AquariumSpecies.js';
 
 initializeApp();
 const options = { region: 'us-central1', maxInstances: 3 };
@@ -141,17 +142,24 @@ export const announceCatch = onDocumentWritten({ ...options, document: 'captainS
     before = event.data.before.exists ? JSON.parse(event.data.before.data().snapshot) : {};
   } catch { return; }
   if (!after || !Array.isArray(after.inventory)) return;
-  const existing = new Set((before.inventory || []).map(item => item.instanceId));
-  const catches = (after.inventory || []).filter(item => (item.isGodTier || item.isBoss) && !existing.has(item.instanceId)).slice(0, 3);
-  if (after.lastRarePull?.id && after.lastRarePull.id !== before.lastRarePull?.id) catches.push({ instanceId: after.lastRarePull.id, name: after.lastRarePull.name });
+  const validItem = item => item && typeof item === 'object' && typeof item.instanceId === 'string' && /^[\w-]{1,100}$/.test(item.instanceId) && typeof item.name === 'string' && item.name.trim();
+  const existing = new Set((Array.isArray(before?.inventory) ? before.inventory : []).filter(validItem).map(item => item.instanceId));
+  const catches = after.inventory.filter(item => validItem(item) && Object.hasOwn(AQUARIUM_SPECIES,item.speciesId||item.id) && (item.isGodTier === true || item.isBoss === true) && !existing.has(item.instanceId)).slice(0, 3).map(item=>({...item,name:AQUARIUM_SPECIES[item.speciesId||item.id].name}));
+  const pull={instanceId:after.lastRarePull?.id,name:after.lastRarePull?.name};
+  if (validItem(pull) && pull.name==='Divine Starlight Pearl' && pull.instanceId !== before?.lastRarePull?.id) catches.push(pull);
+  if(!catches.length)return;
   const db = getFirestore();
-  const profile = await db.doc(`leaderboard/${event.params.uid}`).get();
+  const profile = await db.doc(`captainProfiles/${event.params.uid}`).get();
   const captain = String(profile.data()?.username || 'A captain').slice(0, 40);
   for (const item of catches) {
     const key = `${event.params.uid}_${String(item.instanceId).replace(/[^\w-]/g, '').slice(0, 80)}`;
     await db.runTransaction(async tx => {
-      const ref = db.doc(`catchAnnouncements/${key}`);
-      if ((await tx.get(ref)).exists) return;
+      const ref = db.doc(`catchAnnouncements/${key}`),limitRef=db.doc(`catchAnnouncementLimits/${event.params.uid}`);
+      const [receipt,limit]=await Promise.all([tx.get(ref),tx.get(limitRef)]);
+      if(receipt.exists)return;
+      const minute=Math.floor(Date.now()/60000),prior=limit.data(),count=prior?.minute===minute?prior.count:0;
+      if(count>=3)return;
+      tx.set(limitRef,{minute,count:count+1});
       tx.create(ref, { createdAt: FieldValue.serverTimestamp() });
       tx.create(db.collection('fleetMessages').doc(), { senderId: 'server', sender: 'Fleet Radio', kind: 'event', text: `${captain} discovered ${String(item.name).slice(0, 100)}!`, createdAt: FieldValue.serverTimestamp() });
     });

@@ -10,6 +10,8 @@ service cloud.firestore {
     match /aquariums/{uid} { allow read, write: if false; }
     match /premiumReceipts/{id} { allow read, write: if false; }
     match /catchAnnouncements/{id} { allow read, write: if false; }
+    match /catchAnnouncementLimits/{uid} { allow read, write: if false; }
+    match /captainProfiles/{uid} { allow read, write: if false; }
     // Includes the egg's hidden outcome. Only the authenticated callable may read or mutate it.
     match /companionBonds/{uid} { allow read, write: if false; }
     match /stripeReceipts/{id} { allow read, write: if false; }
@@ -29,7 +31,7 @@ service cloud.firestore {
       allow create, update: if request.auth != null && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['sentAt', 'messageId'])
         && request.resource.data.sentAt == request.time
-        && request.resource.data.messageId is string
+        && request.resource.data.messageId is string && request.resource.data.messageId.size() >= 1 && request.resource.data.messageId.size() <= 128
         && (!exists(/databases/$(database)/documents/fleetSenders/$(uid))
           || request.time >= resource.data.sentAt + duration.value(2, 's'));
     }
@@ -38,6 +40,7 @@ service cloud.firestore {
       allow create: if request.auth != null
         && request.resource.data.keys().hasOnly(['senderId', 'sender', 'text', 'kind', 'createdAt'])
         && request.resource.data.senderId == request.auth.uid
+        && request.resource.data.sender == get(/databases/$(database)/documents/captainProfiles/$(request.auth.uid)).data.username
         && request.resource.data.sender is string && request.resource.data.sender.size() >= 1 && request.resource.data.sender.size() <= 40
         && request.resource.data.text is string && request.resource.data.text.size() >= 1 && request.resource.data.text.size() <= 180
         && request.resource.data.kind == 'player' && request.resource.data.createdAt == request.time
@@ -49,12 +52,12 @@ service cloud.firestore {
       allow create: if request.auth != null && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['snapshot', 'revision', 'updatedAt'])
         && request.resource.data.snapshot is string && request.resource.data.snapshot.size() <= 900000
-        && request.resource.data.revision is int && request.resource.data.revision > 0
+        && request.resource.data.revision is int && request.resource.data.revision == 1
         && request.resource.data.updatedAt == request.time;
       allow update: if request.auth != null && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['snapshot', 'revision', 'updatedAt'])
         && request.resource.data.snapshot is string && request.resource.data.snapshot.size() <= 900000
-        && request.resource.data.revision is int && request.resource.data.revision >= resource.data.revision
+        && request.resource.data.revision is int && request.resource.data.revision == resource.data.revision + 1
         && request.resource.data.updatedAt == request.time
         && request.time >= resource.data.updatedAt + duration.value(1, 's');
     }

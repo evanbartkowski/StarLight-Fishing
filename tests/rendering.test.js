@@ -483,7 +483,7 @@ test('secret /gems1000 chat command adds 1000 gems without broadcasting to publi
   assert.equal(save.data.gems, 550, 'addGems must ignore non-positive numbers');
 
   // 2. ChatManager secret command interception
-  const chatManager = new ChatManager(save);
+  const chatManager = new ChatManager(save);chatManager.developerCommandsEnabled=true;
   let backendSendCalled = false;
   chatManager.loadBackend = async () => ({
     send: async () => { backendSendCalled = true; return true; },
@@ -521,7 +521,7 @@ test('secret /gold1 chat command adds 1,000,000 gold without broadcasting to pub
   save.data.coins = 250;
   save.data.stats.totalGoldEarned = 250;
 
-  const chatManager = new ChatManager(save);
+  const chatManager = new ChatManager(save);chatManager.developerCommandsEnabled=true;
   let backendSendCalled = false;
   chatManager.loadBackend = async () => ({
     send: async () => { backendSendCalled = true; return true; },

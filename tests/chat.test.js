@@ -22,7 +22,7 @@ test('/intro replays locally before the Fleet Radio unlock and reports when play
 
 test('/cave invokes the map cavern in any realm and never publishes to Fleet Radio', async () => {
   let spawns = 0, sea = 1;
-  const client = new ChatManager({ isChatUnlocked: () => true, getCurrentSea: () => sea });
+  const client = new ChatManager({ isChatUnlocked: () => true, getCurrentSea: () => sea });client.developerCommandsEnabled=true;
   client.onCaveCommand = () => { spawns++; return true; };
   client.loadBackend = () => { throw Error('Local commands must stay local'); };
   for(const text of [' /CAVE ','/cave']) {
@@ -45,7 +45,7 @@ test('/lv30 grants one million gold plus earned achievements, persists level 30 
   const { SaveSystem } = await import('../src/systems/SaveSystem.js');
   const save = new SaveSystem();
   save.data.level = 2; save.data.xp = 14; save.data.coins = 37;
-  const client = new ChatManager(save);
+  const client = new ChatManager(save);client.developerCommandsEnabled=true;
   client.loadBackend = () => { throw Error('Local commands must stay local'); };
   const result = await client.sendMessage('/lv30');
   assert.equal(result.command, 'lv30');
