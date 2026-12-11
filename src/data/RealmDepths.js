@@ -37,5 +37,9 @@ export function depthWaterColor(depth, realm) {
   const blend = Math.max(0, Math.min(1, (depth - zone.minDepth) / span));
   const from = stops[zone.index], to = stops[zone.index + 1];
   const rgb = [1, 3, 5].map(offset => Math.round(parseInt(from.slice(offset, offset + 2), 16) * (1 - blend) + parseInt(to.slice(offset, offset + 2), 16) * blend));
+  const trench = Math.max(0, Math.min(1, (depth - zones[1].minDepth) / Math.max(1, zones[3].minDepth - zones[1].minDepth)));
+  const grey = rgb[0] * .22 + rgb[1] * .55 + rgb[2] * .23;
+  const desaturation = trench * (realm === 6 ? .16 : realm === 7 ? .25 : .38);
+  for(let i=0;i<3;i++)rgb[i]=Math.round((rgb[i]*(1-desaturation)+grey*desaturation)*(1-trench*.17));
   return `rgb(${rgb.join(',')})`;
 }

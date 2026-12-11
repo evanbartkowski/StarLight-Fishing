@@ -1,3 +1,4 @@
+import {drawHazardIntent,hazardCue} from '../rendering/HazardIntent.js';
 export function updateAttack(enemy, dt, hook, width) {
   const step = Math.min(dt / 1000, .05);
   enemy.shots ||= [];
@@ -65,6 +66,7 @@ export function updateAttack(enemy, dt, hook, width) {
 }
 
 export function drawAttack(ctx, enemy, cameraY, height = 2000) {
+  if(hazardCue(enemy)!=='eruption')drawHazardIntent(ctx, enemy, cameraY, height);
   if (!enemy.attackState && !enemy.shots?.length && !enemy.stingTrail?.length) return;
   ctx.save();
   ctx.globalAlpha = 1;
@@ -82,8 +84,9 @@ export function drawAttack(ctx, enemy, cameraY, height = 2000) {
         ctx.lineWidth = Math.max(2, 5.5 * ratio);
         ctx.lineCap = 'round';
         ctx.beginPath();
-        ctx.moveTo(a.x, a.y - cameraY);
-        ctx.lineTo(b.x, b.y - cameraY);
+        const still=!!globalThis.__starlightSettings?.reducedMotion,driftA=still?0:Math.sin((a.maxLife-a.life)*.8+a.x*.03)*1.5,driftB=still?0:Math.sin((b.maxLife-b.life)*.8+b.x*.03)*1.5;
+        ctx.moveTo(a.x+driftA, a.y - cameraY);
+        ctx.lineTo(b.x+driftB, b.y - cameraY);
         ctx.stroke();
       }
     }
@@ -138,6 +141,7 @@ export function drawAttack(ctx, enemy, cameraY, height = 2000) {
   }
   for (const shot of enemy.shots || []) {
     const y = shot.y - cameraY; if (y < -15 || y > height + 15) continue;
+    ctx.save();ctx.globalAlpha=.35;ctx.strokeStyle=enemy.glow||'#f1b5bf';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(shot.x-shot.vx*.045,y-shot.vy*.045);ctx.quadraticCurveTo(shot.x-shot.vx*.02,y-shot.vy*.02,shot.x,y);ctx.stroke();ctx.restore();
     ctx.save();
     ctx.globalAlpha = 0.28;
     ctx.fillStyle = enemy.glow || '#67e8f9';

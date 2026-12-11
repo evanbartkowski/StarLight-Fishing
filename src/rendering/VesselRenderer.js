@@ -1,4 +1,5 @@
 import { drawHullCraftsmanship, drawSailCloth, drawVesselFittings } from './VesselCraftsmanship.js';
+import {drawVesselSignature,drawDeckIllumination} from './VesselAtmosphere.js';
 
 // VesselRenderer.js — Modular, high-fidelity boat & ship rendering for all 9 Vessel Tiers
 // Shared between OceanWorld (surface open water) and UIManager (Custom Boat Yard studio preview)
@@ -1857,6 +1858,9 @@ export function drawVesselHull(ctx, vessel = 0, bW = 140, bH = 40, time = 0, ski
 
     // Fine fittings stay behind the angler, trinkets, and all companion families.
     drawVesselFittings(ctx, pal, v, hw, h, time, exW, exH);
+    const atmosphereLayout=getVesselLayout(v,bW,bH,pal.hullStyle);
+    drawVesselSignature(ctx,atmosphereLayout,pal,time);
+    drawDeckIllumination(ctx,atmosphereLayout,pal,typeof skinColor==='object'?skinColor?.night||0:0,time);
 
     // Lantern for tiers 0 through 4
     if (pal.hullStyle === 'standard' && v < 5) {

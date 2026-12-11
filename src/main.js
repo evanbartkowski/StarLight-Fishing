@@ -35,6 +35,7 @@ import './ui/RealmCinematic.css';
 import './ui/CaptainStudio.css';
 import './ui/LivingTides.css';
 import './ui/HarborComfort.css';
+import './ui/CatchCard.css';
 import {advanceDailyGift} from './ui/DailyHud.js';
 import { GameLoop } from './GameLoop.js';
 import { soundManager } from './audio/SoundManager.js';
@@ -1697,12 +1698,14 @@ const render = () => {
   }
 
   // 7. Abyssal Darkness & Hook Lantern Light Cone
+  oceanWorld.optics.drawThermoclines(ctx, oceanWorld, cameraY, screenHeight);
   oceanWorld.realmEncounters.renderAbduction(ctx, cameraY, screenHeight);
   try {
     oceanWorld.renderAbyssalDarkness(ctx, cameraY, screenHeight, hook);
   } catch (e) {
     console.warn('Error in abyssal darkness render:', e);
   }
+  oceanWorld.optics.drawCreatures(ctx, oceanWorld, cameraY, screenHeight);
 
   // 8. Fishing Line, Hook, and Tethered Catches
   try { oceanWorld.realmEncounters.renderHazardOverlay(ctx,cameraY,screenHeight); }

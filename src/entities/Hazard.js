@@ -1,5 +1,6 @@
 import { drawNaturalHazard } from './NaturalHazardArt.js';
 import {drawThreatAura} from '../rendering/ThreatAura.js';
+import {drawHazardIntent,hazardCue} from '../rendering/HazardIntent.js';
 import { updateAttack, drawAttack } from './EnemyAttacks.js';
 import { drawMarineThreat } from './MarineThreatArt.js';
 
@@ -1423,6 +1424,7 @@ export class Hazard {
     ctx.scale(this.sizeScale, this.sizeScale);
     try {
       if (this.marineKind) {
+        if(this.marineKind==='crab'&&this.ambushState==='telegraph')ctx.scale(1.04,.86);
         drawMarineThreat(ctx, this);
       } else if (this.naturalKind) {
         ctx.save();
@@ -2021,6 +2023,7 @@ export class Hazard {
     }
 
     ctx.restore();
+    if (hazardCue(this) === 'eruption') drawHazardIntent(ctx, this, cameraY, ctx.canvas?.height || 2000);
   }
 
   renderAttacks(ctx, cameraY = 0, height = 2000) { drawAttack(ctx, this, cameraY, height); }

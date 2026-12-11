@@ -1,4 +1,5 @@
 import { drawMermaid } from '../rendering/MermaidArtwork.js';
+import {updateCreatureRadiance,drawCreatureWake,drawCreatureAccent} from '../rendering/CreatureRadiance.js';
 import {drawHollowFish} from '../rendering/HollowCreatureArtwork.js';
 import {drawCavernFish} from '../rendering/CavernCreatureArtwork.js';
 import { SANCTUARY_GENES } from '../../functions/shared/SanctuaryCatalog.js';
@@ -230,6 +231,7 @@ export class Fish {
     this.speed = this.baseSpeed;
     this.wiggleTimer = Math.random() * Math.PI * 2;
     this.auraTime = this.wiggleTimer;
+    this._radiancePhase = ((species.id?.length || 1) * .53 + Math.abs(x) * .013) % 7.8;
     this.wiggleFreq = species.wiggleSpeed;
     const shape = species.shape || '';
     if (shape === 'sea_snake' || species.name?.includes('Sea Snake')) {
@@ -323,6 +325,7 @@ export class Fish {
   }
 
   update(dt, worldWidth, hook, particles = null, environment = null) {
+    updateCreatureRadiance(this, dt);
     const deltaSec = dt / 1000 * (this.state==='HOOKED' ? (hook?.chronoDilation || 1) : 1);
     if (this.isGodTier && !this.announced && hook && ['DESCENDING', 'REELING'].includes(hook.state) && Math.abs(hook.y - this.y) < 420) {
       this.announced = true;
@@ -947,14 +950,16 @@ export class Fish {
   }
 
   render(ctx, cameraY = 0, hook = null) {
+    drawCreatureWake(ctx, this, cameraY);
     const gene = SANCTUARY_GENES[this.geneticMutation];
-    if (!gene) return this.renderSpecies(ctx, cameraY, hook);
+    if (!gene) {this.renderSpecies(ctx, cameraY, hook);drawCreatureAccent(ctx,this,cameraY);return;}
     ctx.save();
     ctx.filter = gene.id === 'iridescent' ? `hue-rotate(${Math.round((this.wiggleTimer || 0) * 20) % 360}deg) saturate(1.5)` : gene.filter;
     if (gene.id === 'translucent') ctx.globalAlpha *= .48;
     if (['celestial', 'bioluminescent'].includes(gene.id)) {ctx.shadowColor = gene.color;ctx.shadowBlur = 12;}
     this.renderSpecies(ctx, cameraY, hook);
     ctx.restore();
+    if(gene.id==='albino'){drawCreatureAccent(ctx,this,cameraY);return;}
     ctx.save();ctx.translate(this.x, this.y-cameraY);ctx.fillStyle=gene.color;
     for(let i=0;i<7;i++){const x=Math.sin(i*2.3)*22*this.scale,y=Math.cos(i*1.7)*10*this.scale;ctx.globalAlpha=.55+(i%3)*.15;ctx.beginPath();if(gene.id==='celestial'){ctx.moveTo(x,y-3);ctx.lineTo(x+1,y-1);ctx.lineTo(x+3,y);ctx.lineTo(x,y+3);ctx.lineTo(x-3,y);}else ctx.arc(x,y,gene.id==='bioluminescent'?1.6:.8,0,Math.PI*2);ctx.fill();}
     ctx.restore();
@@ -1104,7 +1109,7 @@ export class Fish {
     const isVoidFish = this.isVoidRealm || s.zone === 7 || this.zone === 7 || s.realmId === 7 || (s.id && s.id.startsWith('realm_7_'));
     const isRareOrHigher = isRare || isEpic || isLegendary || isRainbow || isMythicFish;
 
-    if (!isHooked && !isLegendary && (!isVoidFish ? (s.rarity !== 'common' || isRainbow || isMythicFish || this.isSpecialDeep || s.glowColor) : isRareOrHigher)) {
+    if (!this.options.cardPortrait && !isHooked && !isLegendary && (!isVoidFish ? (s.rarity !== 'common' || isRainbow || isMythicFish || this.isSpecialDeep || s.glowColor) : isRareOrHigher)) {
       const color = RARITY_CONFIG[s.rarity]?.color || '#a78bfa';
       const auraRadius = s.isLeviathan ? (isLegendary ? 115 : 77) : (isLegendary ? 90 : 60);
       drawAura(ctx, this.auraTime, isLegendary ? '#facc15' : color, auraRadius, 0.64);
@@ -1112,7 +1117,7 @@ export class Fish {
 
     // Tiered background auras: standard legendaries keep warm gold; Mythic gets astral prism nebula; God Tier gets celestial solar sanctuary halo.
     const hideRainbow = Boolean(this.options?.disableRainbowLights ?? globalThis.__starlightSettings?.disableLegendaryRainbowLights);
-    if (isLegendary && !isHooked) {
+    if (!this.options.cardPortrait && isLegendary && !isHooked) {
       const t = this.auraTime;
       if (isGodFish) {
         drawAura(ctx, t, '#fcd34d', 74, 0.78, '#fff7d6');
@@ -1465,6 +1470,7 @@ export class Fish {
     drawCloudkissedMantle(ctx, this, this.wiggleTimer);
     drawCelestialMantle(ctx, this, this.wiggleTimer);
     if (this.isCelestial) { primary='#8a93d4'; secondary='#d7e9fc'; finColor='#c8b7e8'; }
+    if(this.geneticMutation==='albino'||this.rareTrait==='albino_pearl'){primary='#f4f4ee';secondary='#e5d5dc';finColor='#ead0d9';}
 
     // Body based on shape
     ctx.fillStyle = primary;

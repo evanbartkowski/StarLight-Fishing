@@ -100,9 +100,16 @@ export class CavernArtwork {
       }
     }
 
-    // Randomized Cave Entrance Threshold Archway near top of cavern
+    // The entrance has a recessed interior, an irregular stone arch and mineral-lit edges.
     if (top > -110 && top < height + 110) {
       const ex = Number.isFinite(cave.entranceX) ? cave.entranceX : cave.width * 0.5;
+      const interior=c.createLinearGradient(0,top,0,top+190);interior.addColorStop(0,'#020814f5');interior.addColorStop(.45,'#040c19d9');interior.addColorStop(1,'#040d1900');c.fillStyle=interior;
+      c.beginPath();c.moveTo(ex-61,top+190);c.quadraticCurveTo(ex-67,top+115,ex-59,top+57);c.bezierCurveTo(ex-70,top-6,ex+65,top-10,ex+58,top+58);c.quadraticCurveTo(ex+68,top+120,ex+61,top+190);c.closePath();c.fill();
+      for(let i=0;i<11;i++){
+        const a=Math.PI+i*Math.PI/11,b=Math.PI+(i+1)*Math.PI/11,cy=top+62,rx=77+Math.sin(i*4.7)*5,ry=61+Math.cos(i*2.7)*4,irx=57,iry=45;
+        c.fillStyle=i%3===0?cave.style.edge:cave.style.rock;c.strokeStyle='#04111b';c.lineWidth=1.6;c.beginPath();c.moveTo(ex+Math.cos(a)*rx,cy+Math.sin(a)*ry);c.lineTo(ex+Math.cos((a+b)/2)*(rx+4),cy+Math.sin((a+b)/2)*(ry+3));c.lineTo(ex+Math.cos(b)*rx,cy+Math.sin(b)*ry);c.lineTo(ex+Math.cos(b)*irx,cy+Math.sin(b)*iry);c.lineTo(ex+Math.cos(a)*irx,cy+Math.sin(a)*iry);c.closePath();c.fill();c.stroke();
+        c.strokeStyle=cave.style.light+'75';c.lineWidth=.8;c.beginPath();c.moveTo(ex+Math.cos(a)*irx,cy+Math.sin(a)*iry);c.lineTo(ex+Math.cos(b)*irx,cy+Math.sin(b)*iry);c.stroke();
+      }
       const archGrad = c.createRadialGradient(ex, top + 28, 6, ex, top + 28, 95);
       archGrad.addColorStop(0, `${cave.style.crystal || cave.style.light}55`);
       archGrad.addColorStop(1, `${cave.style.water}00`);
@@ -111,10 +118,11 @@ export class CavernArtwork {
       c.strokeStyle = cave.style.light;
       c.lineWidth = 2.4;
       c.beginPath();
-      c.moveTo(ex - 58, top + 40);
-      c.bezierCurveTo(ex - 52, top + 2, ex + 52, top + 2, ex + 58, top + 40);
+      c.moveTo(ex - 57, top + 62);
+      c.bezierCurveTo(ex - 57, top + 4, ex + 57, top + 4, ex + 57, top + 62);
       c.stroke();
       for (const sx of [-50, 50]) crystal(c, ex + sx, top + 34, 15, cave.style.crystal || cave.style.light, true);
+      const shaft=c.createLinearGradient(ex-53,top+35,ex+33,top+120);shaft.addColorStop(0,cave.style.light+'26');shaft.addColorStop(1,cave.style.light+'00');c.fillStyle=shaft;c.beginPath();c.moveTo(ex-52,top+36);c.lineTo(ex+27,top+115);c.lineTo(ex+53,top+109);c.closePath();c.fill();
     }
 
     for (const s of this.stones) {

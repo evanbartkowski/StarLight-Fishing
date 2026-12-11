@@ -1,5 +1,6 @@
 // Modular visual overhaul for fallback fish shapes, generic classes (eel, ray, shark, swordfish, narwhal),
 // and Hellfire Trench styling. Flip ENHANCED_FISH_VISUALS to false to instantly restore classic rendering.
+import {lureIntensity} from './CreatureRadiance.js';
 export const ENHANCED_FISH_VISUALS = true;
 
 const TAU = Math.PI * 2;
@@ -38,7 +39,8 @@ function makeBodyGradient(ctx, topColor, bottomColor, x0, y0, x1, y1) {
   }
 }
 
-function drawEye(ctx, x, y, r = 2.6, eyeColor = '#f8fafc', fierce = false) {
+function drawEye(ctx, x, y, r = 2.6, eyeColor = '#f8fafc', fierce = false, fish = null) {
+  if(fish && (fish.geneticMutation === 'albino' || fish.rareTrait === 'albino_pearl')) { eyeColor='#e64965'; (fish._radianceEyes ||= []).push({x,y,r}); }
   ctx.save();
   ctx.fillStyle = eyeColor || '#f8fafc';
   ctx.strokeStyle = 'rgba(15, 23, 42, 0.72)';
@@ -163,7 +165,7 @@ function drawPatternMarks(ctx, species, l, h, secondary, finColor, isCaldera) {
   ctx.restore();
 }
 
-function drawCrab(ctx, species, primary, secondary, finColor, time) {
+function drawCrab(ctx, species, primary, secondary, finColor, time, fish=null) {
   const wave = Math.sin(time * 2.4) * 1.6;
   const name = (species.name || '').toLowerCase();
   const isGear = name.includes('gear');
@@ -250,12 +252,12 @@ function drawCrab(ctx, species, primary, secondary, finColor, time) {
   }
 
   // Stalked eyes
-  drawEye(ctx, 13, -5, 2.2, species.eyeColor);
-  drawEye(ctx, 13, 5, 2.2, species.eyeColor);
+  drawEye(ctx, 13, -5, 2.2, species.eyeColor, false, fish);
+  drawEye(ctx, 13, 5, 2.2, species.eyeColor, false, fish);
   return true;
 }
 
-function drawEel(ctx, species, primary, secondary, finColor, time) {
+function drawEel(ctx, species, primary, secondary, finColor, time, fish=null) {
   const name = (species.name || '').toLowerCase();
   const isRibbon = species.shape === 'ribbon_eel' || name.includes('oarfish') || name.includes('wisp');
   const isCaldera = species.zone === 6 || name.includes('sunfire') || name.includes('molten') || name.includes('crimson') || name.includes('lava') || name.includes('fireglass');
@@ -353,12 +355,12 @@ function drawEel(ctx, species, primary, secondary, finColor, time) {
     ctx.stroke();
   }
 
-  drawEye(ctx, head.x - 3.5, head.y - 1.8, 2.2, species.eyeColor);
+  drawEye(ctx, head.x - 3.5, head.y - 1.8, 2.2, species.eyeColor, false, fish);
   ctx.restore();
   return true;
 }
 
-function drawRay(ctx, species, primary, secondary, finColor, time) {
+function drawRay(ctx, species, primary, secondary, finColor, time, fish=null) {
   const isFlatfish = species.shape === 'flatfish';
   const flap = Math.sin(time * 2.3) * 3.8;
   const name = (species.name || '').toLowerCase();
@@ -428,17 +430,17 @@ function drawRay(ctx, species, primary, secondary, finColor, time) {
   ctx.restore();
 
   if (isFlatfish) {
-    drawEye(ctx, 11, -4.5, 2.0, species.eyeColor);
-    drawEye(ctx, 8, -0.5, 1.9, species.eyeColor);
+    drawEye(ctx, 11, -4.5, 2.0, species.eyeColor, false, fish);
+    drawEye(ctx, 8, -0.5, 1.9, species.eyeColor, false, fish);
   } else {
-    drawEye(ctx, 10, -4.5, 2.0, species.eyeColor);
-    drawEye(ctx, 10, 4.5, 2.0, species.eyeColor);
+    drawEye(ctx, 10, -4.5, 2.0, species.eyeColor, false, fish);
+    drawEye(ctx, 10, 4.5, 2.0, species.eyeColor, false, fish);
   }
   ctx.restore();
   return true;
 }
 
-function drawApexPelagic(ctx, species, primary, secondary, finColor, time) {
+function drawApexPelagic(ctx, species, primary, secondary, finColor, time, fish=null) {
   const sh = species.shape;
   const name = (species.name || '').toLowerCase();
   const wave = Math.sin(time * 2.2) * 2.8;
@@ -574,18 +576,18 @@ function drawApexPelagic(ctx, species, primary, secondary, finColor, time) {
     ctx.roundRect ? ctx.roundRect(len - 8, -11, 7, 22, 3) : ctx.rect(len - 8, -11, 7, 22);
     ctx.fill();
     ctx.stroke();
-    drawEye(ctx, len - 4.5, -8.5, 2.0, species.eyeColor, true);
-    drawEye(ctx, len - 4.5, 8.5, 2.0, species.eyeColor, true);
+    drawEye(ctx, len - 4.5, -8.5, 2.0, species.eyeColor, true, fish);
+    drawEye(ctx, len - 4.5, 8.5, 2.0, species.eyeColor, true, fish);
   } else {
-    drawEye(ctx, len - 8, -3.2, 2.5, species.eyeColor, sh === 'shark');
+    drawEye(ctx, len - 8, -3.2, 2.5, species.eyeColor, sh === 'shark', fish);
   }
 
   ctx.restore();
   return true;
 }
 
-function drawSpecializedFish(ctx, species, primary, secondary, finColor, time) {
-  const sh = species.shape;
+function drawSpecializedFish(ctx, species, primary, secondary, finColor, time, fish=null) {
+  const sh = species.shape === 'predator' && /angler/i.test(species.id + ' ' + species.name) ? 'angler' : species.shape;
   const name = (species.name || '').toLowerCase();
   const wave = Math.sin(time * 2.6) * 2.8;
   const finRow = Math.sin(time * 3.2) * 2.4;
@@ -725,14 +727,17 @@ function drawSpecializedFish(ctx, species, primary, secondary, finColor, time) {
     ctx.quadraticCurveTo(l * 0.55, -h - 14, l + 8, -h * 0.4 + wave * 0.7);
     ctx.stroke();
 
-    ctx.fillStyle = 'rgba(253, 224, 71, 0.35)';
+    const lure=lureIntensity(fish?.auraTime||time,fish?._radiancePhase||0,!!globalThis.__starlightSettings?.reducedMotion);
+    ctx.save();ctx.globalAlpha*=.2+lure*.8;
+    ctx.fillStyle = 'rgba(180, 248, 220, 0.35)';
     ctx.beginPath();
     ctx.arc(l + 8, -h * 0.4 + wave * 0.7, 5.5, 0, TAU);
     ctx.fill();
-    ctx.fillStyle = '#fef08a';
+    ctx.fillStyle = '#e0fff0';
     ctx.beginPath();
     ctx.arc(l + 8, -h * 0.4 + wave * 0.7, 2.7, 0, TAU);
     ctx.fill();
+    ctx.restore();
 
     // Small teeth
     ctx.fillStyle = '#f8fafc';
@@ -788,7 +793,7 @@ function drawSpecializedFish(ctx, species, primary, secondary, finColor, time) {
   drawFin(ctx, l * 0.25, 3, 9.5, 6.5 + (finRow || wave * 0.5), finColor);
   const eyeX = sh === 'blobfish' ? l * 0.56 : l * 0.64;
   const eyeY = sh === 'blobfish' ? -h * 0.62 : -h * 0.26;
-  drawEye(ctx, eyeX, eyeY, sh === 'lanternfish' ? 3.1 : 2.5, species.eyeColor, fierce);
+  drawEye(ctx, eyeX, eyeY, sh === 'lanternfish' ? 3.1 : 2.5, species.eyeColor, fierce, fish);
   ctx.restore();
   return true;
 }
@@ -796,6 +801,7 @@ function drawSpecializedFish(ctx, species, primary, secondary, finColor, time) {
 export function drawEnhancedFish(ctx, species, primary, secondary, finColor, time, fish = null) {
   if (!ENHANCED_FISH_VISUALS || !species || species.isLeviathan) return false;
   const sh = species.shape;
+  if(fish?._radianceEyes)fish._radianceEyes.length=0;
   if (!HANDLED_SHAPES.has(sh)) return false;
 
   const pCol = typeof primary === 'string' ? primary : (species.primaryColor || '#38bdf8');
@@ -803,10 +809,10 @@ export function drawEnhancedFish(ctx, species, primary, secondary, finColor, tim
   const fCol = typeof finColor === 'string' ? finColor : (species.finColor || '#0284c7');
   const name = (species.name || '').toLowerCase();
 
-  if (name.includes('crab')) return drawCrab(ctx, species, pCol, sCol, fCol, time);
-  if (sh === 'eel' || (sh === 'ribbon_eel' && name.includes('eel'))) return drawEel(ctx, species, pCol, sCol, fCol, time);
-  if (sh === 'ray' || sh === 'flatfish') return drawRay(ctx, species, pCol, sCol, fCol, time);
-  if (sh === 'shark' || sh === 'swordfish' || sh === 'narwhal') return drawApexPelagic(ctx, species, pCol, sCol, fCol, time);
+  if (name.includes('crab')) return drawCrab(ctx, species, pCol, sCol, fCol, time, fish);
+  if (sh === 'eel' || (sh === 'ribbon_eel' && name.includes('eel'))) return drawEel(ctx, species, pCol, sCol, fCol, time, fish);
+  if (sh === 'ray' || sh === 'flatfish') return drawRay(ctx, species, pCol, sCol, fCol, time, fish);
+  if (sh === 'shark' || sh === 'swordfish' || sh === 'narwhal') return drawApexPelagic(ctx, species, pCol, sCol, fCol, time, fish);
   return drawSpecializedFish(ctx, species, pCol, sCol, fCol, time, fish);
 }
 

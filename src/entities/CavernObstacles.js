@@ -1,6 +1,7 @@
 // Living Cave Obstacles & Interactive Cavern Discoveries
 // Stationary Jellyfish, Territorial Crabs, Carnivorous Plants, Giant Clams, Explorer Journal Pages & Mysterious Eggs
 import { drawThreatAura } from '../rendering/ThreatAura.js';
+import {drawHazardIntent} from '../rendering/HazardIntent.js';
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -382,6 +383,7 @@ export class CavernLivingObstacle {
   }
 
   render(c, cameraY = 0) {
+    drawHazardIntent(c,this,cameraY,c.canvas?.height||2000);
     const drawY = this.y - cameraY;
     const t = globalThis.__starlightSettings?.reducedMotion ? 0 : this.timer;
     c.save();
@@ -441,7 +443,7 @@ export class CavernLivingObstacle {
       }
     } else if (this.kind === 'crab') {
       const facing = this.side === 'right' ? -1 : 1;
-      const crouchScaleY = this.crabAmbushPhase === 'crouch' ? 0.78 : this.crabAmbushPhase === 'lunge' ? 1.06 : 1;
+      const crouchScaleY = this.crabAmbushPhase === 'crouch' ? 0.78 : this.crabAmbushPhase === 'telegraph' ? .86 : this.crabAmbushPhase === 'lunge' ? 1.06 : 1;
       c.scale(facing, crouchScaleY);
       // Carved rock-wall shelf bracket anchoring crab flush into cliff wall
       c.fillStyle = '#1e293b';

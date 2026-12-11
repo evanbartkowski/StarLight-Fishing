@@ -98,6 +98,7 @@ export function drawRareTraitOverlay(ctx, fish, time = 0) {
     ctx.beginPath();
     ctx.ellipse(6, 2, 5.5, 3, 0, 0, TAU);
     ctx.fill();
+    if(fish._radianceEyes?.length){ctx.restore();return true;}
     ctx.fillStyle = '#f43f5e';
     ctx.beginPath();
     ctx.arc(11.5, -3, 2.7, 0, TAU);

@@ -135,7 +135,7 @@ export function startShopScene(canvas, ids, { vessel=0, hullStyle='standard', co
     ctx.save();ctx.translate(w*.4+(preview?.pan||0),horizon-19+Math.sin(t)*2);const scale=Math.min(w/410,h/(vessel>=5?245:215))*(preview?.zoom||1);ctx.scale(scale,scale);
     const id=ids.find(id=>style(id)?.slot==='vessel'),layout=getVesselLayout(vessel,170,42,hullStyle),skinColor=style(id)?.colors[1]||'#546b91';
     const c=style(id),skinMeta=c?{hullTint:c.colors[1],sailTint:c.colors[0],secondaryColor:c.colors[2],glow:c.colors[0],effect:c.signature?c.motif:'classic'}:null;
-    const options={hullStyle,skinColor:c?c.colors[2]:skinColor,skinMeta};
+    const options={hullStyle,skinColor:c?c.colors[2]:skinColor,skinMeta,night:daytime?0:1};
     const boat=()=>{drawVesselHull(ctx,vessel,170,42,t,options);if(id)drawPremiumVessel(ctx,id,layout,t);drawVesselForeground(ctx,vessel,170,42,t,options);};
     const water=ids.find(id=>style(id)?.slot==='water');if(water)drawCollectionWater(ctx,water,layout.halfWidth,t);
     ctx.save();ctx.translate(0,36);ctx.scale(1,-.42);ctx.globalAlpha=.17;boat();ctx.restore();boat();
