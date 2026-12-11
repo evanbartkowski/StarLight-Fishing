@@ -9,6 +9,9 @@ try {
   for (const [width, height] of [[1366, 768], [1024, 768], [800, 600], [390, 844], [320, 568], [844, 390]]) {
     const page = await browser.newPage({ viewport: { width, height }, hasTouch: width < 500 || height < 500 });
     const errors = []; page.on('pageerror', error => errors.push(error.message));
+    page.on('console', message => {
+      if (message.type() === 'error' && /GameLoop|Failed to save game/.test(message.text())) errors.push(message.text());
+    });
     await openLayoutGame(page);
     for (const state of ['SURFACE_IDLE', 'DESCENDING', 'REELING']) {
       await page.evaluate(state => {
@@ -41,6 +44,7 @@ try {
       await page.click('#btn-keep-all-catches');
       assert.equal(await page.evaluate(() => window.layoutContinues), 1);
       assert.equal(await page.evaluate(() => window.layoutGame.save.getInventory().filter(item => item.name === 'Crowned Celestial Paradox Leviathan of the Seventh Sea').length), 5, 'Keep All must not restore an already sold catch');
+      assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem(window.layoutGame.save.getActiveStorageKey())).inventory.filter(item => item.name === 'Crowned Celestial Paradox Leviathan of the Seventh Sea').length), 5, 'kept catches must also survive JSON persistence');
       await page.evaluate(() => {
         const { hook, gameLoop, oceanWorld, uiManager } = window.layoutGame;
         hook.reset(oceanWorld.rodTip.x, oceanWorld.rodTip.y);

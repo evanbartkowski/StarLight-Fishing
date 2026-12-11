@@ -10,6 +10,7 @@
     "test:mermaids": "node --test tests/mermaid-family.test.js tests/graceful-creatures.test.js tests/oracle.test.js && node tests/mermaid-family.mjs",
     "test:crew": "node --test tests/crew-targeting.test.js tests/companion-fit.test.js tests/voyage-polish.test.js && node tests/crew-targeting.mjs",
     "test:catch-summary": "node tests/catch-summary-restoration.mjs",
+    "test:quick-reel": "node tests/quick-reel.mjs",
     "test:hover-names": "node --test tests/hover-names.test.js && node tests/hover-names.mjs && node tests/fish-hover.mjs",
     "test:transitions": "node tests/transitions.mjs && node tests/aquarium-transition-visits.mjs",
     "test:caverns": "node --test tests/ocean-caverns.test.js tests/hollow-model.test.js tests/chat.test.js && node tests/ocean-caverns.mjs",

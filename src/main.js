@@ -1196,8 +1196,9 @@ const update = (rawDt) => {
       return;
     }
 
-    // Hook reached max depth or began reeling
-    if (gameState === 'DESCENDING' && hook.state === 'REELING') {
+    // A very shallow reel can surface in the same update that reeling begins.
+    // Carry that return through the normal haul and one-time reward path.
+    if (gameState === 'DESCENDING' && (hook.state === 'REELING' || hook.state === 'SURFACED')) {
       gameState = 'REELING';
     }
 

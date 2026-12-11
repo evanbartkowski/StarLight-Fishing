@@ -44,10 +44,23 @@ export async function showLayoutSummary(page) {
       { ...relic, instanceId: 'layout-relic', relicType: relic, isRelic: true, restored: false, value: 1000 },
       { id: 'bottle', instanceId: 'layout-bottle', name: 'Message in a Bottle', isBottle: true, category: 'bottle', rarity: 'common', value: 0 },
       { ...TREASURE_ITEMS.find(item => item.category === 'fossil'), instanceId: 'layout-fossil' });
+    // Real landings store serializable inventory records before opening the haul.
+    // Keep live render actors separate so inventoryRef cannot point to itself.
+    for (const item of hook.caughtItems) {
+      const record = save.createInventoryItem(item);
+      record.instanceId = item.instanceId;
+      item.inventoryRef = save.addItemToInventory(record);
+      if (item.inventoryRef) item.inventoryRef.isLocked = false; // This fixture exercises selling deliberately unlocked catches.
+      item._recordedInInventory = true;
+    }
+    save.save();
     window.layoutContinues = 0;
     uiManager.openCatchSummary(hook, () => { window.layoutContinues++; hook.caughtItems = []; setState('SURFACE_IDLE'); }, true);
   });
   await page.waitForFunction(() => Number(getComputedStyle(document.getElementById('modal-overlay')).opacity) >= .99);
+  // Opacity can settle before compositor hit testing during the opening transition.
+  // Wait for a real actionable control before sampling the footer's hit targets.
+  await page.locator('#btn-keep-all-catches').click({ trial: true });
 }
 
 export async function layoutProblems(page) {
