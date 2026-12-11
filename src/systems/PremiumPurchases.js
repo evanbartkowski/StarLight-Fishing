@@ -14,6 +14,11 @@ export function acceptServerSave(save, session, result) {
 
 export async function premiumPurchase(ui, input) {
   const save = ui.saveSystem;
+  const shortfall = cost => {
+    if (save.gemShop) return save.gemShop.insufficient(cost, save.data.gems || 0);
+    ui.showToast(`You need ${Math.max(0, cost - (save.data.gems || 0))} more earned Gems.`);
+    return false;
+  };
   if (ui.premiumBusy) return false;
   ui.premiumBusy = true;
   try {
@@ -24,7 +29,7 @@ export async function premiumPurchase(ui, input) {
         if (!crate) throw new Error('Choose a valid crate.');
         if (save.isInventoryFull()) throw new Error('Your inventory is full. Free a slot before buying a crate.');
         const cost = CRATE_GEM_PRICES[crate.rank];
-        if ((save.data.gems || 0) < cost) throw new Error(`You need ${cost} earned Gems for this crate.`);
+        if ((save.data.gems || 0) < cost) return shortfall(cost);
         save.mutateAtomically(() => {
           save.data.gems -= cost;
           if (!save.addItemToInventory({ ...crate, isCrate: true, crateRank: crate.rank, category: 'crate', value: 0 })) throw new Error('Your inventory is full.');
@@ -42,7 +47,7 @@ export async function premiumPurchase(ui, input) {
         if (!nextTier) throw new Error('Max level reached.');
         if (save.data.level < nextTier.reqLevel) throw new Error(`Unlocks at Level ${nextTier.reqLevel}.`);
         const cost = Math.max(1, Math.ceil(nextTier.cost / 600));
-        if ((save.data.gems || 0) < cost) throw new Error(`You need ${cost} earned Gems for this upgrade.`);
+        if ((save.data.gems || 0) < cost) return shortfall(cost);
         save.mutateAtomically(() => {
           save.data.gems -= cost;
           save.setUpgradeLevel(input.key, currentLvl + 1);
@@ -67,7 +72,7 @@ export async function premiumPurchase(ui, input) {
         const canonicalCost = Object.hasOwn(trackPrices, input.track) ? trackPrices[input.track] : (Number.isSafeInteger(input.cost) && input.cost > 0 ? input.cost : 3);
         const alreadyUnlocked = Array.isArray(save.data.unlockedSoundtracks) && save.data.unlockedSoundtracks.includes(input.track);
         const cost = alreadyUnlocked ? 0 : canonicalCost;
-        if ((save.data.gems || 0) < cost) throw new Error(`You need ${cost} earned Gems to unlock this soundtrack.`);
+        if ((save.data.gems || 0) < cost) return shortfall(cost);
         save.mutateAtomically(() => {
           save.data.gems = Math.max(0, (save.data.gems || 0) - cost);
           save.data.unlockedSoundtracks ||= ['harbor_breeze', 'rainy_lighthouse', 'deep_blue'];
@@ -103,6 +108,7 @@ export async function premiumPurchase(ui, input) {
     } finally { session.busy = false; }
   } catch (error) {
     if (['functions/failed-precondition', 'functions/invalid-argument', 'functions/resource-exhausted', 'functions/aborted'].includes(error.code)) localStorage.removeItem(`${save.getActiveStorageKey()}_pending_purchase`);
+    if(error.details?.reason === 'insufficient-gems') return save.gemShop?.insufficient(error.details.cost, error.details.balance) ?? false;
     ui.showToast(error.message); return false;
   } finally { ui.premiumBusy = false; }
 }

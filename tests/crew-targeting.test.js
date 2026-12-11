@@ -70,13 +70,18 @@ test('pet looks combine earned and purchased Gems once, and failed wallet paymen
   const save = new SaveSystem(), shop = Object.create(GemShop.prototype);
   Object.assign(shop, { save, ui: { showToast() {} }, uid: 'pet-qa', ready: true, balance: 30, matchesUser: () => true });
   save.gemShop = shop; save.unlockPet('cat'); save.data.gems = 2;
-  shop.backend = Promise.resolve({ spendWallet: async (uid, items, earned) => {
-    assert.equal(uid, 'pet-qa'); assert.deepEqual(items, [{ id: 'petSkin:cat:midnight', cost: 12 }]); assert.equal(earned, 2);
-    return { earnedSpent: 2, gems: 20, cosmetics: ['petSkin:cat:midnight'] };
+  accountManager.activeUser = 'PetQA';
+  accountManager.cloudSession = { revision: 1 };
+  accountManager.syncCloudSave = async () => { save.save(); accountManager.cloudSession.snapshot = localStorage.getItem(save.getActiveStorageKey()); };
+  accountManager.getActiveSaveKey = () => save.getActiveStorageKey();
+  shop.backend = Promise.resolve({ shopCall: async (name, input) => {
+    assert.equal(name, 'buyGemStyles'); assert.deepEqual(input.tokens, ['petSkin:cat:midnight']);
+    const state = structuredClone(save.data);state.gems=0;state.ownedPetSkins.cat.push('midnight');
+    return { snapshot: JSON.stringify(state), revision: 2, gems: 20, cosmetics: ['petSkin:cat:midnight'] };
   } });
   assert.equal(await shop.purchase('petSkin', { petId: 'cat', skinId: 'midnight' }, () => save.purchasePetSkin('cat', 'midnight')), true);
   assert.equal(save.data.gems, 0); assert.equal(shop.balance, 20); assert.equal(save.getPetSkin('cat'), 'midnight');
-  shop.backend = Promise.resolve({ spendWallet: async () => { throw Error('offline'); } });
+  shop.backend = Promise.resolve({ shopCall: async () => { throw Error('offline'); } });
   assert.equal(await shop.purchase('petSkin', { petId: 'cat', skinId: 'sakura' }, () => save.purchasePetSkin('cat', 'sakura')), false);
   assert.equal(save.hasPetSkin('cat', 'sakura'), false); assert.equal(shop.balance, 20);
   shop.mergeOwnership(['petSkin:constructor:prototype', 'petSkin:cat:unknown']);

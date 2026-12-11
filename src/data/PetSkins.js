@@ -1,3 +1,4 @@
+import { COSMETICS } from '../../functions/shared/GemShopCatalog.js';
 // Shared colors drive the actual companions and their crew portraits.
 const look = (id, label, cost, desc, colors, motif = 'none') => Object.freeze({ id, label, cost, desc,
   colors: Object.freeze(colors), motif });
@@ -26,6 +27,11 @@ export const PET_SKINS = Object.freeze({
 
 export function getPetLook(petId, skinId = 'default') {
   const family = Object.hasOwn(PET_SKINS, petId) ? PET_SKINS[petId] : null;
+  const premium = typeof skinId === 'string' && skinId.startsWith('premium:') ? COSMETICS[skinId.slice(8)] : null;
+  if (family && premium?.slot === 'companion') {
+    const [pearl,body,gold] = premium.colors;
+    return { ...family.default, id:skinId, label:premium.name, motif:premium.theme==='ice'?'constellation':'aurora', colors:{...family.default.colors,top:pearl,body,shadow:premium.theme==='ice'?'#465f8e':premium.theme==='rose'?'#75577c':'#574374',belly:pearl,patch:gold,accent:gold,fin:body} };
+  }
   return family ? (Object.hasOwn(family, skinId) ? family[skinId] : family.default) : null;
 }
 

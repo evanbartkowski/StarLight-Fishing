@@ -14,6 +14,8 @@ import { EXPEDITION_HAZARDS } from '../data/ExpeditionHazards.js';
 import { REALM_ECOLOGY } from '../data/RealmEcology.js';
 import { drawAngler, drawBoatTrinket, drawFishingRod, BOAT_SKIN_OPTIONS } from '../data/CustomizationData.js';
 import { drawVesselHull, drawVesselForeground, getVesselLayout, getVesselRig } from '../rendering/VesselRenderer.js';
+import { premiumLook, drawPremiumVessel } from '../rendering/GemShopArt.js';
+import { COSMETICS } from '../../functions/shared/GemShopCatalog.js';
 import { renderMoonReflectionAndGhostShip, renderAlienUfoEvent, UNION_SIGNS } from '../systems/EasterEggs.js';
 import {
   generateMerchantStock,
@@ -2397,6 +2399,11 @@ export class OceanWorld {
     this.pelican.skinId = this.saveSystem?.getPetSkin?.('pelican') || 'default';
     this.dolphin.skinId = this.saveSystem?.getPetSkin?.('dolphin') || 'default';
     this.shark.skinId = this.saveSystem?.getPetSkin?.('shark') || 'default';
+    const regalia = premiumLook(this.saveSystem, 'companion');
+    for (const pet of [this.shipsCat, this.pelican, this.dolphin, this.shark]) if (pet) {
+      pet.premiumRegalia = regalia;
+      if (regalia) pet.skinId = `premium:${regalia}`;
+    }
 
     try {
       if (this.saveSystem?.isPetEquipped('shark') && this.shark) this.shark.render(ctx, effectiveCameraY);
@@ -2414,13 +2421,20 @@ export class OceanWorld {
       ctx.rotate(b.angle);
 
       const rawSkin = this.saveSystem?.data?.boatSkin;
-      const skinMeta = (typeof rawSkin === 'string' && BOAT_SKIN_OPTIONS[rawSkin]) ? BOAT_SKIN_OPTIONS[rawSkin] : null;
-      const skinColor = typeof rawSkin === 'string'
+      let skinMeta = (typeof rawSkin === 'string' && BOAT_SKIN_OPTIONS[rawSkin]) ? BOAT_SKIN_OPTIONS[rawSkin] : null;
+      let skinColor = typeof rawSkin === 'string'
         ? (skinMeta?.color || { coral: '#fb7185', indigo: '#818cf8', gold: '#fbbf24', emerald: '#34d399' }[rawSkin] || null)
         : null;
-      const boatColors = this.saveSystem?.getBoatColors?.() || this.saveSystem?.data?.boatColors || null;
+      let boatColors = this.saveSystem?.getBoatColors?.() || this.saveSystem?.data?.boatColors || null;
       const hullStyle = this.saveSystem?.getBoatHull?.() || this.saveSystem?.data?.boatHullStyle || 'standard';
       const vesselLayout = getVesselLayout(vessel, b.width, b.height, hullStyle);
+      const premiumVessel = premiumLook(this.saveSystem, 'vessel');
+      if (premiumVessel) {
+        const colors = COSMETICS[premiumVessel].colors;
+        skinColor = colors[2];
+        skinMeta = { hullTint: colors[1], sailTint: colors[0], secondaryColor: colors[2], glow: colors[0] };
+        boatColors = null;
+      }
 
       if (this.saveSystem?.data?.echoesRewardUnlocked && this.saveSystem.data.settings?.echoesAuraEnabled) {
         drawCelestialWake(ctx, vesselLayout.halfWidth, this.waveTimer || 0);
@@ -2428,6 +2442,7 @@ export class OceanWorld {
 
       try {
         drawVesselHull(ctx, vessel, b.width, b.height, this.waveTimer || 0, { skinColor, skinMeta, skinId: rawSkin || 'default', hullStyle, boatColors });
+        if (premiumVessel) drawPremiumVessel(ctx, premiumVessel, vesselLayout, this.waveTimer || 0);
       } catch (hullErr) {
         console.error('Error drawing vessel hull:', hullErr);
         ctx.fillStyle = '#78350f';

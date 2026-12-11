@@ -1476,6 +1476,7 @@ export class UIManager {
     container?.classList.toggle('mystery-companion-modal', this.activeModal === 'mystery-companion');
     container?.classList.toggle('journal-centered-dialog', title === "Angler's Almanac & Field Journal");
     container?.classList.toggle('shop-centered-dialog', this.activeModal==='shop');
+    container?.classList.toggle('gem-shop-modal', ['gem-shop','gem-shop-preview','gem-shop-reveal'].includes(this.activeModal));
     document.getElementById('modal-overlay').className = 'modal-overlay-visible';
     if (this.voyageObjective) this.voyageObjective.root.hidden = true;
     const focusTarget = container?.querySelector?.('#modal-close') || container;
@@ -1702,7 +1703,7 @@ export class UIManager {
 
         if (!isUnlocked && cost > 0) {
           if (save.getGemBalance() < cost) {
-            this.showToast(`💎 Need ${cost} Gems to unlock this track. You have ${save.getGemBalance()} Gems.`);
+            save.gemShop?.insufficient(cost);
             return;
           }
           if (await premiumPurchase(this, { kind: 'soundtrack', track: stId, cost })) {
@@ -1786,7 +1787,7 @@ export class UIManager {
         const gemCost = Math.max(1, Math.ceil(nextTier.cost / 600));
 
         if (save.getGemBalance() < gemCost) {
-          this.showToast(`💎 Need ${gemCost} Gems for this upgrade. You currently have ${save.getGemBalance()} Gems.`);
+          save.gemShop?.insufficient(gemCost);
           return;
         }
 
@@ -3798,7 +3799,7 @@ export class UIManager {
         this._petSkinBusy = true; button.disabled = true;
         try {
           if (!save.hasPetSkin(petId, skinId) && save.getGemBalance() < PET_SKINS[petId][skinId].cost) {
-            this.showToast(`You need ${PET_SKINS[petId][skinId].cost} Gems for this companion skin.`); return;
+            save.gemShop?.insufficient(PET_SKINS[petId][skinId].cost); return;
           }
           const apply = () => save.purchasePetSkin(petId, skinId);
           const success = save.gemShop ? await save.gemShop.purchase('petSkin', { petId, skinId }, apply) : apply();
@@ -5129,7 +5130,7 @@ export class UIManager {
       document.getElementById('appearance-price').textContent = `💎 ${this.saveSystem.getGemBalance()} gems available · Owned looks are free to reuse`;
       const buy = document.getElementById('appearance-buy');
       buy.textContent = cost ? `Buy & wear · 💎 ${cost}` : 'Wear owned look';
-      buy.disabled = cost > this.saveSystem.getGemBalance();
+      buy.disabled = false;
       ctx.clearRect(0, 0, 340, 300);
       const sky = ctx.createLinearGradient(0, 0, 0, 300);
       sky.addColorStop(0, '#172b47'); sky.addColorStop(.55, '#467983'); sky.addColorStop(1, '#0e3d55');
@@ -5489,7 +5490,7 @@ export class UIManager {
         } else {
           if (applyBtn) {
             applyBtn.textContent = `Unlock & Mount (${cost} Gems)`;
-            applyBtn.disabled = !canAfford;
+            applyBtn.disabled = false;
           }
           if (costEl) costEl.textContent = canAfford ? `Cost: ${cost} gems` : `Requires ${cost} gems (Need ${cost - save.getGemBalance()} more)`;
         }
@@ -5515,7 +5516,7 @@ export class UIManager {
         } else {
           if (applyBtn) {
             applyBtn.textContent = `Unlock Finish (${cost} Gems)`;
-            applyBtn.disabled = !canAfford;
+            applyBtn.disabled = false;
           }
           if (costEl) costEl.textContent = canAfford ? `Cost: ${cost} gems` : `Requires ${cost} gems (Need ${cost - save.getGemBalance()} more)`;
         }
@@ -5741,7 +5742,6 @@ export class UIManager {
           } else {
             const success = await (save.gemShop ? save.gemShop.purchase('boatTrinket', selectedTrinket, () => save.purchaseBoatTrinket(selectedTrinket)) : save.purchaseBoatTrinket(selectedTrinket));
             if (!success) {
-              this.showToast('Not enough gems to unlock trinket!');
               return;
             }
             this.showToast(`Unlocked & mounted ${BOAT_TRINKETS[selectedTrinket].label}!`);
@@ -5754,7 +5754,6 @@ export class UIManager {
           } else {
             const success = await (save.gemShop ? save.gemShop.purchase('boatSkin', selectedSkin, () => save.purchaseBoatSkin(selectedSkin)) : save.purchaseBoatSkin(selectedSkin));
             if (!success) {
-              this.showToast('Not enough gems to unlock ship finish!');
               return;
             }
             this.showToast(`Unlocked & applied ${BOAT_SKIN_OPTIONS[selectedSkin].label}!`);
@@ -6195,7 +6194,7 @@ export class UIManager {
             <p>${escapeScoreboardText(offer.desc)}</p>
           </div>
           <div class="merchant-offer-actions">
-            <button type="button" class="btn ${isSold ? 'btn-outline' : 'btn-primary'} btn-sm" data-merchant-buy="${idx}" ${(isSold || !canAfford) ? 'disabled' : ''}>
+            <button type="button" class="btn ${isSold ? 'btn-outline' : 'btn-primary'} btn-sm" data-merchant-buy="${idx}" ${(isSold || (!canAfford && quote.currency !== 'gems')) ? 'disabled' : ''}>
               ${isSold ? `${simpleIcon('check')} Purchased` : quote.currency==='gems' ? `${quote.price.toLocaleString()} Gems` : `$${quote.price.toLocaleString()}`}
             </button>
           </div>

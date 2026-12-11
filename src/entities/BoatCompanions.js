@@ -1,5 +1,6 @@
 import { drawMarinePet, drawPetNameplate } from '../rendering/MarinePetArt.js';
 import { getPetLook } from '../data/PetSkins.js';
+import { drawCompanionRegalia } from '../rendering/GemShopArt.js';
 import { drawPetSkinMarkings } from '../rendering/PetSkinArtwork.js';
 import { getVesselLayout } from '../rendering/VesselRenderer.js';
 // BoatCompanions.js — Cozy low-maintenance crew aboard the vessel
@@ -174,6 +175,7 @@ export class ShipsCat {
       ctx.translate(pose.x, pose.y);
       ctx.rotate(pose.rotation);
       ctx.scale(scale * pose.facing, scale);
+      drawCompanionRegalia(ctx, this.premiumRegalia, 0, -11, 17, globalThis.__starlightSettings?.reducedMotion ? 0 : performance.now()/1000);
       if (pose.swimming) {
         // Swimming water ripple under Angela
         ctx.strokeStyle = 'rgba(186, 230, 253, 0.75)';
@@ -440,6 +442,7 @@ export class PerchingPelican {
     try {
       ctx.translate(pos.x + (fl?.xOffset || 0), pos.y + (fl?.yOffset || 0));
       ctx.scale(scale * 1.14 * (fl?.facing === -1 ? -1 : 1), scale * 1.14);
+      drawCompanionRegalia(ctx, this.premiumRegalia, 0, -14, 17, globalThis.__starlightSettings?.reducedMotion ? 0 : performance.now()/1000);
 
       // Fanned tail feathers behind body
       ctx.fillStyle = palette.shadow;
@@ -665,6 +668,7 @@ export class BackgroundDolphin {
       ctx.scale(dir * 0.88, 0.88);
 
       drawMarinePet(ctx, 'dolphin', safeTimer, this.skinId);
+      drawCompanionRegalia(ctx, this.premiumRegalia, 0, -8, 19, globalThis.__starlightSettings?.reducedMotion ? 0 : safeTimer);
     } catch (err) {
       console.warn('Dolphin render error:', err);
     } finally {
@@ -733,6 +737,7 @@ export class BoatShark {
       ctx.rotate(rot);
       ctx.scale(dir * 0.96, 0.96);
       drawMarinePet(ctx, 'shark', safeTimer, this.skinId);
+      drawCompanionRegalia(ctx, this.premiumRegalia, 0, -8, 19, globalThis.__starlightSettings?.reducedMotion ? 0 : safeTimer);
     } catch (err) {
       console.warn('Shark render error:', err);
     } finally {

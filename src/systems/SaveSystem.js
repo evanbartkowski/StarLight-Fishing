@@ -22,6 +22,7 @@ import {normalizeRealmMastery,reconcileRealmMastery,claimRealmCinematic,realmSal
 import { accountManager } from './AccountManager.js';
 import { normalizeNPCMemories } from './NPCMemory.js';
 import { SUNKEN_PAGE_BY_ID, normalizeSunkenPages } from '../data/SunkenPages.js';
+import { normalizePremium } from '../../functions/shared/GemShopCatalog.js';
 
 const STORAGE_KEY = 'seven_seas_fishing_save_v2';
 const LEGACY_STORAGE_KEY = 'fishing_game_save_v1';
@@ -121,6 +122,8 @@ export class SaveSystem {
       },
       inventory: [],
       bottleMessages: [],
+      ownedPremiumCosmetics: [],
+      premiumLoadout: { vessel: null, hook: null, companion: null, fishing: null },
       sunkenPages: {},
       lastSunkenPageCast: 0,
       npcMemories: normalizeNPCMemories(),
@@ -386,6 +389,7 @@ export class SaveSystem {
           unlockedThemes: Array.isArray(parsed.aquarium?.unlockedThemes) ? parsed.aquarium.unlockedThemes : ['reef'],
         },
         journal: parsed.journal || {},
+        ...normalizePremium({ownedPremiumCosmetics:parsed.ownedPremiumCosmetics,premiumLoadout:parsed.premiumLoadout}),
         sunkenPages: normalizeSunkenPages(parsed.sunkenPages),
         lastSunkenPageCast: Math.max(0, Math.floor(Number(parsed.lastSunkenPageCast) || 0)),
         npcMemories: normalizeNPCMemories(parsed.npcMemories),

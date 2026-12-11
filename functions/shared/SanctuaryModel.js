@@ -320,7 +320,7 @@ export function validateResidentAnchors(anchors,snapshot,state){
 
 function spend(snapshot, currency, amount) {
   const field = currency === 'gems' ? 'gems' : 'coins';
-  if (!Number.isFinite(snapshot[field]) || snapshot[field] < amount) throw new Error(`You need ${amount.toLocaleString()} ${currency === 'gems' ? 'Gems' : 'gold'}.`);
+  if (!Number.isFinite(snapshot[field]) || snapshot[field] < amount) throw Object.assign(new Error(`You need ${amount.toLocaleString()} ${currency === 'gems' ? 'Gems' : 'gold'}.`), currency === 'gems' ? { reason:'insufficient-gems', cost:amount, balance:Math.max(0,snapshot[field]||0), needed:Math.max(0,amount-(snapshot[field]||0)) } : {});
   snapshot[field] -= amount;
 }
 

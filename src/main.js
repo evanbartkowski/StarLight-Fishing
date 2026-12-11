@@ -4,6 +4,7 @@ import { createTouchControls } from './ui/TouchControls.js';
 import { serverOffset } from './systems/SocialFirebase.js';
 import { visitAquarium } from './ui/AquariumSocial.js';
 import './style.css';
+import './ui/GemShop.css';
 import './ui/SanctuaryPage.css';
 import './ui/AquariumPolish.css';
 import './ui/SeaTransition.css';
@@ -247,13 +248,18 @@ if (aquariumHost) {
   visitButton.onclick = () => visitAquarium(uiManager, aquariumHost); document.body.appendChild(visitButton);
 }
 
-// Handle Stripe Checkout return pipeline
+// A redirect is never proof of payment. Only a verified server receipt can reveal rewards.
 try {
+  save.gemShop.returnSession = sessionStorage.getItem('starlight_checkout_return');
   const urlParams = new URLSearchParams(window.location.search);
   const checkoutStatus = urlParams.get('checkout');
   if (checkoutStatus === 'success') {
-    uiManager.showToast('🎉 Gem bundle purchased successfully! Your balance has been updated.');
-    soundManager.playUpgrade();
+    const returnedSession = urlParams.get('session_id');
+    if (/^cs_[\w]{1,240}$/.test(returnedSession || '')) {
+      save.gemShop.returnSession = returnedSession;
+      sessionStorage.setItem('starlight_checkout_return', returnedSession);
+      save.gemShop.verifyReturn();
+    }
     urlParams.delete('checkout');
     urlParams.delete('session_id');
     const cleanSearch = urlParams.toString();

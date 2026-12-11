@@ -2,6 +2,7 @@ import { UPGRADE_DEFINITIONS } from '../data/UpgradesData.js';
 import { soundManager } from '../audio/SoundManager.js';
 import {awakenAncientTreasure,echoLandedHaul} from '../systems/EndgameUpgrades.js';
 import {realmPerkBonuses} from '../systems/RealmMastery.js';
+import { premiumLook, drawPremiumHook, drawFishingEffect } from '../rendering/GemShopArt.js';
 
 export class Hook {
   constructor() {
@@ -599,6 +600,9 @@ export class Hook {
   render(ctx, cameraY = 0) {
     const drawY = this.y - cameraY;
     const deployed = !['SURFACE_IDLE', 'AIMING'].includes(this.state);
+    const cosmeticTime = globalThis.__starlightSettings?.reducedMotion ? 0 : performance.now() / 1000;
+    const fishingEffect = premiumLook(this.saveSystem, 'fishing');
+    if (deployed && fishingEffect) drawFishingEffect(ctx, fishingEffect, this.x, drawY, cosmeticTime, this.tiltAngle);
 
     // 1. Sonar pulse rings
     if (this.sonarLevel !== 'None' && this.state !== 'SURFACE_IDLE') {
@@ -653,6 +657,8 @@ export class Hook {
     ctx.translate(this.x, drawY);
     ctx.rotate(this.tiltAngle);
 
+    const premiumHook = premiumLook(this.saveSystem, 'hook');
+    if (!premiumHook || !drawPremiumHook(ctx, premiumHook, cosmeticTime)) {
     ctx.strokeStyle = '#e2e8f0';
     ctx.lineWidth = 3.5;
     ctx.lineCap = 'round';
@@ -674,6 +680,7 @@ export class Hook {
     ctx.beginPath();
     ctx.ellipse(0, 6, 4, 7, 0, 0, Math.PI * 2);
     ctx.fill();
+    }
 
     if (deployed && this.lanternRadius > 50) {
       ctx.fillStyle = '#f59e0b';

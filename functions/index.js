@@ -5,6 +5,7 @@ import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 import { getAuth } from 'firebase-admin/auth';
 import Stripe from 'stripe';
 import { checkoutInput, fulfillCheckout } from './checkout.js';
+import { readShop, createShopCheckout, fulfillShopCheckout, claimShopRewards, purchaseStyles } from './gemShop.js';
 import { onDocumentCreated, onDocumentWritten } from 'firebase-functions/v2/firestore';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { pruneFleetMessages } from './chatRetention.js';
@@ -17,6 +18,31 @@ import {claimCaptainName, loginCaptain, recoverCaptain, resetCaptainPassword, re
 initializeApp();
 const options = { region: 'us-central1', maxInstances: 3 };
 const stripeClient = () => new Stripe(process.env.STRIPE_SECRET_KEY);
+const shopUid = request => {
+  if (!request.auth?.uid || request.auth.token.firebase?.sign_in_provider === 'anonymous') throw new HttpsError('unauthenticated', 'Sign in to your captain account to purchase.');
+  return request.auth.uid;
+};
+const shopError = error => {
+  const code = ['invalid-argument', 'failed-precondition', 'already-exists', 'resource-exhausted', 'aborted', 'not-found', 'permission-denied', 'unauthenticated'].includes(error.message) ? error.message : 'unavailable';
+  return new HttpsError(error.message === 'insufficient-gems' ? 'failed-precondition' : code,
+    error.message === 'insufficient-gems' ? 'You need a little more starlight.' : code === 'already-exists' ? 'This bundle already has an open checkout. Resume it or wait 31 minutes for it to expire.' : code === 'aborted' ? 'Your progress changed. Sync and try again.' : code === 'not-found' ? 'Payment confirmation is still arriving.' : 'The shop could not complete this request. Refresh the offers and try again.',
+    error.message === 'insufficient-gems' ? { reason: 'insufficient-gems', needed: error.needed, cost: error.cost, balance: error.balance } : undefined);
+};
+export const gemShopOffers = onCall(options, async request => {
+  try {
+    const uid = request.auth && request.auth.token.firebase?.sign_in_provider !== 'anonymous' ? request.auth.uid : null;
+    const createdAt = uid ? (await getAuth().getUser(uid)).metadata.creationTime : null;
+    return { ...await readShop(getFirestore(), uid, request.data || {}, Date.now(), createdAt), checkoutAvailable: process.env.GEM_SHOP_CHECKOUT_ENABLED === 'true' };
+  } catch (error) { throw shopError(error); }
+});
+export const claimGemShopRewards = onCall(options, async request => {
+  const uid = shopUid(request);
+  try { return await claimShopRewards(getFirestore(), uid, request.data, FieldValue); } catch (error) { throw shopError(error); }
+});
+export const buyGemStyles = onCall(options, async request => {
+  const uid = shopUid(request);
+  try { return await purchaseStyles(getFirestore(), uid, request.data, FieldValue); } catch (error) { throw shopError(error); }
+});
 
 export const serverClock = onCall(options, () => ({ now: Date.now() }));
 
@@ -55,6 +81,7 @@ export const buyPremium = onCall(options, async request => {
   if (!request.auth?.uid || request.auth.token.firebase?.sign_in_provider === 'anonymous') throw new HttpsError('unauthenticated', 'Sign in to purchase.');
   try { return await purchasePremium(getFirestore(), request.auth.uid, request.data, FieldValue); }
   catch (error) {
+    if (error.message === 'insufficient-gems') throw shopError(error);
     const code = ['invalid-argument', 'failed-precondition', 'resource-exhausted', 'aborted'].includes(error.message) ? error.message : 'internal';
     throw new HttpsError(code, 'Purchase could not complete. Check your Gems, inventory space and connection.');
   }
@@ -85,6 +112,7 @@ export const aquariumAction = onCall(options, async request => {
     if (action === 'tip') return await tipAquarium(db, uid, host, requestId, FieldValue);
     throw new Error('invalid-argument');
   } catch (error) {
+    if (error.reason === 'insufficient-gems') throw shopError(Object.assign(new Error('insufficient-gems'), {cost:error.cost,balance:error.balance,needed:error.needed}));
     const code = ['invalid-argument', 'not-found', 'resource-exhausted', 'failed-precondition', 'aborted'].includes(error.message) ? error.message : action === 'sanctuary' ? 'failed-precondition' : 'internal';
     const message = code === 'resource-exhausted' ? 'You have used all three tips today (UTC).' :
       code === 'failed-precondition' ? 'Your aquarium changes have not finished syncing. Wait a moment and share again.' :
@@ -127,6 +155,14 @@ export const announceCatch = onDocumentWritten({ ...options, document: 'captainS
 });
 
 export const createGemCheckoutSession = onCall({ ...options, secrets: ['STRIPE_SECRET_KEY'] }, async request => {
+  if (request.data?.offerId) {
+    const uid = shopUid(request);
+    if (process.env.GEM_SHOP_CHECKOUT_ENABLED !== 'true') throw new HttpsError('failed-precondition', 'Purchases are currently unavailable. Please check back soon.');
+    try {
+      const createdAt = (await getAuth().getUser(uid)).metadata.creationTime;
+      return await createShopCheckout(getFirestore(), stripeClient(), uid, request.data, process.env, FieldValue, Date.now(), createdAt);
+    } catch (error) { throw shopError(error); }
+  }
   let input;
   try { input = checkoutInput(request.auth, request.data, process.env); }
   catch (error) { throw new HttpsError(error.message, error.message === 'failed-precondition' ? 'Gem checkout is not configured yet.' : 'Sign in and choose a valid gem package for your own account.'); }
@@ -161,7 +197,9 @@ export const stripeWebhook = onRequest({ ...options, secrets: ['STRIPE_SECRET_KE
   catch { res.status(400).send('Invalid Stripe signature'); return; }
   if (!['checkout.session.completed', 'checkout.session.async_payment_succeeded'].includes(event.type)) { res.status(200).json({ received: true }); return; }
   try {
-    const result = await fulfillCheckout(getFirestore(), event.data.object, event.id, FieldValue);
+    const result = event.data.object.metadata?.shopVersion === '1'
+      ? await fulfillShopCheckout(getFirestore(), stripeClient(), event.data.object, event.id, FieldValue)
+      : await fulfillCheckout(getFirestore(), event.data.object, event.id, FieldValue);
     res.status(200).json({ received: true, result });
   } catch (error) {
     console.error('Gem fulfillment failed', { eventId: event.id, reason: error.message });

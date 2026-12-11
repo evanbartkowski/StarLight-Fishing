@@ -31,10 +31,11 @@ test('merchant gem prices, debits and permanent ownership agree for every cosmet
 test('earned and purchased gems combine once, and failed wallet payments grant nothing',async()=>{
  const {SaveSystem}=await import('../src/systems/SaveSystem.js'),{GemShop}=await import('../src/ui/GemShop.js'),{generateMerchantStock,purchaseMerchantOffer}=await import('../src/systems/TravelingMerchant.js');
  const save=new SaveSystem(),shop=Object.create(GemShop.prototype);Object.assign(shop,{save,ui:{showToast(){}},uid:'qa',ready:true,balance:100,matchesUser:()=>true});save.gemShop=shop;
+ const {accountManager}=await import('../src/systems/AccountManager.js');accountManager.activeUser='Buyer';accountManager.accounts={buyer:{cloudUid:'qa'}};save.switchToAccount('Buyer');accountManager.cloudSession={revision:1};accountManager.syncCloudSave=async()=>{save.save();accountManager.cloudSession.snapshot=localStorage.getItem(save.getActiveStorageKey());};
  save.data.gems=1;save.data.coins=50000;const hat=generateMerchantStock(1,save,()=>0).find(o=>o.type==='hat');let calls=0;
- shop.backend=Promise.resolve({spendWallet:async(uid,items,earned)=>{calls++;const cost=items.reduce((n,i)=>n+i.cost,0);return{earnedSpent:earned,gems:100-(cost-earned),cosmetics:items.map(i=>i.id)};}});
+ shop.backend=Promise.resolve({shopCall:async(name,input)=>{calls++;const state=structuredClone(save.data);state.gems=0;state.ownedAppearance.push('hat:'+hat.itemId);return{snapshot:JSON.stringify(state),revision:2,gems:98,cosmetics:input.tokens};}});
  assert.equal(await shop.purchase('merchant',{type:'hat',id:hat.itemId},()=>purchaseMerchantOffer(hat,save).success),true);assert.equal(calls,1);assert.equal(save.data.gems,0);assert.equal(shop.balance,98);assert.equal(save.data.coins,50000);assert.ok(save.isAppearanceUnlocked('hat',hat.itemId));
- const rod={type:'rod',itemId:'chrono_halberd',title:'Chrono rod',price:30};shop.backend=Promise.resolve({spendWallet:async()=>{throw Error('offline');}});
+ const rod={type:'rod',itemId:'chrono_halberd',title:'Chrono rod',price:30};shop.backend=Promise.resolve({shopCall:async()=>{throw Error('offline');}});
  assert.equal(await shop.purchase('merchant',{type:'rod',id:rod.itemId},()=>purchaseMerchantOffer(rod,save).success),false);assert.ok(!save.hasRodSkin(rod.itemId));assert.ok(!rod.soldOut);
 });
 test('legacy salvage migration preserves owned identifiers, prices and aquarium slots',async()=>{

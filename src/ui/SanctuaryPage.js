@@ -95,7 +95,7 @@ export class SanctuaryPage {
 
   if(text){this.message(text,'success',title);if(this.scene&&['buy','background','upgrade','collect','buyFood','assign','layout'].includes(input.op))this.scene.celebrate(this.scene.w*.33,this.scene.h*.36,title);if(['buy','background','upgrade','buyFood'].includes(input.op))soundManager.playUpgrade();}
  }
- async act(input,notice){if(this.visitor||this.preparing)return;try{const result=await this.controller.act(input);this.offline=false;this.actionFeedback(input,result,notice);return result;}catch(error){this.message(error.message,'error','Action not completed');return null;}}
+ async act(input,notice){if(this.visitor||this.preparing)return;try{const result=await this.controller.act(input);this.offline=false;this.actionFeedback(input,result,notice);return result;}catch(error){const details=error.details?.reason==='insufficient-gems'?error.details:error.reason==='insufficient-gems'?error:null;if(details&&this.save.gemShop)this.save.gemShop.insufficient(details.cost,details.balance);else this.message(error.message,'error','Action not completed');return null;}}
  async click(event){const b=event.target.closest('button');if(!b||b.disabled||this.preparing)return;
   if(b.dataset.panel){b.dataset.panel==='photo'?this.photo(true):this.panel(b.dataset.panel);return;}
   if(b.id==='aq-collapse'){this.panelName=null;this.root.querySelector('#aq-panel').hidden=true;this.updateDock();return;}

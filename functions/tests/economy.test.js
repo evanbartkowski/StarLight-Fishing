@@ -85,7 +85,7 @@ test('premium crate debits earned then purchased gems and retries deliver only o
   const before = structuredClone(db.records);
   await assert.rejects(purchasePremium(db, 'visitor', { ...input, requestId: 'other-request' }, fv), /aborted/);
   assert.deepEqual(db.records, before);
-  await assert.rejects(purchasePremium(db, 'visitor', { kind: 'crate', rank: 5, requestId: 'poor-request', revision: 2 }, fv), /failed-precondition/);
+  await assert.rejects(purchasePremium(db, 'visitor', { kind: 'crate', rank: 5, requestId: 'poor-request', revision: 2 }, fv), error => error.message === 'insufficient-gems' && error.needed > 0);
   assert.deepEqual(db.records, before);
 });
 

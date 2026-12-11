@@ -1,0 +1,122 @@
+/* The Emporium: deepwater enamel, pearl light and engraved brass. */
+#modal-container.gem-shop-modal{width:min(1120px,calc(100vw - 36px));max-width:1120px;max-height:92dvh;background:#091624;border:1px solid #bba57555;border-radius:18px;box-shadow:0 28px 100px #000a,0 0 70px #527b9a12;color:#dee8ed}
+.gem-shop-modal #modal-title{font-family:'Sea Antiqua',Georgia,serif;font-size:20px;letter-spacing:.04em;color:#e5d5ad}
+.gem-shop-modal #modal-content{padding:0;overflow-x:hidden}
+.gem-shop-modal .modal-header{background:#091624;border-bottom:1px solid #d9cb9b1c}
+.gem-emporium{--gem-gold:#e6cca0;--gem-ink:#0a1929;--gem-muted:#9cafbf;color:#e0eaf0;font-family:'Outfit',sans-serif;padding:22px 30px 26px;position:relative;isolation:isolate;background:radial-gradient(ellipse at 90% 3%,#31314c66,transparent 45%),radial-gradient(ellipse at 0 45%,#163b4c44,transparent 60%),#091624;line-height:1.55}
+.gem-emporium *{box-sizing:border-box}
+.gem-emporium button,.gem-shortfall button{font-family:'Outfit',sans-serif;cursor:pointer;min-height:42px;transition:background .2s,color .2s,transform .2s,border-color .2s;touch-action:manipulation}
+.gem-emporium button:focus-visible,.gem-shortfall button:focus-visible{outline:2px solid #b9e9ec;outline-offset:4px}
+.gem-emporium button:disabled{cursor:default;opacity:.52;transform:none}
+.gem-emporium h2,.gem-emporium h3,.gem-shortfall h2{font-family:'Sea Antiqua',Georgia,serif;font-weight:400;color:#f1e7cf;margin:0}
+.gem-emporium p{margin:8px 0}
+.gem-eyebrow{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:#d9c29d;font-weight:500}
+.gem-shop-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:20px}
+.gem-wallet{display:flex;align-items:center;gap:9px;padding:7px 14px;background:#132d41;border:1px solid #a6cddd33;border-radius:22px;font-size:19px;color:#c2e7f3;white-space:nowrap}
+.gem-wallet span{font-size:12px;color:#b3c9d5}
+.gem-hero{display:grid;grid-template-columns:.95fr 1.25fr;min-height:300px;border-top:1px solid #d6cba72e;border-bottom:1px solid #d6cba72e;position:relative}
+.gem-hero-copy{padding:25px 8px 28px 6px;z-index:1;align-self:center}
+.gem-hero-copy h2{font-size:clamp(38px,4.5vw,57px);line-height:1.05;margin:16px 0 12px;letter-spacing:-.025em}
+.gem-hero-copy h2 em{color:#c5e6ef;font-weight:400;font-style:italic;text-shadow:0 0 32px #9fd4ed44}
+.gem-hero-copy p{max-width:280px;color:#b1c1ce;font-size:13px;margin-bottom:20px}
+.gem-primary{border:1px solid #ead7b1;background:linear-gradient(115deg,#e8d5ad,#cab283);color:#182330;border-radius:5px;padding:10px 19px;font-size:12px;font-weight:600;letter-spacing:.035em;display:inline-flex;align-items:center;justify-content:center;gap:16px;box-shadow:0 3px 20px #d3bc7b13}
+.gem-primary:hover:not(:disabled){background:#f6e2b9;transform:translateY(-1px)}
+.gem-hero-scene{position:relative;min-width:0;align-self:stretch;margin:0 -30px 0 -25px;mask-image:linear-gradient(90deg,transparent,#000 20%);overflow:hidden}
+.gem-hero-scene canvas{width:100%;height:100%;position:absolute;inset:0;display:block}
+.gem-scene-caption{position:absolute;bottom:11px;right:19px;font-size:9px;letter-spacing:.08em;color:#a6bdce;pointer-events:none;text-align:right}
+.gem-scene-caption span{color:#e5c996;margin:0 8px}
+.gem-shop-promise{display:flex;justify-content:center;gap:40px;padding:15px 0 14px;color:#afc3cd;font-size:11px;border-bottom:1px solid #e2cb9c1c}
+.gem-notice{font-size:11px!important;color:#a8becc;text-align:center;padding:10px;border-bottom:1px solid #a8becc22}
+.gem-notice a{color:#e7cd9d}
+.gem-tabs{display:flex;gap:25px;margin-top:21px;border-bottom:1px solid #d2c5a733;overflow-x:auto;scrollbar-width:thin}
+.gem-tabs button{color:#93acbd;border:0;background:none;padding:6px 0 13px;white-space:nowrap;font-size:12px;position:relative}
+.gem-tabs button[aria-pressed=true]{color:#eedbb5}
+.gem-tabs button[aria-pressed=true]:after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;background:#debf87;box-shadow:0 0 12px #debf8744}
+.gem-tabs button:hover{color:#e7d5b2}
+.gem-shelf{padding:22px 0 0}
+.gem-shelf-heading{display:flex;align-items:end;justify-content:space-between;gap:12px;margin-bottom:20px}
+.gem-shelf-heading h2{font-size:27px;margin-top:4px}
+.gem-muted{font-size:11px;color:#a5b9c6}
+.gem-card-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:stretch}
+.gem-card{position:relative;overflow:hidden;border:1px solid #8da4b43b;background:linear-gradient(155deg,#132338,#0d1c2c);border-radius:9px;display:flex;flex-direction:column;transition:border-color .25s,transform .25s,box-shadow .25s;animation:gem-arrive .45s ease both}
+.gem-card:hover{border-color:#c7c3a86b;transform:translateY(-3px);box-shadow:0 12px 30px #0004}
+.gem-card[data-theme=ice]{background:linear-gradient(155deg,#173146,#101f34);border-color:#93bbcd60}
+.gem-card[data-theme=rose]{background:linear-gradient(155deg,#2c213a,#151f32)}
+.gem-card[data-theme=sun]{background:linear-gradient(155deg,#302937,#132235)}
+.gem-card-illustration{position:relative;height:151px;background:radial-gradient(ellipse at 50% 35%,#6c87b51a,transparent 65%);overflow:hidden}
+.gem-art{display:block;width:100%;height:100%;overflow:visible}
+.gem-card-tag{position:absolute;top:10px;left:12px;color:#dfd3b8;font-size:8px;text-transform:uppercase;letter-spacing:.1em;max-width:calc(100% - 24px);padding:4px 7px;background:#0b1827b3;border:1px solid #c5af7e33;border-radius:3px}
+.gem-art-crystal{transform-origin:120px 75px;animation:gem-breathe 6s ease-in-out infinite}
+.gem-card:nth-child(2n) .gem-art-crystal{animation-delay:-2s}
+.gem-card:nth-child(3n) .gem-art-crystal{animation-delay:-4s}
+.gem-card-body{padding:2px 17px 16px;flex:1;display:flex;flex-direction:column}
+.gem-card h3{font-size:21px;line-height:1.15;margin-bottom:7px;min-height:48px;display:flex;align-items:center}
+.gem-card-description{font-size:11px;color:#9fb3c3;min-height:36px;margin:0 0 13px!important}
+.gem-card-rewards{display:flex;flex-wrap:wrap;gap:8px 16px;padding:11px 0;border-top:1px solid #d7cba91c;border-bottom:1px solid #d7cba91c;font-size:10px;color:#a1b7c7}
+.gem-card-rewards b{color:#e0d5b7;font-size:13px;font-weight:500}
+.gem-card-rewards span:first-child b{color:#bbdfed}
+.gem-inclusions{font-size:10px;line-height:1.6;color:#c5d0db;min-height:33px;margin:10px 0 6px!important}
+.gem-countdown,.gem-card-limit{font-size:9px!important;color:#aac6d4;margin:4px 0 10px!important;letter-spacing:.015em}
+.gem-card-limit{color:#8098aa}
+.gem-requirement{color:#d8bf92;font-size:10px;background:#0c1927;padding:5px 7px;border-left:2px solid #8a789a}
+.gem-card-footer{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:6px;padding-top:8px}
+.gem-price{display:flex;align-items:baseline;gap:5px;flex-wrap:wrap}
+.gem-price strong{font-weight:500;color:#f2e6cc;font-size:21px;letter-spacing:-.04em}
+.gem-price s{font-size:10px;color:#8ea4b6}
+.gem-price small{font-size:8px;color:#9fb3bf;letter-spacing:.1em}
+.gem-preview-button{border:0;background:none;color:#b5d5e6;padding:5px 0;font-size:10px;white-space:nowrap}
+.gem-preview-button:hover{color:#fff0cb}
+.gem-buy{width:100%;border:1px solid #b0c7d347;color:#d3e5ee;background:#213a4f;border-radius:4px;padding:8px 12px;margin-top:7px;font-size:11px;font-weight:500}
+.gem-buy:hover:not(:disabled){background:#2e4c62;border-color:#bddbe1aa}
+.gem-card.is-owned{border-color:#9dbfa34d}
+.gem-card.is-locked .gem-card-illustration{filter:saturate(.45)}
+.gem-shop-footer{padding:22px 0 0;margin-top:22px;border-top:1px solid #d5c49c26;font-size:10px;color:#8099ac;line-height:1.7}
+#gem-store-status{color:#bfd3dc;font-size:11px}
+.gem-delivery{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px;background:#263b424d;border:1px solid #ddc79b66;border-radius:6px;margin:18px 0;color:#ead9b6;font-size:14px}
+.gem-text-button{display:block;border:0;background:none;color:#b4c9d8;padding:10px 0;font-size:12px}
+.gem-preview-heading{text-align:center;padding:12px 0 24px}
+.gem-preview-heading h2{font-size:clamp(27px,4vw,42px);margin:10px 0}
+.gem-preview-heading p{color:#a1b8c9;font-size:13px}
+.gem-vessel-selector{display:flex;align-items:center;justify-content:flex-end;gap:12px;color:#adc1cd;font-size:11px;margin:0 0 12px}
+.gem-vessel-selector select{color:#e5d6b6;background:#13273b;border:1px solid #90aaba55;border-radius:4px;padding:8px 12px;min-height:40px;font:12px Outfit,sans-serif;max-width:180px}
+.gem-preview-stage{height:330px;border:1px solid #b9d6e44d;position:relative;overflow:hidden;border-radius:8px;background:#101d30}
+.gem-preview-stage canvas{width:100%;height:100%;display:block}
+.gem-preview-rewards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;padding:24px 0}
+.gem-preview-rewards article{border-left:1px solid #d8c29b66;padding:0 16px}
+.gem-preview-rewards h3{font-size:21px;margin:6px 0}
+.gem-preview-rewards p{font-size:12px;color:#a6bdcc}
+.gem-preview-actions{display:flex;align-items:center;justify-content:space-between;gap:15px;border-top:1px solid #c2d8e32e;padding:18px 0 8px}
+.gem-preview-actions p{font-size:12px;color:#c0c7ca}
+.gem-collection-intro p{max-width:650px;color:#a1b7c6;font-size:12px;margin-bottom:24px}
+.gem-collection-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.gem-collection-item{padding:0 16px 16px;border:1px solid #a3bcca33;border-radius:6px;background:#12233566;display:flex;flex-direction:column}
+.gem-collection-item>.gem-art{height:126px;flex-shrink:0}
+.gem-collection-item h3{font-size:20px;margin:6px 0}
+.gem-collection-item p{font-size:11px;color:#a9bccb;flex:1}
+.gem-collection-item>div{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px}
+.gem-collection-item .gem-buy{width:auto;min-width:100px;margin:0}
+.gem-collection-item.is-unowned>.gem-art{filter:saturate(.6);opacity:.6}
+.gem-shortfall{width:min(430px,calc(100vw - 28px));padding:14px 32px 24px;border:1px solid #c2b58b88;border-radius:15px;background:radial-gradient(ellipse at 50% 0,#2c3a51,#0b1b2d 65%);color:#d8e4eb;text-align:center;box-shadow:0 30px 100px #0009;z-index:100000}
+.gem-shortfall::backdrop{background:#030c19b8;backdrop-filter:blur(4px)}
+.gem-shortfall-art{height:130px;margin-bottom:5px}
+.gem-shortfall h2{font-size:34px;margin:13px 0}
+.gem-shortfall p{font-family:Outfit,sans-serif;font-size:13px;line-height:1.6;color:#bdccd8}
+.gem-shortfall .gem-muted{font-size:11px;margin:15px 0 24px;color:#93adbf}
+.gem-shortfall .gem-primary{width:100%}
+.gem-shortfall .gem-text-button{margin:10px auto 0}
+.gem-reveal{text-align:center;padding:28px 30px 40px;overflow:hidden;min-height:540px}
+.gem-reveal-art{height:200px;max-width:350px;margin:0 auto;animation:gem-reveal-arrive 1.4s ease both}
+.gem-reveal h2{font-size:clamp(36px,5vw,54px);margin:12px 0;text-shadow:0 0 35px #e3c78d33}
+.gem-reveal>p{color:#a9c1cf;font-size:13px}
+.gem-reveal-rewards{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:24px auto;max-width:650px}
+.gem-reveal-rewards span{padding:10px 15px;border:1px solid #9fbbc945;border-radius:5px;background:#1a334a8c;color:#decda7;font-size:13px;animation:gem-arrive .8s .35s both}
+.gem-reveal>.gem-text-button{margin:12px auto 0}
+.gem-reveal-particles{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:-1}
+.gem-reveal-particles i{font-style:normal;position:absolute;left:50%;top:30%;color:#d4e7f3;opacity:0;animation:gem-burst 3.3s calc(var(--i)*.025s) ease-out forwards;--angle:calc(var(--i)*137.5deg)}
+@keyframes gem-breathe{0%,100%{transform:translateY(0);opacity:.88}50%{transform:translateY(-4px);opacity:1}}
+@keyframes gem-arrive{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes gem-reveal-arrive{from{opacity:0;transform:translateY(14px) scale(.8)}to{opacity:1;transform:none}}
+@keyframes gem-burst{0%{opacity:0;transform:rotate(var(--angle)) translateX(20px)}15%{opacity:.9}100%{opacity:0;transform:rotate(var(--angle)) translateX(340px) rotate(160deg)}}
+@media(max-width:760px){#modal-container.gem-shop-modal{width:calc(100vw - 16px);max-height:94dvh}.gem-emporium{padding:16px 18px 22px}.gem-hero{grid-template-columns:1fr 1fr;min-height:270px}.gem-hero-copy{padding:24px 0}.gem-hero-copy h2{font-size:39px}.gem-hero-scene{margin-right:-18px;mask-image:linear-gradient(90deg,transparent,#000 12%)}.gem-hero-copy p{max-width:205px;font-size:12px}.gem-hero-copy .gem-primary{padding:10px 12px;gap:9px;font-size:10px}.gem-card-grid,.gem-collection-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.gem-tabs{gap:23px}.gem-shop-promise{gap:16px;font-size:9px}.gem-shelf-heading>.gem-muted{font-size:9px;text-align:right;max-width:130px}.gem-preview-stage{height:300px}.gem-preview-actions{flex-direction:column;align-items:stretch}.gem-scene-caption{font-size:8px;right:10px;max-width:80%}}
+@media(max-width:460px){.gem-shop-bar>.gem-eyebrow{font-size:8px;max-width:145px}.gem-wallet{padding:6px 11px;font-size:16px}.gem-hero{grid-template-columns:1fr;min-height:430px}.gem-hero-copy{padding:20px 0 180px}.gem-hero-copy h2{font-size:43px}.gem-hero-copy p{max-width:260px}.gem-hero-scene{position:absolute;height:195px;width:calc(100% + 36px);left:-18px;bottom:0;margin:0;mask-image:linear-gradient(0deg,#000 70%,transparent)}.gem-hero-copy .gem-primary{font-size:11px}.gem-shop-promise{flex-wrap:wrap;gap:7px 18px;padding:13px 0}.gem-card-grid{grid-template-columns:1fr}.gem-card{display:grid;grid-template-columns:105px minmax(0,1fr)}.gem-card-illustration{height:100%;min-height:250px}.gem-card .gem-art{height:200px;width:155px;position:absolute;top:35px;left:-25px}.gem-card-tag{font-size:7px;left:9px;top:14px;max-width:87px;line-height:1.5}.gem-card-body{padding:14px 13px 14px 0}.gem-card h3{font-size:21px;min-height:0}.gem-card-description{min-height:0;font-size:10px}.gem-card-rewards{gap:5px 12px;font-size:9px}.gem-card-rewards b{font-size:12px}.gem-inclusions{min-height:0}.gem-countdown,.gem-card-limit{font-size:8px!important}.gem-card-footer{flex-wrap:wrap}.gem-price strong{font-size:19px}.gem-collection-grid{grid-template-columns:1fr}.gem-collection-item{padding:14px 16px}.gem-collection-item>.gem-art{height:110px}.gem-preview-rewards{grid-template-columns:1fr}.gem-preview-stage{height:240px}.gem-shelf-heading h2{font-size:24px}.gem-preview-heading h2{font-size:29px}.gem-reveal{padding:16px 18px 30px}.gem-delivery{align-items:stretch;flex-direction:column}.gem-reveal-art{height:170px}.gem-reveal-rewards{gap:7px}.gem-reveal-rewards span{font-size:11px;padding:8px 10px}}
+@media(prefers-reduced-motion:reduce){.gem-emporium *,.gem-shortfall *{animation:none!important;transition:none!important}.gem-reveal-particles{display:none}}

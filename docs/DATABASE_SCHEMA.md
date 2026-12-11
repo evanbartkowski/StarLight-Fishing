@@ -5,7 +5,7 @@ collections. Never copy Stripe secret keys into the frontend or Firestore.
 
 | Path | Fields / ownership |
 | --- | --- |
-| `players/{uid}` | `gems: nonnegative integer` is the server wallet (purchased Gems and received tips); `cosmetics: string[]`; `updatedAt: Timestamp`. Existing constrained cosmetic debit rules retained. Stripe and tip credits use Admin SDK only. |
+| `players/{uid}` | `gems: nonnegative integer` is the server wallet (purchased Gems and received tips); `cosmetics: string[]`; `updatedAt: Timestamp`. All client writes are denied. Canonical Admin transactions handle debits, ownership, Stripe credits and tips; bundleProducts and pendingBundles hold durable collection/delivery state. |
 | `captainSaves/{uid}` | `snapshot: JSON string`, `revision: positive integer`, `updatedAt: Timestamp`. Premium purchases and tips update both snapshot and revision atomically. Client accepts both to avoid a stale subsequent cloud write. |
 | snapshot `gems` | Earned Gems, separate from the wallet. Defaults to zero. Existing offline client trust model retained. |
 | snapshot `cratePityCount` | Persistent **pity_counter**; integer 0–9, default zero. Reset on Epic/God; after nine other results, next result is guaranteed Epic/God. |
@@ -20,8 +20,11 @@ collections. Never copy Stripe secret keys into the frontend or Firestore.
 | sanctuaryFeeding/{visitorUid}_{utcDay} | Server-only daily fed host IDs; at most three, once per host. |
 | `aquariumTipReceipts/{visitorUid}_{requestId}` | Server-only durable tipping receipt with `uid`, `host`, `day`, `createdAt`. Prevents duplicate coin debits and Gem credits even when a retry crosses midnight UTC. Retain these receipts. |
 | `premiumReceipts/{uid}_{requestId}` | `uid`, `kind`, `cost`, `earnedSpent`, `paidSpent`, `createdAt`. Created in same transaction as debit and delivery. Durable idempotency marker. |
-| `gemCheckouts/{stripeSessionId}` | `uid`, `packageId`, `gems`, `amountTotal`, `currency`, `priceId`, `fulfilled`, `createdAt`. Private immutable order intent apart from fulfillment flag. |
-| `stripeReceipts/{stripeSessionId}` | `uid`, `gems`, `eventId`, `creditedAt`. Transaction log and idempotency key for completed Checkout. |
+| `gemShopOrders/{uid}_{requestId}` | Server-only immutable catalog quote, rewards, Stripe URL/session and fulfillment flag. |
+| `gemShopClaims/{uid}_{productId}` | Server-only one-time reservation and delivered session; retained permanently. |
+| `gemShopLimits/{uid}` | Server-only checkout creation rate window and count. |
+| `gemCheckouts/{stripeSessionId}` | `uid`, `packageId`, `gems`, `amountTotal`, `currency`, `priceId`, `fulfilled`, `createdAt`. Legacy immutable order intent; new orders contain uid, orderId and version 1. |
+| `stripeReceipts/{stripeSessionId}` | `uid`, `gems`, `eventId`, `creditedAt`. Transaction log and idempotency key; new receipts also contain canonical rewards, claimed status, and duplicate-refund state. |
 | `catchAnnouncements/{uid}_{instanceId}` | `createdAt`; persistent retry-deduplication marker. |
 | `fleetMessages/{id}` | Existing message fields; server may create `kind: 'event'`. Client create rule continues to permit only `kind: 'player'`. |
 
@@ -39,10 +42,9 @@ responses. Retrying resolves the previous request before allowing another debit.
    of paid Gems, no re-awarding old achievements, and no destructive document rewrite.
 4. Deploy the updated rules and functions together. Admin-only collections are
    explicitly denied to client reads/writes; sanitized callables serve public data.
-5. Configure four one-time USD Stripe Prices for 199, 499, 999 and 1999 cents. Set
-   `STRIPE_PRICE_POCKET`, `STRIPE_PRICE_CHEST`, `STRIPE_PRICE_VAULT`,
-   `STRIPE_PRICE_OCEAN`, and `APP_URL`; bind `STRIPE_SECRET_KEY` and
-   `STRIPE_WEBHOOK_SECRET` through Secret Manager as described in functions/README.
+5. Configure Stripe secrets, register the webhook, and complete the test-mode
+   flow in [Stripe setup](STRIPE_SETUP.md). New offers use server-owned price_data.
+   Checkout remains off until GEM_SHOP_CHECKOUT_ENABLED is true.
 6. Deploy `createGemCheckoutSession`, `stripeWebhook`, `buyPremium`,
    `aquariumAction`, `serverClock`, `announceCatch`, and existing radio-retention
    functions. Register Stripe Checkout completion events and verify test-mode

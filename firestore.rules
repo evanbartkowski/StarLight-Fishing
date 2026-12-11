@@ -14,15 +14,13 @@ service cloud.firestore {
     match /companionBonds/{uid} { allow read, write: if false; }
     match /stripeReceipts/{id} { allow read, write: if false; }
     match /gemCheckouts/{id} { allow read, write: if false; }
-    // Purchased gems: only verified Stripe fulfillment can create/increase credit.
+    match /gemShopOrders/{id} { allow read, write: if false; }
+    match /gemShopClaims/{id} { allow read, write: if false; }
+    match /gemShopLimits/{id} { allow read, write: if false; }
+    // All paid-wallet mutations use canonical Admin SDK transactions.
     match /players/{uid} {
       allow get: if request.auth != null && request.auth.uid == uid;
-      allow update: if request.auth != null && request.auth.uid == uid
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['gems', 'cosmetics', 'updatedAt'])
-        && request.resource.data.gems is int && request.resource.data.gems >= 0
-        && request.resource.data.gems <= resource.data.gems
-        && request.resource.data.cosmetics is list && request.resource.data.cosmetics.size() <= 200
-        && request.resource.data.updatedAt == request.time;
+      allow write: if false;
     }
     match /fleetSenders/{uid} {
       allow read: if request.auth != null && request.auth.uid == uid;

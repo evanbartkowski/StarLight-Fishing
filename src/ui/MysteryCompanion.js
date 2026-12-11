@@ -6,6 +6,7 @@ import { CompanionLifeUI, companionBenefit } from './CompanionLifeUI.js';
 import { GROWTH_NAMES } from '../../functions/shared/CompanionLife.js';
 import {companionAppearance} from '../rendering/CompanionEvolutionArt.js';
 import {simpleIcon} from './SimpleIcons.js';
+import { premiumLook, drawCompanionRegalia } from '../rendering/GemShopArt.js';
 
 const escape = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 const starfield = () => `<div class="bond-atmosphere" aria-hidden="true">${Array.from({length:18},(_,i)=>`<i style="--i:${i};--x:${(i*37+11)%100}%;--y:${(i*23+7)%100}%"></i>`).join('')}</div>`;
@@ -101,6 +102,7 @@ export class MysteryCompanion {
     ctx.scale(pose.facingScale, 1);
     const rarity = COMPANION_RARITIES[v.rarity];
     const size=['fox','griffin','bunny','dragon','kirin','phoenix'].includes(v.speciesId)?62:54;
+    drawCompanionRegalia(ctx, premiumLook(this.world.saveSystem, 'companion'), 0, -size*.3, size*.28, this.reduced ? 0 : this.time);
     const split = v.speciesId !== 'otter';
     const artKey = `${v.id}:${state.growthStage || 0}:${!!state.shiny}`;
     const image = companionSprite(`${artKey}:body`, () => companionSVG(v.id, false, split ? 'body' : 'full', state));

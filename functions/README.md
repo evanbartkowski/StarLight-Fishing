@@ -11,8 +11,10 @@ npm test
 
 Follow the [complete Stripe setup guide](../docs/STRIPE_SETUP.md) for all four
 bundles, Firebase secrets, webhook registration, hosted testing and live rollout.
-The backend accepts only the configured one-time USD prices: 10/$1.99,
-35/$4.99, 100/$9.99 and 225/$19.99. Guests cannot purchase.
+The new Emporium uses canonical server-owned Stripe `price_data` for four Gem
+packs and themed bundles. Its prices, cosmetics, milestones and gold formula are
+documented in [Gem Shop](../docs/GEM_SHOP.md). Guests cannot purchase. Checkout
+requires configured secrets and `GEM_SHOP_CHECKOUT_ENABLED=true`; it defaults off.
 
 A signed webhook validates a private order and credits the wallet atomically.
 Receipts prevent duplicate credit on retries. Success-page parameters never grant
@@ -34,7 +36,7 @@ firebase deploy --only "functions:trimFleetRadio,functions:expireFleetRadio,fire
 - [Firestore realtime listeners and metadata events](https://firebase.google.com/docs/firestore/query-data/listen)
 # Economy additions (2026-10-03)
 
-The fourth bundle requires `STRIPE_PRICE_OCEAN` (225 Gems, USD $19.99). Existing
+The fourth bundle requires `STRIPE_PRICE_ARMORY` (250 Gems, USD $19.99). Existing
 Pocket/Chest/Vault prices must be USD $1.99/$4.99/$9.99 respectively; checkout now
 rejects mismatched Stripe Prices. Deploy `buyPremium`, `aquariumAction`,
 `serverClock`, and `announceCatch` along with the existing checkout and radio

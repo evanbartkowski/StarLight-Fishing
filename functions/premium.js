@@ -55,7 +55,7 @@ export async function purchasePremium(db, uid, input, fieldValue) {
     const earned = Number.isSafeInteger(state.gems) ? Math.max(0, state.gems) : 0;
     const paid = wallet.data()?.gems || 0;
     const earnedSpent = Math.min(earned, cost), paidSpent = cost - earnedSpent;
-    if (!Number.isSafeInteger(paid) || paid < paidSpent) throw new Error('failed-precondition');
+    if (!Number.isSafeInteger(paid) || paid < paidSpent) throw Object.assign(new Error('insufficient-gems'), { needed: Math.max(0, cost - earned - (Number.isSafeInteger(paid) ? paid : 0)), cost, balance: earned + (Number.isSafeInteger(paid) ? paid : 0) });
     state.gems = earned - earnedSpent;
     const result = { snapshot: JSON.stringify(state), revision: savedData.revision + 1, gems: paid - paidSpent };
     tx.update(saveRef, { snapshot: result.snapshot, revision: result.revision, updatedAt: fieldValue.serverTimestamp() });

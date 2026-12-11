@@ -12,6 +12,8 @@ function fixture() {
   const save = new SaveSystem();
   const shop = Object.assign(Object.create(GemShop.prototype), { save, ui: { showToast() {} }, balance: 0, ready: false });
   save.gemShop = shop;
+  accountManager.syncCloudSave = async () => { save.save(); accountManager.cloudSession ||= { revision: 1 }; accountManager.cloudSession.snapshot = localStorage.getItem(save.getActiveStorageKey()); };
+  accountManager.cloudSession = { revision: 1 };
   return { save, shop };
 }
 
@@ -36,11 +38,12 @@ test('style purchases combine earned and purchased gems once, then owned styles 
   save.data.gems = 1;
   shop.receive({ uid: 'uid-buyer', gems: 10, ready: true });
   let requests = 0;
-  shop.backend = Promise.resolve({ spendWallet: async (uid, items, earnedGems) => {
+  shop.backend = Promise.resolve({ shopCall: async (name, input) => {
     requests++;
-    assert.equal(uid, 'uid-buyer'); assert.equal(earnedGems, 1);
-    assert.equal(items.reduce((sum, item) => sum + item.cost, 0), 3);
-    return { earnedSpent: 1, gems: 8, cosmetics: items.map(item => item.id) };
+    assert.equal(name, 'buyGemStyles'); assert.equal(input.revision, 1);
+    assert.deepEqual(input.tokens, ['angler:coat:#0d9488']);
+    assert.equal('cost' in input, false);
+    return { snapshot: JSON.stringify({ ...save.data, gems: 0, ownedAppearance: ['coat:#0d9488'] }), revision: 2, gems: 8, cosmetics: input.tokens };
   } });
   const look = { ...save.data.appearance, coat: '#0d9488' };
   assert.equal(await shop.purchase('angler', look, () => save.purchaseAppearance(look)), true);
@@ -55,7 +58,7 @@ test('failed wallet transactions leave earned gems and appearance intact', async
   const { save, shop } = fixture();
   save.data.gems = 1;
   shop.receive({ uid: 'uid-buyer', gems: 10, ready: true });
-  shop.backend = Promise.resolve({ spendWallet: async () => { throw new Error('Offline'); } });
+  shop.backend = Promise.resolve({ shopCall: async () => { throw new Error('Offline'); } });
   const before = { ...save.data.appearance };
   const look = { ...before, coat: '#0d9488' };
   assert.equal(await shop.purchase('angler', look, () => save.purchaseAppearance(look)), false);
