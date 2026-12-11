@@ -24,6 +24,17 @@ test('an authoritative browse-only catalog clearly reports that purchases are un
  shop.authoritative=false;assert.ok(shop.shopStatus().startsWith('Loading'));
 });
 
+test('free shop gifts work while checkout is disabled and send no client reward or date',async()=>{
+ const{save,shop}=fixture();shop.uid='uid-buyer';shop.authoritative=true;shop.checkoutAvailable=false;shop.matchesUser=()=>true;
+ let sent,reveal;shop.reveal=value=>{reveal=value;};shop.backend=Promise.resolve({shopCall:async(name,input)=>{sent={name,input};return{granted:true,gems:1,cosmetics:['premium:tideglass-title'],serverNow:123,dailyGift:{day:0,available:false},rewards:{gems:1,gold:0,cosmetics:['tideglass-title']}};}});
+ assert.equal(await shop.claimGift(),true);assert.equal(sent.name,'claimGemShopGift');assert.deepEqual(Object.keys(sent.input),['requestId']);assert.equal(save.getGemBalance(),1);assert.ok(save.data.ownedPremiumCosmetics.includes('tideglass-title'));assert.equal(reveal.source,'daily');
+});
+test('an arriving gift response cannot change another captain after an account switch',async()=>{
+ const{save,shop}=fixture();shop.uid='uid-buyer';shop.authoritative=true;shop.matchesUser=(uid=shop.uid)=>shop.uid===uid;let finish;shop.backend=Promise.resolve({shopCall:()=>new Promise(resolve=>finish=resolve)});
+ const pending=shop.claimGift();await new Promise(resolve=>setTimeout(resolve,0));shop.uid='uid-other';finish({granted:true,gems:99,cosmetics:['premium:tideglass-title'],dailyGift:{day:0},rewards:{gems:1,gold:0,cosmetics:[]}});
+ assert.equal(await pending,false);assert.equal(shop.balance,0);assert.ok(!save.data.ownedPremiumCosmetics.includes('tideglass-title'));
+});
+
 test('wallet updates affect only the matching loaded captain and clear on sign-out', () => {
   const { save, shop } = fixture();
   save.data.gems = 2;

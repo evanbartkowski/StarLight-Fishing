@@ -16,6 +16,7 @@ import { drawAngler, drawBoatTrinket, drawFishingRod, BOAT_SKIN_OPTIONS } from '
 import { drawVesselHull, drawVesselForeground, getVesselLayout, getVesselRig } from '../rendering/VesselRenderer.js';
 import { premiumLook, drawPremiumVessel } from '../rendering/GemShopArt.js';
 import { COSMETICS } from '../../functions/shared/GemShopCatalog.js';
+import { drawCollectionWater } from '../rendering/CollectionArtwork.js';
 import { renderMoonReflectionAndGhostShip, renderAlienUfoEvent, UNION_SIGNS } from '../systems/EasterEggs.js';
 import {
   generateMerchantStock,
@@ -2429,6 +2430,7 @@ export class OceanWorld {
       const hullStyle = this.saveSystem?.getBoatHull?.() || this.saveSystem?.data?.boatHullStyle || 'standard';
       const vesselLayout = getVesselLayout(vessel, b.width, b.height, hullStyle);
       const premiumVessel = premiumLook(this.saveSystem, 'vessel');
+      drawCollectionWater(ctx,premiumLook(this.saveSystem,'water'),vesselLayout.halfWidth,globalThis.__starlightSettings?.reducedMotion?0:this.waveTimer||0);
       if (premiumVessel) {
         const colors = COSMETICS[premiumVessel].colors;
         skinColor = colors[2];

@@ -20,13 +20,13 @@ export function watchWallet(receive, onError) {
   return () => { stopAuth(); stopSnapshot?.(); };
 }
 
-export async function startCheckout(offerId, userId, requestId) {
+export async function startCheckout(offerId, userId, requestId, quoteId) {
   requireOfficialSite('Gem purchases');
   const { auth } = getCloudClient();
   await auth.authStateReady();
   if (!auth.currentUser || auth.currentUser.uid !== userId || auth.currentUser.isAnonymous) throw new Error('Sign in to purchase gems.');
   const callable = httpsCallable(getFunctions(auth.app, 'us-central1'), 'createGemCheckoutSession');
-  const result = await callable({ offerId, userId, requestId });
+  const result = await callable({ offerId, userId, requestId, quoteId });
   const url = new URL(result.data.url);
   if (url.protocol !== 'https:' || url.hostname !== 'checkout.stripe.com') throw new Error('Invalid checkout URL.');
   return url.href;

@@ -1,5 +1,11 @@
 import { captainEmail, publicAquarium } from './aquarium.js';
 import {resolveCaptain} from './captainAccounts.js';
+import { publicPremiumAppearance } from './shared/GemShopCatalog.js';
+async function premiumExhibit(db,uid,snapshot,exhibit){
+  const wallet=(await db.doc(`players/${uid}`).get()).data();
+  const premiumAppearance=publicPremiumAppearance(snapshot,wallet?.cosmetics||[]);
+  return Object.keys(premiumAppearance).length?{...exhibit,premiumAppearance}:exhibit;
+}
 
 async function accountLookup(lookup) {
   try { return await lookup(); }
@@ -22,7 +28,7 @@ export async function publishAquarium(db, auth, uid, expectedRevision, fieldValu
   try { snapshot = JSON.parse(saved.snapshot); } catch { throw new Error('failed-precondition'); }
   if (!snapshot || typeof snapshot !== 'object' || Array.isArray(snapshot)) throw new Error('failed-precondition');
   const username = profile.data()?.username || (await auth.getUser(uid)).displayName;
-  const exhibit = publicAquarium(snapshot, username);
+  const exhibit = await premiumExhibit(db,uid,snapshot,publicAquarium(snapshot, username));
   await db.doc(`aquariums/${uid}`).set({ ...exhibit, saveRevision: saved.revision, updatedAt: fieldValue.serverTimestamp() });
   return { host: uid, displayCount: exhibit.items.length, revision: saved.revision };
 }
@@ -75,11 +81,11 @@ export async function resolveAquariumVisit(db, auth, rawHost) {
   if (target.published.exists && (!snapshot || !hasSelection || publishedIsNewer)) {
     const items = (Array.isArray(published.items) ? published.items : []).slice(0, 50).filter(item => item && typeof item === 'object')
       .map((item, index) => ({ ...item, instanceId: item.instanceId || `display-${index}` }));
-    snapshot = { aquarium: { theme: published.theme, decor: published.decor, sanctuary: published.sanctuary, slottedItemIds: items.map(item => item.instanceId) }, inventory: items };
+    snapshot = { premiumLoadout:published.premiumAppearance||{}, aquarium: { theme: published.theme, decor: published.decor, sanctuary: published.sanctuary, slottedItemIds: items.map(item => item.instanceId) }, inventory: items };
   }
   if (!user && !target.profile.data()?.username && !published.username && !target.save.data()?.username) user = await accountLookup(() => auth.getUser(target.uid));
   const username = target.profile.data()?.username || user?.displayName || published.username || target.save.data()?.username || host;
   const sanctuary = await db.doc(`aquariumSanctuaries/${target.uid}`).get();
   if (sanctuary.exists && snapshot) { snapshot.aquarium ||= {}; snapshot.aquarium.sanctuary = sanctuary.data(); }
-  return { targetUid: target.uid, exhibit: publicAquarium(snapshot || {}, username), hasPublished: target.published.exists };
+  return { targetUid: target.uid, exhibit: await premiumExhibit(db,target.uid,snapshot||{},publicAquarium(snapshot || {}, username)), hasPublished: target.published.exists };
 }

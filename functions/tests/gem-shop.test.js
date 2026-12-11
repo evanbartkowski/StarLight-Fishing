@@ -46,7 +46,7 @@ test('catalog has real deterministic UTC rotations, seasonal deadlines and bound
   assert.ok(scaledGold(1, { level: 75, unlockedSeas: [1, 2, 3, 4, 5, 6, 7] }) > scaledGold(1, { level: 2 }));
   assert.ok(scaledGold(1, { level: Infinity, unlockedSeas: [999] }) <= 500000);
   assert.ok(scaledGold(1, { level: 999999 }) <= 500000);
-  assert.ok(Object.values(COSMETICS).every(c => ['vessel', 'hook', 'companion', 'fishing'].includes(c.slot)));
+  assert.ok(Object.values(COSMETICS).every(c => ['vessel', 'hook', 'companion', 'fishing', 'water', 'title', 'profile', 'aquarium'].includes(c.slot)));
 });
 
 test('checkout ignores client prices/rewards and freezes a canonical server quote', async () => {

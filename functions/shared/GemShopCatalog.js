@@ -1,5 +1,6 @@
+import { COLLECTION_COSMETICS, COLLECTION_BY_ID, COSMETIC_SLOTS, collectionProducts, collectionPrice, showcaseWindow } from './CelestialCollections.js';
 // Shared display catalog. Only the server can authorize a checkout or award items.
-export const CATALOG_VERSION = 1;
+export const CATALOG_VERSION = 2;
 export const DAY = 86400000;
 const cosmetic = (id, name, slot, theme, description, colors) => Object.freeze({ id, name, slot, theme, description, colors });
 export const COSMETICS = Object.freeze(Object.fromEntries([
@@ -15,7 +16,11 @@ export const COSMETICS = Object.freeze(Object.fromEntries([
   cosmetic('lotus', 'Lotus Tide', 'vessel', 'rose', 'Rose enamel, flowering gold vines and petals that drift above the gunwale.', ['#f4bfd5', '#c892c3', '#f6dfa5']),
   cosmetic('eclipse', 'Eclipse Reliquary', 'hook', 'ember', 'A dark solar ring, warm ember arcs and a finely etched copper hook.', ['#f6bc82', '#bd85cc', '#ffe7c0']),
   cosmetic('coral-court', 'Pearl Masquerade', 'companion', 'rose', 'Sea-glass crew coats, a coral tiara, pink pearls and warm golden light. The tiara also fits your lifelong companion.', ['#ffc5d5', '#7de0d2', '#ffeab5']),
-].map(c => [c.id, c])));
+...COLLECTION_COSMETICS,
+].map(c => {
+  const collection=c.collectionId?COLLECTION_BY_ID[c.collectionId]:Object.values(COLLECTION_BY_ID).find(set=>Object.values(set.pieces).includes(c.id));
+  return [c.id,Object.freeze(collection?{...c,collectionId:collection.id,motif:collection.motif}:c)];
+})));
 const bundle = (id, name, amount, gems, goldUnits, cosmetics, description, unlock = {}) => Object.freeze({ id, name, amount, gems, goldUnits, cosmetics, description, ...unlock });
 export const PRODUCTS = Object.freeze([
   bundle('pocket', 'Pocket of Gems', 199, 10, 0, [], 'A little starlight for something you love.'),
@@ -29,6 +34,7 @@ export const PRODUCTS = Object.freeze([
   bundle('winter', 'Winter of the Wandering Stars', 1249, 60, .45, ['frost-court', 'solstice'], 'Lanterns for the longest night. A little warmth for the sea.'),
   bundle('spring', 'The Lotus Awakens', 1249, 60, .45, ['lotus', 'coral-court'], 'The tide carries blossoms where no garden has ever grown.'),
   bundle('eclipse', 'The Midnight Masquerade', 1249, 60, .45, ['eclipse', 'astral-court'], 'An ember in the dark, a story beneath the mask.'),
+  ...collectionProducts(),
   bundle('anniversary', 'Another Year Beneath the Stars', 999, 70, .45, ['coral-court', 'starfall'], 'The ocean remembers the day you first set sail.'),
 ]);
 export function progression(state = {}) {
@@ -40,7 +46,7 @@ export function scaledGold(units, state) {
   const { level, realm } = progression(state);
   return Math.round(Math.min(500000, (180 + 22 * level ** 2) * (1 + .12 * (realm - 1))) * units / 10) * 10;
 }
-export function shopOffers(state = {}, now = Date.now(), { owned = [], createdAt = null } = {}) {
+export function shopOffers(state = {}, now = Date.now(), { owned = [], createdAt = null, cosmetics = [] } = {}) {
   const utc = new Date(now), year = utc.getUTCFullYear(), month = utc.getUTCMonth();
   const cycle = Math.floor(now / (3 * DAY)), rotating = ['winter', 'spring', 'eclipse'];
   const featured = rotating[cycle % rotating.length];
@@ -56,6 +62,13 @@ export function shopOffers(state = {}, now = Date.now(), { owned = [], createdAt
   }
   const p = progression(state);
   return PRODUCTS.filter(product => product.id !== 'anniversary' || anniversary !== null).map(product => {
+    if (product.collectionId) {
+      const c=COLLECTION_BY_ID[product.collectionId],showcase=showcaseWindow(now),featured=showcase.collections.includes(c.id),active=!c.season||c.season===season||featured;
+      const piece=!!product.pieceSlot,discount=piece?0:featured?20:(c.baseDiscount??15),pricing=collectionPrice(c,cosmetics,discount,product.pieceSlot||null);
+      const section=piece?'pieces':c.supporter?'supporter':featured?'showcase':c.season?'collections-season':'realms';
+      const endsAt=featured?showcase.endsAt:c.season===season?seasonEnd:null;
+      return {productId:product.id,offerId:endsAt?`${product.id}_${section}_${endsAt}`:product.id,name:product.name,description:product.description,section,collectionId:c.id,pieceSlot:product.pieceSlot||null,season:c.season||null,amount:pricing.total,regularAmount:pricing.subtotal,discount,currency:'usd',endsAt,available:active,eligible:active&&(!c.realm||(Array.isArray(state.unlockedSeas)?state.unlockedSeas:[1]).includes(c.realm)),requirement:!active?'Returns in a future Showcase':c.realm?`Discover ${c.realmName}`:null,owned:owned.includes(product.id)||pricing.total===0,repeatable:false,pricing,rewards:{gems:0,gold:0,cosmetics:pricing.newItems}};
+    }
     const pack = !product.cosmetics.length;
     let section = pack ? 'gems' : ['starter', 'advanced', 'master', 'celestial'].includes(product.id) ? 'voyages' : 'atelier';
     let discount = 0, endsAt = null, event = null;
@@ -64,20 +77,31 @@ export function shopOffers(state = {}, now = Date.now(), { owned = [], createdAt
     else if (product.id === featured) { section = 'tides'; discount = 10; endsAt = (cycle + 1) * 3 * DAY; }
     // A season must never hide the rotating shelf entirely.
     else if (featured === season && product.id === rotating[(cycle + 1) % 3]) { section = 'tides'; discount = 10; endsAt = (cycle + 1) * 3 * DAY; }
+    const ownership=new Set(cosmetics),included=product.cosmetics.filter(id=>ownership.has(`premium:${id}`));
+    const ownedCredit=product.cosmetics.length?Math.round(product.amount*.5*included.length/product.cosmetics.length):0;
+    const subtotal=product.amount-ownedCredit;
     const offerId = endsAt ? `${product.id}_${section}_${endsAt}` : product.id;
     const eligible = !product.level || p.level >= product.level || p.realm >= product.realm;
     return { productId: product.id, offerId, name: product.name, description: product.description, section, season: event,
-      amount: Math.round(product.amount * (100 - discount) / 100), regularAmount: product.amount, discount, currency: 'usd', endsAt,
+      amount: Math.round(subtotal * (100 - discount) / 100), regularAmount: subtotal,
+      pricing:{listSubtotal:product.amount,ownedCredit,subtotal,discountPercent:discount,discountAmount:subtotal-Math.round(subtotal*(100-discount)/100),total:Math.round(subtotal*(100-discount)/100),ownedItems:included,newItems:product.cosmetics.filter(id=>!ownership.has(`premium:${id}`))}, discount, currency: 'usd', endsAt,
       eligible, requirement: product.level ? `Level ${product.level} or realm ${product.realm}` : null,
       owned: !pack && owned.includes(product.id), repeatable: pack,
-      rewards: { gems: product.gems, gold: scaledGold(product.goldUnits, state), cosmetics: [...product.cosmetics] } };
+      rewards: { gems: product.gems, gold: scaledGold(product.goldUnits, state), cosmetics: product.cosmetics.filter(id=>!ownership.has(`premium:${id}`)) } };
   });
 }
 export function normalizePremium(state) {
   state.ownedPremiumCosmetics = [...new Set((Array.isArray(state.ownedPremiumCosmetics) ? state.ownedPremiumCosmetics : []).filter(id => Object.hasOwn(COSMETICS, id)))];
-  state.premiumLoadout = Object.fromEntries(['vessel', 'hook', 'companion', 'fishing'].map(slot => {
+  state.premiumLoadout = Object.fromEntries(COSMETIC_SLOTS.map(slot => {
     const id = state.premiumLoadout?.[slot];
     return [slot, state.ownedPremiumCosmetics.includes(id) && COSMETICS[id]?.slot === slot ? id : null];
   }));
   return state;
+}
+export function publicPremiumAppearance(state={},tokens=[]){
+  const owned=new Set(tokens);
+  return Object.fromEntries(['title','profile','aquarium'].flatMap(slot=>{
+    const id=state.premiumLoadout?.[slot];
+    return Object.hasOwn(COSMETICS,id)&&COSMETICS[id].slot===slot&&owned.has(`premium:${id}`)?[[slot,id]]:[];
+  }));
 }

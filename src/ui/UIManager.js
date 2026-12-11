@@ -1,3 +1,4 @@
+import { premiumTitleMeta, captainCosmeticsMarkup } from './PremiumProfile.js';
 import {openPasswordRecovery, openGuestUpgrade, openRecoveryEmail} from './CaptainAccountUI.js';
 import {playRealmCinematic} from './RealmCinematic.js';
 import { skeletonAssemblySVG, skeletonPieceSVG, FOSSIL_ASSEMBLIES } from './FossilArtwork.js';
@@ -1126,7 +1127,7 @@ export class UIManager {
     const currentXp = this.saveSystem.data.xp;
     const xpReq = this.saveSystem.getXpRequired(lvl);
     const titleId = this.saveSystem.getPlayerTitle?.() || 'none';
-    const titleMeta = titleId !== 'none' ? PLAYER_TITLES[titleId] : null;
+    const titleMeta = premiumTitleMeta(this.saveSystem) || (titleId !== 'none' ? PLAYER_TITLES[titleId] : null);
     this._setText('level-badge-num', titleMeta ? `Lv. ${lvl} · ${titleMeta.badge} ${titleMeta.label}` : `Lv. ${lvl}`);
     this._setText('hud-xp-text', `${currentXp} / ${xpReq} XP`);
     const xpPct = Math.min(100, (currentXp / xpReq) * 100);
@@ -4151,6 +4152,7 @@ export class UIManager {
       `;
     } else if (userStats) {
       html += `
+        ${captainCosmeticsMarkup(this.saveSystem,currentUser)}
         <div class="scoreboard-user-banner">
           <div class="user-banner-col">
             <span class="user-banner-label">Your Captain Account</span>
@@ -5881,6 +5883,7 @@ export class UIManager {
         </div>
 
         <div class="settings-section settings-card-elevated settings-captain-card settings-account-card">
+          ${captainCosmeticsMarkup(this.saveSystem,accountManager.getCurrentUser()||'Guest captain')}
           <h3><span class="settings-sec-icon">${SETTINGS_ART.cloudSave}</span> ${accountManager.isGuest() ? 'Keep Your Voyage' : 'Your Captain Account'}</h3>
           <p id="cloud-save-status" class="settings-cloud-status">${escapeScoreboardText(accountManager.isGuest() ? 'Guest progress is saved locally in this browser.' : accountManager.cloudStatus)}</p>
           <div class="settings-btn-row">

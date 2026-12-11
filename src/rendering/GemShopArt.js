@@ -1,6 +1,10 @@
 import { COSMETICS, PRODUCTS } from '../../functions/shared/GemShopCatalog.js';
 import { drawVesselHull, drawVesselForeground, getVesselLayout } from './VesselRenderer.js';
 import { drawMarinePet } from './MarinePetArt.js';
+import { cosmeticCollection, collectionIllustration, drawCollectionVessel, drawCollectionHook, drawCollectionGlyph, drawCollectionTrail, drawCollectionWater, drawCollectionAquarium } from './CollectionArtwork.js';
+import { drawAngler } from '../data/CustomizationData.js';
+import { specimen } from '../ui/CatchCard.js';
+import { FISH_SPECIES } from '../data/FishData.js';
 
 const TAU = Math.PI * 2;
 const style = id => Object.hasOwn(COSMETICS, id) ? COSMETICS[id] : null;
@@ -15,6 +19,7 @@ function glow(ctx, x, y, r, color) {
   const g = ctx.createRadialGradient(x,y,0,x,y,r); g.addColorStop(0, `${color}35`); g.addColorStop(1, `${color}00`); ctx.fillStyle=g; ctx.fillRect(x-r,y-r,r*2,r*2);
 }
 export function drawPremiumVessel(ctx, id, layout, time = 0) {
+  if(drawCollectionVessel(ctx,id,layout,time))return;
   const c = style(id); if (!c) return;
   const w = layout.halfWidth, gold = c.colors[2], offset = layout.hullStyle === 'submarine' ? 5 : 0;
   ctx.save();
@@ -37,6 +42,7 @@ export function drawPremiumVessel(ctx, id, layout, time = 0) {
   ctx.restore();
 }
 export function drawPremiumHook(ctx, id, time = 0) {
+  if(drawCollectionHook(ctx,id,time))return true;
   const c = style(id); if(!c) return false;
   ctx.save(); const [light,shade,gold]=c.colors;
   const g=ctx.createLinearGradient(-18,0,7,24);g.addColorStop(0,light);g.addColorStop(.5,gold);g.addColorStop(1,shade);
@@ -50,6 +56,7 @@ export function drawPremiumHook(ctx, id, time = 0) {
 }
 export function drawCompanionRegalia(ctx, id, x, y, size = 18, time = 0) {
   const c=style(id);if(!c)return;ctx.save();ctx.translate(x,y);
+  if(c.collectionId){glow(ctx,0,-size*.8,size*1.6,c.colors[0]);drawCollectionGlyph(ctx,c.motif,0,-size*.85,size*.5,time,c.colors);ctx.restore();return;}
   glow(ctx,0,-size*.5,size*1.8,c.colors[0]);
   ctx.strokeStyle=c.colors[2];ctx.lineWidth=.8;ctx.globalAlpha=.85;ctx.beginPath();ctx.ellipse(0,-size*.85,size*.7,size*.18,-.08,0,TAU);ctx.stroke();
   for(let i=0;i<5;i++){const a=time*.4+i*TAU/5;star(ctx,Math.cos(a)*size*.78,-size*.85+Math.sin(a)*size*.24,1.3,c.colors[i%3]);}
@@ -57,6 +64,7 @@ export function drawCompanionRegalia(ctx, id, x, y, size = 18, time = 0) {
   star(ctx,0,-size*.93,2.1,c.colors[0]);ctx.restore();
 }
 export function drawFishingEffect(ctx,id,x,y,time=0,angle=0){
+  if(drawCollectionTrail(ctx,id,x,y,time,angle))return;
   const c=style(id);if(!c)return;ctx.save();ctx.translate(x,y);ctx.rotate(angle);
   for(let i=0;i<14;i++){const phase=(time*.32+i/14)%1,yy=-phase*108,xx=Math.sin(phase*9+time+i)*10;
     ctx.globalAlpha=(1-phase)*.65;star(ctx,xx,yy,1.1+(1-phase)*1.2,c.colors[i%3]);
@@ -65,37 +73,58 @@ export function drawFishingEffect(ctx,id,x,y,time=0,angle=0){
 }
 // Small cards are inexpensive static vector illustrations; only the main preview animates.
 export function gemArtwork(theme='moon',kind='bundle') {
-  const palette={moon:['#b9e8ff','#728ccb','#e5d3a2'],sun:['#ffe0a0','#cb8645','#fff1ca'],violet:['#e2bdff','#8b6bc4','#d8e6ff'],aurora:['#a0f3d7','#659fba','#e0dcff'],ice:['#d2f6ff','#6d9ad2','#fff0d2'],rose:['#ffd0e0','#ab78ac','#f8daa0'],ember:['#f9bd8a','#875f94','#f9dea8']}[theme]||['#caecff','#7c98d4','#f0d9a1'];
+  const palette=(COSMETICS[kind]?.colors)||{moon:['#b9e8ff','#728ccb','#e5d3a2'],sun:['#ffe0a0','#cb8645','#fff1ca'],violet:['#e2bdff','#8b6bc4','#d8e6ff'],aurora:['#a0f3d7','#659fba','#e0dcff'],ice:['#d2f6ff','#6d9ad2','#fff0d2'],rose:['#ffd0e0','#ab78ac','#f8daa0'],ember:['#f9bd8a','#875f94','#f9dea8']}[theme]||['#caecff','#7c98d4','#f0d9a1'];
   const [a,b,c]=palette, dots=Array.from({length:15},(_,i)=>`<circle cx="${14+(i*47)%212}" cy="${8+(i*29)%127}" r="${i%3===0?1.1:.5}" fill="${a}" opacity="${.2+i%4*.14}"/>`).join('');
   const item=COSMETICS[kind]||COSMETICS[PRODUCTS.find(p=>p.id===kind)?.cosmetics[0]];
   const emblem=item?.slot==='vessel'?`<path d="M49 90Q112 106 191 79L175 111Q110 133 65 111Z" fill="${b}" stroke="${c}" stroke-width="1.5"/><path d="M59 98Q120 113 182 89M66 108Q118 125 177 102M79 104L82 118M106 110L107 123M139 109L139 121M165 103L164 115" fill="none" stroke="${c}" stroke-width=".6"/><path d="M121 24V99M75 45Q116 30 162 40M121 26Q140 23 151 32L121 35" stroke="${c}" fill="${a}"/><path d="M117 40Q100 58 81 78Q99 75 117 85ZM126 39Q152 54 163 77Q143 71 126 85Z" fill="${a}" fill-opacity=".78" stroke="${c}"/><path d="M117 40Q113 59 117 85M126 39Q128 62 126 85M78 46L61 93M162 40L183 84" fill="none" stroke="${c}" stroke-width=".6"/><path d="M174 89Q204 81 184 66Q198 68 190 84" fill="none" stroke="${a}" stroke-width="2"/><circle cx="122" cy="108" r="5" fill="#102336" stroke="${c}"/><path d="M122 104V112M118 108H126" stroke="${c}"/>`
     :item?.slot==='hook'?`<g fill="none" stroke="${c}"><ellipse cx="120" cy="75" rx="46" ry="22" transform="rotate(-28 120 75)"/><ellipse cx="120" cy="75" rx="34" ry="48" transform="rotate(22 120 75)"/><circle cx="120" cy="75" r="41" stroke-dasharray="1 7"/><path d="M127 32V87Q127 117 102 108Q86 100 96 81L104 91" stroke="${a}" stroke-width="5" stroke-linecap="round"/><path d="M127 32V87Q127 117 102 108" stroke="#fff" stroke-width=".8"/><circle cx="127" cy="28" r="6"/><circle cx="81" cy="54" r="3" fill="${a}"/><circle cx="161" cy="90" r="4" fill="${c}"/></g>`
     :item?.slot==='companion'?`<ellipse cx="120" cy="75" rx="54" ry="16" fill="none" stroke="${c}" transform="rotate(-12 120 75)"/><path d="M85 76L77 45L101 61L120 30L139 61L163 45L155 76Q120 87 85 76Z" fill="${b}" stroke="${c}" stroke-width="1.5"/><path d="M85 76Q120 87 155 76L152 88Q120 101 88 88Z" fill="${a}" fill-opacity=".5" stroke="${c}"/><path d="M120 42L125 58L120 67L115 58Z" fill="${a}"/><g fill="${c}"><circle cx="77" cy="43" r="3"/><circle cx="120" cy="28" r="3"/><circle cx="163" cy="43" r="3"/><circle cx="98" cy="85" r="2"/><circle cx="120" cy="89" r="2"/><circle cx="142" cy="85" r="2"/></g><path d="M98 106Q120 115 142 106" fill="none" stroke="${a}"/><circle cx="120" cy="114" r="3" fill="${c}"/>`
-    :item?.slot==='fishing'?Array.from({length:5},(_,i)=>`<g transform="translate(${78+i*21} ${42+(i%3)*22})"><path d="M0 -10V-4" stroke="${c}"/><path d="M0 -4L5 2L4 13L0 17L-4 13L-5 2Z" fill="${a}" fill-opacity=".6" stroke="${c}"/><path d="M-2 17L-4 32M1 19L4 40" fill="none" stroke="${a}" stroke-opacity=".5"/></g>`).join(''):null;
+    :item?.slot==='fishing'?Array.from({length:5},(_,i)=>`<g transform="translate(${78+i*21} ${42+(i%3)*22})"><path d="M0 -10V-4" stroke="${c}"/><path d="M0 -4L5 2L4 13L0 17L-4 13L-5 2Z" fill="${a}" fill-opacity=".6" stroke="${c}"/><path d="M-2 17L-4 32M1 19L4 40" fill="none" stroke="${a}" stroke-opacity=".5"/></g>`).join(''):item?.slot==='water'?`<g fill="none" stroke="${a}" stroke-width="1.4"><path d="M53 64Q84 39 116 65T184 65M48 83Q79 58 110 84T190 84M58 101Q94 81 126 105T180 103"/><circle cx="121" cy="74" r="32" stroke="${c}" stroke-width=".7"/></g>`:item?.slot==='title'?`<path d="M72 46Q94 32 120 46Q146 32 169 46L162 103Q140 117 120 103Q95 117 78 103Z" fill="${b}" stroke="${c}"/><path d="M91 59H151M92 71H147M98 84H144M106 95H133" stroke="${a}" fill="none"/>`:item?.slot==='profile'?`<g fill="none" stroke="${c}"><ellipse cx="120" cy="74" rx="35" ry="48"/><ellipse cx="120" cy="74" rx="42" ry="54" stroke-dasharray="1 6"/></g><circle cx="120" cy="61" r="12" fill="${a}" opacity=".7"/><path d="M97 98Q96 76 120 76Q144 76 143 98" fill="${b}" stroke="${a}"/>`:item?.slot==='aquarium'?`<path d="M69 112V58Q120 0 171 58V112H154V60Q120 20 86 60V112Z" fill="${b}" stroke="${c}"/><path d="M92 111Q120 100 149 111M89 121Q120 109 153 121" fill="none" stroke="${a}"/>`:null;
   return `<svg viewBox="0 0 240 150" aria-hidden="true" class="gem-art"><defs><radialGradient id="g${theme}${kind}"><stop stop-color="${b}" stop-opacity=".38"/><stop offset="1" stop-color="${b}" stop-opacity="0"/></radialGradient><linearGradient id="f${theme}${kind}" x2="1" y2="1"><stop stop-color="${a}"/><stop offset=".5" stop-color="${b}"/><stop offset="1" stop-color="${a}"/></linearGradient></defs><ellipse cx="120" cy="81" rx="104" ry="68" fill="url(#g${theme}${kind})"/>${dots}<g fill="none" stroke="${c}" stroke-width=".7" opacity=".4"><ellipse cx="120" cy="77" rx="69" ry="37" transform="rotate(-23 120 77)"/><ellipse cx="120" cy="77" rx="54" ry="56"/><path d="M32 121Q120 103 208 121M58 131Q120 121 181 131" opacity=".5"/></g><g class="gem-art-crystal">${emblem||`<path d="M120 23L151 53L143 99L120 119L97 99L89 53Z" fill="url(#f${theme}${kind})" stroke="${a}"/><path d="M120 23L108 58L120 119L132 58ZM89 53L108 58L97 99M151 53L132 58L143 99M108 58H132" fill="none" stroke="${a}" stroke-opacity=".6"/><path d="M120 23L108 58L89 53Z" fill="#fff" opacity=".4"/>`}</g><path d="M174 31Q175 39 183 40Q175 41 174 49Q173 41 165 40Q173 39 174 31Z" fill="${c}"/><circle cx="58" cy="90" r="3" fill="${c}"/><path d="M117 134H123M120 131V137" stroke="${c}"/></svg>`;
 }
 
-export function startShopScene(canvas, ids, { vessel=0, hullStyle='standard' }={}) {
+export function startShopScene(canvas, ids, { vessel=0, hullStyle='standard', collectionId=null, preview=null, appearance=null }={}) {
   const ctx=canvas.getContext('2d');if(!ctx)return()=>{};
-  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;let frame,stopped=false,start=performance.now();
+  const motionPreference=matchMedia('(prefers-reduced-motion: reduce)');let reduced=motionPreference.matches,frame,stopped=false,start=performance.now();
+  let visible=true;
+  const visibility=typeof IntersectionObserver==='undefined'?null:new IntersectionObserver(entries=>{const was=visible;visible=entries[0]?.isIntersecting===true;if(reduced&&visible&&!was&&!stopped)draw(start);});visibility?.observe(canvas);
+  const resize=typeof ResizeObserver!=='undefined'?new ResizeObserver(()=>{if(reduced&&!stopped&&visible)draw(start);}):null;resize?.observe(canvas);
+  const motionChange=event=>{reduced=event.matches;cancelAnimationFrame(frame);if(!stopped)draw(performance.now());};motionPreference.addEventListener('change',motionChange);
   const objects=ids.map(style).filter(Boolean), palette=objects[0]?.colors||['#acdce9','#a693cb','#e4c88f'];
+  const collection=collectionId||objects.find(o=>o.collectionId)?.collectionId;
+  const image=new Image();let ready=false;
+  if(collection){image.onload=()=>{ready=true;if(reduced&&!stopped)draw(start);};image.src=`data:image/svg+xml;charset=utf-8,${encodeURIComponent(collectionIllustration(collection,{backdrop:true}))}`;}
+  const displayFish=Array.from({length:4},(_,i)=>specimen({speciesId:FISH_SPECIES[i*3].id,instanceId:`preview-fish-${i}`},0,0));
   function draw(timestamp){
     if(stopped||!canvas.isConnected)return;
+    if(!visible||document.hidden){if(!reduced)frame=requestAnimationFrame(draw);return;}
     const rect=canvas.getBoundingClientRect(),w=Math.max(1,rect.width),h=Math.max(1,rect.height),dpr=Math.min(devicePixelRatio||1,1.6);
     if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);}
     ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
-    const t=reduced?0:(timestamp-start)/1000;
+    const t=reduced?0:preview?.paused?(preview.frozenTime||0):(timestamp-start)/1000-(preview?.pausedDuration||0);
     const bg=ctx.createLinearGradient(0,0,w,h);bg.addColorStop(0,'#071527');bg.addColorStop(.55,'#10172e');bg.addColorStop(1,'#091d2b');ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
-    glow(ctx,w*.55,h*.37,w*.46,palette[1]);glow(ctx,w*.2,h*.3,w*.3,palette[0]);
+    if(ready)ctx.drawImage(image,0,0,w,h);else{glow(ctx,w*.55,h*.37,w*.46,palette[1]);glow(ctx,w*.2,h*.3,w*.3,palette[0]);}
+    const mode=preview?.mode||'voyage';
+    if(mode==='aquarium'){
+      const id=ids.find(id=>style(id)?.slot==='aquarium');if(id)drawCollectionAquarium(ctx,id,w,h,t);
+      for(let i=0;i<displayFish.length;i++){const f=displayFish[i];if(!f)continue;f.x=w*(.23+i*.18)+Math.sin(t*.28+i)*14;f.y=h*(.43+(i%2)*.2)+Math.sin(t*.4+i)*5;f.render(ctx,0);}
+      if(!reduced)frame=requestAnimationFrame(draw);return;
+    }
+    if(mode==='profile'){
+      const c=cosmeticCollection(ids.find(id=>style(id)?.slot==='profile'))||cosmeticCollection(ids[0]);
+      ctx.save();ctx.translate(w*.5,h*.59);ctx.scale(Math.min(w/260,h/130),Math.min(w/260,h/130));ctx.strokeStyle=palette[2];ctx.lineWidth=.7;ctx.beginPath();ctx.ellipse(0,-15,43,51,0,0,TAU);ctx.stroke();drawAngler(ctx,appearance,0,9,{time:t});if(c)drawCollectionGlyph(ctx,c.motif,0,-74,14,t,c.colors);ctx.restore();
+      if(!reduced)frame=requestAnimationFrame(draw);return;
+    }
     for(let i=0;i<66;i++){const x=(i*137.61)%w,y=(i*71.23)%(h*.67);ctx.globalAlpha=.18+(Math.sin(t*.6+i)*.5+.5)*.5;star(ctx,x,y,i%9===0?2:1,palette[i%3]);}ctx.globalAlpha=1;
     const horizon=h*.72;
     ctx.strokeStyle=`${palette[0]}40`;ctx.lineWidth=.6;
     for(let j=0;j<13;j++){ctx.beginPath();for(let i=0;i<=40;i++){const x=i/40*w,y=horizon+j*j*.4+Math.sin(x*.014+t*.5+j)*(.7+j*.07);i?ctx.lineTo(x,y):ctx.moveTo(x,y);}ctx.stroke();}
-    ctx.save();ctx.translate(w*.4,horizon-19+Math.sin(t)*2);const scale=Math.min(w/410,h/215);ctx.scale(scale,scale);
+    ctx.save();ctx.translate(w*.4+(preview?.pan||0),horizon-19+Math.sin(t)*2);const scale=Math.min(w/410,h/215)*(preview?.zoom||1);ctx.scale(scale,scale);
     const id=ids.find(id=>style(id)?.slot==='vessel'),layout=getVesselLayout(vessel,170,42,hullStyle),skinColor=style(id)?.colors[1]||'#546b91';
     const c=style(id),skinMeta=c?{hullTint:c.colors[1],sailTint:c.colors[0],secondaryColor:c.colors[2],glow:c.colors[0]}:null;
     const options={hullStyle,skinColor:c?c.colors[2]:skinColor,skinMeta};
     const boat=()=>{drawVesselHull(ctx,vessel,170,42,t,options);if(id)drawPremiumVessel(ctx,id,layout,t);drawVesselForeground(ctx,vessel,170,42,t,options);};
+    const water=ids.find(id=>style(id)?.slot==='water');if(water)drawCollectionWater(ctx,water,layout.halfWidth,t);
     ctx.save();ctx.translate(0,36);ctx.scale(1,-.42);ctx.globalAlpha=.17;boat();ctx.restore();boat();
     ctx.restore();
     const pet=ids.find(id=>style(id)?.slot==='companion');
@@ -104,5 +133,5 @@ export function startShopScene(canvas, ids, { vessel=0, hullStyle='standard' }={
     if(hook||effect){ctx.save();ctx.translate(w*.79,h*.58+Math.sin(t*.7)*3);ctx.scale(1.7,1.7);ctx.strokeStyle='#d5e6ee88';ctx.lineWidth=.6;ctx.beginPath();ctx.moveTo(0,-h*.26);ctx.lineTo(0,-3);ctx.stroke();if(effect)drawFishingEffect(ctx,effect,0,0,t);if(hook)drawPremiumHook(ctx,hook,t);else{ctx.strokeStyle=palette[0];ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,16);ctx.arc(-7,16,7,0,Math.PI);ctx.stroke();}ctx.restore();}
     if(!reduced)frame=requestAnimationFrame(draw);
   }
-  draw(start);return()=>{stopped=true;cancelAnimationFrame(frame);};
+  draw(start);return()=>{stopped=true;cancelAnimationFrame(frame);image.onload=null;visibility?.disconnect();resize?.disconnect();motionPreference.removeEventListener('change',motionChange);};
 }

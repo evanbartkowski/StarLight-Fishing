@@ -1,5 +1,10 @@
 # Starlight Emporium
 
+The [Celestial Showcase expansion](CELESTIAL_SHOWCASE.md) adds matching eight-piece
+collections, ownership credits, daily free gifts and first-purchase cosmetics.
+Its version-2 catalog and pricing details supersede the original presentation
+described below; the original four Gem packs and mixed bundles remain supported.
+
 The Gem Shop is a celestial harbor with a reflecting water scene, original vector
 product art, live cosmetic previews, an owned collection and a verified reward
 reveal. Reduced motion uses a still scene and removes particle bursts. The modal

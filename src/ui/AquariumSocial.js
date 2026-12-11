@@ -1,3 +1,4 @@
+import { publicPremiumAppearance } from '../../functions/shared/GemShopCatalog.js';
 import { drawTipJar } from '../rendering/TipJarArt.js';
 import { aquariumAction } from '../systems/SocialFirebase.js';
 import { accountManager } from '../systems/AccountManager.js';
@@ -12,12 +13,14 @@ import { drawRelicArtifact } from '../rendering/RelicArtwork.js';
 
 const escapeText = value => String(value || '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 
+function localPublic(snapshot,name){const exhibit=publicAquarium(snapshot,name),tokens=(Array.isArray(snapshot.ownedPremiumCosmetics)?snapshot.ownedPremiumCosmetics:[]).map(id=>`premium:${id}`),premiumAppearance=publicPremiumAppearance(snapshot,tokens);return Object.keys(premiumAppearance).length?{...exhibit,premiumAppearance}:exhibit;}
+
 export function localExhibit(ui, targetHost, fallback, selfOnly = false) {
   const user = accountManager.getCurrentUser(), uid = accountManager.cloudSession?.uid;
   const targets = [targetHost, fallback].filter(Boolean);
   const isOwn = targets.some(target => target === uid || (user && target.toLowerCase() === user.toLowerCase()));
   if (isOwn && ui.saveSystem?.hasAquarium?.()) {
-    return { ...publicAquarium(ui.saveSystem.data, user), remaining: 0, canTip: false, isOwn: true, signedIn: !!uid };
+    return { ...localPublic(ui.saveSystem.data, user), remaining: 0, canTip: false, isOwn: true, signedIn: !!uid };
   }
   if (selfOnly) return null;
   for (const captain of targets) {
@@ -25,7 +28,7 @@ export function localExhibit(ui, targetHost, fallback, selfOnly = false) {
     try {
       const data = JSON.parse(localStorage.getItem(accountManager.getSaveKeyForUser(captain)) || 'null');
       if (data?.aquarium?.isUnlocked || data?.upgrades?.personalAquarium > 0) {
-        return { ...publicAquarium(data, captain), remaining: 0, canTip: false, isOwn: false, signedIn: false };
+        return { ...localPublic(data, captain), remaining: 0, canTip: false, isOwn: false, signedIn: false };
       }
     } catch { /* Keep the original network error if no valid local display exists. */ }
   }

@@ -17,6 +17,16 @@ function fixture(records = [], users = []) {
   return { db, entries, auth: { getUser: async uid => find(user => user.uid === uid), getUserByEmail: async email => find(user => captainEmail(user.displayName) === email) } };
 }
 
+test('visitors see only wallet-owned aquarium and profile cosmetics, without private wallet fields',async()=>{
+ const{db,auth}=fixture([
+  ['captainSaves/cosmetic-host',{snapshot:JSON.stringify({aquarium:{slottedItemIds:[]},inventory:[],ownedPremiumCosmetics:['tideglass-aquarium','sunlit-court-profile','drowned-crown-title'],premiumLoadout:{aquarium:'tideglass-aquarium',profile:'sunlit-court-profile',title:'drowned-crown-title'}})}],
+  ['players/cosmetic-host',{gems:999,cosmetics:['premium:tideglass-aquarium','premium:sunlit-court-profile'],private:'secret'}],
+ ],[{uid:'cosmetic-host',displayName:'Aster'}]);
+ const result=await resolveAquariumVisit(db,auth,'cosmetic-host');
+ assert.deepEqual(result.exhibit.premiumAppearance,{profile:'sunlit-court-profile',aquarium:'tideglass-aquarium'});
+ assert.equal(result.exhibit.gems,undefined);assert.equal(result.exhibit.cosmetics,undefined);assert.equal(result.exhibit.ownedPremiumCosmetics,undefined);
+});
+
 test('existing accounts without purchased tanks or cloud saves have real empty exhibits', async () => {
   const { db, auth } = fixture([], [{ uid: 'fresh-uid', displayName: 'Fresh Captain' }]);
   const result = await resolveAquariumVisit(db, auth, 'fresh captain');

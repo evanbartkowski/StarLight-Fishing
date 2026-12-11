@@ -1,4 +1,6 @@
 import {fishBehavior} from './SanctuaryFishBehavior.js';
+import { premiumLook } from './GemShopArt.js';
+import { drawCollectionAquarium } from './CollectionArtwork.js';
 import { sanctuaryVistaRevision, drawSanctuaryHabitatMotion } from './SanctuaryVistas.js';
 import { drawSanctuaryReward } from './SanctuaryRewardArtwork.js';
 import { SanctuaryWater } from './SanctuaryWater.js';
@@ -50,7 +52,7 @@ export class SanctuaryScene {
  draw(t){const c=this.c,w=this.w,h=this.h,bg=SANCTUARY_BACKGROUNDS[this.state.backgroundId]||SANCTUARY_BACKGROUNDS.shoals_dawn;const key=`${w}:${h}:${bg.id}:${this.state.tier}:${this.state.comfort?.substrate}:${sanctuaryVistaRevision()}`;
   c.setTransform(this.canvas.width/w,0,0,this.canvas.height/h,0,0);
   if(this.cacheKey!==key){this.background=document.createElement('canvas');this.background.width=Math.ceil(w);this.background.height=Math.ceil(h);drawSanctuaryBackground(this.background.getContext('2d'),bg,w,h,this.state.tier);const bc=this.background.getContext('2d'),floor=this.state.comfort?.substrate;if(floor&&floor!=='sand'){bc.save();bc.fillStyle=({pebbles:'#8c929c',obsidian:'#303b50',pearl:'#d3d4c3'})[floor]||'#a2b3b0';bc.globalAlpha=.7;bc.beginPath();bc.moveTo(0,h);bc.lineTo(0,h*.93);bc.quadraticCurveTo(w*.5,h*.86,w,h*.94);bc.lineTo(w,h);bc.fill();bc.globalAlpha=.8;for(let i=0;i<95;i++)oval(bc,(i*43.73)%w,h*(.94+(i%6)*.008),floor==='pebbles'?3:1.4,floor==='pebbles'?2:1, i%3?'#e0dcc5':'#586d7d');bc.restore();}this.cacheKey=key;}
-  c.drawImage(this.background,0,0,w,h);drawSanctuaryHabitatMotion(c,bg,w,h,t,this.reduced);const phase=(this.now()%600000)/600000,night=(1-Math.cos((phase-.375)*TAU))*.5;
+  c.drawImage(this.background,0,0,w,h);drawCollectionAquarium(c,premiumLook(this.source.save,'aquarium')||this.source.premiumAppearance?.aquarium,w,h,this.reduced?0:t);drawSanctuaryHabitatMotion(c,bg,w,h,t,this.reduced);const phase=(this.now()%600000)/600000,night=(1-Math.cos((phase-.375)*TAU))*.5;
   c.fillStyle=`rgba(14,19,49,${night*.34})`;c.fillRect(0,0,w,h);const light=this.state.comfort?.lighting;if(light&&light!=='daylight'){c.fillStyle=({moonlight:'#849bdc16',sunset:'#e6b77718',rose:'#d7a3c81a'})[light]||'#00000000';c.fillRect(0,0,w,h);}
   for(let i=0;i<4;i++){const x=w*(.05+i*.28)+Math.sin(t*.12+i)*w*.02;const g=c.createLinearGradient(x,0,x+w*.3,0);g.addColorStop(0,'rgba(203,233,234,0)');g.addColorStop(.35,`rgba(203,233,234,${.06-night*.035})`);g.addColorStop(1,'rgba(203,233,234,0)');c.fillStyle=g;c.beginPath();c.moveTo(x,0);c.lineTo(x+w*.07,0);c.lineTo(x+w*.3,h);c.lineTo(x+w*.1,h);c.fill();}
   this.water.drawCurrent(c,w,h,t,night,this.reduced);this.water.drawLife(c,w,h,t,this.reduced);

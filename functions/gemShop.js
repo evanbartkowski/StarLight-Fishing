@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { CATALOG_VERSION, COSMETICS, shopOffers, normalizePremium } from './shared/GemShopCatalog.js';
 import { COSMETIC_PRICES } from './shared/CosmeticPrices.js';
+import { COLLECTION_BY_ID, FIRST_PURCHASE_SET, dailyGiftStatus, showcaseWindow } from './shared/CelestialCollections.js';
 
 const fail = (message, details = {}) => { throw Object.assign(new Error(message), details); };
 const number = n => Number.isSafeInteger(n) && n >= 0 ? n : 0;
@@ -10,19 +11,24 @@ const validSession = id => /^cs_[\w]{1,240}$/.test(id || '');
 const parseState = saved => { try { const state = JSON.parse(saved?.snapshot); if (!state || typeof state !== 'object' || Array.isArray(state)) fail('failed-precondition'); return state; } catch { return fail('failed-precondition'); } };
 
 export async function readShop(db, uid, input = {}, now = Date.now(), createdAt = null) {
-  let state = {}, wallet = {}, receipt = null;
+  let state = {}, wallet = {}, receipt = null, daily = {};
   if (uid) {
     const [saved, paid] = await Promise.all([db.doc(`captainSaves/${uid}`).get(), db.doc(`players/${uid}`).get()]);
     state = saved.exists ? parseState(saved.data()) : {}; wallet = paid.data() || {};
+    daily = (await db.doc(`gemShopDaily/${uid}`).get()).data() || {};
     if (input.sessionId) {
       if (!validSession(input.sessionId)) fail('invalid-argument');
       const doc = await db.doc(`stripeReceipts/${input.sessionId}`).get();
       if (!doc.exists) fail('not-found');
       const r = doc.data(); if (r.uid !== uid) fail('permission-denied');
-      receipt = { sessionId: input.sessionId, name: r.name || 'Gem purchase', rewards: r.rewards || { gems: r.gems || 0, gold: 0, cosmetics: [] }, claimed: !r.rewards || !!r.claimed, refunded: !!r.refunded };
+      receipt = { sessionId: input.sessionId, name: r.name || 'Gem purchase', rewards: r.rewards || { gems: r.gems || 0, gold: 0, cosmetics: [] }, claimed: !r.rewards || !!r.claimed, refunded: !!r.refunded, refundPending:!!r.refundPending, refundReason:r.refundReason||null, firstPurchaseBonus:!!r.firstPurchaseBonus };
     }
   } else if (input.sessionId) fail('unauthenticated');
-  return { serverNow: now, catalogVersion: CATALOG_VERSION, offers: shopOffers(state, now, { owned: wallet.bundleProducts || [], createdAt }), pending: wallet.pendingBundles || [], receipt };
+  const offers=shopOffers(state,now,{owned:wallet.bundleProducts||[],cosmetics:wallet.cosmetics||[],createdAt})
+    .filter(offer=>input.catalogVersion===2||!offer.collectionId)
+    .map(offer=>({...offer,quoteId:hash([offer.offerId,offer.amount,offer.rewards])}));
+  return { serverNow: now, catalogVersion: CATALOG_VERSION, offers, pending: wallet.pendingBundles || [], receipt,
+    showcase:showcaseWindow(now),dailyGift:dailyGiftStatus(daily,now),firstPurchaseEligible:!wallet.firstPurchaseBonused };
 }
 
 // Reserve before contacting Stripe. A lost response reuses identical session parameters.
@@ -37,20 +43,24 @@ export async function createShopCheckout(db, stripe, uid, input, env, fields, no
     if (existing.exists) {
       const prior = existing.data();
       if (prior.offerId !== input.offerId) fail('invalid-argument');
+      if(prior.voided||prior.refunded)fail('failed-precondition');
+      if(input.quoteId&&prior.quoteId!==input.quoteId)fail('aborted');
       if (prior.expiresAt <= now) fail('failed-precondition');
       return prior;
     }
     const state = parseState(saved.data());
-    const offer = shopOffers(state, now, { owned: wallet.data()?.bundleProducts || [], createdAt }).find(o => o.offerId === input.offerId);
+    const offer = shopOffers(state, now, { owned: wallet.data()?.bundleProducts || [], cosmetics:wallet.data()?.cosmetics||[], createdAt }).find(o => o.offerId === input.offerId);
     if (!offer) fail('invalid-argument');
     if (!offer.eligible || offer.owned) fail('failed-precondition');
+    const quoteId=hash([offer.offerId,offer.amount,offer.rewards]);
+    if((offer.collectionId&&!input.quoteId)||(input.quoteId&&input.quoteId!==quoteId))fail('aborted');
     const claimRef = db.doc(`gemShopClaims/${uid}_${offer.productId}`), claim = !offer.repeatable ? await tx.get(claimRef) : null;
     if (claim?.exists && (claim.data().paid || claim.data().until > now)) fail('already-exists');
     const limit = rate.data() || { start: now, count: 0 };
     const count = now - limit.start < 3600000 ? limit.count : 0;
     if (count >= 12) fail('resource-exhausted');
     const expiresAt = Math.floor(now / 1000) * 1000 + 31 * 60000;
-    const quote = { uid, offerId: offer.offerId, productId: offer.productId, name: offer.name, amount: offer.amount, currency: 'usd', rewards: offer.rewards, repeatable: offer.repeatable, catalogVersion: CATALOG_VERSION, expiresAt, origin: origin.origin };
+    const quote = { uid, offerId: offer.offerId, productId: offer.productId, name: offer.name, amount: offer.amount, currency: 'usd', rewards: offer.rewards, repeatable: offer.repeatable, catalogVersion: CATALOG_VERSION, expiresAt, origin: origin.origin, quoteId, firstPurchaseBonus:!wallet.data()?.firstPurchaseBonused };
     const result = { ...quote, quoteHash: hash(quote), createdAt: fields.serverTimestamp() };
     tx.create(orderRef, result);
     tx.set(db.doc(`gemShopLimits/${uid}`), { start: count ? limit.start : now, count: count + 1 });
@@ -90,15 +100,18 @@ export async function fulfillShopCheckout(db, stripe, session, eventId, fields) 
     const walletRef = db.doc(`players/${order.uid}`), claimRef = db.doc(`gemShopClaims/${order.uid}_${order.productId}`);
     const [paid, claim] = await Promise.all([tx.get(walletRef), tx.get(claimRef)]);
     const wallet = paid.data() || {};
-    if (!order.repeatable && claim.data()?.paid && claim.data().sessionId !== session.id) {
-      tx.create(receiptRef, { uid: order.uid, refundPending: true, name: order.name, rewards: { gems: 0, gold: 0, cosmetics: [] } });
+    const ownershipChanged=order.rewards.cosmetics.some(id=>(wallet.cosmetics||[]).includes(`premium:${id}`));
+    if ((!order.repeatable && claim.data()?.paid && claim.data().sessionId !== session.id)||ownershipChanged) {
+      tx.create(receiptRef, { uid: order.uid, refundPending: true, refundReason:ownershipChanged?'ownership-changed':'duplicate',orderId:session.metadata.orderId,productId:order.productId,name: order.name, rewards: { gems: 0, gold: 0, cosmetics: [] } });
       return 'refund';
     }
-    const cosmetics = [...new Set([...(wallet.cosmetics || []), ...order.rewards.cosmetics.map(id => `premium:${id}`)])];
+    const firstPurchaseBonus=order.firstPurchaseBonus===true&&!wallet.firstPurchaseBonused;
+    const rewards={...order.rewards,cosmetics:[...new Set([...order.rewards.cosmetics,...(firstPurchaseBonus?Object.values(COLLECTION_BY_ID[FIRST_PURCHASE_SET].pieces):[])])]};
+    const cosmetics = [...new Set([...(wallet.cosmetics || []), ...rewards.cosmetics.map(id => `premium:${id}`)])];
     const pending = [...new Set([...(wallet.pendingBundles || []), ...(!order.repeatable ? [session.id] : [])])];
-    tx.set(walletRef, { gems: number(wallet.gems) + order.rewards.gems, cosmetics, pendingBundles: pending,
+    tx.set(walletRef, { gems: number(wallet.gems) + rewards.gems, cosmetics, pendingBundles: pending, firstPurchaseBonused:wallet.firstPurchaseBonused===true||firstPurchaseBonus,
       bundleProducts: [...new Set([...(wallet.bundleProducts || []), ...(!order.repeatable ? [order.productId] : [])])], updatedAt: fields.serverTimestamp() }, { merge: true });
-    tx.create(receiptRef, { uid: order.uid, eventId, name: order.name, rewards: order.rewards, gems: order.rewards.gems, claimed: order.repeatable, creditedAt: fields.serverTimestamp() });
+    tx.create(receiptRef, { uid: order.uid, eventId, name: order.name, rewards, firstPurchaseBonus, gems: rewards.gems, claimed: order.repeatable, creditedAt: fields.serverTimestamp() });
     tx.update(orderRef, { fulfilled: true });
     if (!order.repeatable) tx.set(claimRef, { paid: true, sessionId: session.id, orderId: session.metadata.orderId });
     return 'credited';
@@ -106,10 +119,34 @@ export async function fulfillShopCheckout(db, stripe, session, eventId, fields) 
   if (result === 'refund') {
     if (typeof session.payment_intent !== 'string') fail('Missing payment intent for duplicate refund');
     await stripe.refunds.create({ payment_intent: session.payment_intent, reason: 'duplicate', metadata: { sessionId: session.id } }, { idempotencyKey: `duplicate_${session.id}` });
-    await db.runTransaction(async tx => { await tx.get(receiptRef); tx.update(receiptRef, { refunded: true, refundPending: false }); });
+    await db.runTransaction(async tx => {
+      const r=(await tx.get(receiptRef)).data();
+      const claimRef=r.orderId&&r.productId?db.doc(`gemShopClaims/${r.uid}_${r.productId}`):null;
+      const claim=claimRef?await tx.get(claimRef):null;
+      if(claim?.exists&&!claim.data().paid&&claim.data().orderId===r.orderId)tx.update(claimRef,{until:0});
+      if(r.orderId)tx.update(db.doc(`gemShopOrders/${r.orderId}`),{voided:true,refunded:true});
+      tx.update(receiptRef, { refunded: true, refundPending: false });
+    });
     return 'refunded';
   }
   return result;
+}
+
+// Free gifts share no Stripe dependency. Both the UTC day and the growing keepsake
+// collection are private server state; a durable receipt also spans midnight retries.
+export async function claimDailyShopGift(db,uid,input,fields,now=Date.now()){
+  if(!uid)fail('unauthenticated');if(!validRequest(input?.requestId))fail('invalid-argument');
+  return db.runTransaction(async tx=>{
+    const walletRef=db.doc(`players/${uid}`),dailyRef=db.doc(`gemShopDaily/${uid}`),receiptRef=db.doc(`gemShopGiftReceipts/${uid}_${input.requestId}`);
+    const[paid,saved,receipt]=await Promise.all([tx.get(walletRef),tx.get(dailyRef),tx.get(receiptRef)]),wallet=paid.data()||{},daily=saved.data()||{},status=dailyGiftStatus(daily,now);
+    if(receipt.exists)return{granted:false,duplicate:true,gems:number(wallet.gems),cosmetics:wallet.cosmetics||[],rewards:receipt.data().rewards,dailyGift:status,serverNow:now};
+    if(!status.available)return{granted:false,gems:number(wallet.gems),cosmetics:wallet.cosmetics||[],rewards:{gems:0,gold:0,cosmetics:[]},dailyGift:status,serverNow:now};
+    const rewards=status.rewards,cosmetics=[...new Set([...(wallet.cosmetics||[]),...rewards.cosmetics.map(id=>`premium:${id}`)])],gems=number(wallet.gems)+rewards.gems;
+    const next={day:status.day,count:status.claimCount+1,updatedAt:fields.serverTimestamp()};
+    tx.set(walletRef,{gems,cosmetics,updatedAt:fields.serverTimestamp()},{merge:true});tx.set(dailyRef,next);
+    tx.create(receiptRef,{uid,day:status.day,rewards,claimedAt:fields.serverTimestamp()});
+    return{granted:true,gems,cosmetics,rewards,dailyGift:dailyGiftStatus(next,now),serverNow:now};
+  });
 }
 
 export async function claimShopRewards(db, uid, input, fields) {
@@ -125,7 +162,7 @@ export async function claimShopRewards(db, uid, input, fields) {
     const state = normalizePremium(parseState(record));
     state.coins = Math.min(Number.MAX_SAFE_INTEGER, number(state.coins) + number(r.rewards.gold));
     state.ownedPremiumCosmetics = [...new Set([...state.ownedPremiumCosmetics, ...r.rewards.cosmetics.filter(id => Object.hasOwn(COSMETICS, id))])];
-    const result = { snapshot: JSON.stringify(state), revision: record.revision + 1, gems: number(paid.data()?.gems), rewards: r.rewards };
+    const result = { snapshot: JSON.stringify(state), revision: record.revision + 1, gems: number(paid.data()?.gems), rewards: r.rewards,firstPurchaseBonus:!!r.firstPurchaseBonus };
     tx.update(saveRef, { snapshot: result.snapshot, revision: result.revision, updatedAt: fields.serverTimestamp() });
     tx.update(receiptRef, { claimed: true, claimedAt: fields.serverTimestamp() });
     tx.update(walletRef, { pendingBundles: (paid.data()?.pendingBundles || []).filter(id => id !== input.sessionId), updatedAt: fields.serverTimestamp() });

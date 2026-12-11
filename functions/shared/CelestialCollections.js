@@ -1,0 +1,65 @@
+export const COSMETIC_SLOTS = Object.freeze(['vessel','companion','hook','fishing','water','title','profile','aquarium']);
+export const SLOT_LABELS = Object.freeze({vessel:'Vessel skin',companion:'Companion skin',hook:'Hook',fishing:'Fishing trail',water:'Water effect',title:'Player title',profile:'Profile decoration',aquarium:'Aquarium collection'});
+export const SLOT_PRICES = Object.freeze({vessel:500,companion:300,hook:250,fishing:200,water:200,title:100,profile:200,aquarium:250});
+export const FIRST_PURCHASE_SET = 'dawn-navigator';
+export const FREE_COLLECTION = 'tideglass';
+const definition=(id,name,motif,colors,story,names,options={})=>({id,name,motif,colors,story,names,...options});
+const definitions=[
+ definition('sunlit-court','Tidecourt of the Sun','sun',['#c2f4dc','#4b9eaa','#f5d28e','#15364c','#5ecbb7'],'Where the first tide gilds the shore, even a small boat wears a crown.',
+  ['The Sunpetal Skiff','Coral Coronation','Daybreak Harpoon','Sunseed Drift','Gilded Undertow','Child of the First Tide','The Shellwork Crest','Garden of the Morning Sea'],{realm:1,realmName:'Sunlit Shoals'}),
+ definition('luminous-nocturne','Luminous Nocturne','medusa',['#b7f6ed','#6b75c5','#f0c5f5','#15263e','#42c9be'],'A thousand quiet lanterns rise through a sea that has forgotten daylight.',
+  ['The Lanternwake','Moon-Jelly Mantle','The Medusa Needle','Drifting Lantern Choir','Noctilucent Bloom','Keeper of Quiet Lights','The Lantern Rosette','Cathedral of the Glowtide'],{realm:2,realmName:'Bioluminescent Trench'}),
+ definition('falling-orrery','Orrery of Falling Stars','orrery',['#d9cdff','#7779c2','#f5d393','#20243f','#9990dd'],'Sail the little spaces between constellations. Leave a new star in your wake.',
+  ['The Sidereal Ark','Stargazer’s Silk','The Astronomer’s Compass','Meteor Script','Silver Ephemeris','Cartographer of Starlight','The Turning Astrolabe','The Glass Observatory'],{realm:3,realmName:'Astral Shimmerfall'}),
+ definition('drowned-crown','Crown of the Drowned City','atlantis',['#bdebd9','#4b948f','#dfbd7c','#16343e','#6dbdab'],'Beneath the oldest city, the sea still remembers the shape of a promise.',
+  ['The Emerald Reliquary','Pearl Regent','The Trident’s Whisper','Antique Gold Dust','The Imperial Current','Heir of the Lost City','The Sovereign Cameo','The Drowned Colonnade'],{realm:4,realmName:'Sunken Atlantis'}),
+ definition('skywhale-veil','Veil of the Skywhales','aether',['#e8eaff','#a29ac8','#e4d9ac','#283047','#b4c5e3'],'Woven from the clouds where the great skywhales pass without a sound.',
+  ['The Nimbus Weaver','Cloudfeather Raiment','The Feathered Crescent','Cloudlace Ribbons','The Breath of Aether','Friend of the Skywhales','The Featherglass Halo','The Floating Cloister'],{realm:5,realmName:'Whispering Aether Sea'}),
+ definition('emberglass-covenant','Emberglass Covenant','ember',['#ffd4a7','#ad675e','#f3b966','#302633','#d79069'],'Obsidian remembers every flame. Carry its warmth without disturbing the deep.',
+  ['The Cinderheart','Phoenixglass Mantle','The Molten Quill','Ember Calligraphy','The Copper Tide','Bearer of the Last Ember','The Phoenix Seal','The Obsidian Conservatory'],{realm:6,realmName:'Pyroclast Caldera'}),
+ definition('unwritten-hour','The Unwritten Hour','chrono',['#d8d2ff','#79749c','#dfce9b','#1e2338','#a6a1cf'],'Somewhere beyond the seventh sea, a clock is waiting for a moment that is yours.',
+  ['The Paradox Vessel','Epochweave','The Unwound Hand','Fragments of Tomorrow','The Hourglass Wake','The Unwritten Captain','The Paradox Dial','The Timeless Archive'],{realm:7,realmName:'Eldritch Chrono Void'}),
+ definition('winter-court','Winter of the Wandering Stars','frost',['#d5f4ff','#85afd2','#ecd6a5','#1b2c43','#a5cee3'],'Light a lantern for the longest night. The tide will bring it home.',
+  ['The Solstice Swan','Winter Halo','The Iceflower Needle','Solstice Lanterns','The Silver Thaw','Voyager of the Long Night','The Snowpearl Wreath','The Winterglass Palace'],{season:'winter',aliases:{companion:'frost-court',fishing:'solstice'}}),
+ definition('lotus-court','The Lotus Awakens','bloom',['#f6d1df','#b388ac','#f2d8a3','#2d2b40','#b5d9ca'],'A garden with no shore, carried from wave to wave by the gentlest current.',
+  ['Lotus Tide','Pearl Masquerade','The Blossom Thorn','Petal Procession','The Waterlily Waltz','Where the Lotus Blooms','The Petalwork Cameo','The Moonlit Lotus Garden'],{season:'spring',aliases:{vessel:'lotus',companion:'coral-court'}}),
+ definition('midnight-court','The Midnight Masquerade','eclipse',['#efd1de','#946f9a','#efbd91','#292438','#bd8cbb'],'A warm ember behind a velvet mask. The midnight sea has a thousand faces.',
+  ['The Velvet Eclipse','Astral Court','Eclipse Reliquary','The Maskmaker’s Dust','The Rosegold Undertow','Guest of the Midnight Court','The Eclipse Cameo','The Twilight Ballroom'],{season:'eclipse',aliases:{hook:'eclipse',companion:'astral-court'}}),
+ definition('keepers-lantern','The Supporter’s Collection','lantern',['#f2e6c2','#74899e','#f4cf81','#1c2d3e','#adbec8'],'For the captains who keep a light burning for the next boat on the horizon.',
+  ['The Lighthouse Keeper','Harborlight Velvet','The Guiding Lantern','Little Lights of Home','The Beacon’s Reflection','Keeper of the Light','The Harborlight Medallion','The Keeper’s Conservatory'],{supporter:true,prices:{vessel:625,companion:375,hook:300,fishing:250,water:250,title:125,profile:250,aquarium:325},baseDiscount:20}),
+ definition(FIRST_PURCHASE_SET,'Dawn Navigator','dawn',['#fff0d4','#b4b3cc','#ecd39d','#303248','#ced5e2'],'Your first contribution leaves a small, lasting light on the water.',
+  ['The First Dawn','Dawnwoven Silk','The Morning Compass','First-Light Ribbons','The Pearlwater Wake','Navigator of the Dawn','The Dawnstar Seal','The First-Light Atrium'],{firstPurchase:true,earned:true}),
+ definition(FREE_COLLECTION,'Tideglass Keepsakes','glass',['#d2f1eb','#7eb9b5','#e8d7b3','#1d3845','#a2d9cc'],'The sea smooths every edge with time. Little visits become a collection of their own.',
+  ['The Tideglass Boat','Sea-Glass Silk','The Beachcomber’s Needle','Tumbled Starlight','The Glasswater Ripple','Friend of the Tide','The Beachglass Cameo','The Tideglass Nursery'],{free:true,earned:true}),
+];
+export const COLLECTIONS=Object.freeze(definitions.map(c=>Object.freeze({...c,pieces:Object.freeze(Object.fromEntries(COSMETIC_SLOTS.map((slot,i)=>[slot,c.aliases?.[slot]||`${c.id}-${slot}`]))),pieceNames:Object.freeze(Object.fromEntries(COSMETIC_SLOTS.map((slot,i)=>[slot,c.names[i]])))})));
+export const COLLECTION_BY_ID=Object.freeze(Object.fromEntries(COLLECTIONS.map(c=>[c.id,c])));
+const details={vessel:'An enamel hull, engraved inlay and a living figurehead. Fits every vessel level and hull.',companion:'A matching coat and animated diadem for crew pets; the diadem also adorns lifelong companions.',hook:'A finely worked hook with an animated ornament. Appearance only.',fishing:'A restrained, animated trail follows your deployed hook.',water:'An animated reflection and wake beneath your vessel. No change to fishing conditions.',title:'A permanent captain title, displayed beside your level.',profile:'An illustrated frame and animated crest for your captain profile.',aquarium:'A living ornamental backdrop for your aquarium. No comfort or production bonuses.'};
+export const COLLECTION_COSMETICS=Object.freeze(COLLECTIONS.flatMap(c=>COSMETIC_SLOTS.filter(slot=>!c.aliases?.[slot]).map(slot=>Object.freeze({id:c.pieces[slot],name:c.pieceNames[slot],slot,theme:c.motif,motif:c.motif,collectionId:c.id,colors:c.colors,description:details[slot],badge:slot==='title'?'✧':undefined}))));
+export function collectionPrice(collection,tokens=[],discount=collection.baseDiscount??15,only=null){
+ const owned=new Set(Array.isArray(tokens)?tokens:[]),slots=only?[only]:COSMETIC_SLOTS,weight=collection.priceWeight||1;
+ const price=slot=>collection.prices?.[slot]??Math.round(SLOT_PRICES[slot]*weight);
+ const listSubtotal=slots.reduce((sum,slot)=>sum+price(slot),0);
+ const ownedItems=slots.filter(slot=>owned.has(`premium:${collection.pieces[slot]}`)).map(slot=>collection.pieces[slot]);
+ const ownedCredit=slots.reduce((sum,slot)=>sum+(owned.has(`premium:${collection.pieces[slot]}`)?price(slot):0),0);
+ const subtotal=listSubtotal-ownedCredit,discountAmount=Math.round(subtotal*Math.min(100,Math.max(0,discount))/100);
+ return {listSubtotal,ownedCredit,subtotal,discountPercent:discount,discountAmount,total:subtotal-discountAmount,ownedItems,newItems:slots.map(slot=>collection.pieces[slot]).filter(id=>!owned.has(`premium:${id}`))};
+}
+export function showcaseWindow(now=Date.now()){
+ const period=2*86400000,index=Math.floor(now/period),realms=COLLECTIONS.filter(c=>c.realm),seasonal=COLLECTIONS.filter(c=>c.season);
+ return {startsAt:index*period,endsAt:(index+1)*period,collections:[realms[index%realms.length].id,seasonal[index%seasonal.length].id]};
+}
+export function collectionProducts(){
+ const result=[],seen=new Set();
+ for(const c of COLLECTIONS.filter(c=>!c.earned)){
+  result.push({id:c.id,name:c.name,gems:0,goldUnits:0,amount:collectionPrice(c).total,cosmetics:Object.values(c.pieces),description:c.story,collectionId:c.id,requiredRealm:c.realm||null,supporter:!!c.supporter,season:c.season||null});
+  for(const slot of COSMETIC_SLOTS){const id=c.pieces[slot];if(seen.has(id))continue;seen.add(id);result.push({id:`piece_${id}`,name:c.pieceNames[slot],gems:0,goldUnits:0,amount:c.prices?.[slot]??Math.round(SLOT_PRICES[slot]*(c.priceWeight||1)),cosmetics:[id],description:details[slot],collectionId:c.id,requiredRealm:c.realm||null,pieceSlot:slot,season:c.season||null,supporter:!!c.supporter});}
+ }return result;
+}
+export function dailyGiftStatus(daily={},now=Date.now()){
+ const day=Math.floor(now/86400000),count=Number.isSafeInteger(daily.count)?Math.max(0,daily.count):0,available=!Number.isSafeInteger(daily.day)||day>daily.day;
+ const nextCount=count+1,order=['title','profile','fishing','water','hook','companion','vessel','aquarium'];
+ const piece=nextCount<=29&&(nextCount-1)%4===0?COLLECTION_BY_ID[FREE_COLLECTION].pieces[order[(nextCount-1)/4]]:null;
+ const nextPieceIndex=Math.min(7,Math.ceil(count/4)),nextMilestone=nextPieceIndex*4+1;
+ return{available,day,claimCount:count,nextReset:(day+1)*86400000,rewards:{gems:1,gold:0,cosmetics:piece?[piece]:[]},nextKeepsake:count>=29?null:{id:COLLECTION_BY_ID[FREE_COLLECTION].pieces[order[nextPieceIndex]],claimsAway:Math.max(1,nextMilestone-count)}};
+}

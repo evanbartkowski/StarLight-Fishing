@@ -1,0 +1,137 @@
+.celestial-emporium{background:radial-gradient(ellipse at 90% 0,#30334b55,transparent 50%),#091624}
+.celestial-small-label{display:block;font-size:10px;letter-spacing:.045em;color:#c9ba9b}
+.celestial-showcase{grid-template-columns:.92fr 1.3fr;min-height:280px;overflow:hidden}
+.celestial-showcase-copy{padding:26px 18px 24px 5px;align-self:center;position:relative;z-index:1}
+.celestial-showcase-label{display:block;color:#d9c29a;font-size:12px;letter-spacing:.04em}
+.celestial-showcase-copy h2{font-size:clamp(30px,3.3vw,43px);line-height:1.07;letter-spacing:-.015em;margin:13px 0 12px;max-width:390px}
+.celestial-showcase-copy p{color:#b3c7d5;font-size:12px;line-height:1.65;max-width:350px}
+.celestial-showcase-copy .celestial-showcase-details{font-size:10px;color:#8faaba;margin-top:10px}
+.celestial-showcase-copy .gem-primary{margin:12px 0 10px;font-size:11px}
+.celestial-showcase-scene{margin:0 -30px 0 -18px;mask-image:linear-gradient(90deg,transparent,#000 15%);min-height:280px}
+.celestial-clock{display:block;font-size:10px;color:#acc6d3;line-height:1.5;font-variant-numeric:tabular-nums}
+.celestial-free-gift{display:grid;grid-template-columns:90px minmax(0,1fr) auto;gap:14px;align-items:center;margin:20px 0 14px;padding:15px 19px 15px 7px;border:1px solid #7eafa54d;background:linear-gradient(110deg,#1a3b4055,#12263855);border-radius:8px}
+.celestial-free-gift.is-ready{border-color:#a9cbbd80;box-shadow:inset 0 0 24px #8fb8b20a}
+.celestial-gift-icon{height:88px}
+.celestial-free-gift h3{font-size:24px;margin:4px 0}
+.celestial-free-gift p{font-size:12px;color:#bfced7}
+.celestial-free-gift .celestial-gift-progress{font-size:10px;color:#91b2bd}
+.celestial-gift-actions{display:flex;flex-direction:column;gap:4px;align-items:center;min-width:174px}
+.celestial-gift-actions .gem-primary{font-size:11px;width:100%}
+.celestial-first-light{display:grid;grid-template-columns:180px minmax(0,1fr);align-items:center;gap:18px;border:1px solid #b59a6d3d;border-radius:7px;background:#1b273633;margin:14px 0 22px;overflow:hidden}
+.celestial-first-light>div:first-child{height:144px;overflow:hidden}
+.celestial-first-light>div:first-child svg{height:100%;width:300px;margin-left:-90px}
+.celestial-first-light>div:last-child{padding:13px 20px 13px 0}
+.celestial-first-light h3{font-size:23px;margin:5px 0}
+.celestial-first-light p{font-size:11px;color:#acbfcc;margin:4px 0}
+.celestial-first-light .celestial-fine-print{font-size:9px;color:#809cac}
+.celestial-first-light .gem-preview-button{font-size:10px;min-height:32px}
+.celestial-tabs{gap:25px;margin-top:10px;scrollbar-width:thin;scrollbar-color:#718ea14d transparent}
+.celestial-tabs button{font-size:11px}
+.celestial-emporium .gem-shelf-heading h2{font-size:29px}
+.celestial-emporium .gem-shelf-heading>.gem-muted{max-width:270px;text-align:right}
+.celestial-shelf-intro{font-size:12px;color:#a9c1cf;max-width:740px;line-height:1.8;margin:0 0 22px!important}
+.celestial-collection-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+.celestial-collection-card{border:1px solid #8fa9ba36;border-radius:9px;overflow:hidden;background:linear-gradient(145deg,#17293b88,#101e2e);min-width:0;transition:border-color .2s}
+.celestial-collection-card:hover{border-color:#c5bd9c66}
+.celestial-collection-card.is-collected{border-color:#b5c9a455}
+.celestial-art-button{display:block;position:relative;background:#0b1929;border:0;width:100%;padding:0;overflow:hidden;height:195px;text-align:left;color:#d8c9a8}
+.celestial-poster{display:block;width:100%;height:100%;object-fit:cover}
+.celestial-art-button svg{min-width:100%;transition:transform .6s ease;pointer-events:none}
+.celestial-art-button:hover svg{transform:scale(1.025)}
+.celestial-card-caption{position:absolute;left:15px;right:15px;bottom:11px;font-size:9px;color:#d8d0b5;text-shadow:0 1px 10px #000}
+.celestial-collection-copy{padding:20px 21px}
+.celestial-collection-copy h3{font-size:27px;line-height:1.15}
+.celestial-collection-copy>p{font-size:11px;color:#9db5c5;min-height:36px;margin:11px 0}
+.celestial-collection-facts{display:flex;justify-content:space-between;gap:10px;padding:11px 0;border-top:1px solid #9ab9c924;border-bottom:1px solid #9ab9c924;font-size:10px;color:#bdd1db}
+.celestial-collection-copy .celestial-ownership{min-height:0;color:#d9c29e;font-size:10px}
+.celestial-collection-copy .celestial-clock{min-height:0;font-size:9px;margin:12px 0}
+.celestial-card-price{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:16px 0 12px;color:#dcd9c6}
+.celestial-card-price b{font-weight:500;font-size:24px;letter-spacing:-.03em;color:#f0e3c6}
+.celestial-card-price small{font-size:9px;letter-spacing:.07em;color:#92adbd}
+.celestial-price-reference{font-size:9px;text-align:right;color:#9fb8c7;max-width:150px;line-height:1.6}
+.celestial-card-actions{display:flex;align-items:center;gap:18px;justify-content:space-between}
+.celestial-card-actions>.gem-buy{width:auto;min-width:150px;margin:0;font-size:10px}
+.celestial-card-actions>.gem-preview-button{font-size:10px;white-space:normal;text-align:left}
+.celestial-collection-card:only-child{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr}
+.celestial-collection-card:only-child .celestial-art-button{height:100%;min-height:310px}
+.celestial-collection-card:only-child .celestial-art-button svg{width:650px;max-width:none;margin-left:-155px}
+.celestial-return-note{display:flex;align-items:center;gap:18px;padding:18px 6px 0;color:#8aa8b9}
+.celestial-return-note>span{font-size:28px;color:#d7c19c}
+.celestial-return-note p{font-size:10px;max-width:780px;line-height:1.8}
+.celestial-wardrobe-heading{display:flex;gap:25px;align-items:start;justify-content:space-between;margin-bottom:24px}
+.celestial-wardrobe-heading>p{color:#a7bfcd;font-size:12px;max-width:560px;margin:0}
+.celestial-wardrobe-heading label{display:flex;flex-direction:column;gap:6px;color:#b5cbd8;font-size:10px;min-width:210px}
+.celestial-emporium select{background:#142b40;border:1px solid #8bafc051;border-radius:4px;color:#d8e4eb;font:11px Outfit,sans-serif;padding:9px 12px;min-height:40px;max-width:100%}
+.celestial-wardrobe-grid .gem-collection-item{background:#12283c44}
+.celestial-wardrobe-grid .gem-art-crystal,.celestial-piece-list .gem-art-crystal,.celestial-reveal-cosmetics .gem-art-crystal{animation:none}
+.celestial-wardrobe-grid .gem-collection-item .celestial-small-label{color:#8faebd;font-size:9px}
+.celestial-empty{max-width:650px;margin:10px auto 25px;text-align:center}
+.celestial-empty>.celestial-poster{height:200px;opacity:.8;border-radius:8px}
+.celestial-empty h3{font-size:28px;margin:20px 0 10px}
+.celestial-empty p{font-size:12px;color:#a1bbca;max-width:470px;margin:0 auto}
+.celestial-empty button{margin-top:14px}
+.celestial-preview-heading{text-align:center;padding:13px 0 25px}
+.celestial-preview-heading h2{font-size:clamp(29px,4vw,43px);margin:12px 0}
+.celestial-preview-heading p{font-size:12px;color:#a6c0d1;max-width:670px;margin:10px auto}
+.celestial-preview-toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.celestial-mode-switch{display:flex;gap:4px;padding:3px;border:1px solid #a2bac744;border-radius:5px;background:#142738}
+.celestial-mode-switch button{background:none;border:0;border-radius:3px;color:#96b2c4;font-size:11px;padding:8px 13px}
+.celestial-mode-switch button[aria-pressed=true]{background:#2c4356;color:#e9d8b5}
+.celestial-preview-toolbar>label{display:flex;align-items:center;gap:10px;color:#9eb9c9;font-size:11px}
+.celestial-preview-toolbar>label select{max-width:145px}
+.celestial-preview-stage{height:350px}
+.celestial-preview-stage canvas{touch-action:pan-y;cursor:grab}
+.celestial-preview-stage canvas:active{cursor:grabbing}
+.celestial-preview-zoom{display:flex;align-items:center;justify-content:space-between;gap:20px;color:#8eacbd;margin:12px 0 22px;font-size:10px}
+.celestial-preview-zoom label{display:flex;align-items:center;gap:12px}
+.celestial-preview-zoom input{accent-color:#c3bb9c;width:140px}
+.celestial-preview-zoom>span{text-align:right;max-width:300px}
+.celestial-preview-toolbar>label[hidden],.celestial-preview-zoom[hidden]{display:none}
+.celestial-preview.is-motion-paused .celestial-profile *{animation-play-state:paused}
+.celestial-piece-heading{display:flex;align-items:baseline;justify-content:space-between;gap:15px;padding-top:15px;border-top:1px solid #a8c0cc26}
+.celestial-piece-heading h3{font-size:27px}
+.celestial-piece-heading p{font-size:11px;color:#8cabbc}
+.celestial-piece-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px;margin:14px 0 24px}
+.celestial-piece{display:grid;grid-template-columns:66px minmax(0,1fr);gap:10px 13px;padding:17px 0;border-bottom:1px solid #99b6c826;position:relative}
+.celestial-piece-art{height:75px;margin:8px -8px 0}
+.celestial-piece h4{font:20px/1.2 'Sea Antiqua',Georgia,serif;color:#ebdfc7;margin:5px 0 8px}
+.celestial-piece p{font-size:10px;line-height:1.7;color:#a1bccb}
+.celestial-piece-toggle{display:flex;gap:9px;align-items:center;color:#b5ccda;font-size:10px;cursor:pointer;padding:7px 0;min-height:35px}
+.celestial-piece-toggle input{accent-color:#c4c8ac;width:15px;height:15px;margin:0}
+.celestial-piece-action{grid-column:2;display:flex;gap:15px;align-items:center;justify-content:space-between;font-size:10px;color:#d8c39f}
+.celestial-piece-action .gem-preview-button{font-size:10px;min-height:32px}
+.celestial-owned{color:#b8d4bd}
+.celestial-price-breakdown{display:grid;grid-template-columns:1fr 1fr;column-gap:35px;align-items:start;border-top:1px solid #a8c0cc33;border-bottom:1px solid #a8c0cc33;padding:23px 0 18px}
+.celestial-price-breakdown h3{font-size:28px;margin:0 0 13px}
+.celestial-price-breakdown dl{grid-column:2;grid-row:1/3;margin:0;font-size:12px}
+.celestial-price-breakdown dl>div{display:flex;justify-content:space-between;gap:20px;padding:6px 0;color:#a9c1ce}
+.celestial-price-breakdown dd{margin:0;color:#d8d6be;font-variant-numeric:tabular-nums;white-space:nowrap}
+.celestial-price-breakdown .celestial-total{border-top:1px solid #d7bf8e55;margin-top:9px;padding-top:12px;color:#e8dbc0;font-size:17px}
+.celestial-price-breakdown p{font-size:11px;color:#8daaba;max-width:380px;line-height:1.8;grid-column:1}
+.celestial-earned-explanation{padding:24px 0 12px;border-top:1px solid #9ab7c533}
+.celestial-earned-explanation h3{font-size:26px}
+.celestial-earned-explanation p{font-size:12px;color:#a6c1cf;line-height:1.9;max-width:750px}
+.celestial-profile{display:flex;align-items:center;gap:17px;padding:17px 21px;min-height:108px;position:relative;isolation:isolate;overflow:hidden;border:1px solid color-mix(in srgb,var(--profile-gold) 55%,transparent);border-radius:9px;background:#122335;color:#e7dfcd;margin:14px 0}
+.celestial-profile-art{position:absolute;inset:0;z-index:-1;opacity:.32;pointer-events:none}
+.celestial-profile-art>.celestial-poster{width:100%;height:100%;object-fit:cover}
+.celestial-profile-avatar{width:58px;height:69px;flex-shrink:0;filter:drop-shadow(0 0 10px #e6d8aa22)}
+.celestial-profile-avatar svg,.celestial-profile-avatar img{width:100%;height:100%;object-fit:contain}
+.celestial-profile-copy{display:flex;flex-direction:column;gap:4px;min-width:0}
+.celestial-profile-copy strong{font:22px/1.2 'Sea Antiqua',Georgia,serif;color:var(--profile-light);overflow-wrap:anywhere}
+.celestial-profile-copy>span{font:13px/1.3 'Sea Antiqua',Georgia,serif;color:var(--profile-gold)}
+.celestial-profile-copy small{font:10px/1.4 Outfit,sans-serif;color:#a9bfcb}
+.celestial-profile-sigil{margin-left:auto;color:var(--profile-gold);font-size:36px;animation:celestial-sigil 9s ease-in-out infinite;flex-shrink:0}
+#celestial-profile-example[hidden]{display:none}
+.celestial-reveal>.gem-reveal-art{height:165px}
+.celestial-reveal h2{font-size:clamp(32px,4.5vw,49px)}
+.celestial-reveal-cosmetics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:15px auto 24px;max-width:840px}
+.celestial-reveal-cosmetics:empty{display:none}
+.celestial-reveal-cosmetics article{border:1px solid #b3c5cd33;background:#1a304244;border-radius:6px;min-width:0;padding:5px 9px 14px;animation:gem-arrive .7s .2s both}
+.celestial-reveal-cosmetics .gem-art{height:90px}
+.celestial-reveal-cosmetics span{display:block;color:#93b4c5;font-size:9px;margin:0 0 5px}
+.celestial-reveal-cosmetics strong{display:block;font:17px/1.3 'Sea Antiqua',Georgia,serif;color:#e3d5b5;font-weight:400}
+@keyframes celestial-sigil{0%,100%{opacity:.55;text-shadow:0 0 10px transparent}50%{opacity:1;text-shadow:0 0 22px #d6c49455}}
+@media(max-width:850px){.celestial-card-actions{gap:10px}.celestial-card-actions>.gem-buy{min-width:120px;max-width:58%;font-size:9px}.celestial-collection-copy{padding:18px 16px}.celestial-collection-copy h3{font-size:24px}.celestial-gift-actions{min-width:150px}.celestial-free-gift{grid-template-columns:68px minmax(0,1fr) auto;gap:8px}.celestial-gift-icon{height:70px}.celestial-wardrobe-heading{flex-direction:column;gap:15px}.celestial-piece-list{column-gap:20px}.celestial-piece{grid-template-columns:52px minmax(0,1fr)}.celestial-piece h4{font-size:18px}.celestial-preview-zoom>span{max-width:230px}}
+@media(max-width:650px){.celestial-showcase{grid-template-columns:1fr;min-height:0}.celestial-showcase-copy{padding:20px 0 8px}.celestial-showcase-copy h2{font-size:35px;max-width:400px}.celestial-showcase-copy p{max-width:100%}.celestial-showcase-scene{position:relative;left:auto;bottom:auto;height:225px;min-height:225px;width:auto;margin:0 -18px;mask-image:linear-gradient(0deg,#000 85%,transparent)}.celestial-free-gift{grid-template-columns:56px minmax(0,1fr);padding:14px 14px 14px 4px;gap:9px}.celestial-free-gift h3{font-size:24px}.celestial-gift-actions{grid-column:1/-1;align-items:stretch;padding:2px 8px 0;min-width:0;flex-direction:row;gap:14px}.celestial-gift-actions .gem-primary{width:auto;flex:1}.celestial-gift-actions .gem-preview-button{flex:1;white-space:normal;text-align:left;font-size:9px}.celestial-first-light{grid-template-columns:100px minmax(0,1fr);gap:12px}.celestial-first-light>div:first-child{height:180px}.celestial-first-light>div:first-child svg{width:350px;margin-left:-190px}.celestial-first-light>div:last-child{padding:13px 14px 13px 0}.celestial-first-light h3{font-size:22px}.celestial-first-light p{font-size:10px}.celestial-collection-grid{grid-template-columns:1fr;gap:20px}.celestial-art-button{height:185px}.celestial-collection-copy h3{font-size:27px}.celestial-collection-copy>p{font-size:12px;min-height:0}.celestial-collection-card:only-child{display:block}.celestial-collection-card:only-child .celestial-art-button{height:195px;min-height:0}.celestial-collection-card:only-child .celestial-art-button svg{width:100%;max-width:100%;margin:0}.celestial-card-actions>.gem-buy{font-size:10px;min-width:135px}.celestial-price-reference{max-width:160px}.celestial-preview-heading{padding:10px 0 19px}.celestial-preview-toolbar{gap:12px}.celestial-mode-switch{width:100%;justify-content:space-between}.celestial-mode-switch button{font-size:10px;padding:8px 12px;flex:1}.celestial-preview-toolbar>label{font-size:10px}.celestial-preview-stage{height:280px}.celestial-preview-zoom{align-items:start;flex-direction:column;gap:8px;font-size:10px}.celestial-preview-zoom>span{text-align:left;max-width:100%}.celestial-piece-list{grid-template-columns:1fr}.celestial-piece{grid-template-columns:65px minmax(0,1fr);gap:8px 15px}.celestial-piece-art{height:80px}.celestial-piece h4{font-size:22px}.celestial-piece p{font-size:11px}.celestial-piece-action{font-size:11px}.celestial-piece-heading{flex-direction:column;gap:3px}.celestial-piece-heading h3{font-size:28px}.celestial-price-breakdown{grid-template-columns:1fr;padding:22px 0}.celestial-price-breakdown dl{grid-column:1;grid-row:auto}.celestial-price-breakdown p{grid-row:3;margin-top:17px}.celestial-reveal-cosmetics{grid-template-columns:repeat(2,minmax(0,1fr))}.celestial-profile{padding:15px;gap:12px}.celestial-profile-copy strong{font-size:22px}.celestial-profile-copy>span{font-size:12px}.celestial-profile-sigil{font-size:28px}}
+@media(max-width:400px){.celestial-emporium{padding:16px 18px 22px}.celestial-showcase-copy h2{font-size:34px}.celestial-showcase-scene{height:205px;min-height:205px}.celestial-free-gift{margin-top:17px}.celestial-first-light{grid-template-columns:75px minmax(0,1fr)}.celestial-first-light>div:first-child svg{margin-left:-215px}.celestial-showcase-copy .gem-primary{font-size:11px}.celestial-gift-actions{gap:10px}.celestial-gift-actions .gem-primary{font-size:10px;padding:9px 10px}.celestial-emporium .gem-shelf-heading h2{font-size:26px}.celestial-emporium .gem-shelf-heading>.gem-muted{font-size:8px;max-width:95px}.celestial-art-button{height:170px}.celestial-card-actions>.gem-buy{min-width:125px}.celestial-profile-avatar{width:48px;height:61px}.celestial-profile-sigil{display:none}}
+@media(prefers-reduced-motion:reduce){.celestial-emporium *,.celestial-profile *{animation:none!important;transition:none!important}}

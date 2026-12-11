@@ -16,7 +16,7 @@ test('wallet owners can read their balance but cannot mint cosmetics or debit an
  await assertFails(setDoc(doc(db,'players','new'),{gems:100}));
 });
 test('all payment orders, claims, rate limits and receipts are inaccessible to every client',async()=>{
- for(const name of['gemShopOrders','gemShopClaims','gemShopLimits','gemCheckouts','stripeReceipts','premiumReceipts']){
+ for(const name of['gemShopOrders','gemShopClaims','gemShopLimits','gemShopDaily','gemShopGiftReceipts','gemCheckouts','stripeReceipts','premiumReceipts']){
   const db=env.authenticatedContext('buyer').firestore();
   await assertFails(setDoc(doc(db,name,'buyer'),{uid:'buyer',claimed:false,gems:999}));
   await assertFails(getDoc(doc(db,name,'buyer')));

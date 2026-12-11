@@ -1,0 +1,82 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { COLLECTIONS, COSMETIC_SLOTS, FIRST_PURCHASE_SET, FREE_COLLECTION, collectionPrice, showcaseWindow } from '../shared/CelestialCollections.js';
+import { COSMETICS, shopOffers, normalizePremium, DAY } from '../shared/GemShopCatalog.js';
+import { readShop, createShopCheckout, fulfillShopCheckout, claimDailyShopGift } from '../gemShop.js';
+const now=Date.UTC(2026,11,10,12),uid='captain',fields={serverTimestamp:()=> 'server-time'};
+function database(){
+ const records=new Map([['captainSaves/captain',{revision:1,snapshot:JSON.stringify({level:100,unlockedSeas:[1,2,3,4,5,6,7],gems:0,coins:100})}],['players/captain',{gems:0,cosmetics:[]}]]);let queue=Promise.resolve();
+ const snap=value=>({exists:value!==undefined,data:()=>value});
+ return{records,doc:path=>({path,get:async()=>snap(records.get(path))}),runTransaction(fn){const run=queue.then(async()=>{const copy=new Map(structuredClone([...records]));const tx={get:async ref=>snap(copy.get(ref.path)),create:(ref,data)=>{assert.ok(!copy.has(ref.path));copy.set(ref.path,data);},update:(ref,data)=>{assert.ok(copy.has(ref.path));copy.set(ref.path,{...copy.get(ref.path),...data});},set:(ref,data,opts)=>copy.set(ref.path,opts?.merge?{...copy.get(ref.path),...data}:data)};const result=await fn(tx);records.clear();for(const[k,v]of copy)records.set(k,v);return result;});queue=run.catch(()=>{});return run;}};
+}
+function stripe(){const calls=[],refundCalls=[];return{calls,refundCalls,refunds:{create:async(input,options)=>{refundCalls.push({input,options});return{id:'re_test'};}},checkout:{sessions:{create:async(input,options)=>{const id=`cs_test_${calls.length+1}`;calls.push({input,options,id});return{id,url:`https://checkout.stripe.com/c/pay/${id}`};}}}};}
+const checkout=(db,pay,offerId,requestId='request_0001',quoteId)=>createShopCheckout(db,pay,uid,{offerId,requestId,quoteId},{APP_URL:'https://starlightfishing.com'},fields,now);
+const paid=(pay,index=0)=>{const c=pay.calls[index];return{...c.input,id:c.id,payment_status:'paid',currency:'usd',amount_total:c.input.line_items[0].price_data.unit_amount,payment_intent:'pi_test'};};
+
+test('matching collections cover all seven realms, supporter and seasons with eight usable cosmetic slots',()=>{
+ assert.equal(COSMETIC_SLOTS.length,8);for(let realm=1;realm<=7;realm++)assert.ok(COLLECTIONS.some(c=>c.realm===realm));
+ assert.ok(COLLECTIONS.some(c=>c.id==='keepers-lantern'));assert.ok(COLLECTIONS.some(c=>c.season==='winter'));
+ for(const c of COLLECTIONS){assert.deepEqual(Object.keys(c.pieces).sort(),[...COSMETIC_SLOTS].sort());for(const[slot,id]of Object.entries(c.pieces)){assert.equal(COSMETICS[id]?.slot,slot);assert.ok(!COSMETICS[id].bonus);}}
+ const d=normalizePremium({ownedPremiumCosmetics:Object.values(COLLECTIONS[0].pieces),premiumLoadout:COLLECTIONS[0].pieces});assert.deepEqual(d.premiumLoadout,COLLECTIONS[0].pieces);
+});
+test('ownership credit is deducted before a genuine set discount, complete ownership costs zero',()=>{
+ const c=COLLECTIONS.find(c=>c.realm===1),full=collectionPrice(c,[],15),partial=collectionPrice(c,[`premium:${c.pieces.vessel}`],15);
+ assert.equal(full.listSubtotal,2000);assert.equal(full.total,1700);assert.equal(partial.ownedCredit,500);assert.equal(partial.subtotal,1500);assert.equal(partial.discountAmount,225);assert.equal(partial.total,1275);
+ assert.equal(collectionPrice(c,Object.values(c.pieces).map(id=>`premium:${id}`),20).total,0);
+ assert.equal(collectionPrice(c,['premium:__proto__'],15).total,full.total);
+  const supporter=COLLECTIONS.find(c=>c.supporter);assert.equal(collectionPrice(supporter,[],20).listSubtotal,2500);assert.equal(collectionPrice(supporter,[],20).total,2000);
+});
+test('showcase uses fixed 48 hour windows, returns previous collections, and never resets on refresh',()=>{
+ const a=showcaseWindow(now);assert.deepEqual(a,showcaseWindow(now+1000));assert.equal(a.endsAt-a.startsAt,2*DAY);assert.notDeepEqual(a.collections,showcaseWindow(a.endsAt).collections);
+ const seen=new Set();for(let i=0;i<30;i++)for(const id of showcaseWindow(now+i*2*DAY).collections)seen.add(id);assert.ok(seen.size>=10);
+});
+test('realm sets require actual realm discovery and paid collections contain no gold or stat rewards',()=>{
+ const offers=shopOffers({level:100,unlockedSeas:[1]},now);
+ const realm=offers.find(o=>o.collectionId==='drowned-crown');assert.equal(realm.eligible,false);
+ for(const offer of offers.filter(o=>o.collectionId)){assert.equal(offer.rewards.gems,0);assert.equal(offer.rewards.gold,0);}
+});
+test('server quotes credit only wallet ownership, detect stale displayed prices and reject forged discounts',async()=>{
+ const db=database(),pay=stripe(),c=COLLECTIONS.find(c=>c.realm===1);
+ db.records.get('players/captain').cosmetics=[`premium:${c.pieces.vessel}`];
+ const catalog=await readShop(db,uid,{catalogVersion:2},now),offer=catalog.offers.find(o=>o.productId===c.id);
+ assert.ok(offer.quoteId);assert.equal(offer.pricing.ownedCredit,500);
+ await assert.rejects(checkout(db,pay,offer.offerId,'request_bad1','stale-price'),/aborted/);
+ await createShopCheckout(db,pay,uid,{offerId:offer.offerId,requestId:'request_good',quoteId:offer.quoteId,amount:1,discount:100,ownedCosmetics:Object.values(c.pieces),gems:999999},{APP_URL:'https://starlightfishing.com'},fields,now);assert.equal(pay.calls[0].input.line_items[0].price_data.unit_amount,offer.amount);
+ assert.ok(!db.records.get('gemShopOrders/captain_request_good').rewards.cosmetics.includes(c.pieces.vessel));
+});
+test('first completed purchase grants a cosmetic bonus once even across simultaneous payments',async()=>{
+ const db=database(),pay=stripe();await checkout(db,pay,'pocket');await checkout(db,pay,'chest','request_0002');
+ await Promise.all([fulfillShopCheckout(db,pay,paid(pay,0),'evt_1',fields),fulfillShopCheckout(db,pay,paid(pay,1),'evt_2',fields)]);
+ const receipts=['cs_test_1','cs_test_2'].map(id=>db.records.get(`stripeReceipts/${id}`));assert.equal(receipts.filter(r=>r.firstPurchaseBonus).length,1);
+ const bonus=Object.values(COLLECTIONS.find(c=>c.id===FIRST_PURCHASE_SET).pieces);for(const id of bonus)assert.ok(db.records.get('players/captain').cosmetics.includes(`premium:${id}`));
+ assert.equal(db.records.get('players/captain').gems,45);assert.equal((await readShop(db,uid,{catalogVersion:2},now)).firstPurchaseEligible,false);
+});
+test('daily free gift is once per UTC day, replay-safe across midnight, and independent of Stripe',async()=>{
+ const db=database();await assert.rejects(claimDailyShopGift(db,null,{requestId:'gift_0001'},fields,now),/unauthenticated/);
+ const results=await Promise.all(Array.from({length:6},(_,i)=>claimDailyShopGift(db,uid,{requestId:`gift_${String(i).padStart(4,'0')}`},fields,now)));
+ assert.equal(results.filter(r=>r.granted).length,1);assert.equal(db.records.get('players/captain').gems,1);
+ const actual=results.find(r=>r.granted);assert.ok(actual.rewards.cosmetics.length===1);
+ const firstId=results.findIndex(r=>r.granted),retry=await claimDailyShopGift(db,uid,{requestId:`gift_${String(firstId).padStart(4,'0')}`},fields,now+DAY);assert.equal(retry.granted,false);assert.equal(db.records.get('players/captain').gems,1);
+ await claimDailyShopGift(db,uid,{requestId:'gift_tomorrow'},fields,now+DAY);assert.equal(db.records.get('players/captain').gems,2);
+});
+test('free players can complete the whole Tideglass set without consecutive login days',async()=>{
+ const db=database();for(let i=0;i<29;i++)await claimDailyShopGift(db,uid,{requestId:`gift_day_${i}`},fields,now+i*2*DAY);
+ const set=COLLECTIONS.find(c=>c.id===FREE_COLLECTION);for(const id of Object.values(set.pieces))assert.ok(db.records.get('players/captain').cosmetics.includes(`premium:${id}`));
+ assert.equal(db.records.get('players/captain').gems,29);
+});
+test('older clients receive a compatible catalog and never unknown collection cosmetics',async()=>{
+ const db=database(),result=await readShop(db,uid,{},now);assert.ok(result.offers.every(o=>!o.collectionId));
+});
+test('ownership changes after a quote cause an idempotent refund and permit a newly credited checkout',async()=>{
+ const db=database(),pay=stripe(),c=COLLECTIONS.find(c=>c.realm===1);
+ let data=await readShop(db,uid,{catalogVersion:2},now),offer=data.offers.find(o=>o.productId===c.id);
+ await checkout(db,pay,offer.offerId,'request_before',offer.quoteId);
+ db.records.get('players/captain').cosmetics=[`premium:${c.pieces.hook}`];
+ assert.equal(await fulfillShopCheckout(db,pay,paid(pay),'evt_before',fields),'refunded');
+ assert.equal(db.records.get('players/captain').gems,0);assert.equal(db.records.get('players/captain').firstPurchaseBonused,undefined);
+ assert.equal(db.records.get('stripeReceipts/cs_test_1').refundReason,'ownership-changed');assert.equal(pay.refundCalls.length,1);
+ assert.equal(await fulfillShopCheckout(db,pay,paid(pay),'evt_repeat',fields),'duplicate');assert.equal(pay.refundCalls.length,1);
+ data=await readShop(db,uid,{catalogVersion:2},now);offer=data.offers.find(o=>o.productId===c.id);assert.equal(offer.pricing.ownedCredit,250);
+ await checkout(db,pay,offer.offerId,'request_after',offer.quoteId);assert.equal(pay.calls[1].input.line_items[0].price_data.unit_amount,offer.amount);
+ assert.equal(await fulfillShopCheckout(db,pay,paid(pay,1),'evt_after',fields),'credited');
+});

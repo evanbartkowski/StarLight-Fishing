@@ -5,7 +5,7 @@ collections. Never copy Stripe secret keys into the frontend or Firestore.
 
 | Path | Fields / ownership |
 | --- | --- |
-| `players/{uid}` | `gems: nonnegative integer` is the server wallet (purchased Gems and received tips); `cosmetics: string[]`; `updatedAt: Timestamp`. All client writes are denied. Canonical Admin transactions handle debits, ownership, Stripe credits and tips; bundleProducts and pendingBundles hold durable collection/delivery state. |
+| `players/{uid}` | `gems: nonnegative integer` is the server wallet (purchased Gems and received tips); `cosmetics: string[]`; `updatedAt: Timestamp`. All client writes are denied. Canonical Admin transactions handle debits, ownership, Stripe credits and tips; bundleProducts and pendingBundles hold durable collection/delivery state; firstPurchaseBonused prevents repeated first-purchase gifts. |
 | `captainSaves/{uid}` | `snapshot: JSON string`, `revision: positive integer`, `updatedAt: Timestamp`. Premium purchases and tips update both snapshot and revision atomically. Client accepts both to avoid a stale subsequent cloud write. |
 | snapshot `gems` | Earned Gems, separate from the wallet. Defaults to zero. Existing offline client trust model retained. |
 | snapshot `cratePityCount` | Persistent **pity_counter**; integer 0–9, default zero. Reset on Epic/God; after nine other results, next result is guaranteed Epic/God. |
@@ -20,6 +20,9 @@ collections. Never copy Stripe secret keys into the frontend or Firestore.
 | sanctuaryFeeding/{visitorUid}_{utcDay} | Server-only daily fed host IDs; at most three, once per host. |
 | `aquariumTipReceipts/{visitorUid}_{requestId}` | Server-only durable tipping receipt with `uid`, `host`, `day`, `createdAt`. Prevents duplicate coin debits and Gem credits even when a retry crosses midnight UTC. Retain these receipts. |
 | `premiumReceipts/{uid}_{requestId}` | `uid`, `kind`, `cost`, `earnedSpent`, `paidSpent`, `createdAt`. Created in same transaction as debit and delivery. Durable idempotency marker. |
+| `gemShopDaily/{uid}` | Server-only last claimed UTC day and cumulative free-shop visit count. |
+| `gemShopGiftReceipts/{uid}_{requestId}` | Server-only daily reward receipt, including cross-midnight retry recovery. |
+| Snapshot cosmetic loadout | Known owned IDs in eight slots: vessel, companion, hook, fishing, water, title, profile, aquarium. Shared profile/aquarium appearances are validated against wallet ownership. |
 | `gemShopOrders/{uid}_{requestId}` | Server-only immutable catalog quote, rewards, Stripe URL/session and fulfillment flag. |
 | `gemShopClaims/{uid}_{productId}` | Server-only one-time reservation and delivered session; retained permanently. |
 | `gemShopLimits/{uid}` | Server-only checkout creation rate window and count. |

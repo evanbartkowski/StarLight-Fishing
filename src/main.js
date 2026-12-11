@@ -5,6 +5,7 @@ import { serverOffset } from './systems/SocialFirebase.js';
 import { visitAquarium } from './ui/AquariumSocial.js';
 import './style.css';
 import './ui/GemShop.css';
+import './ui/CelestialEmporium.css';
 import './ui/SanctuaryPage.css';
 import './ui/AquariumPolish.css';
 import './ui/SeaTransition.css';

@@ -1,5 +1,11 @@
 # Stripe setup for the Starlight Emporium
 
+The [Celestial Showcase](CELESTIAL_SHOWCASE.md) also uses this payment flow.
+Deploy the updated `createGemCheckoutSession` and `stripeWebhook` when activating
+paid checkout so ownership credits, stale-ownership refunds and the first-purchase
+gift use the current canonical catalog. `claimGemShopGift` is separate and works
+without Stripe secrets.
+
 The browser uses hosted Stripe Checkout. The server owns the catalog, integer USD
 prices, discounts, exact rewards, offer deadlines and delivery receipts. New
 products use server-owned `price_data`; no Dashboard Price IDs or frontend Stripe
