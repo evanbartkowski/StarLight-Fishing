@@ -30,7 +30,7 @@ export function getPetLook(petId, skinId = 'default') {
   const premium = typeof skinId === 'string' && skinId.startsWith('premium:') ? COSMETICS[skinId.slice(8)] : null;
   if (family && premium?.slot === 'companion') {
     const [pearl,body,gold] = premium.colors;
-    return { ...family.default, id:skinId, label:premium.name, motif:premium.theme==='ice'?'constellation':'aurora', colors:{...family.default.colors,top:pearl,body,shadow:premium.colors[3]||(premium.theme==='ice'?'#465f8e':premium.theme==='rose'?'#75577c':'#574374'),belly:pearl,patch:gold,accent:gold,fin:body} };
+    return { ...family.default, id:skinId, label:premium.name, motif:({voyager:'constellation',sakura:'petals',sovereign:'abyss',divine:'constellation',crystal:'wave'})[premium.motif]||(premium.theme==='ice'?'constellation':'aurora'), colors:{...family.default.colors,top:pearl,body,shadow:premium.colors[3]||(premium.theme==='ice'?'#465f8e':premium.theme==='rose'?'#75577c':'#574374'),belly:pearl,patch:gold,accent:gold,fin:body} };
   }
   return family ? (Object.hasOwn(family, skinId) ? family[skinId] : family.default) : null;
 }

@@ -1,3 +1,4 @@
+import {drawSignatureCompanion} from '../rendering/SignatureArtwork.js';
 import { COMPANION_VARIANTS, COMPANION_SPECIES, COMPANION_RARITIES, COMPANION_DECOYS, companionVariant } from '../../functions/shared/CompanionCatalog.js';
 import { companionSVG, companionDecoySVG, mysteryEggSVG, mysteryBoxSVG, companionPose, companionSprite } from '../rendering/MysteryCompanionArt.js';
 import { getVesselLayout } from '../rendering/VesselRenderer.js';
@@ -103,6 +104,7 @@ export class MysteryCompanion {
     const rarity = COMPANION_RARITIES[v.rarity];
     const size=['fox','griffin','bunny','dragon','kirin','phoenix'].includes(v.speciesId)?62:54;
     drawCompanionRegalia(ctx, premiumLook(this.world.saveSystem, 'companion'), 0, -size*.3, size*.28, this.reduced ? 0 : this.time);
+    if(drawSignatureCompanion(ctx,premiumLook(this.world.saveSystem,'companion'),0,0,size,this.reduced?0:this.time,v.speciesId)){this.life.renderAction(ctx,v);ctx.restore();return;}
     const split = v.speciesId !== 'otter';
     const artKey = `${v.id}:${state.growthStage || 0}:${!!state.shiny}`;
     const image = companionSprite(`${artKey}:body`, () => companionSVG(v.id, false, split ? 'body' : 'full', state));

@@ -1,9 +1,9 @@
 # Celestial Showcase and matching collections
 
-The Emporium now has 16 matching collections and 125 distinct cosmetics,
+The Emporium now has 21 matching collections and 165 distinct cosmetics,
 including six original Emporium designs outside the matching sets. The original
 13 collections have eight pieces: vessel skin, companion skin, hook, fishing trail, water effect,
-player title, profile decoration and aquarium ornamentation. All new collection
+player title, profile decoration and aquarium ornamentation. Original collection
 products and the first-purchase gift are cosmetic only, with no Gems, gold, XP,
 luck, fish, inventory capacity, comfort or production bonuses.
 
@@ -13,6 +13,9 @@ from Daily Check in and do not require a purchase or Stripe configuration.
 
 Three additional five-piece collections cover catch animations, fishing lines,
 realm passages, treasure reveals and day/night skies. See [Moments and atmosphere](COSMETIC_MOMENTS.md).
+
+Five signature collections additionally include 25 Gems and capped, level-scaled
+gold. Their full details and rotation are in [SIGNATURE_COLLECTIONS.md](SIGNATURE_COLLECTIONS.md).
 
 ## Collections
 
@@ -80,7 +83,7 @@ explains this before purchase, and the verified reward reveal identifies it.
 
 ## Trusted quotes and refunds
 
-The version-3 offer API issues a fingerprint of the server-owned offer, price
+The version-4 offer API issues a fingerprint of the server-owned offer, price
 and exact unowned rewards. Checkout rejects a stale displayed quote and ignores
 posted amounts, discounts, ownership, levels and rewards. A created Stripe quote
 is held for 31 minutes. Existing open quotes are never silently repriced.

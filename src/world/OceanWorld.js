@@ -2437,7 +2437,7 @@ export class OceanWorld {
       if (premiumVessel) {
         const colors = COSMETICS[premiumVessel].colors;
         skinColor = colors[2];
-        skinMeta = { hullTint: colors[1], sailTint: colors[0], secondaryColor: colors[2], glow: colors[0] };
+        skinMeta = { hullTint: colors[1], sailTint: colors[0], secondaryColor: colors[2], glow: colors[0],effect:COSMETICS[premiumVessel].signature?COSMETICS[premiumVessel].motif:'classic' };
         boatColors = null;
       }
 

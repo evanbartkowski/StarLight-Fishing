@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { COLLECTIONS, COSMETIC_SLOTS, FIRST_PURCHASE_SET, FREE_COLLECTION, collectionPrice, showcaseWindow } from '../shared/CelestialCollections.js';
 import { COSMETICS, shopOffers, normalizePremium, DAY } from '../shared/GemShopCatalog.js';
-import { readShop, createShopCheckout, fulfillShopCheckout, claimDailyShopGift } from '../gemShop.js';
+import { readShop, createShopCheckout, fulfillShopCheckout, claimDailyShopGift, claimShopRewards } from '../gemShop.js';
 const now=Date.UTC(2026,11,10,12),uid='captain',fields={serverTimestamp:()=> 'server-time'};
 function database(){
  const records=new Map([['captainSaves/captain',{revision:1,snapshot:JSON.stringify({level:100,unlockedSeas:[1,2,3,4,5,6,7],gems:0,coins:100})}],['players/captain',{gems:0,cosmetics:[]}]]);let queue=Promise.resolve();
@@ -38,10 +38,19 @@ test('showcase uses fixed 48 hour windows, returns previous collections, and nev
  const a=showcaseWindow(now);assert.deepEqual(a,showcaseWindow(now+1000));assert.equal(a.endsAt-a.startsAt,2*DAY);assert.notDeepEqual(a.collections,showcaseWindow(a.endsAt).collections);
  const seen=new Set();for(let i=0;i<30;i++)for(const id of showcaseWindow(now+i*2*DAY).collections)seen.add(id);assert.ok(seen.size>=10);
 });
-test('realm sets require actual realm discovery and paid collections contain no gold or stat rewards',()=>{
+test('realm sets require actual realm discovery and cosmetic-only collections contain no currency rewards',()=>{
  const offers=shopOffers({level:100,unlockedSeas:[1]},now);
  const realm=offers.find(o=>o.collectionId==='drowned-crown');assert.equal(realm.eligible,false);
- for(const offer of offers.filter(o=>o.collectionId)){assert.equal(offer.rewards.gems,0);assert.equal(offer.rewards.gold,0);}
+ for(const offer of offers.filter(o=>o.collectionId&&!o.signature)){assert.equal(offer.rewards.gems,0);assert.equal(offer.rewards.gold,0);}
+});
+test('signature checkout ignores posted rewards and delivers gems, capped gold and permanent cosmetics exactly once',async()=>{
+ const db=database(),pay=stripe(),catalog=await readShop(db,uid,{catalogVersion:4},now),offer=catalog.offers.find(o=>o.signature&&o.available&&!o.pieceSlot);
+ await createShopCheckout(db,pay,uid,{offerId:offer.offerId,quoteId:offer.quoteId,requestId:'signature_purchase',amount:1,gems:999999,gold:999999},{APP_URL:'https://starlightfishing.com'},fields,now);
+ assert.equal(pay.calls[0].input.line_items[0].price_data.unit_amount,2400);assert.equal(await fulfillShopCheckout(db,pay,paid(pay),'evt_signature',fields),'credited');assert.equal(await fulfillShopCheckout(db,pay,paid(pay),'evt_signature_retry',fields),'duplicate');
+ assert.equal(db.records.get('players/captain').gems,25);assert.equal(JSON.parse(db.records.get('captainSaves/captain').snapshot).coins,100);
+ const first=await claimShopRewards(db,uid,{sessionId:'cs_test_1',revision:1},fields),retry=await claimShopRewards(db,uid,{sessionId:'cs_test_1',revision:1},fields);
+ assert.equal(JSON.parse(first.snapshot).coins,20100);assert.equal(JSON.parse(retry.snapshot).coins,20100);assert.equal(first.revision,2);assert.equal(retry.revision,2);
+ for(const id of offer.rewards.cosmetics)assert.ok(JSON.parse(first.snapshot).ownedPremiumCosmetics.includes(id));
 });
 test('server quotes credit only wallet ownership, detect stale displayed prices and reject forged discounts',async()=>{
  const db=database(),pay=stripe(),c=COLLECTIONS.find(c=>c.realm===1);

@@ -1,9 +1,11 @@
+import {drawSignatureGlyph,drawSignatureVessel,drawSignatureHook,drawSignatureTrail,drawSignatureWater,drawSignatureAquarium,signatureIllustration} from './SignatureArtwork.js';
 import { COLLECTION_BY_ID } from '../../functions/shared/CelestialCollections.js';
 import { COSMETICS } from '../../functions/shared/GemShopCatalog.js';
 const TAU=Math.PI*2;
 let artSerial=0;
 export const cosmeticCollection=id=>COLLECTION_BY_ID[COSMETICS[id]?.collectionId]||null;
 export function drawCollectionGlyph(ctx,motif,x,y,r,t,colors){
+ if(drawSignatureGlyph(ctx,motif,x,y,r,t,colors))return;
  const[a,b,gold]=colors;ctx.save();ctx.translate(x,y);ctx.scale(r/20,r/20);ctx.strokeStyle=gold;ctx.fillStyle=b;ctx.lineWidth=.8;ctx.lineJoin='round';
  if(['sun','bloom','frost','glass'].includes(motif)){
   const n=motif==='frost'?6:motif==='glass'?4:8;
@@ -28,6 +30,7 @@ export function drawCollectionGlyph(ctx,motif,x,y,r,t,colors){
  }ctx.restore();
 }
 export function drawCollectionVessel(ctx,id,layout,t){
+ if(drawSignatureVessel(ctx,id,layout,t))return true;
  const c=cosmeticCollection(id);if(!c)return false;const w=layout.halfWidth,[a,b,gold]=c.colors;ctx.save();ctx.strokeStyle=gold;ctx.lineWidth=.7;
  for(const side of[-1,1]){
   ctx.beginPath();ctx.moveTo(side*9,12);ctx.bezierCurveTo(side*w*.25,-1,side*w*.45,28,side*w*.82,6);ctx.stroke();
@@ -38,12 +41,14 @@ export function drawCollectionVessel(ctx,id,layout,t){
  ctx.globalAlpha=.6;for(let i=0;i<5;i++){const x=Math.sin(t*.18+i*2.4)*w*.8,y=-16+Math.sin(t*.4+i)*5;ctx.fillStyle=a;ctx.beginPath();ctx.arc(x,y,.8,0,TAU);ctx.fill();}ctx.restore();return true;
 }
 export function drawCollectionHook(ctx,id,t){
+ if(drawSignatureHook(ctx,id,t))return true;
  const c=cosmeticCollection(id);if(!c)return false;ctx.save();const[a,b,gold]=c.colors;
  ctx.strokeStyle=gold;ctx.lineWidth=2.8;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(0,-2);ctx.lineTo(0,15);ctx.bezierCurveTo(0,30,-21,27,-17,12);ctx.lineTo(-13,17);ctx.stroke();
  ctx.strokeStyle=a;ctx.lineWidth=.65;ctx.beginPath();ctx.moveTo(-.9,0);ctx.lineTo(-.9,16);ctx.bezierCurveTo(-2,25,-15,24,-16,18);ctx.stroke();
  drawCollectionGlyph(ctx,c.motif,-4,4,13,t,c.colors);ctx.fillStyle=a;ctx.beginPath();ctx.arc(0,-3,2,0,TAU);ctx.fill();ctx.restore();return true;
 }
 export function drawCollectionTrail(ctx,id,x,y,t,angle=0){
+ if(drawSignatureTrail(ctx,id,x,y,t,angle))return true;
  const c=cosmeticCollection(id);if(!c)return false;ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.lineWidth=.65;
  for(let i=0;i<12;i++){const p=(t*.26+i/12)%1,xx=Math.sin(p*8+t*.3+i)*10,yy=-p*110;ctx.globalAlpha=(1-p)*.6;ctx.strokeStyle=c.colors[i%3];ctx.fillStyle=c.colors[i%3];
   if(['medusa','lantern','frost'].includes(c.motif)&&i%3===0)drawCollectionGlyph(ctx,c.motif==='frost'?'lantern':c.motif,xx,yy,3.2,t,c.colors);
@@ -53,11 +58,13 @@ export function drawCollectionTrail(ctx,id,x,y,t,angle=0){
  }ctx.restore();return true;
 }
 export function drawCollectionWater(ctx,id,width,t=0){
+ if(drawSignatureWater(ctx,id,width,t))return true;
  const c=cosmeticCollection(id);if(!c)return;ctx.save();ctx.lineWidth=.75;
  for(let j=0;j<5;j++){ctx.globalAlpha=.28-j*.035;ctx.strokeStyle=c.colors[j%3];ctx.beginPath();for(let i=0;i<=32;i++){const x=(i/32-.5)*width*2.4,y=27+j*4+Math.sin(i*.23-t*.65+j)*(.8+j*.3);i?ctx.lineTo(x,y):ctx.moveTo(x,y);}ctx.stroke();}
  for(let i=0;i<8;i++){const p=(t*.05+i/8)%1,x=(p-.5)*width*2.4,y=30+Math.sin(i*2.1+t*.3)*5;ctx.globalAlpha=Math.sin(p*Math.PI)*.45;drawCollectionGlyph(ctx,c.motif,x,y,2.2,t,c.colors);}ctx.restore();
 }
 export function drawCollectionAquarium(ctx,id,w,h,t=0){
+ if(drawSignatureAquarium(ctx,id,w,h,t))return true;
  const c=cosmeticCollection(id);if(!c)return;ctx.save();const[a,b,gold,deep]=c.colors;
  const wash=ctx.createLinearGradient(0,0,0,h);wash.addColorStop(0,`${b}28`);wash.addColorStop(1,`${deep}55`);ctx.fillStyle=wash;ctx.fillRect(0,0,w,h);
  // An ornamental backdrop sits behind residents, food and interactive decorations.
@@ -71,6 +78,7 @@ export function drawCollectionAquarium(ctx,id,w,h,t=0){
 }
 export function collectionIllustration(collection,{backdrop=false}={}){
  const c=typeof collection==='string'?COLLECTION_BY_ID[collection]:collection;if(!c)return'';
+ if(c.signature)return signatureIllustration(c,`signature-${++artSerial}`);
  const[a,b,gold,deep,water]=c.colors,key=`collection-${++artSerial}`,stars=Array.from({length:62},(_,i)=>`<circle cx="${(i*137.3+29)%900}" cy="${15+(i*73.1)%255}" r="${i%9===0?1.5:.65}" fill="${i%4===0?gold:a}" opacity="${.2+(i%5)*.12}"/>`).join('');
  const arch=(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})" fill="${deep}" stroke="${gold}" stroke-width="1.2"><path d="M-49 132V8Q0-66 49 8V132H31V12Q0-38-31 12V132Z"/><path d="M-55 132H55M-55 123H55M-47 11H-30M30 11H47" fill="none"/><path d="M-21 124V25Q0-9 21 25V124" fill="${b}" fill-opacity=".12"/></g>`;
  const jelly=(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})" fill="none" stroke="${a}" stroke-width="1.3"><path d="M-40 0Q-35-72 0-74Q35-72 40 0Q0 18-40 0Z" fill="${b}" fill-opacity=".33"/><path d="M-30-2Q-43 51-12 112M-16 5Q10 55-19 142M0 8Q-11 63 12 159M16 5Q43 72 22 130M30-2Q21 40 43 91" opacity=".55"/><path d="M-35-8Q0-27 35-8M0-68V3" opacity=".55"/><circle cy="-34" r="9" fill="${gold}" fill-opacity=".7"/></g>`;

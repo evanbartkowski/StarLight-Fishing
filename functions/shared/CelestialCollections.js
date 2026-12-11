@@ -6,7 +6,18 @@ export const SLOT_PRICES = Object.freeze({vessel:500,companion:300,hook:250,fish
 export const FIRST_PURCHASE_SET = 'dawn-navigator';
 export const FREE_COLLECTION = 'tideglass';
 const definition=(id,name,motif,colors,story,names,options={})=>({id,name,motif,colors,story,names,...options});
+const signature=(form,species)=>({signature:true,companionForm:form,companionSpecies:species,baseDiscount:0,gems:25,goldUnits:.15,goldCap:20000,prices:{vessel:800,companion:500,hook:300,fishing:300,water:250,title:150,profile:350,aquarium:350}});
 const definitions=[
+ definition('celestial-voyager','Celestial Voyager Collection','voyager',['#e1f4ff','#485a9f','#f1d79c','#10203d','#9dbce4'],'An observatory under sail: silver star charts, sapphire cosmic silk and little constellations that answer your wake.',
+ ['The Asterion','Nebula-Fur Familiar','The Sidereal Crescent','Written in Starlight','The Constellation Wake','Starbound Voyager','The Living Star Atlas','The Astral Conservatory'],signature('cosmic-fox','fox')),
+ definition('eternal-sakura','Eternal Sakura Collection','sakura',['#fff1df','#bd718e','#f1cb93','#342338','#f1b8d1'],'An ivory lacquer vessel carries a flowering garden, while lanterns and scattered petals keep spring upon the water.',
+ ['Lanterns of Eternal Spring','Sakura Spirit Fox','The Blossom Bough','Petals on the Tide','The Rosewater Circle','Keeper of Eternal Spring','The Lantern Garden','The Eternal Sakura Sanctuary'],signature('sakura-fox','fox')),
+ definition('abyssal-sovereign','Abyssal Sovereign Collection','sovereign',['#e4c5ff','#493169','#bb94ed','#100e20','#7852ab'],'Carved obsidian and amethyst runes hold a quiet crown of shadow; a phantom dragon follows its royal wake.',
+ ['The Obsidian Throne','The Umbral Wyrm','The Phantom Claw','Threads of the Void','The Sovereign Undertow','Sovereign of the Abyss','The Abyssal Throne','The Amethyst Deep'],signature('shadow-dragon','dragon')),
+ definition('heavens-embrace',"Heaven's Embrace Collection",'divine',['#fff9e7','#bfa86b','#f4d59b','#31364a','#d9e1ec'],'Ivory wings cradle a vessel of warm gold, and every drifting feather catches a little of the first light.',
+ ['The Seraphic Ark','Dawnfire Phoenix','The Divine Pinion','Feathers of First Light','The Halo Tide','Blessed by the Heavens','The Empyrean Halo','The Heavenly Cloister'],signature('radiant-phoenix','phoenix')),
+ definition('dreams-of-atlantis','Dreams of Atlantis Collection','crystal',['#cbfff4','#548fac','#e9d2a9','#143446','#b7a6e4'],'Pearlglass facets, living coral and iridescent scales remember a kingdom whose light still blooms beneath the sea.',
+ ['The Pearlglass Leviathan','The Opaline Sea Dragon','The Enchanted Coral','The Bioluminescent Procession','The Pearlwater Dream','Heir of the Lost Kingdom','The Iridescent Court','The Dreaming Coral Palace'],signature('aquatic-dragon','dragon')),
  definition('sunlit-court','Tidecourt of the Sun','sun',['#c2f4dc','#4b9eaa','#f5d28e','#15364c','#5ecbb7'],'Where the first tide gilds the shore, even a small boat wears a crown.',
   ['The Sunpetal Skiff','Coral Coronation','Daybreak Harpoon','Sunseed Drift','Gilded Undertow','Child of the First Tide','The Shellwork Crest','Garden of the Morning Sea'],{realm:1,realmName:'Sunlit Shoals'}),
  definition('luminous-nocturne','Luminous Nocturne','medusa',['#b7f6ed','#6b75c5','#f0c5f5','#15263e','#42c9be'],'A thousand quiet lanterns rise through a sea that has forgotten daylight.',
@@ -43,7 +54,7 @@ const definitions=[
 export const COLLECTIONS=Object.freeze(definitions.map(c=>Object.freeze({...c,slots:Object.freeze(c.slots||SET_SLOTS),pieces:Object.freeze(Object.fromEntries((c.slots||SET_SLOTS).map((slot,i)=>[slot,c.aliases?.[slot]||`${c.id}-${slot}`]))),pieceNames:Object.freeze(Object.fromEntries((c.slots||SET_SLOTS).map((slot,i)=>[slot,c.names[i]])))})));
 export const COLLECTION_BY_ID=Object.freeze(Object.fromEntries(COLLECTIONS.map(c=>[c.id,c])));
 const details={catch:'A brief animated flourish around your fish when it is caught. No change to rarity or value.',line:'An illuminated fishing line with drifting particles. No change to handling or strength.',transition:'An ornamental portal accompanies realm travel. Timing and destinations stay the same.',treasure:'A custom animated coffer and reveal flourish when treasure opens. Loot and odds stay the same.',sky:'A flowing daytime veil and nighttime aurora. Does not change the world clock, weather or fish spawns.',vessel:'An enamel hull, engraved inlay and a living figurehead. Fits every vessel level and hull.',companion:'A matching coat and animated diadem for crew pets; the diadem also adorns lifelong companions.',hook:'A finely worked hook with an animated ornament. Appearance only.',fishing:'A restrained, animated trail follows your deployed hook.',water:'An animated reflection and wake beneath your vessel. No change to fishing conditions.',title:'A permanent captain title, displayed beside your level.',profile:'An illustrated frame and animated crest for your captain profile.',aquarium:'A living ornamental backdrop for your aquarium. No comfort or production bonuses.'};
-export const COLLECTION_COSMETICS=Object.freeze(COLLECTIONS.flatMap(c=>c.slots.filter(slot=>!c.aliases?.[slot]).map(slot=>Object.freeze({id:c.pieces[slot],name:c.pieceNames[slot],slot,theme:c.motif,motif:c.motif,collectionId:c.id,colors:c.colors,description:details[slot],badge:slot==='title'?'✧':undefined}))));
+export const COLLECTION_COSMETICS=Object.freeze(COLLECTIONS.flatMap(c=>c.slots.filter(slot=>!c.aliases?.[slot]).map(slot=>Object.freeze({id:c.pieces[slot],name:c.pieceNames[slot],slot,theme:c.motif,motif:c.motif,collectionId:c.id,colors:c.colors,description:c.signature&&slot==='companion'?`An animated ${c.companionForm.replaceAll('-',' ')} skin for a lifelong ${c.companionSpecies}, with matching coats and aura for other owned pets. No companion or abilities included.`:c.signature&&slot==='vessel'?c.story:c.signature&&slot==='aquarium'?`The ${c.name.replace(' Collection','')} backdrop, original architecture and animated decorations. No comfort or production bonuses.`:details[slot],signature:!!c.signature,companionForm:slot==='companion'?c.companionForm:undefined,companionSpecies:slot==='companion'?c.companionSpecies:undefined,badge:slot==='title'?'✧':undefined}))));
 export function collectionPrice(collection,tokens=[],discount=collection.baseDiscount??15,only=null){
  const owned=new Set(Array.isArray(tokens)?tokens:[]),slots=only?[only]:collection.slots,weight=collection.priceWeight||1;
  const price=slot=>collection.prices?.[slot]??Math.round(SLOT_PRICES[slot]*weight);
@@ -54,13 +65,13 @@ export function collectionPrice(collection,tokens=[],discount=collection.baseDis
  return {listSubtotal,ownedCredit,subtotal,discountPercent:discount,discountAmount,total:subtotal-discountAmount,ownedItems,newItems:slots.map(slot=>collection.pieces[slot]).filter(id=>!owned.has(`premium:${id}`))};
 }
 export function showcaseWindow(now=Date.now()){
- const period=2*86400000,index=Math.floor(now/period),realms=COLLECTIONS.filter(c=>c.realm),seasonal=COLLECTIONS.filter(c=>c.season);
- return {startsAt:index*period,endsAt:(index+1)*period,collections:[realms[index%realms.length].id,seasonal[index%seasonal.length].id]};
+ const period=2*86400000,index=Math.floor(now/period),realms=COLLECTIONS.filter(c=>c.realm),seasonal=COLLECTIONS.filter(c=>c.season),signature=COLLECTIONS.filter(c=>c.signature);
+ return {startsAt:index*period,endsAt:(index+1)*period,collections:[realms[index%realms.length].id,seasonal[index%seasonal.length].id,signature[index%signature.length].id]};
 }
 export function collectionProducts(){
  const result=[],seen=new Set();
  for(const c of COLLECTIONS.filter(c=>!c.earned)){
-  result.push({id:c.id,name:c.name,gems:0,goldUnits:0,amount:collectionPrice(c).total,cosmetics:Object.values(c.pieces),description:c.story,collectionId:c.id,requiredRealm:c.realm||null,supporter:!!c.supporter,season:c.season||null});
+  result.push({id:c.id,name:c.name,gems:c.gems||0,goldUnits:c.goldUnits||0,amount:collectionPrice(c).total,cosmetics:Object.values(c.pieces),description:c.story,collectionId:c.id,requiredRealm:c.realm||null,supporter:!!c.supporter,season:c.season||null});
   for(const slot of c.slots){const id=c.pieces[slot];if(seen.has(id))continue;seen.add(id);result.push({id:`piece_${id}`,name:c.pieceNames[slot],gems:0,goldUnits:0,amount:c.prices?.[slot]??Math.round(SLOT_PRICES[slot]*(c.priceWeight||1)),cosmetics:[id],description:details[slot],collectionId:c.id,requiredRealm:c.realm||null,pieceSlot:slot,season:c.season||null,supporter:!!c.supporter});}
  }return result;
 }

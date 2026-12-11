@@ -1,0 +1,168 @@
+{
+  "schema_version": 1,
+  "art_direction_brief": "SIGNATURE_COLLECTIONS.md",
+  "technical_frame": {
+    "engine": "Canvas2D and SVG",
+    "view": "side-on game, front-facing companion portrait",
+    "platforms": [
+      "desktop browser",
+      "mobile browser"
+    ],
+    "native_companion_size": 62,
+    "promo_viewbox": [
+      900,
+      440
+    ],
+    "alpha": "procedural transparent layers",
+    "filtering": "browser vector antialiasing",
+    "motion": "continuous bounded pose; fixed anchors; reduced motion static",
+    "texture_budget": "no additional bitmap files; promo canvases max DPR 1.6 at 24 FPS"
+  },
+  "assets": [
+    {
+      "id": "celestial-voyager",
+      "path": "src/rendering/SignatureArtwork.js",
+      "role": "matching vessel, sails, hook, trail, water, companion, profile and aquarium art",
+      "status": "production",
+      "palette": [
+        "#e1f4ff",
+        "#485a9f",
+        "#f1d79c",
+        "#10203d",
+        "#9dbce4"
+      ],
+      "companion_form": "cosmic-fox",
+      "source": {
+        "kind": "authored procedural vector artwork",
+        "creator": "project-authored",
+        "license": "Original project artwork; no third-party asset dependencies",
+        "source_record": "docs/SIGNATURE_COLLECTIONS.md"
+      },
+      "technical_checks_passed": true,
+      "checks": [
+        "all ship levels and hulls",
+        "native scale and silhouette",
+        "desktop and mobile",
+        "animation and reduced motion",
+        "matching companion and nonmatching fallback",
+        "canvas state and finite coordinates"
+      ]
+    },
+    {
+      "id": "eternal-sakura",
+      "path": "src/rendering/SignatureArtwork.js",
+      "role": "matching vessel, sails, hook, trail, water, companion, profile and aquarium art",
+      "status": "production",
+      "palette": [
+        "#fff1df",
+        "#bd718e",
+        "#f1cb93",
+        "#342338",
+        "#f1b8d1"
+      ],
+      "companion_form": "sakura-fox",
+      "source": {
+        "kind": "authored procedural vector artwork",
+        "creator": "project-authored",
+        "license": "Original project artwork; no third-party asset dependencies",
+        "source_record": "docs/SIGNATURE_COLLECTIONS.md"
+      },
+      "technical_checks_passed": true,
+      "checks": [
+        "all ship levels and hulls",
+        "native scale and silhouette",
+        "desktop and mobile",
+        "animation and reduced motion",
+        "matching companion and nonmatching fallback",
+        "canvas state and finite coordinates"
+      ]
+    },
+    {
+      "id": "abyssal-sovereign",
+      "path": "src/rendering/SignatureArtwork.js",
+      "role": "matching vessel, sails, hook, trail, water, companion, profile and aquarium art",
+      "status": "production",
+      "palette": [
+        "#e4c5ff",
+        "#493169",
+        "#bb94ed",
+        "#100e20",
+        "#7852ab"
+      ],
+      "companion_form": "shadow-dragon",
+      "source": {
+        "kind": "authored procedural vector artwork",
+        "creator": "project-authored",
+        "license": "Original project artwork; no third-party asset dependencies",
+        "source_record": "docs/SIGNATURE_COLLECTIONS.md"
+      },
+      "technical_checks_passed": true,
+      "checks": [
+        "all ship levels and hulls",
+        "native scale and silhouette",
+        "desktop and mobile",
+        "animation and reduced motion",
+        "matching companion and nonmatching fallback",
+        "canvas state and finite coordinates"
+      ]
+    },
+    {
+      "id": "heavens-embrace",
+      "path": "src/rendering/SignatureArtwork.js",
+      "role": "matching vessel, sails, hook, trail, water, companion, profile and aquarium art",
+      "status": "production",
+      "palette": [
+        "#fff9e7",
+        "#bfa86b",
+        "#f4d59b",
+        "#31364a",
+        "#d9e1ec"
+      ],
+      "companion_form": "radiant-phoenix",
+      "source": {
+        "kind": "authored procedural vector artwork",
+        "creator": "project-authored",
+        "license": "Original project artwork; no third-party asset dependencies",
+        "source_record": "docs/SIGNATURE_COLLECTIONS.md"
+      },
+      "technical_checks_passed": true,
+      "checks": [
+        "all ship levels and hulls",
+        "native scale and silhouette",
+        "desktop and mobile",
+        "animation and reduced motion",
+        "matching companion and nonmatching fallback",
+        "canvas state and finite coordinates"
+      ]
+    },
+    {
+      "id": "dreams-of-atlantis",
+      "path": "src/rendering/SignatureArtwork.js",
+      "role": "matching vessel, sails, hook, trail, water, companion, profile and aquarium art",
+      "status": "production",
+      "palette": [
+        "#cbfff4",
+        "#548fac",
+        "#e9d2a9",
+        "#143446",
+        "#b7a6e4"
+      ],
+      "companion_form": "aquatic-dragon",
+      "source": {
+        "kind": "authored procedural vector artwork",
+        "creator": "project-authored",
+        "license": "Original project artwork; no third-party asset dependencies",
+        "source_record": "docs/SIGNATURE_COLLECTIONS.md"
+      },
+      "technical_checks_passed": true,
+      "checks": [
+        "all ship levels and hulls",
+        "native scale and silhouette",
+        "desktop and mobile",
+        "animation and reduced motion",
+        "matching companion and nonmatching fallback",
+        "canvas state and finite coordinates"
+      ]
+    }
+  ]
+}

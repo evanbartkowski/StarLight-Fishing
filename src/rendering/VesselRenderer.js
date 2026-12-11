@@ -507,7 +507,7 @@ export function drawVesselHull(ctx, vessel = 0, bW = 140, bH = 40, time = 0, ski
       ctx.moveTo(gw * 0.24, mTop); ctx.lineTo(gw * 0.72, mTop + 10);
       ctx.quadraticCurveTo(gw * 0.56 + pBillow, (mTop - 26) * 0.5, gw * 0.66, -26);
       ctx.lineTo(gw * 0.24, -28); ctx.closePath(); ctx.fill(); ctx.stroke();
-      drawSailCloth(ctx, gw * .24, gw * .76, mTop, -26, time);
+      drawSailCloth(ctx, gw * .24, gw * .76, mTop, -26, time,pal.skinEffect);
       if (v >= 2) {
         const skX = gw * 0.48, skY = (mTop - 26) * 0.52;
         ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 3;
@@ -686,7 +686,7 @@ export function drawVesselHull(ctx, vessel = 0, bW = 140, bH = 40, time = 0, ski
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
-      drawSailCloth(ctx, s.mx - 8, s.mx + s.wSail + s.sway, s.hTop + 6, -26, time);
+      drawSailCloth(ctx, s.mx - 8, s.mx + s.wSail + s.sway, s.hTop + 6, -26, time,pal.skinEffect);
 
         ctx.strokeStyle = '#fde047';
         ctx.lineWidth = 1.5;
@@ -773,7 +773,7 @@ export function drawVesselHull(ctx, vessel = 0, bW = 140, bH = 40, time = 0, ski
       ctx.quadraticCurveTo(4 + vBillow, sailBot - 8, sailLeft + 6, sailBot);
       ctx.quadraticCurveTo(sailLeft + vBillow * 0.7, (sailTop + sailBot) * 0.5, sailLeft, sailTop);
       ctx.closePath(); ctx.fill(); ctx.stroke();
-      drawSailCloth(ctx, sailLeft, sailRight + vBillow, sailTop, sailBot, time);
+      drawSailCloth(ctx, sailLeft, sailRight + vBillow, sailTop, sailBot, time,pal.skinEffect);
 
       ctx.fillStyle = 'rgba(220, 38, 38, 0.82)';
       for (let k = -1; k <= 1; k += 2) {
@@ -840,7 +840,7 @@ export function drawVesselHull(ctx, vessel = 0, bW = 140, bH = 40, time = 0, ski
       ctx.quadraticCurveTo(dw * 0.56 + gBillow, (gTop - 30) * 0.52, dw * 0.62, -30);
       ctx.lineTo(dw * 0.46, -24); ctx.lineTo(dw * 0.34, -36); ctx.lineTo(dw * 0.22, -26);
       ctx.closePath(); ctx.fill(); ctx.stroke();
-      drawSailCloth(ctx, dw * .22, dw * .75, gTop + 4, -24, time);
+      drawSailCloth(ctx, dw * .22, dw * .75, gTop + 4, -24, time,pal.skinEffect);
       ctx.restore();
 
     } else if (pal.hullStyle === 'steampunk') {
@@ -1132,7 +1132,7 @@ export function drawVesselHull(ctx, vessel = 0, bW = 140, bH = 40, time = 0, ski
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
-      drawSailCloth(ctx, -gw * .44, -gw * .04, -110, -26, time);
+      drawSailCloth(ctx, -gw * .44, -gw * .04, -110, -26, time,pal.skinEffect);
 
       // Main Sail
       ctx.beginPath();
@@ -1143,7 +1143,7 @@ export function drawVesselHull(ctx, vessel = 0, bW = 140, bH = 40, time = 0, ski
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
-      drawSailCloth(ctx, -10, gw * .42, -140, -26, time);
+      drawSailCloth(ctx, -10, gw * .42, -140, -26, time,pal.skinEffect);
 
       // Royal Emblem on Mainsail
       ctx.fillStyle = pal.hull;
@@ -1165,7 +1165,7 @@ export function drawVesselHull(ctx, vessel = 0, bW = 140, bH = 40, time = 0, ski
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
-      drawSailCloth(ctx, gw * .36, gw * .85, -130, -26, time);
+      drawSailCloth(ctx, gw * .36, gw * .85, -130, -26, time,pal.skinEffect);
 
       // Fluttering Masthead Pennant
       const flap = Math.sin(time * 4) * 4;
@@ -1302,7 +1302,7 @@ export function drawVesselHull(ctx, vessel = 0, bW = 140, bH = 40, time = 0, ski
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
-      drawSailCloth(ctx, -18, 20, -106, -24, time);
+      drawSailCloth(ctx, -18, 20, -106, -24, time,pal.skinEffect);
 
       ctx.beginPath();
       ctx.moveTo(24, -128);
@@ -1312,7 +1312,7 @@ export function drawVesselHull(ctx, vessel = 0, bW = 140, bH = 40, time = 0, ski
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
-      drawSailCloth(ctx, 24, kw, -128, -26, time);
+      drawSailCloth(ctx, 24, kw, -128, -26, time,pal.skinEffect);
 
       // Constellation Sigil on Main Sail
       ctx.fillStyle = pal.hull;
@@ -1439,7 +1439,7 @@ export function drawVesselHull(ctx, vessel = 0, bW = 140, bH = 40, time = 0, ski
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
-      drawSailCloth(ctx, -20, 20, -102, -24, time);
+      drawSailCloth(ctx, -20, 20, -102, -24, time,pal.skinEffect);
 
       ctx.beginPath();
       ctx.moveTo(22, -124);
@@ -1449,7 +1449,7 @@ export function drawVesselHull(ctx, vessel = 0, bW = 140, bH = 40, time = 0, ski
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
-      drawSailCloth(ctx, 22, bw, -124, -26, time);
+      drawSailCloth(ctx, 22, bw, -124, -26, time,pal.skinEffect);
 
       // Crow's Nest + Lantern
       ctx.fillStyle = '#78350f';
@@ -1540,7 +1540,7 @@ export function drawVesselHull(ctx, vessel = 0, bW = 140, bH = 40, time = 0, ski
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
-      drawSailCloth(ctx, -22, 18, -100, -24, time);
+      drawSailCloth(ctx, -22, 18, -100, -24, time,pal.skinEffect);
 
       const sBillow2 = Math.sin(time * 0.9 + 0.8) * 18;
       ctx.beginPath();
@@ -1551,7 +1551,7 @@ export function drawVesselHull(ctx, vessel = 0, bW = 140, bH = 40, time = 0, ski
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
-      drawSailCloth(ctx, 18, sw, -125, -26, time);
+      drawSailCloth(ctx, 18, sw, -125, -26, time,pal.skinEffect);
 
       ctx.fillStyle = '#78350f';
       ctx.fillRect(14, -132, 14, 8);

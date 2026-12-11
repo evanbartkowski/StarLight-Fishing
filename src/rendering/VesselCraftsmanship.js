@@ -1,3 +1,4 @@
+import {drawSignatureSail} from './SignatureArtwork.js';
 // Hull finishes use the actual authored hull path, before deck fittings and crew.
 // Never paint a rectangular effect over a boat: small craft and exotic hulls
 // have very different silhouettes. All detail is in the boat's local space.
@@ -146,7 +147,7 @@ function applyFinish(c,pal,s,h,t){
 }
 
 // Clip to the current sail path; keep the cloth's original shape and motion.
-export function drawSailCloth(c,left,right,top,bottom,time){
+export function drawSailCloth(c,left,right,top,bottom,time,signature=null){
   c.save();
   try{
     c.clip();const w=right-left;
@@ -162,6 +163,7 @@ export function drawSailCloth(c,left,right,top,bottom,time){
     }
     for(let y=top+7;y<bottom;y+=8)line(c,'#fff7d460',.6,[[left+2,y],[left+4,y+2]]);
     line(c,'#5c4d5440',.6,[[left,bottom-4],[right,bottom-4]]);
+    drawSignatureSail(c,signature,left,right,top,bottom,time);
   }finally{c.restore();}
 }
 
