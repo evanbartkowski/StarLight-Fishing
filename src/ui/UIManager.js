@@ -5368,13 +5368,13 @@ export class UIManager {
           <div class="boat-preview-summary">
             <div class="boat-stat-chip">
               <span class="stat-label">Vessel Rank</span>
-              <strong class="stat-val">Tier ${vessel + 1} · ${EXOTIC_BOAT_HULLS[selectedHull]?.label || vesselName}</strong>
+              <strong class="stat-val">Tier ${vessel + 1} · ${selectedHull==='standard'?vesselName:EXOTIC_BOAT_HULLS[selectedHull]?.label||vesselName}</strong>
             </div>
             <div class="boat-stat-chip">
               <span class="stat-label">Treasury</span>
               <strong class="stat-val boat-reserve-row">
-                <span class="inline-svg-sm">${BOAT_UI_ART.coinIcon}</span> $<span id="boat-coin-val">${(save.data.coins || 0).toLocaleString()}</span>
-                <span class="inline-svg-sm" style="margin-left:8px;">${BOAT_UI_ART.gemIcon}</span> <span id="boat-gem-val">${save.getGemBalance()}</span>
+                <span class="boat-currency-amount"><span class="inline-svg-sm">${BOAT_UI_ART.coinIcon}</span> $<span id="boat-coin-val">${(save.data.coins || 0).toLocaleString()}</span></span>
+                <span class="boat-currency-amount"><span class="inline-svg-sm">${BOAT_UI_ART.gemIcon}</span> <span id="boat-gem-val">${save.getGemBalance().toLocaleString()}</span></span>
               </strong>
             </div>
           </div>
@@ -5456,7 +5456,7 @@ export class UIManager {
       });
 
       const gemEl = document.getElementById('boat-gem-val');
-      if (gemEl) gemEl.textContent = save.getGemBalance();
+      if (gemEl) gemEl.textContent = save.getGemBalance().toLocaleString();
       const coinEl = document.getElementById('boat-coin-val');
       if (coinEl) coinEl.textContent = (save.data.coins || 0).toLocaleString();
 
