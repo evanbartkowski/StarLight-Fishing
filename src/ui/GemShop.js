@@ -53,7 +53,7 @@ export class GemShop {
     document.getElementById('gem-shortfall')?.remove();
     const previous=document.activeElement,dialog=document.createElement('dialog');dialog.id='gem-shortfall';dialog.className='gem-shortfall';
     dialog.setAttribute('aria-labelledby','gem-shortfall-title');
-    dialog.innerHTML=`<div class="gem-shortfall-art">${gemArtwork('moon','shortfall')}</div><span class="gem-eyebrow">A little more starlight</span><h2 id="gem-shortfall-title">${count(needed)} more gems</h2><p>You have ${count(balance)} of the ${count(cost)} gems needed.</p><p class="gem-muted">Earn gems through daily check-ins and achievements, or explore the Gem Shop.</p><button class="gem-primary" data-shop>Explore Gem Shop <span aria-hidden="true">↗</span></button><button class="gem-text-button" data-back>Keep voyaging</button>`;
+    dialog.innerHTML=`<div class="gem-shortfall-art">${gemArtwork('moon','shortfall')}</div><span class="gem-eyebrow">A little more starlight</span><h2 id="gem-shortfall-title">${count(needed)} more ${needed===1?'gem':'gems'}</h2><p>You have ${count(balance)} of the ${count(cost)} ${cost===1?'gem':'gems'} needed.</p><p class="gem-muted">Earn gems through daily check-ins and achievements, or explore the Gem Shop.</p><button class="gem-primary" data-shop>Explore Gem Shop <span aria-hidden="true">↗</span></button><button class="gem-text-button" data-back>Keep voyaging</button>`;
     document.body.append(dialog);dialog.showModal();soundManager.playButtonClick();
     dialog.addEventListener('keydown',event=>event.stopPropagation());
     const close=()=>{dialog.close();dialog.remove();previous?.focus?.();};
