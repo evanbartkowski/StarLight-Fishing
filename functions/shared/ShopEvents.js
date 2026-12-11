@@ -10,3 +10,13 @@ export function activeShopEvent(now=Date.now()){
  else event={id:'showcase',name:'The Celestial Showcase',theme:'azure',startsAt:Math.floor(now/(2*DAY))*2*DAY,endsAt:(Math.floor(now/(2*DAY))+1)*2*DAY,promotional:false};
  const promo=event.promotional!==false;return{...event,promotional:promo,maxDiscount:promo?60:20,momentIndex:Math.floor(now/(2*DAY))%3,signatureDiscount:promo?40:20,collectionDiscount:promo?50:15,momentDiscount:promo?60:15,gemDiscount:promo?20:0};
 }
+
+const saleNotices=new Set();
+export function claimSaleNotice(event,account,storage){
+ if(!event?.promotional||!(event.maxDiscount>0))return false;
+ const key='starlight-sale:'+account+':'+event.id+':'+event.startsAt;
+ try{if(storage?.getItem(key))return false;}catch{}
+ if(saleNotices.has(key))return false;
+ try{storage?.setItem(key,'seen');}catch{if(saleNotices.has(key))return false;}
+ saleNotices.add(key);return true;
+}

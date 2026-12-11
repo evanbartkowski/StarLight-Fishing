@@ -618,54 +618,6 @@ export class Hook {
     const fishingEffect = premiumLook(this.saveSystem, 'fishing');
     if (deployed && fishingEffect) drawFishingEffect(ctx, fishingEffect, this.x, drawY, cosmeticTime, this.tiltAngle);
 
-    // 1. Sonar pulse rings
-    if (this.sonarLevel !== 'None' && this.state !== 'SURFACE_IDLE') {
-      ctx.save();
-      const alpha = Math.max(0, 1 - this.sonarPulseRadius / 240);
-      ctx.strokeStyle = `rgba(56, 189, 248, ${alpha * 0.5})`;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(this.x, drawY, this.sonarPulseRadius, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    // 2. Relaxed Rhythm-Based Harmonic Pulse Aura for Legends
-    if (this.state === 'REELING' && this.isLegendaryOnLine) {
-      ctx.save();
-      const isLull = this.rhythmPhase === 'LULL';
-      const ringColor = isLull ? 'rgba(52, 211, 153, 0.65)' : 'rgba(251, 191, 36, 0.45)';
-      const pulseSize = 28 + (1 - this.rhythmRatio) * 16;
-
-      ctx.strokeStyle = ringColor;
-      ctx.lineWidth = 2.5;
-      ctx.shadowColor = isLull ? '#34d399' : '#f59e0b';
-      ctx.shadowBlur = 12;
-      ctx.beginPath();
-      ctx.arc(this.x, drawY + 8, pulseSize, 0, Math.PI * 2);
-      ctx.stroke();
-
-      // Soft caption
-      ctx.fillStyle = isLull ? '#6ee7b7' : '#fcd34d';
-      ctx.font = '600 12px "Outfit", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(isLull ? '🌊 Calm Lull (Fast Reel)' : '〰️ Wave Swell', this.x, drawY - 24);
-      ctx.restore();
-    }
-
-    // 3. Hook Shield aura
-    if (this.shields > 0) {
-      ctx.save();
-      ctx.strokeStyle = 'rgba(56, 189, 248, 0.7)';
-      ctx.shadowColor = '#38bdf8';
-      ctx.shadowBlur = 10;
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.arc(this.x, drawY + 8, 24, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
-    }
-
     // 4. Hook body
     ctx.save();
     ctx.translate(this.x, drawY);
@@ -694,28 +646,6 @@ export class Hook {
     ctx.beginPath();
     ctx.ellipse(0, 6, 4, 7, 0, 0, Math.PI * 2);
     ctx.fill();
-    }
-
-    if (deployed && this.lanternRadius > 50) {
-      ctx.fillStyle = '#f59e0b';
-      ctx.shadowColor = '#fef08a';
-      ctx.shadowBlur = 14;
-      ctx.beginPath();
-      ctx.arc(0, 14, 5, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    if (deployed && this.hasConstellationBobber) {
-      ctx.fillStyle = 'rgba(250, 204, 21, 0.32)';
-      ctx.beginPath();
-      ctx.arc(0, 4, 11, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = '#fef08a';
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      ctx.moveTo(0, -4); ctx.lineTo(0, 12);
-      ctx.moveTo(-8, 4); ctx.lineTo(8, 4);
-      ctx.stroke();
     }
 
     ctx.restore();

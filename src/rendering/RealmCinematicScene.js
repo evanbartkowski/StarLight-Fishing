@@ -85,6 +85,7 @@ async function actorAtlas(species,reduced,heroConfig=null){
  for(let i=0;i<(reduced?1:8);i++){
   const c=canvas(512,384),p=c.getContext('2d',{willReadFrequently:true});fish.wiggleTimer=i*TAU/8;fish.auraTime=i*.25;
   if(heroConfig)paintRealmHero(p,heroConfig.id,i*TAU/8,heroConfig.colors);else fish.render(p);
+  p.save();p.globalCompositeOperation='source-atop';p.globalAlpha=.16;p.fillStyle=heroConfig?.colors?.[3]||'#bddbea';p.fillRect(0,0,512,384);p.restore();
   const pixels=p.getImageData(0,0,512,384).data;
   for(let y=0;y<384;y+=2)for(let x=0;x<512;x+=2)if(pixels[(y*512+x)*4+3]>8){left=Math.min(left,x);top=Math.min(top,y);right=Math.max(right,x);bottom=Math.max(bottom,y);}
   frames.push(c);
@@ -105,7 +106,7 @@ export class RealmCinematicScene{
  resize(){
   const r=this.canvas.getBoundingClientRect();this.w=Math.max(1,r.width);this.h=Math.max(1,r.height);this.horizon=this.h*(this.w<600?.71:.68);
   this.ratio=Math.min(devicePixelRatio||1,this.w<600?1.25:1.5);this.canvas.width=Math.ceil(this.w*this.ratio);this.canvas.height=Math.ceil(this.h*this.ratio);
-  const scale=Math.min(1,1280/this.w);this.skyLayer=canvas(this.w*scale,this.horizon*scale);this.backdrop=canvas(this.w*scale,this.horizon*scale);
+  const scale=Math.min(1,1280/this.w);this.skyLayer=canvas(this.w*scale,this.horizon*scale);this.backdrop=canvas(this.w*scale,this.horizon*scale);this.reflectionLayer=canvas(this.w*scale,this.horizon*scale);
   const p=this.backdrop.getContext('2d');p.scale(scale,scale);atmosphere(p,this.w,this.horizon,this.config);
   const rand=random(916+this.config.id);this.stars=Array.from({length:this.w<600?150:320},()=>({x:rand(),y:rand(),r:.3+rand()*.85,phase:rand()*TAU,speed:.35+rand()*.45}));
   this.glints=Array.from({length:72},(_,i)=>({x:rand(),z:(i+rand())/72,span:.007+rand()*.052,phase:rand()*TAU}));
@@ -131,7 +132,15 @@ export class RealmCinematicScene{
    p.save();p.translate(w*.5,hh*.45);p.rotate(-.28);p.scale(1,.4);p.rotate(t*.018);
    for(let i=0;i<36;i++){const a=i*TAU/36,r=hh*.39;p.globalAlpha=i%3?.23:.55;p.strokeStyle=i%3?light:gold;p.lineWidth=.8;p.beginPath();p.moveTo(Math.cos(a)*r,Math.sin(a)*r);p.lineTo(Math.cos(a)*(r+ (i%3?5:13)),Math.sin(a)*(r+(i%3?5:13)));p.stroke();}p.restore();
   }
+
+  // Slow celestial pulses and meteors are atmospheric light, never creatures.
+  glow(p,w*.48,hh*.55,w*.4,light,.035+.018*Math.sin(t*.65));
+  for(let i=0;i<2;i++){const phase=((t-1.7-i*3.9)%8+8)%8;if(phase<1.8){const f=phase/1.8,x=w*(.18+i*.35+f*.25),y=hh*(.12+i*.1+f*.22);p.save();p.globalAlpha=Math.sin(f*Math.PI)*.65;const tail=p.createLinearGradient(x-85,y-33,x,y);tail.addColorStop(0,light+'00');tail.addColorStop(1,gold);p.strokeStyle=tail;p.lineWidth=1.3;p.beginPath();p.moveTo(x-85,y-33);p.lineTo(x,y);p.stroke();star(p,x,y,2,gold);p.restore();}}
   p.restore();
+ }
+ reflections(time){
+  const p=this.reflectionLayer.getContext('2d'),w=this.w,hh=this.horizon,t=this.reduced?0:time,s=this.reflectionLayer.width/w;
+  p.setTransform(1,0,0,1,0,0);p.clearRect(0,0,this.reflectionLayer.width,this.reflectionLayer.height);p.drawImage(this.skyLayer,0,0);p.setTransform(s,0,0,s,0,0);
   for(const[ i,actor]of this.actors.entries()){
    const x=w*([.22,.8,.62][i])+Math.sin(t*.073+i*2)*w*.055,y=hh*([.78,.78,.9][i])+Math.sin(t*.22+i)*this.h*.014;
    const dw=Math.min(w*[.38,.13,.09][i],[470,185,130][i]),dh=dw*actor.bounds.h/actor.bounds.w,index=this.reduced?0:(t*.7+i)%actor.frames.length,base=Math.floor(index),blend=index-base;
@@ -141,20 +150,22 @@ export class RealmCinematicScene{
  }
  render(time=0){
   if(this.disposed)return;const p=this.ctx,w=this.w,h=this.h,hh=this.horizon,water=h-hh,t=this.reduced?0:time,[dark,mid,gold,light]=this.config.colors;
-  this.sky(time);p.setTransform(this.ratio,0,0,this.ratio,0,0);p.fillStyle=dark;p.fillRect(0,0,w,h);p.drawImage(this.skyLayer,0,0,w,hh);
+  this.sky(time);this.reflections(time);p.setTransform(this.ratio,0,0,this.ratio,0,0);p.fillStyle=dark;p.fillRect(0,0,w,h);p.drawImage(this.skyLayer,0,0,w,hh);
   const sea=p.createLinearGradient(0,hh,0,h);sea.addColorStop(0,mid);sea.addColorStop(.12,dark);sea.addColorStop(1,'#020711');p.fillStyle=sea;p.fillRect(0,hh,w,water);
   p.save();p.globalCompositeOperation='screen';
   // A genuine mirrored scene, refracted into moving horizontal ribbons.
   const ratio=this.skyLayer.width/w,bands=this.w<600?54:78;
   for(let i=0;i<bands;i++){const z=i/bands,dy=water/bands+.3,sourceY=hh-(z*water+dy)*1.45,sourceH=dy*1.45;if(sourceY<0)continue;
-   const drift=Math.sin(t*.65+z*33)*(1.2+z*14)+Math.sin(t*.31+z*12)*z*7;p.globalAlpha=.4*Math.pow(1-z,1.2);p.drawImage(this.skyLayer,0,sourceY*ratio,this.skyLayer.width,sourceH*ratio,drift,hh+z*water,w,dy);
+   const drift=Math.sin(t*.65+z*33)*(1.2+z*14)+Math.sin(t*.31+z*12)*z*7;p.globalAlpha=.4*Math.pow(1-z,1.2);p.drawImage(this.reflectionLayer,0,sourceY*ratio,this.reflectionLayer.width,sourceH*ratio,drift,hh+z*water,w,dy);
   }
-  const swell=ease((time-9.6)/2)*(1-ease((time-17.5)/3));glow(p,w*.5,hh+10,w*.26,gold,.08+swell*.13);
+  const swell=ease((time-6)/1.6)*(1-ease((time-12)/2));glow(p,w*.5,hh+10,w*.26,gold,.08+swell*.13);
   for(const g of this.glints){const z=g.z,x=g.x*w+Math.sin(t*.23+g.phase)*w*.018,y=hh+Math.pow(z,1.55)*water,span=w*g.span*(.15+z*1.7),fold=Math.sin(t*.8+g.phase);
    p.globalAlpha=(.055+.12*(.5+.5*fold))*(1-z*.4);p.strokeStyle=g.z>.7?light:(g.phase>3?gold:light);p.lineWidth=.5+z*.7;p.beginPath();p.moveTo(x-span,y);p.bezierCurveTo(x-span*.2,y+fold*(1+z*2),x+span*.4,y-fold*(1+z),x+span,y);p.stroke();
   }
   p.globalAlpha=.45;p.strokeStyle=light;p.lineWidth=.65;p.beginPath();p.moveTo(0,hh);p.bezierCurveTo(w*.3,hh+Math.sin(t*.45)*1.3,w*.65,hh-1,w,hh);p.stroke();p.restore();
+
+  const impact=Math.max(0,time-this.config.revealAt);if(!this.reduced&&time>=this.config.revealAt&&impact<1.7){p.save();p.globalCompositeOperation='screen';const strength=(1-impact/1.7)**2;glow(p,w*.5,h*.33,Math.min(w,h)*(.2+impact*.5),gold,strength*.19);p.strokeStyle=light+'55';p.globalAlpha=strength*.6;p.lineWidth=1.4;p.beginPath();p.ellipse(w*.5,hh+5,w*(.06+impact*.45),8+impact*25,0,0,TAU);p.stroke();for(let i=0;i<28;i++){const a=i*TAU/28,r=(15+impact*150)*(1+i%3*.2);star(p,w*.5+Math.cos(a)*r,h*.3+Math.sin(a)*r*.6,1.2+i%2,gold);}p.restore();}
   const shade=p.createRadialGradient(w*.5,h*.41,Math.min(w,h)*.16,w*.5,h*.45,Math.max(w,h)*.74);shade.addColorStop(0,'#00000000');shade.addColorStop(.55,'#00000012');shade.addColorStop(1,'#000000b3');p.fillStyle=shade;p.fillRect(0,0,w,h);
  }
- destroy(){this.disposed=true;for(const a of this.actors)for(const c of a.frames)c.width=1;this.actors=[];this.skyLayer.width=1;this.backdrop.width=1;}
+ destroy(){this.disposed=true;for(const a of this.actors)for(const c of a.frames)c.width=1;this.actors=[];this.skyLayer.width=1;this.backdrop.width=1;this.reflectionLayer.width=1;}
 }

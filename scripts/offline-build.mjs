@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readFile, readdir, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import {REALM_SCORE_ASSETS} from '../src/data/RealmScoreAssets.js';
 
 // Include every lazy chunk. A changed core file creates a new, atomic offline pack.
 export function offlineBuild() {
@@ -24,6 +25,9 @@ export function offlineBuild() {
       for (const file of files.sort()) {
         const relative = path.relative(outDir, file).split(path.sep).join('/');
         const url = '/' + relative.split('/').map(encodeURIComponent).join('/');
+        // Keep old release URLs available to open tabs without downloading
+        // superseded scores into either of the current offline packs.
+        if(relative.startsWith('audio/realm-mastery/')&&/\.mp3$/.test(relative)&&!Object.values(REALM_SCORE_ASSETS).includes(url))continue;
         if ((relative.startsWith('audio/first-voyage-') || relative.startsWith('audio/voyage-sea-bed-') || relative.startsWith('audio/realm-mastery/')) && /\.mp3$/.test(relative)) {
           // Narration, its sea bed and the compact milestone scores are playable offline.
           core.push(url); hash.update(relative); hash.update(await readFile(file));

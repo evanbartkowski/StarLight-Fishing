@@ -97,7 +97,7 @@ test('rod rendering omits the large circular reel ornament for every hull and sk
   }
 });
 
-test('the glowing gold bobber and lantern stay off the resting fishing pole', () => {
+test('decorative gold indicators stay off the pole and hook while their upgrades remain equipped', () => {
   const hook = new Hook(); hook.hasConstellationBobber = true; hook.lanternRadius = 140;
   const goldenCircles = state => {
     const circles = [], target = { fillStyle: '', arc(x, y, r) { if (this.fillStyle === '#f59e0b' || String(this.fillStyle).includes('250, 204, 21')) circles.push(r); } };
@@ -106,7 +106,9 @@ test('the glowing gold bobber and lantern stay off the resting fishing pole', ()
   };
   assert.deepEqual(goldenCircles('SURFACE_IDLE'), []);
   assert.deepEqual(goldenCircles('AIMING'), []);
-  assert.ok(goldenCircles('DESCENDING').some(r => r >= 5), 'the earned bobber and working lantern stay visible during fishing');
+  assert.deepEqual(goldenCircles('DESCENDING'), []);
+  assert.equal(hook.hasConstellationBobber,true);
+  assert.equal(hook.lanternRadius,140);
 });
 
 test('Moonlit Koi declares its illusion identity for caught and restored fish', () => {

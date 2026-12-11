@@ -173,14 +173,14 @@ export class DriftItemManager {
     this.items = [];
     this.random = random;
     this.realmId = 1;
-    this.spawnTimer = 25 + this.random() * 30;
+    this.spawnTimer = 90 + this.random() * 90;
   }
 
   setContext(realmId, saveSystem) {
     const accountKey = saveSystem?.getActiveStorageKey?.() || saveSystem?.storageKey || 'guest';
     if (this.realmId !== realmId || this.accountKey !== accountKey) {
       this.items = [];
-      this.spawnTimer = 25 + this.random() * 30;
+      this.spawnTimer = 90 + this.random() * 90;
     }
     this.realmId = realmId;
     this.accountKey = accountKey;
@@ -200,10 +200,10 @@ export class DriftItemManager {
 
     // An irregular quiet interval, with only one drift item on the water at a time.
     if (this.spawnTimer <= 0 && this.items.length < 1) {
-      this.spawnTimer = 55 + this.random() * 60;
+      this.spawnTimer = 150 + this.random() * 150;
       const fromLeft = this.random() < .5;
       const x = fromLeft ? 22 : this.worldWidth - 22;
-      if (this.random() < .75) {
+      if (this.random() < .28) {
         const message = getRandomBottleMessage({ realmId: this.realmId,
           discoveredIds: (this.saveSystem?.getBottleMessages?.() || []).map(entry => entry.id), random: this.random });
         this.items.push(new DriftBottle(x, surfaceY, { message, direction: fromLeft ? 1 : -1,

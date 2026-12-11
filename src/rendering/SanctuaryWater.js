@@ -10,6 +10,7 @@ export function drawNaturalSeabed(c,bg,w,h){
  // Tiny natural shells and resting pearls are scenery, separate from rewards.
  for(let i=0;i<10;i++){const x=noise(i*37+8)*w,y=h*(.94+noise(i*13)*.045),s=2+noise(i)*3;oval(c,x,y,s*1.2,s*.5,'#e1dcc0','#879f9a',.4);line(c,q=>{q.moveTo(x-s*.5,y);q.lineTo(x+s*.5,y);},'#9bab9f',.3);}
 }
+export {aquariumDaylight} from './AquariumDaylight.js';
 export class SanctuaryWater{
  constructor(){this.bubbles=new Map();this.tile=document.createElement('canvas');this.tile.width=this.tile.height=384;this.paintCaustics();this.pattern=null;this.ripples=[];this.wakes=[];}
  paintCaustics(){const c=this.tile.getContext('2d'),n=384;c.clearRect(0,0,n,n);c.lineWidth=1.2;c.lineCap='round';c.strokeStyle='#c2f2da';for(let row=-1;row<8;row++)for(let col=-1;col<8;col++){const x=col*64+(row%2)*32,y=row*55;const points=Array.from({length:6},(_,i)=>{const a=i*TAU/6,r=29+noise(row*19+col*7+i)*8;return[x+Math.cos(a)*r,y+Math.sin(a)*r];});c.beginPath();points.forEach(([px,py],i)=>{const p=points[(i+1)%6];if(!i)c.moveTo(px,py);c.quadraticCurveTo((px+p[0])/2+(noise(i+col)-.5)*10,(py+p[1])/2+(noise(i+row)-.5)*10,p[0],p[1]);});c.stroke();}c.globalCompositeOperation='destination-over';c.lineWidth=5;c.strokeStyle='#99dacc18';c.stroke();}

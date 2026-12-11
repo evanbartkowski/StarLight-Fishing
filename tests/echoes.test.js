@@ -113,7 +113,7 @@ test('surface bottles use the current realm, drift inward, pause during fishing,
   assert.equal(drift.items[0].type, 'bottle');
   assert.equal(drift.items[0].message.realmId, 1);
   assert.ok(drift.items[0].speed > 0, 'a bottle entering from the left must drift into view');
-  assert.ok(drift.spawnTimer >= 55 && drift.spawnTimer <= 115);
+  assert.ok(drift.spawnTimer >= 150 && drift.spawnTimer <= 300);
   const x = drift.items[0].x, timer = drift.spawnTimer;
   drift.update(5000, 220, false);
   assert.equal(drift.items[0].x, x);

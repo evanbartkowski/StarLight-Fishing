@@ -652,7 +652,7 @@ export class OceanWorld {
 
     populateBands(TREASURE_ITEMS.filter(item => item.category !== 'fossil' && belongsToRealm(item, this.currentSeaId)),
       depth => (0.06 + 0.45 * depthProgress(depth)) * (realmProfile.treasureChance * surveyTreasureMult) / 0.2 * ecology.treasure * endgame.treasure * (1 + (saveSystem.getCompanionBonus?.('treasure') || 0)),
-      item => (rarityWeight[item.rarity] || 0.01) * (item.category === 'fossil' ? fossilBonus : item.isCrate ? .3 * worldCycle.getCrateDropMultiplier() : (item.id === 'bottle' ? 0.09 : 1)),
+      item => (rarityWeight[item.rarity] || 0.01) * (item.category === 'fossil' ? fossilBonus : item.isCrate ? .3 * worldCycle.getCrateDropMultiplier() : (item.id === 'bottle' ? 0.018 : 1)),
       (item, x, y) => this.entities.treasures.push(new Treasure(item, x, y)));
 
     // Fossils only spawn in realms the captain has already unlocked and never duplicate previously found specimens.
@@ -3868,14 +3868,6 @@ export class OceanWorld {
     ctx.stroke();
 
     ctx.setLineDash([]);
-    ctx.fillStyle = 'rgba(56, 189, 248, 0.4)';
-    ctx.strokeStyle = '#38bdf8';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.ellipse(simX, this.surfaceY - cameraY, 18, 6, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
     ctx.restore();
   }
 }

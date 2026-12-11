@@ -1,4 +1,6 @@
-import {openCaptainProfile,openWardrobe} from './CaptainProfile.js';
+import {showSaleNotice} from './SaleNotice.js';
+import {mountAnglerCategories} from './AnglerCategories.js';
+import {openCaptainProfile,openWardrobe,openProfileAtelier} from './CaptainProfile.js';
 import {updateProgressionUI,decorateCustomization,bindProgressionReview,bindProfileMotion} from './ProgressionUI.js';
 import {equipmentArtwork,profileMeta} from './ProfileArtwork.js';
 import {aquariumLinkTarget} from '../systems/FleetLinks.js';
@@ -640,6 +642,7 @@ export class UIManager {
         if (welcomePopup.style.display!=='none') await leaveWelcome(welcomePopup, { reducedMotion:!!globalThis.__starlightSettings?.reducedMotion });
         this.showAccountChat();
         this.voyageObjective.start();
+        showSaleNotice(this);
       } finally { this._launchingGame = false; }
     };
 
@@ -1087,6 +1090,10 @@ export class UIManager {
   }
 
   updateHUD(hook, gameState) {
+    if(this._saleNoticePending&&gameState==='SURFACE_IDLE'){
+      if(this._saleNoticePending===this.saveSystem.getActiveStorageKey())showSaleNotice(this);
+      else this._saleNoticePending=null;
+    }
     if (this.chatManager && (!this._lastChatConnect || Date.now() - this._lastChatConnect > 5000)) {
       this._lastChatConnect = Date.now();
       this.chatManager.connect();
@@ -5102,9 +5109,12 @@ export class UIManager {
     });
   }
 
-  openAppearance() {
+  openAppearance(category = null) {
+    if(!category)this._anglerDraft=null;
+    category=category||'look';
+    if(category==='borders'||category==='backgrounds')return openProfileAtelier(this,{slot:category==='borders'?'border':'background',angler:true});
     this.activeModal = 'appearance';
-    let draft = normalizeCustomization(ANGLER_OPTIONS, this.saveSystem.data.appearance);
+    let draft = normalizeCustomization(ANGLER_OPTIONS, this._anglerDraft||this.saveSystem.data.appearance);
     let draftRodSkin = this.saveSystem.getRodSkin ? this.saveSystem.getRodSkin() : 'classic';
     const look = normalizeCustomization(ANGLER_OPTIONS, this.saveSystem.data.appearance);
     const controls = Object.entries(ANGLER_OPTIONS).map(([key, config]) => `<fieldset class="appearance-group"><legend>${config.label} <span data-look-label="${key}"></span></legend><div class="appearance-choices">${config.choices.map(([value, label]) => {
@@ -5139,7 +5149,7 @@ export class UIManager {
     const preview = document.getElementById('angler-preview');
     const ctx = preview.getContext('2d');
     const redraw = () => {
-      const current = draft;
+      const current = draft;this._anglerDraft={...draft};
       const cost = this.saveSystem.getAppearanceCost(draft);
       document.getElementById('appearance-price').textContent = `💎 ${this.saveSystem.getGemBalance()} gems available · Owned looks are free to reuse`;
       const buy = document.getElementById('appearance-buy');
@@ -5204,7 +5214,8 @@ export class UIManager {
       }
       const titleId = button.dataset.playerTitle;
       if (this.saveSystem.setPlayerTitle?.(titleId)) {
-        document.querySelectorAll('[data-player-title]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.playerTitle === titleId)));
+        this.saveSystem.data.premiumLoadout.title=null;this.saveSystem.save();
+        document.querySelectorAll('[data-player-title]').forEach(b => {b.setAttribute('aria-pressed',String(b.dataset.playerTitle===titleId));const status=b.querySelector('small');if(status)status.textContent=b.dataset.playerTitle===titleId?'Equipped':b.disabled?'Locked':'Unlocked';});document.querySelectorAll('[data-premium-title]').forEach(b=>{b.setAttribute('aria-pressed','false');b.querySelector('small').textContent='Unlocked';});
         const lbl = document.querySelector('[data-title-label]');
         if (lbl) lbl.textContent = (PLAYER_TITLES[titleId] || PLAYER_TITLES.none).label;
         this.updateHUD?.();
@@ -5229,6 +5240,7 @@ export class UIManager {
     document.getElementById('appearance-goto-boat')?.addEventListener('click', () => this.openBoatCustomization());
     document.getElementById('appearance-back').addEventListener('click', () => this.openCaptainProfile());
     redraw();
+    mountAnglerCategories(this,category);
     decorateCustomization(this);
   }
 
@@ -5834,7 +5846,7 @@ export class UIManager {
       if(!preview)this.onRealmMasteryRevealed?.(realmId);
       soundManager.setMusicMode(mode,{fadeInMs:6500});soundManager.unlockActiveMusicOnGesture?.();
     };
-    try{await playRealmCinematic({realmId,preview,muted:settings.isMuted??soundManager.isMuted,musicVolume:settings.musicVolume??.5,audioContext:soundManager.audioCtx,reducedMotion:!!globalThis.__starlightSettings?.reducedMotion,onReveal:reveal});}
+    try{await playRealmCinematic({realmId,preview,muted:settings.isMuted??soundManager.isMuted,musicVolume:settings.musicVolume??.5,sfxVolume:settings.sfxVolume??.7,audioContext:soundManager.audioCtx,reducedMotion:!!globalThis.__starlightSettings?.reducedMotion,onReveal:reveal});}
     catch(error){console.warn('Realm ceremony unavailable:',error);}
     finally{
       if(!revealed)reveal();this.realmCinematicPlaying=false;this.realmCinematicRevealing=false;this.activeModal=previousModal;
