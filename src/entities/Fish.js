@@ -1,5 +1,5 @@
 import { drawMermaid } from '../rendering/MermaidArtwork.js';
-import {updateCreatureRadiance,drawCreatureWake,drawCreatureAccent} from '../rendering/CreatureRadiance.js';
+import {updateCreatureRadiance,drawCreatureWake,drawCreatureAccent,isAlbinoCreature} from '../rendering/CreatureRadiance.js';
 import {drawHollowFish} from '../rendering/HollowCreatureArtwork.js';
 import {drawCavernFish} from '../rendering/CavernCreatureArtwork.js';
 import { SANCTUARY_GENES } from '../../functions/shared/SanctuaryCatalog.js';
@@ -1470,7 +1470,7 @@ export class Fish {
     drawCloudkissedMantle(ctx, this, this.wiggleTimer);
     drawCelestialMantle(ctx, this, this.wiggleTimer);
     if (this.isCelestial) { primary='#8a93d4'; secondary='#d7e9fc'; finColor='#c8b7e8'; }
-    if(this.geneticMutation==='albino'||this.rareTrait==='albino_pearl'){primary='#f4f4ee';secondary='#e5d5dc';finColor='#ead0d9';}
+    if(isAlbinoCreature(this)){primary='#f4f4ee';secondary='#e5d5dc';finColor='#ead0d9';}
 
     // Body based on shape
     ctx.fillStyle = primary;

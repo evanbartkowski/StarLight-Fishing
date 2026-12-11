@@ -14,7 +14,7 @@ Lighting uses cached 128-pixel stamps with at most 24 cached colors, eight visib
 
 ## Verification, December 11, 2026
 
-`npm test`: 474 passed. Functions: 84 passed. Type checking and production build passed. `npm run test:immersion` exercises native albino rendering for 270 specimens, balanced canvas state, all 72 hull/tier combinations with companions and night lighting, and an exportable catch card without changing the saved traits.
+`npm test`: 474 passed. Functions: 84 passed. Type checking and production build passed. `npm run test:immersion` exercises native albino rendering for 405 specimens (including legacy mutations), balanced canvas state, all 72 hull/tier combinations with companions and night lighting, and an exportable catch card without changing the saved traits.
 
 Additional browser checks covered 126 boat/facing combinations, 432 collectible renders, immediate and ordinary reeling at desktop and phone sizes, catch/sell persistence and layout at six viewport sizes, cave travel at 1280/390/320 pixels, and aquarium creature rendering including reduced motion. Art was inspected across all seven realms, the surface and deep water, storm/Blood Moon/aurora/dawn light, thermoclines, caves, hazard cues, vessel tiers, and catch cards.
 

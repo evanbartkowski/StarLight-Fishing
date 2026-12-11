@@ -1,6 +1,6 @@
 // Modular visual overhaul for fallback fish shapes, generic classes (eel, ray, shark, swordfish, narwhal),
 // and Hellfire Trench styling. Flip ENHANCED_FISH_VISUALS to false to instantly restore classic rendering.
-import {lureIntensity} from './CreatureRadiance.js';
+import {lureIntensity,isAlbinoCreature} from './CreatureRadiance.js';
 export const ENHANCED_FISH_VISUALS = true;
 
 const TAU = Math.PI * 2;
@@ -40,7 +40,7 @@ function makeBodyGradient(ctx, topColor, bottomColor, x0, y0, x1, y1) {
 }
 
 function drawEye(ctx, x, y, r = 2.6, eyeColor = '#f8fafc', fierce = false, fish = null) {
-  if(fish && (fish.geneticMutation === 'albino' || fish.rareTrait === 'albino_pearl')) { eyeColor='#e64965'; (fish._radianceEyes ||= []).push({x,y,r}); }
+  if(fish && isAlbinoCreature(fish)) { eyeColor='#e64965'; (fish._radianceEyes ||= []).push({x,y,r}); }
   ctx.save();
   ctx.fillStyle = eyeColor || '#f8fafc';
   ctx.strokeStyle = 'rgba(15, 23, 42, 0.72)';

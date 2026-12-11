@@ -19,9 +19,9 @@ try {
   c.save=function(){balance++;return save.call(this);};c.restore=function(){balance--;check(balance>=0,'Extra canvas restore');return restore.call(this);};
   const state=()=>JSON.stringify({matrix:[...c.getTransform().toFloat64Array()],alpha:c.globalAlpha,filter:c.filter,blend:c.globalCompositeOperation,dash:c.getLineDash()});
   const original=state();let fishCount=0;
-  for(const species of FISH_SPECIES.filter(isEnhancedFishShape))for(const trait of ['albino','albino_pearl']){
+  for(const species of FISH_SPECIES.filter(isEnhancedFishShape))for(const trait of ['albino','albino_pearl','legacy_albino']){
    const fish=new Fish(species,250,200,{shinyChance:0,disableSpecialRolls:true});fish.x=250;fish.y=200;fish.scale=1;fish.direction=fish.facingScale=1;fish._inTank=true;
-   if(trait==='albino')fish.geneticMutation=trait;else fish.rareTrait=trait;
+   fish.rareTrait=null;if(trait==='albino')fish.geneticMutation=trait;else if(trait==='legacy_albino')fish.mutation='Albino';else fish.rareTrait=trait;
    c.clearRect(0,0,800,600);fish.render(c,0);
    check(balance===0&&state()===original,`${species.id}/${trait} leaked canvas state`);
    if(species.id==='deep_anglerfish'){

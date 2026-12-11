@@ -26,10 +26,11 @@ test('lures flash intermittently and reduced motion keeps a steady readable ligh
  assert.ok(Math.max(...values)>.85);assert.ok(Math.min(...values)<.3);
  assert.equal(life.lureIntensity(0,0,true),life.lureIntensity(6,0,true));
 });
-test('albino genetics and pearl traits have ruby eyes, no cast shadow and no emitted glow',()=>{
+test('albino genetics, pearl traits and legacy mutations have ruby eyes without a cast shadow',()=>{
  assert.equal(typeof life.creatureAppearance,'function');
- for(const fish of [{geneticMutation:'albino'},{rareTrait:'albino_pearl'}]){const p=life.creatureAppearance({...fish,species:{shape:'angler',glowColor:'#76e4de'}});assert.equal(p.shadow,false);assert.equal(p.eye,'#e64965');assert.equal(p.emission,null);}
+ for(const fish of [{geneticMutation:'albino'},{rareTrait:'albino_pearl'},{mutation:'Albino'},{mutation:{id:'Albino'}}]){const p=life.creatureAppearance({...fish,species:{shape:'angler',glowColor:'#76e4de'}});assert.equal(p.shadow,false);assert.equal(p.eye,'#e64965');assert.equal(p.emission,null);}
  assert.ok(life.creatureAppearance({species:{shape:'angler',glowColor:'#76e4de'}}).emission);
+ assert.ok(life.creatureAppearance({species:{shape:'oval'},mutation:'Bioluminescent'}).emission);
 });
 test('eel ribbons have a fixed budget and cannot bridge a teleport or persist after aging',()=>{
  assert.equal(typeof life.EelRibbon,'function');const trail=new life.EelRibbon();

@@ -1,13 +1,15 @@
 import {waterLight} from './WaterLight.js';
 const TAU=Math.PI*2,types=new WeakMap();
+const mutationName=fish=>String(fish.mutation?.id||fish.mutation?.label||fish.mutation||'').toLowerCase();
+export const isAlbinoCreature=fish=>fish.geneticMutation==='albino'||fish.rareTrait==='albino_pearl'||mutationName(fish)==='albino';
 function speciesLook(species){
  if(!species||typeof species!=='object')return{angler:false,eel:false,emission:null};if(types.has(species))return types.get(species);
  const text=`${species.id||''} ${species.name||''} ${species.shape||''}`,angler=/angler|lanternfish/i.test(text),eel=/eel|moray|oarfish|ribbonfish/i.test(text);
  const result={angler,eel,emission:species.glowColor||(angler?'#a9eee2':/biolum|luminous|neon|lantern|glow/i.test(text)?'#87dfdc':null)};types.set(species,result);return result;
 }
 export function creatureAppearance(fish){
- const base=speciesLook(fish.species),albino=fish.geneticMutation==='albino'||fish.rareTrait==='albino_pearl';
- return{...base,albino,shadow:!albino,eye:albino?'#e64965':null,emission:albino?null:fish.geneticMutation==='bioluminescent'||String(fish.mutation?.id||fish.mutation||'').toLowerCase()==='glow'?'#91eee1':base.emission};
+ const base=speciesLook(fish.species),albino=isAlbinoCreature(fish);
+ return{...base,albino,shadow:!albino,eye:albino?'#e64965':null,emission:albino?null:fish.geneticMutation==='bioluminescent'||['glow','bioluminescent'].includes(mutationName(fish))?'#91eee1':base.emission};
 }
 export function lureIntensity(time=0,phase=0,reduced=false){
  if(reduced)return .58;const p=((time+phase)%7.8+7.8)%7.8;
