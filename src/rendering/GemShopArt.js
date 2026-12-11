@@ -131,7 +131,7 @@ export function startShopScene(canvas, ids, { vessel=0, hullStyle='standard', co
     const horizon=h*.72;
     ctx.strokeStyle=`${palette[0]}40`;ctx.lineWidth=.6;
     for(let j=0;j<13;j++){ctx.beginPath();for(let i=0;i<=40;i++){const x=i/40*w,y=horizon+j*j*.4+Math.sin(x*.014+t*.5+j)*(.7+j*.07);i?ctx.lineTo(x,y):ctx.moveTo(x,y);}ctx.stroke();}
-    ctx.save();ctx.translate(w*.4+(preview?.pan||0),horizon-19+Math.sin(t)*2);const scale=Math.min(w/410,h/215)*(preview?.zoom||1);ctx.scale(scale,scale);
+    ctx.save();ctx.translate(w*.4+(preview?.pan||0),horizon-19+Math.sin(t)*2);const scale=Math.min(w/410,h/(vessel>=5?245:215))*(preview?.zoom||1);ctx.scale(scale,scale);
     const id=ids.find(id=>style(id)?.slot==='vessel'),layout=getVesselLayout(vessel,170,42,hullStyle),skinColor=style(id)?.colors[1]||'#546b91';
     const c=style(id),skinMeta=c?{hullTint:c.colors[1],sailTint:c.colors[0],secondaryColor:c.colors[2],glow:c.colors[0],effect:c.signature?c.motif:'classic'}:null;
     const options={hullStyle,skinColor:c?c.colors[2]:skinColor,skinMeta};
