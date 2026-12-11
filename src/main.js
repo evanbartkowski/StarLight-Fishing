@@ -34,6 +34,8 @@ import './ui/EndgameShop.css';
 import './ui/RealmCinematic.css';
 import './ui/CaptainStudio.css';
 import './ui/LivingTides.css';
+import './ui/HarborComfort.css';
+import {advanceDailyGift} from './ui/DailyHud.js';
 import { GameLoop } from './GameLoop.js';
 import { soundManager } from './audio/SoundManager.js';
 import { saveSystem } from './systems/SaveSystem.js';
@@ -889,6 +891,8 @@ const update = (rawDt) => {
     });
   }
   if (afkStatus.paused) return;
+
+  advanceDailyGift(uiManager, deltaSec, !uiManager.activeModal && afkManager.idleSeconds < 60 && welcomeScreen?.style.display === 'none' && gameState !== 'ENDGAME_SCENE');
 
   // Batch aquarium tip playtime every 0.25s instead of allocating/checking every frame
   aquariumPlaytimeBatch += deltaSec;

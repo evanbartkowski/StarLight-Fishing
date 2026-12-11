@@ -1,4 +1,5 @@
 import {activeShopEvent,claimSaleNotice} from '../../functions/shared/ShopEvents.js';
+import {layoutHudNotices} from './DailyHud.js';
 export function showSaleNotice(ui){
  const save=ui.saveSystem,key=save.getActiveStorageKey();
  ui._saleNoticePending=key;
@@ -9,7 +10,7 @@ export function showSaleNotice(ui){
  ui._saleNoticeCleanup?.();const note=document.createElement('button');note.type='button';note.className='sale-login-notice';note.setAttribute('aria-label',`${event.name}. Open the Gem Shop.`);
  const name=document.createElement('strong');name.textContent=event.name;const detail=document.createElement('span');detail.textContent=`Up to ${event.maxDiscount}% off selected collections`;note.append(name,detail);
  const anchor=document.getElementById('hud-coins');if(!anchor)return;document.getElementById('game-hud').append(note);document.documentElement.classList.add('sale-notice-active');
- const position=()=>{const r=anchor.getBoundingClientRect(),width=Math.min(270,innerWidth-24);note.style.width=width+'px';note.style.left=Math.max(12,Math.min(innerWidth-width-12,r.left))+'px';note.style.top=(r.bottom+10)+'px';document.documentElement.style.setProperty('--sale-clearance',(note.getBoundingClientRect().height+19)+'px');};
- let timer;const close=()=>{clearTimeout(timer);window.removeEventListener('resize',position);note.remove();document.documentElement.classList.remove('sale-notice-active');if(ui._saleNoticeCleanup===close)ui._saleNoticeCleanup=null;};ui._saleNoticeCleanup=close;
+ const position=layoutHudNotices;
+ let timer;const close=()=>{clearTimeout(timer);window.removeEventListener('resize',position);note.remove();document.documentElement.classList.remove('sale-notice-active');layoutHudNotices();if(ui._saleNoticeCleanup===close)ui._saleNoticeCleanup=null;};ui._saleNoticeCleanup=close;
  note.onclick=()=>{close();if(key===save.getActiveStorageKey())save.gemShop?.open('showcase');};position();window.addEventListener('resize',position);timer=setTimeout(close,8200);
 }

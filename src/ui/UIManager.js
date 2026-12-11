@@ -1,4 +1,6 @@
+import {settingsView,bindSettingsCategories} from './SettingsView.js';
 import {showSaleNotice} from './SaleNotice.js';
+import {updateDailyHud,animateDailyClaim} from './DailyHud.js';
 import {mountAnglerCategories} from './AnglerCategories.js';
 import {openCaptainProfile,openWardrobe,openProfileAtelier} from './CaptainProfile.js';
 import {updateProgressionUI,decorateCustomization,bindProgressionReview,bindProfileMotion} from './ProgressionUI.js';
@@ -367,7 +369,7 @@ export class UIManager {
           <span id="coin-amount">$0</span>
         </div>
 
-        <button class="gem-display" id="hud-gems" type="button" title="Gems and daily login reward" aria-label="Gems and daily login reward">${simpleIcon('gem')} <span id="gem-amount">0</span><span id="daily-ready" hidden aria-hidden="true">${DAILY_GIFT_BADGE}</span></button>
+        <button class="gem-display" id="hud-gems" type="button" title="Enter Starlight Emporium" aria-label="Enter Starlight Emporium with your gems">${simpleIcon('gem')} <span id="gem-amount">0</span></button>
         <div class="capacity-display" id="hud-capacity">
           <span class="basket-icon">${simpleIcon('bucket')}</span>
           <span id="capacity-amount">0 / 3</span>
@@ -877,7 +879,7 @@ export class UIManager {
   }
 
   bindEvents() {
-    document.getElementById('hud-gems')?.addEventListener('click', () => this.openDailyLogin());
+    document.getElementById('hud-gems')?.addEventListener('click', () => this.saveSystem.gemShop?.open('gems'));
     document.getElementById('btn-minimap')?.addEventListener('click', () => {
       if (this.minimapUI) {
         this.minimapUI.openChartNavigation();
@@ -1157,13 +1159,13 @@ export class UIManager {
       this._lastHudCoinValue = coins;
       this._setText('coin-amount', `$${formatHudNumber(coins)}`);
       const coinDisplay = this._getEl('hud-coins');
-      if (coinDisplay) coinDisplay.title = `Gold: $${coins.toLocaleString('en-US')}`;
+      if (coinDisplay) coinDisplay.title = `Gold: $${coins.toLocaleString('en-US')} · Enter Starlight Emporium`;
     }
     if (this._lastHudGemValue !== gems) {
       this._lastHudGemValue = gems;
       this._setText('gem-amount', formatHudNumber(gems));
       const gemDisplay = this._getEl('hud-gems');
-      if (gemDisplay) gemDisplay.title = `${gems.toLocaleString('en-US')} Gems - daily login reward`;
+      if (gemDisplay) gemDisplay.title = `${gems.toLocaleString('en-US')} Gems · Enter Starlight Emporium`;
     }
 
     const hudNow = performance.now();
@@ -1172,14 +1174,7 @@ export class UIManager {
       this._lastHudSlowCheck = hudNow;
       this._lastHudGameState = gameState;
       this.updateTrophyClaimIndicator();
-      const dailyAvailable = !!this.saveSystem.getDailyLoginStatus().available;
-      if (this._lastDailyAvailable !== dailyAvailable) {
-        this._lastDailyAvailable = dailyAvailable;
-        this._setHidden('daily-ready', !dailyAvailable);
-        const gemButton = this._getEl('hud-gems');
-        gemButton?.classList.toggle('daily-reward-ready', dailyAvailable);
-        gemButton?.setAttribute('aria-label', dailyAvailable ? 'Gems: daily reward ready to claim' : 'Gems and daily login reward');
-      }
+      updateDailyHud(this);
     }
 
     // Update atmospheric time & weather in HUD with descriptive hover tooltips
@@ -5086,13 +5081,14 @@ export class UIManager {
       <select data-${prefix}="${key}" aria-label="${config.label}">${config.choices.map(([value, label]) => `<option value="${value}" ${selected[key] === value ? 'selected' : ''}>${label}</option>`).join('')}</select></label>`).join('');
   }
 
-  openDailyLogin() {
+  openDailyLogin(fromSettings = false) {
     this.activeModal = 'daily';
     const save = this.saveSystem;
     const status = save.getDailyLoginStatus();
     const guest = accountManager.isGuest();
     const describe = reward => reward.gems+' Gems'+(reward.xp?' + '+reward.xp+' XP':'')+(reward.crates?.length?' + '+reward.crates.length+' sealed crates':'')+(reward.mysteryPrize?' + '+reward.mysteryPrize.name:'');
-    this.openModal('Daily Check In', renderDailyCalendar(save,status,guest));
+    this.openModal('Daily Check-In', `${fromSettings?'<button type="button" class="captain-return daily-settings-return" id="daily-back-settings">&larr; Back to settings</button>':''}${renderDailyCalendar(save,status,guest)}`);
+    document.getElementById('daily-back-settings')?.addEventListener('click',()=>this.openSettings());
 
     document.getElementById('open-gem-store').onclick = () => save.gemShop?.open();
     document.getElementById('claim-daily-gems').onclick = () => {
@@ -5102,10 +5098,12 @@ export class UIManager {
         this.showToast(`🎉 Check-in Claimed: ${describe(save.data.dailyLogin.lastReward)}`);
         accountManager.syncCloudSave();
       }
-      this.openDailyLogin();
+      this.openDailyLogin(fromSettings);
+      updateDailyHud(this);
+      if (gems) animateDailyClaim(this, save.data.dailyLogin.lastReward);
     };
     document.getElementById('collect-daily-crates')?.addEventListener('click', () => {
-      const count = save.collectDailyCrates(); this.showToast(count ? `${count} crates stored in your inventory.` : 'Free an inventory slot first.'); this.openDailyLogin();
+      const count = save.collectDailyCrates(); this.showToast(count ? `${count} crates stored in your inventory.` : 'Free an inventory slot first.'); this.openDailyLogin(fromSettings);
     });
   }
 
@@ -5863,76 +5861,11 @@ export class UIManager {
     const stats = this.saveSystem.data.stats;
     const settings = this.saveSystem.data.settings;
 
-    const modalBody = `
-      <div class="settings-wrapper">
-        <div class="settings-section settings-card-elevated">
-          <h3><span class="settings-sec-icon">${SETTINGS_ART.audio}</span> Audio Controls</h3>
-          <div class="setting-item setting-slider-row">
-            <label for="music-vol">Music Volume <span class="setting-val-pill" id="music-vol-val">${Math.round((settings.musicVolume ?? 0.5) * 100)}%</span></label>
-            <input type="range" id="music-vol" min="0" max="1" step="0.05" value="${settings.musicVolume}">
-          </div>
-          <div class="setting-item setting-slider-row">
-            <label for="sfx-vol">Sound Effects <span class="setting-val-pill" id="sfx-vol-val">${Math.round((settings.sfxVolume ?? 0.7) * 100)}%</span></label>
-            <input type="range" id="sfx-vol" min="0" max="1" step="0.05" value="${settings.sfxVolume}">
-          </div>
-        </div>
-
-        <div class="settings-section settings-card-elevated settings-preferences-card">
-          <h3><span class="settings-sec-icon">${SETTINGS_ART.preferences}</span> Fishing Preferences</h3>
-          <div class="setting-toggle-row">
-            <label for="setting-always-ask">Always ask on catch (Keep / Sell modal)</label>
-            <input type="checkbox" id="setting-always-ask" ${settings.alwaysAskOnCatch ? 'checked' : ''}>
-          </div>
-          <div class="setting-toggle-row">
-            <label for="setting-voyage-objective">Show fishing guidance &amp; next objective</label>
-            <input type="checkbox" id="setting-voyage-objective" ${!settings.hideVoyageObjective ? 'checked' : ''}>
-          </div>
-          <div class="setting-toggle-row">
-            <label for="setting-hide-traps">Hide Seabed Traps &amp; Buoys on Water</label>
-            <input type="checkbox" id="setting-hide-traps" ${settings.hideSeabedTraps ? 'checked' : ''}>
-          </div>
-          <div class="setting-toggle-row">
-            <label for="setting-hover-names">Show names on hover (fish, enemies &amp; objects)</label>
-            <input type="checkbox" id="setting-hover-names" ${settings.showHoverNames !== false ? 'checked' : ''}>
-          </div>
-          <div class="setting-toggle-row">
-            <label for="setting-legendary-rainbow">Spinning Rainbow Lights on Legendary &amp; Mythic Fish</label>
-            <input type="checkbox" id="setting-legendary-rainbow" ${!settings.disableLegendaryRainbowLights ? 'checked' : ''}>
-          </div>
-        </div>
-
-        <div class="settings-captain-pair">
-        <div class="settings-section settings-card-elevated settings-captain-card settings-account-card">
-          ${captainCosmeticsMarkup(this.saveSystem,accountManager.getCurrentUser()||'Guest captain')}
-          <h3><span class="settings-sec-icon">${SETTINGS_ART.cloudSave}</span> ${accountManager.isGuest() ? 'Keep Your Voyage' : 'Your Captain Account'}</h3>
-          <p id="cloud-save-status" class="settings-cloud-status">${escapeScoreboardText(accountManager.isGuest() ? 'Guest progress is saved locally in this browser.' : accountManager.cloudStatus)}</p>
-          <div class="settings-btn-row">
-            ${accountManager.isGuest() ? '<button class="btn btn-primary" id="btn-upgrade-guest">Create account &amp; keep progress</button>' : `<button class="btn btn-secondary" id="btn-recovery-email">Attach or change recovery email</button><button class="btn btn-primary" id="btn-cloud-save" ${accountManager.needsCloudSync() ? '' : 'hidden'}>${accountManager.cloudSession ? 'Sync pending progress' : 'Reconnect cloud save'}</button>`}
-          </div>
-          <p class="customize-note">${accountManager.isGuest() ? 'Convert this guest voyage into a captain account without starting over.' : 'Progress syncs automatically. Manual sync appears only when there is unsent progress or a connection needs attention.'}</p>
-        </div>
-        </div>
-
-<div class="settings-section settings-section-wide settings-epilogue-card"><h3>Opening voyage</h3><p class="settings-subcopy">Return to the starlit sea and the first words of your journey.</p><button class="btn btn-primary" id="btn-rewatch-intro">Rewatch Introduction</button></div>
-        ${this.saveSystem.hasSeenEndgame() ? `
-        <div class="settings-section settings-section-wide settings-epilogue-card">
-          <h3><span class="settings-sec-icon">${BOAT_UI_ART.tabSkins}</span> Abyss Epilogue &amp; End Credits</h3>
-          <p class="settings-subcopy">You reached the bottom of the Seven Seas. Relive the cosmic abyss journey and closing inscription.</p>
-          <button class="btn btn-primary" id="btn-rewatch-endgame">Rewatch End Credits</button>
-        </div>
-        ` : ''}
-
-        <div class="settings-section settings-section-wide settings-danger-card">
-          <h3><span class="settings-sec-icon">${SETTINGS_ART.danger}</span> Save Data Management</h3>
-          <div class="settings-danger-row">
-            <p class="settings-danger-warning">Resetting progress permanently erases your coins, level, upgrades, journal, fossils, and achievements.</p>
-            <button class="btn btn-danger" id="btn-trigger-reset">Reset All Game Progress</button>
-          </div>
-        </div>
-      </div>
-    `;
+    const modalBody = settingsView({settings,guest:accountManager.isGuest(),profile:captainCosmeticsMarkup(this.saveSystem,accountManager.getCurrentUser()||'Guest captain'),cloudStatus:accountManager.isGuest()?'Guest progress is saved locally in this browser.':accountManager.cloudStatus,cloudPending:accountManager.needsCloudSync(),cloudSession:accountManager.cloudSession,seenEndgame:this.saveSystem.hasSeenEndgame(),dailyStatus:this.saveSystem.getDailyLoginStatus()});
 
     this.openModal('Settings', modalBody);
+    bindSettingsCategories(document.querySelector('.harbor-settings'));
+    document.getElementById('settings-daily-checkin').onclick=()=>this.openDailyLogin(true);
     const unwatchCloud=accountManager.watchCloud(()=>{
       const button=document.getElementById('btn-cloud-save'),status=document.getElementById('cloud-save-status');
       if(button){button.hidden=!accountManager.needsCloudSync();button.textContent=accountManager.cloudSession?'Sync pending progress':'Reconnect cloud save';}

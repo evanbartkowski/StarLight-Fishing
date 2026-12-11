@@ -9,6 +9,7 @@ import { cosmeticCollection, collectionIllustration, drawCollectionVessel, drawC
 import { drawAngler } from '../data/CustomizationData.js';
 import { specimen } from '../ui/CatchCard.js';
 import { FISH_SPECIES } from '../data/FishData.js';
+import {drawMasterpieceAtmosphere} from './CollectionMasterpieces.js';
 
 const TAU = Math.PI * 2;
 const style = id => Object.hasOwn(COSMETICS, id) ? COSMETICS[id] : null;
@@ -112,7 +113,7 @@ export function startShopScene(canvas, ids, { vessel=0, hullStyle='standard', co
     const t=reduced?0:preview?.paused?(preview.frozenTime||0):(timestamp-start)/1000-(preview?.pausedDuration||0);
     const daytime=preview?.night===false;
     const bg=ctx.createLinearGradient(0,0,w,h);bg.addColorStop(0,daytime?'#7298b8':'#071527');bg.addColorStop(.55,daytime?'#b9c3cf':'#10172e');bg.addColorStop(1,daytime?'#667e9e':'#091d2b');ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
-    if(ready){ctx.save();ctx.globalAlpha=daytime?.3:1;ctx.drawImage(image,0,0,w,h);ctx.restore();}else{glow(ctx,w*.55,h*.37,w*.46,palette[1]);glow(ctx,w*.2,h*.3,w*.3,palette[0]);}
+    if(ready){ctx.save();ctx.globalAlpha=daytime?.3:1;ctx.drawImage(image,0,0,w,h);ctx.restore();drawMasterpieceAtmosphere(ctx,collection,w,h,t);}else{glow(ctx,w*.55,h*.37,w*.46,palette[1]);glow(ctx,w*.2,h*.3,w*.3,palette[0]);}
     const mode=preview?.mode||'voyage';
     const skyEffect=ids.find(id=>style(id)?.slot==='sky');if(skyEffect)drawCosmeticSky(ctx,skyEffect,w,h*.72,t,preview?.night!==false);
     if(['catch','treasure','transition'].includes(mode)){if(mode==='catch'&&displayFish[0]){const f=displayFish[0];f.x=w/2;f.y=h*.64+Math.sin(t*.7)*3;f.scale=Math.min(w/160,h/120);f.render(ctx,0);}const id=ids.find(id=>style(id)?.slot===mode);if(mode==='transition'){if(id)drawCosmeticPortal(ctx,id,w,h,reduced?.5:(t%3)/3);}else if(id)drawCosmeticMoment(ctx,id,mode,w/2,h*.62,Math.min(w*.2,h*.32),reduced?.42:(t%2.8)/2.8);if(!reduced)frame=requestAnimationFrame(draw);return;}

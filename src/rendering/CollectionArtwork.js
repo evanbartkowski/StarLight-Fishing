@@ -1,10 +1,12 @@
 import {drawSignatureGlyph,drawSignatureVessel,drawSignatureHook,drawSignatureTrail,drawSignatureWater,drawSignatureAquarium,signatureIllustration} from './SignatureArtwork.js';
 import { COLLECTION_BY_ID } from '../../functions/shared/CelestialCollections.js';
 import { COSMETICS } from '../../functions/shared/GemShopCatalog.js';
+import {masterpieceIllustration,drawEmberPhoenix} from './CollectionMasterpieces.js';
 const TAU=Math.PI*2;
 let artSerial=0;
 export const cosmeticCollection=id=>COLLECTION_BY_ID[COSMETICS[id]?.collectionId]||null;
 export function drawCollectionGlyph(ctx,motif,x,y,r,t,colors){
+ if(motif==='ember'){drawEmberPhoenix(ctx,x,y,r,t,colors);return;}
  if(drawSignatureGlyph(ctx,motif,x,y,r,t,colors))return;
  const[a,b,gold]=colors;ctx.save();ctx.translate(x,y);ctx.scale(r/20,r/20);ctx.strokeStyle=gold;ctx.fillStyle=b;ctx.lineWidth=.8;ctx.lineJoin='round';
  if(['sun','bloom','frost','glass'].includes(motif)){
@@ -78,6 +80,7 @@ export function drawCollectionAquarium(ctx,id,w,h,t=0){
 }
 export function collectionIllustration(collection,{backdrop=false}={}){
  const c=typeof collection==='string'?COLLECTION_BY_ID[collection]:collection;if(!c)return'';
+ const masterpiece=masterpieceIllustration(c,`masterpiece-${++artSerial}`,{backdrop});if(masterpiece)return masterpiece;
  if(c.signature)return signatureIllustration(c,`signature-${++artSerial}`);
  const[a,b,gold,deep,water]=c.colors,key=`collection-${++artSerial}`,stars=Array.from({length:62},(_,i)=>`<circle cx="${(i*137.3+29)%900}" cy="${15+(i*73.1)%255}" r="${i%9===0?1.5:.65}" fill="${i%4===0?gold:a}" opacity="${.2+(i%5)*.12}"/>`).join('');
  const arch=(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})" fill="${deep}" stroke="${gold}" stroke-width="1.2"><path d="M-49 132V8Q0-66 49 8V132H31V12Q0-38-31 12V132Z"/><path d="M-55 132H55M-55 123H55M-47 11H-30M30 11H47" fill="none"/><path d="M-21 124V25Q0-9 21 25V124" fill="${b}" fill-opacity=".12"/></g>`;

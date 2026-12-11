@@ -1,4 +1,5 @@
 import { renderEmporium, previewEmporium, previewCollection, previewCosmetic, revealEmporium } from './CelestialEmporium.js';
+import {updateDailyHud} from './DailyHud.js';
 import { accountManager } from '../systems/AccountManager.js';
 import { acceptServerSave } from '../systems/PremiumPurchases.js';
 import { soundManager } from '../audio/SoundManager.js';
@@ -139,7 +140,7 @@ export class GemShop {
       const previous=JSON.parse(localStorage.getItem(key)||'null'),pending=previous||{requestId:crypto.randomUUID()};localStorage.setItem(key,JSON.stringify(pending));
       const result=await(await this.backend).shopCall('claimGemShopGift',{requestId:pending.requestId});
       if(this.uid!==uid||storage!==this.save.getActiveStorageKey()||!this.matchesUser(uid))return false;
-      this.balance=result.gems;this.mergeOwnership(result.cosmetics||[]);this.dailyGift=result.dailyGift;this.clock={server:result.serverNow,local:performance.now()};this.save.save();localStorage.removeItem(key);
+      this.balance=result.gems;this.mergeOwnership(result.cosmetics||[]);this.dailyGift=result.dailyGift;this.clock={server:result.serverNow,local:performance.now()};this.save.save();localStorage.removeItem(key);updateDailyHud(this.ui);
       if(result.granted)this.reveal({sessionId:`gift_${result.dailyGift.day}`,source:'daily',name:'Your daily Tideglass gift',rewards:result.rewards});
       else{this.ui.showToast(result.duplicate&&result.dailyGift.available?"Previous gift recovered. Today's shop gift is ready to collect.":'Your shop gift is already collected today.');this.render();}
       return !!result.granted;
