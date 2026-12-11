@@ -96,7 +96,7 @@ export class GemShop {
     if(ITCH_BUILD)return;const generation=this.generation,key=this.save.getActiveStorageKey(),request=(this.refreshRequest||0)+1;this.refreshRequest=request;
     try{
       if(!accountManager.isGuest()){this.save.save();await accountManager.syncCloudSave();}
-      const data=await(await this.backend).shopCall('gemShopOffers',{catalogVersion:4});
+      const data=await(await this.backend).shopCall('gemShopOffers',{catalogVersion:5});
       if(request!==this.refreshRequest||generation!==this.generation||key!==this.save.getActiveStorageKey())return;
       this.clock={server:data.serverNow,local:performance.now()};this.checkoutAvailable=data.checkoutAvailable===true;this.event=data.event||null;this.offers=data.offers;this.pending=data.pending;this.dailyGift=data.dailyGift;this.firstPurchaseEligible=data.firstPurchaseEligible;this.showcase=data.showcase;this.authoritative=true;
       if(this.ui.activeModal==='gem-shop')this.render();
@@ -112,7 +112,7 @@ export class GemShop {
   }
   render(){return renderEmporium(this);}
   sceneOptions(){return{vessel:this.save.getUpgradeLevel('boatVessel'),hullStyle:this.save.getBoatHull?.()||'standard'};}
-  equip(id){const c=COSMETICS[id];normalizePremium(this.save.data);if(!c||!this.save.data.ownedPremiumCosmetics.includes(id))return;this.save.data.premiumLoadout[c.slot]=this.save.data.premiumLoadout[c.slot]===id?null:id;this.save.save();accountManager.syncCloudSave().catch(()=>{});soundManager.playButtonClick();this.render();}
+  equip(id,{render=true}={}){const c=COSMETICS[id];normalizePremium(this.save.data);if(!c||!this.save.data.ownedPremiumCosmetics.includes(id))return;this.save.data.premiumLoadout[c.slot]=this.save.data.premiumLoadout[c.slot]===id?null:id;this.save.save();accountManager.syncCloudSave().catch(()=>{});soundManager.playButtonClick();if(render)this.render();}
   previewCosmetic(id){return previewCosmetic(this,id);}
   preview(id,only=null){return previewEmporium(this,id,only);}
   async checkout(offerId){

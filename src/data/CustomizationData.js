@@ -1,3 +1,4 @@
+import {drawAnglerHeadwear} from '../rendering/AnglerHeadwear.js';
 import { getVesselLayout } from '../rendering/VesselRenderer.js';
 
 export const MERCHANT_EXCLUSIVE_HATS = new Set(['straw_hat', 'captain', 'tricorne', 'crown', 'star_witch']);
@@ -72,72 +73,7 @@ export function drawAngler(ctx, appearance, x = 0, y = 0, options = {}) {
     ctx.beginPath(); ctx.moveTo(-9, -26); ctx.lineTo(9, -26); ctx.lineTo(11, -2); ctx.lineTo(-11, -2); ctx.closePath(); ctx.fill();
     ctx.fillStyle = look.skin || '#fde6c8'; ctx.beginPath(); ctx.arc(0, -32, 7, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = look.hair || '#713f12'; ctx.beginPath(); ctx.arc(0, -34, 7, Math.PI, Math.PI * 2); ctx.fill(); ctx.fillRect(-7, -34, 3, 7);
-    if (look.hat && look.hat !== 'none') {
-      const hCol = look.hatColor || '#ca8a04';
-      ctx.fillStyle = hCol;
-      if (look.hat === 'straw_hat') {
-        ctx.fillStyle = '#fde68a';
-        ctx.beginPath(); ctx.ellipse(0, -35, 13.5, 2.8, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.arc(0, -36, 7.5, Math.PI, 0); ctx.fill();
-        ctx.fillStyle = hCol;
-        ctx.fillRect(-7.2, -37.5, 14.4, 2.3);
-      } else if (look.hat === 'captain') {
-        ctx.fillStyle = hCol;
-        ctx.beginPath(); ctx.moveTo(-8.5, -36); ctx.lineTo(-10, -43); ctx.quadraticCurveTo(0, -45.5, 10, -43); ctx.lineTo(8.5, -36); ctx.closePath(); ctx.fill();
-        ctx.fillStyle = '#0f172a';
-        ctx.fillRect(-8, -37, 16, 2.5);
-        ctx.fillRect(0, -36, 12.5, 2.6); // Visor peak
-        ctx.fillStyle = '#facc15';
-        ctx.beginPath(); ctx.arc(0, -40.5, 1.8, 0, Math.PI * 2); ctx.fill();
-      } else if (look.hat === 'tricorne') {
-        ctx.fillStyle = hCol === '#f8fafc' ? '#1e293b' : hCol;
-        ctx.beginPath();
-        ctx.moveTo(-12, -34.5);
-        ctx.quadraticCurveTo(-5, -45.5, 0, -44);
-        ctx.quadraticCurveTo(6, -45.5, 12, -34.5);
-        ctx.closePath();
-        ctx.fill();
-        ctx.strokeStyle = '#fbbf24';
-        ctx.lineWidth = 1.2;
-        ctx.stroke();
-        ctx.fillStyle = '#f43f5e';
-        ctx.beginPath(); ctx.ellipse(-7, -42, 4, 1.8, -0.45, 0, Math.PI * 2); ctx.fill();
-      } else if (look.hat === 'crown') {
-        ctx.fillStyle = '#facc15';
-        ctx.strokeStyle = '#b45309';
-        ctx.lineWidth = 0.8;
-        ctx.beginPath();
-        ctx.moveTo(-7.5, -35.5);
-        ctx.lineTo(-8.5, -43.5);
-        ctx.lineTo(-4, -39.5);
-        ctx.lineTo(0, -45);
-        ctx.lineTo(4, -39.5);
-        ctx.lineTo(8.5, -43.5);
-        ctx.lineTo(7.5, -35.5);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-        ctx.fillStyle = '#38bdf8';
-        ctx.beginPath(); ctx.arc(0, -39, 1.6, 0, Math.PI * 2); ctx.fill();
-      } else if (look.hat === 'star_witch') {
-        ctx.fillStyle = hCol;
-        ctx.beginPath(); ctx.ellipse(0, -35, 13.5, 2.5, -0.06, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath();
-        ctx.moveTo(-7.5, -35.5);
-        ctx.quadraticCurveTo(-4, -47, 5, -51);
-        ctx.quadraticCurveTo(3, -43, 7.5, -35.5);
-        ctx.closePath();
-        ctx.fill();
-        ctx.fillStyle = '#fde047';
-        ctx.fillRect(-6.5, -37.2, 13, 1.9);
-        ctx.beginPath(); ctx.arc(1.5, -43.5, 1.5, 0, Math.PI * 2); ctx.fill();
-      } else {
-        ctx.beginPath(); ctx.arc(0, -35, look.hat === 'beanie' ? 8 : 9, Math.PI, 0); ctx.fill();
-        if (look.hat === 'rainhat') ctx.fillRect(-13, -35, 26, 4);
-        else if (look.hat === 'cap') ctx.fillRect(-7, -35, 23, 3);
-        else { ctx.fillRect(-8, -36, 16, 4); ctx.beginPath(); ctx.arc(0, -45, 3, 0, Math.PI * 2); ctx.fill(); }
-      }
-    }
+    drawAnglerHeadwear(ctx,look.hat,look.hatColor);
     // Natural occasional eye blink
     const blinkCycle = (time % 4.5);
     ctx.fillStyle = '#0f172a';

@@ -1,7 +1,7 @@
 import {activeShopEvent} from './ShopEvents.js';
 import { COLLECTION_COSMETICS, COLLECTION_BY_ID, COSMETIC_SLOTS, collectionProducts, collectionPrice, showcaseWindow } from './CelestialCollections.js';
 // Shared display catalog. Only the server can authorize a checkout or award items.
-export const CATALOG_VERSION = 4;
+export const CATALOG_VERSION = 5;
 export const DAY = 86400000;
 const cosmetic = (id, name, slot, theme, description, colors) => Object.freeze({ id, name, slot, theme, description, colors });
 export const COSMETICS = Object.freeze(Object.fromEntries([
@@ -68,8 +68,8 @@ export function shopOffers(state = {}, now = Date.now(), { owned = [], createdAt
       const c=COLLECTION_BY_ID[product.collectionId],showcase=showcaseWindow(now),featured=showcase.collections.includes(c.id),active=c.signature?featured:!c.season||c.season===season||featured;
       let returnsAt=null;if(c.signature&&!active){for(let n=1;n<=5;n++){const next=showcaseWindow(showcase.endsAt+(n-1)*2*DAY);if(next.collections.includes(c.id)){returnsAt=next.startsAt;break;}}}
       const piece=!!product.pieceSlot,discount=piece?0:!active?0:c.signature?eventSale.signatureDiscount:c.moments?(c.id===['moonlit-reverie','ember-overture','aurora-depths'][eventSale.momentIndex]?eventSale.momentDiscount:(eventSale.promotional?35:15)):c.season?eventSale.collectionDiscount:featured?20:(c.baseDiscount??15),pricing=collectionPrice(c,cosmetics,discount,product.pieceSlot||null);
-      const section=piece?'pieces':c.supporter?'supporter':featured?'showcase':c.season?'collections-season':c.moments?'moments':c.signature?'signature':'realms';
-      const originalEnd=featured?showcase.endsAt:c.season===season?seasonEnd:null;const endsAt=discount?Math.min(originalEnd||Infinity,eventSale.endsAt):originalEnd;
+      const section=piece?'pieces':c.companionCollection?'companions':c.supporter?'supporter':featured?'showcase':c.season?'collections-season':c.moments?'moments':c.signature?'signature':'realms';
+      const originalEnd=featured?showcase.endsAt:c.season===season?seasonEnd:null;const endsAt=c.companionCollection?null:discount?Math.min(originalEnd||Infinity,eventSale.endsAt):originalEnd;
       return {productId:product.id,offerId:endsAt?`${product.id}_${section}_${endsAt}`:product.id,name:product.name,description:product.description,section,collectionId:c.id,pieceSlot:product.pieceSlot||null,signature:!!c.signature,returnsAt,season:c.season||null,amount:pricing.total,regularAmount:pricing.subtotal,discount,currency:'usd',endsAt,available:active,eligible:active&&(!c.realm||(Array.isArray(state.unlockedSeas)?state.unlockedSeas:[1]).includes(c.realm)),requirement:!active?'Returns in a future Showcase':c.realm?`Discover ${c.realmName}`:null,owned:owned.includes(product.id)||pricing.total===0,repeatable:false,pricing,rewards:{gems:piece?0:(c.gems||0),gold:piece?0:Math.min(c.goldCap||500000,scaledGold(c.goldUnits||0,state)),cosmetics:pricing.newItems}};
     }
     const pack = !product.cosmetics.length;

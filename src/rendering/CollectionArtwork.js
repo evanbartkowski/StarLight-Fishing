@@ -1,3 +1,6 @@
+import {realmCollectionArtwork} from './RealmCollectionArtwork.js';
+import {companionThumbnail} from './EmporiumCompanionArt.js';
+import {livingProfileScene} from '../ui/LivingProfileScenes.js';
 import {drawSignatureGlyph,drawSignatureVessel,drawSignatureHook,drawSignatureTrail,drawSignatureWater,drawSignatureAquarium,signatureIllustration} from './SignatureArtwork.js';
 import { COLLECTION_BY_ID } from '../../functions/shared/CelestialCollections.js';
 import { COSMETICS } from '../../functions/shared/GemShopCatalog.js';
@@ -9,13 +12,20 @@ export function drawCollectionGlyph(ctx,motif,x,y,r,t,colors){
  if(motif==='ember'){drawEmberPhoenix(ctx,x,y,r,t,colors);return;}
  if(drawSignatureGlyph(ctx,motif,x,y,r,t,colors))return;
  const[a,b,gold]=colors;ctx.save();ctx.translate(x,y);ctx.scale(r/20,r/20);ctx.strokeStyle=gold;ctx.fillStyle=b;ctx.lineWidth=.8;ctx.lineJoin='round';
- if(['sun','bloom','frost','glass'].includes(motif)){
+ if(motif==='sun'){
+  ctx.fillStyle=`${a}66`;ctx.beginPath();ctx.moveTo(0,13);ctx.bezierCurveTo(-31,6,-28,-12,-20,-13);ctx.bezierCurveTo(-20,-26,-8,-25,-6,-19);ctx.bezierCurveTo(-2,-31,7,-26,7,-19);ctx.bezierCurveTo(17,-27,23,-19,21,-13);ctx.bezierCurveTo(32,-10,27,7,0,13);ctx.fill();ctx.stroke();
+  ctx.globalAlpha=.65;for(let i=-3;i<=3;i++){ctx.beginPath();ctx.moveTo(0,12);ctx.quadraticCurveTo(i*3,-5,i*6,-18+Math.abs(i)*2);ctx.stroke();}ctx.globalAlpha=1;
+  const pearl=ctx.createRadialGradient(-2,7,0,0,9,7);pearl.addColorStop(0,'#fff7dc');pearl.addColorStop(1,gold);ctx.fillStyle=pearl;ctx.beginPath();ctx.ellipse(0,10,7,5,0,0,TAU);ctx.fill();
+  ctx.save();ctx.rotate(Math.sin(t*.2)*.045);for(let i=0;i<7;i++){const angle=Math.PI*1.1+i*Math.PI*.8/6;ctx.beginPath();ctx.moveTo(Math.cos(angle)*27,Math.sin(angle)*27-1);ctx.lineTo(Math.cos(angle)*30,Math.sin(angle)*30-1);ctx.stroke();}ctx.restore();
+ }else if(['bloom','frost','glass'].includes(motif)){
   const n=motif==='frost'?6:motif==='glass'?4:8;
   for(let i=0;i<n;i++){ctx.save();ctx.rotate(i*TAU/n+(motif==='sun'?t*.035:Math.sin(t*.3)*.08));ctx.beginPath();ctx.moveTo(0,-3);ctx.bezierCurveTo(-7,-10,-7,-16,0,-20);ctx.bezierCurveTo(7,-16,7,-10,0,-3);ctx.fillStyle=i%2?a:b;ctx.globalAlpha=.7+Math.sin(t*.8+i)*.08;ctx.fill();ctx.globalAlpha=1;ctx.stroke();if(motif==='frost'){ctx.beginPath();ctx.moveTo(0,-5);ctx.lineTo(0,-20);ctx.moveTo(-4,-12);ctx.lineTo(0,-15);ctx.lineTo(4,-12);ctx.stroke();}ctx.restore();}
   ctx.fillStyle=gold;ctx.beginPath();ctx.arc(0,0,3,0,TAU);ctx.fill();
  }else if(motif==='medusa'){
-  ctx.fillStyle=`${a}77`;ctx.beginPath();ctx.ellipse(0,-5,16,12,0,Math.PI,TAU);ctx.quadraticCurveTo(0,5,-16,-5);ctx.fill();ctx.stroke();
-  for(let i=0;i<7;i++){const xx=(i-3)*4;ctx.beginPath();ctx.moveTo(xx,-3);ctx.bezierCurveTo(xx+Math.sin(t+i)*4,8,xx-Math.cos(t+i)*6,14,xx+Math.sin(t*.6+i)*5,23-(i%3)*3);ctx.stroke();}
+  const bell=ctx.createRadialGradient(0,-5,1,0,-10,20);bell.addColorStop(0,`${a}aa`);bell.addColorStop(1,`${b}44`);ctx.fillStyle=bell;ctx.beginPath();ctx.moveTo(-18,-3);ctx.bezierCurveTo(-17,-28,17,-28,18,-3);for(let i=0;i<4;i++)ctx.quadraticCurveTo(14-i*9,2,9-i*9,-3);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.globalAlpha=.5;for(const xx of [-11,0,11]){ctx.beginPath();ctx.moveTo(xx,-3);ctx.quadraticCurveTo(xx*.7,-18,0,-22);ctx.stroke();}ctx.globalAlpha=1;
+  for(let i=0;i<6;i++){const xx=(i-2.5)*6;ctx.beginPath();ctx.moveTo(xx,-2);ctx.bezierCurveTo(xx+Math.sin(t+i)*4,8,xx-Math.cos(t+i)*6,17,xx+Math.sin(t*.6+i)*5,28-(i%3)*3);ctx.strokeStyle=i%2?gold:a;ctx.stroke();}
+  ctx.strokeStyle=a;ctx.lineWidth=2.6;ctx.globalAlpha=.42;for(const side of[-1,1]){ctx.beginPath();ctx.moveTo(side*4,0);ctx.bezierCurveTo(side*17,9,-side*10,13,side*5,21);ctx.quadraticCurveTo(side*12,25,side*4,30);ctx.stroke();}ctx.globalAlpha=1;
  }else if(motif==='atlantis'){
   ctx.beginPath();ctx.moveTo(0,20);ctx.lineTo(0,-20);ctx.moveTo(-12,-16);ctx.lineTo(-12,-5);ctx.quadraticCurveTo(0,3,12,-5);ctx.lineTo(12,-16);ctx.stroke();
   for(const xx of[-12,0,12]){ctx.fillStyle=a;ctx.beginPath();ctx.moveTo(xx,-23);ctx.lineTo(xx-3,-15);ctx.lineTo(xx+3,-15);ctx.closePath();ctx.fill();}
@@ -80,6 +90,8 @@ export function drawCollectionAquarium(ctx,id,w,h,t=0){
 }
 export function collectionIllustration(collection,{backdrop=false}={}){
  const c=typeof collection==='string'?COLLECTION_BY_ID[collection]:collection;if(!c)return'';
+ if(c.companionCollection)return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 440" class="celestial-poster companion-collection-art" role="img" aria-label="${c.name}">${livingProfileScene(c)}<ellipse cx="450" cy="334" rx="110" ry="14" fill="${c.colors[2]}" opacity=".1"/>${backdrop?'':`<image href="${companionThumbnail(c.pieces.familiar)}" x="220" y="55" width="460" height="320"/>`}</svg>`;
+ const realmArt=realmCollectionArtwork(c);if(realmArt)return realmArt;
  const masterpiece=masterpieceIllustration(c,`masterpiece-${++artSerial}`,{backdrop});if(masterpiece)return masterpiece;
  if(c.signature)return signatureIllustration(c,`signature-${++artSerial}`);
  const[a,b,gold,deep,water]=c.colors,key=`collection-${++artSerial}`,stars=Array.from({length:62},(_,i)=>`<circle cx="${(i*137.3+29)%900}" cy="${15+(i*73.1)%255}" r="${i%9===0?1.5:.65}" fill="${i%4===0?gold:a}" opacity="${.2+(i%5)*.12}"/>`).join('');

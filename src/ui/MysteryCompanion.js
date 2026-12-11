@@ -8,6 +8,9 @@ import { GROWTH_NAMES } from '../../functions/shared/CompanionLife.js';
 import {companionAppearance} from '../rendering/CompanionEvolutionArt.js';
 import {simpleIcon} from './SimpleIcons.js';
 import { premiumLook, drawCompanionRegalia } from '../rendering/GemShopArt.js';
+import {equippedCompanion} from '../../functions/shared/EmporiumCompanions.js';
+import {drawEmporiumCompanion,emporiumCompanionPose} from '../rendering/EmporiumCompanionArt.js';
+import {openCompanionCollection} from './CompanionCollection.js';
 
 const escape = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 const starfield = () => `<div class="bond-atmosphere" aria-hidden="true">${Array.from({length:18},(_,i)=>`<i style="--i:${i};--x:${(i*37+11)%100}%;--y:${(i*23+7)%100}%"></i>`).join('')}</div>`;
@@ -19,6 +22,7 @@ export class MysteryCompanion {
     this.service = service; this.ui = ui; this.world = world; this.sound = sound; this.time = 0; this.poll = 0; this.busy = false; this.postponed = false;
     this.surfaceButton = document.createElement('button'); this.surfaceButton.id = 'companion-surface-button'; this.surfaceButton.className = 'bond-surface-target'; this.surfaceButton.hidden = true;
     this.surfaceButton.addEventListener('click', () => this.open()); document.body.appendChild(this.surfaceButton);
+    this.shopPetButton=document.createElement('button');this.shopPetButton.className='bond-surface-target';this.shopPetButton.hidden=true;this.shopPetButton.addEventListener('click',()=>openCompanionCollection(this.ui));document.body.append(this.shopPetButton);
     window.addEventListener('online', () => service.refresh(true));
     this.life = new CompanionLifeUI(this);
   }
@@ -44,7 +48,11 @@ export class MysteryCompanion {
       else if (pendingReveal && this.service.save.data.level >= 35) this.showHatch(this.service.state);
     }
     this.life.update(dt, safe);
+    const pet=equippedCompanion(this.service.save.data);
+    this.shopPetButton.hidden=!safe||!pet;
+    if(pet){const p=this.premiumPose(pet);this.life.petButton.hidden=true;this.shopPetButton.style.left=`${p.x-31}px`;this.shopPetButton.style.top=`${p.y-31}px`;this.shopPetButton.style.width='62px';this.shopPetButton.style.height='62px';this.shopPetButton.setAttribute('aria-label',`${pet.name}: open Companion Collection`);this.shopPetButton.title=pet.name;}
   }
+  premiumPose(pet){return emporiumCompanionPose(pet,this.time,this.world.boat,this.layout(),this.world.worldWidth||innerWidth,this.world.surfaceY,this.reduced);}
   layout() { return getVesselLayout(this.service.save.getUpgradeLevel('boatVessel') || 0, this.world.boat.width, this.world.boat.height, this.service.save.getBoatHull()); }
   boxPose() {
     const width = this.world.worldWidth || innerWidth, halfWidth = this.layout().halfWidth;
@@ -57,7 +65,10 @@ export class MysteryCompanion {
   hitTest(x, y) { const p = this.boxPose(); return this.safe && !this.surfaceButton.hidden && Math.abs(x - p.x) <= 28 && Math.abs(y - p.y) <= 28; }
   render(ctx, cameraY, width, height) {
     const phase = this.service.phase, state = this.service.state;
-    if (phase === 'locked' || this.world.surfaceY - cameraY < -110 || this.world.surfaceY - cameraY > height + 100) return;
+    if (this.world.surfaceY - cameraY < -110 || this.world.surfaceY - cameraY > height + 100) return;
+    const pet=equippedCompanion(this.service.save.data);
+    if(pet){const p=this.premiumPose(pet);this.pose={...p,facingScale:1};this.poseId=pet.id;ctx.save();ctx.translate(p.x,p.y-cameraY);ctx.rotate(p.angle);drawEmporiumCompanion(ctx,pet.id,0,0,p.size,this.reduced?0:this.time);ctx.restore();}
+    if(phase==='locked')return;
     this.life.renderGift(ctx, cameraY);
     if (phase !== 'bonded' || !state?.revealed) {
       const p = this.boxPose(), box = phase === 'box';
@@ -80,7 +91,7 @@ export class MysteryCompanion {
       if (!this.reduced) this.drawParticles(ctx, '#dcd0ff', 5, 29);
       ctx.restore(); return;
     }
-    if (!state.visible || !this.service.verified) return;
+    if (pet || !state.visible || !this.service.verified) return;
     const v = companionVariant(state.variantId); if (!v) return;
     const targetPose = companionPose(v.id, this.reduced ? 0 : this.time, this.world.boat, this.layout(), width, this.world.currentSeaId);
     const action = this.life.behavior?.action;

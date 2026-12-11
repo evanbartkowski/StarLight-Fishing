@@ -15,7 +15,7 @@ export function layoutHudNotices() {
   if (sale) {
     const available = innerWidth - edge - (daily ? daily.getBoundingClientRect().right + 10 : edge);
     const stacked = daily && available < 175;
-    const width = Math.min(270, stacked ? usable : available);
+    const width = Math.min(248, stacked ? usable : available);
     sale.style.width = width + 'px';
     sale.style.left = Math.max(daily && !stacked ? daily.getBoundingClientRect().right + 10 : edge, Math.min(innerWidth - width - edge, coins.left)) + 'px';
     sale.style.top = Math.max(coins.bottom + 8, stacked ? daily.getBoundingClientRect().bottom + 8 : 0) + 'px';

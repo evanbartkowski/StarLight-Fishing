@@ -2,8 +2,9 @@ import {simpleIcon} from './SimpleIcons.js';
 import {titleBannerMarkup} from './TitleArtwork.js';
 import {PLAYER_TITLES} from '../data/CustomizationData.js';
 import {COSMETICS} from '../../functions/shared/GemShopCatalog.js';
-export const ANGLER_CATEGORIES=[['look','Angler skins','captain'],['headwear','Headwear','captain'],['rods','Fishing rods','anchor'],['titles','Titles','medal'],['borders','Borders','star'],['backgrounds','Backgrounds','moon'],['wardrobe','Wardrobe','gem']];
-export function anglerCategoryNav(active){return `<nav class="angler-category-nav" aria-label="Angler customization categories">${ANGLER_CATEGORIES.map(([id,label,icon])=>`<button type="button" data-angler-category="${id}" aria-pressed="${active===id}">${simpleIcon(icon)}<span>${label}</span></button>`).join('')}</nav>`;}
+import {recordArtwork} from './VoyageRecordArt.js';
+export const ANGLER_CATEGORIES=[['look','Angler skins','captain'],['headwear','Headwear','captain'],['rods','Fishing rods','anchor'],['titles','Titles','medal'],['wardrobe','Cosmetic Collection','gem']];
+export function anglerCategoryNav(active){return `<nav class="angler-category-nav" aria-label="Angler customization categories">${ANGLER_CATEGORIES.map(([id,label])=>`<button type="button" data-angler-category="${id}" aria-pressed="${active===id}">${recordArtwork({look:'angler',headwear:'headwear',rods:'totalCasts',titles:'goldCrowns',wardrobe:'wardrobe'}[id])}<span>${label}</span></button>`).join('')}</nav>`;}
 export function bindAnglerCategoryNav(ui){document.querySelectorAll('[data-angler-category]').forEach(b=>b.onclick=()=>b.dataset.anglerCategory==='wardrobe'?ui.openWardrobe():ui.openAppearance(b.dataset.anglerCategory));}
 export function mountAnglerCategories(ui,category){
  const studio=document.querySelector('.appearance-studio');if(!studio)return;

@@ -18,7 +18,7 @@ test('the server style allowlist agrees with every client catalog and excludes e
 });
 test('premium loadouts persist known owned items and reject unknown or wrong-slot styles',()=>{
  const d=normalizePremium({ownedPremiumCosmetics:['moonwake','moonwake','unknown','orrery'],premiumLoadout:{vessel:'moonwake',hook:'moonwake',fishing:'starfall'}});
- assert.deepEqual(d.ownedPremiumCosmetics,['moonwake','orrery']);assert.deepEqual(d.premiumLoadout,{vessel:'moonwake',hook:null,companion:null,fishing:null,water:null,title:null,profile:null,aquarium:null,catch:null,line:null,transition:null,treasure:null,sky:null});
+ assert.deepEqual(d.ownedPremiumCosmetics,['moonwake','orrery']);assert.deepEqual(d.premiumLoadout,{vessel:'moonwake',hook:null,companion:null,fishing:null,water:null,title:null,profile:null,aquarium:null,catch:null,line:null,transition:null,treasure:null,sky:null,familiar:null});
  assert.ok(Object.values(COSMETICS).every(c=>!('luck'in c)&&!('bonus'in c)));
 });
 test('bundle gold grows gradually, remains capped and has no unlimited repeatable paid gold source',()=>{

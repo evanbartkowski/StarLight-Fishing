@@ -28,7 +28,8 @@ export function bindProfileMotion(ui,root){
  if(typeof IntersectionObserver==='undefined'||!root?.querySelectorAll)return;
  const observer=new IntersectionObserver(entries=>entries.forEach(e=>e.target.classList.toggle('captain-motion-visible',e.isIntersecting)),{rootMargin:'20px'});
  root.querySelectorAll('.captain-portrait-card,.profile-style-preview,.wardrobe-art').forEach(el=>{el.classList.add('captain-motion-managed');observer.observe(el);});
- const previous=ui._activeModalCleanup;ui._activeModalCleanup=()=>{observer.disconnect();previous?.();};
+ const visibility=()=>root.classList.toggle('captain-motion-suspended',document.hidden||!!globalThis.__starlightSettings?.reducedMotion);visibility();document.addEventListener('visibilitychange',visibility);
+ const previous=ui._activeModalCleanup;ui._activeModalCleanup=()=>{observer.disconnect();document.removeEventListener('visibilitychange',visibility);previous?.();};
 }
 export function profileReturnButton(ui,root=document.getElementById('modal-content')){
  if(!root||root.querySelector('.captain-return'))return;

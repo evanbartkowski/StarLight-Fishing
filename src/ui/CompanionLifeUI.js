@@ -1,3 +1,4 @@
+import {equippedCompanion} from '../../functions/shared/EmporiumCompanions.js';
 import { COMPANION_SPECIES, companionVariant, companionBonuses } from '../../functions/shared/CompanionCatalog.js';
 import { companionStory, GROWTH_NAMES, GROWTH_LEVELS } from '../../functions/shared/CompanionLife.js';
 import { companionSVG, companionSprite } from '../rendering/MysteryCompanionArt.js';
@@ -24,7 +25,7 @@ export class CompanionLifeUI {
     const o=this.owner,s=this.service.state,v=companionVariant(s?.variantId);
     const identity=`${this.service.key}:${v?.id}`;
     if(identity!==this.identity) {this.identity=identity;this.behavior=v?new CompanionBehavior(v.speciesId):null;this.dismissedStage=0;this.previousRealms=null;this.stopSound?.();this.lastAction=null;}
-    const active=!!(safe&&v&&s.revealed&&s.visible&&this.service.verified);
+    const active=!!(safe&&!equippedCompanion(this.service.save.data)&&v&&s.revealed&&s.visible&&this.service.verified);
     this.behavior?.update(Math.min(dt,50)/1000,active&&!o.reduced);
     if(this.behavior?.action!==this.lastAction) {this.lastAction=this.behavior?.action;if(active&&this.lastAction&&!o.reduced)this.cue(v.speciesId);}
     this.petButton.hidden=!active||!o.pose;
