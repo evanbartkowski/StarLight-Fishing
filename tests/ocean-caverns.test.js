@@ -247,7 +247,9 @@ test('/cave works in any realm, Astral Shimmerfall caves render wall stars, and 
   const djinnSp = MYTHICAL_RARE_CREATURES.find(c => c.id === 'ocean_djinn');
   const djinn = new Fish(djinnSp, 500, 1600, { surfaceY: 220 });
   djinn.evasionCooldown = 0;
-  djinn.update(16, 1000, { state: 'DESCENDING', x: 580, y: 1600 }, null);
+  // Random specimen sizes change collision radii. Approach outside that radius
+  // while staying inside the mythical evasion range, rather than relying on 80px.
+  djinn.update(16, 1000, { state: 'DESCENDING', x: djinn.x + Math.max(95, djinn.radius + 48), y: 1600 }, null);
   assert.ok(djinn._smokeClouds.length >= 6, 'Ocean Djinn releases a smoke cloud screen');
   assert.equal(djinn._evadeUses, 1);
 
@@ -255,7 +257,7 @@ test('/cave works in any realm, Astral Shimmerfall caves render wall stars, and 
   const witch = new Fish(witchSp, 500, 2200, { surfaceY: 220 });
   witch.evasionCooldown = 0;
   const startX = witch.x;
-  witch.update(16, 1000, { state: 'DESCENDING', x: 580, y: 2200 }, null);
+  witch.update(16, 1000, { state: 'DESCENDING', x: witch.x + Math.max(95, witch.radius + 48), y: 2200 }, null);
   assert.ok(witch._warpRings.length >= 2, 'Deep-Sea Witch leaves warp rings on teleport');
   assert.ok(Math.abs(witch.x - startX) <= 150, 'Mythical blink distance remains reachable on screen');
 });
