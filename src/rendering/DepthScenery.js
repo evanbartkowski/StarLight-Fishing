@@ -270,17 +270,19 @@ export function drawDepthScenery(ctx, realm, cameraY, surfaceY, width, height, t
       ctx.restore();
     }
 
-    // Secondary reef rock & kelp/coral shelf in the opposite half so mid-waters feel alive
-    const midDepth = zone.minDepth + span * 0.65;
-    const my = surfaceY + midDepth * 15 - cameraY;
-    if (my >= -140 && my <= height + 140) {
-      const oppSide = zone.index % 2 ? 0.78 : 0.22;
-      ctx.save();
-      ctx.translate(width * oppSide, my);
-      ctx.globalAlpha *= softRealm ? 0.13 : 0.2;
-      drawRocks(ctx, zone.color, 0.75, softRealm);
-      drawCoralCluster(ctx, zone.color, time + zone.index, softRealm);
-      ctx.restore();
+    // Secondary reef rock & kelp/coral shelf in the opposite half (significantly rarer in Realm 1)
+    if (!softRealm || zone.index % 3 === 0) {
+      const midDepth = zone.minDepth + span * 0.65;
+      const my = surfaceY + midDepth * 15 - cameraY;
+      if (my >= -140 && my <= height + 140) {
+        const oppSide = zone.index % 2 ? 0.78 : 0.22;
+        ctx.save();
+        ctx.translate(width * oppSide, my);
+        ctx.globalAlpha *= softRealm ? 0.10 : 0.2;
+        drawRocks(ctx, zone.color, 0.75, softRealm);
+        drawCoralCluster(ctx, zone.color, time + zone.index, softRealm);
+        ctx.restore();
+      }
     }
   }
 }

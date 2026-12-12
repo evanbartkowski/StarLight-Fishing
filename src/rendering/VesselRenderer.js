@@ -323,7 +323,7 @@ function getDeckLayout(vessel = 0, bW = 140, bH = 40, hullStyle = 'standard') {
 
 function resolvePalette(v, skinOrOpts, customColors) {
   const defaults = [
-    { hull: '#9a3412', trim: '#fbbf24', sail: '#f8fafc', secondary: '#78350f', cabin: '#78350f', glow: '#fbbf24' },
+    { hull: '#7c5a41', trim: '#b89b72', sail: '#f8fafc', secondary: '#593f2d', cabin: '#5c412e', glow: '#f3cf8a' },
     { hull: '#78350f', trim: '#fef08a', sail: '#f8fafc', secondary: '#b45309', cabin: '#b45309', glow: '#fbbf24' },
     { hull: '#1e3a8a', trim: '#38bdf8', sail: '#f8fafc', secondary: '#f8fafc', cabin: '#78350f', glow: '#fbbf24' },
     { hull: '#0f3a5d', trim: '#38bdf8', sail: '#0f172a', secondary: '#f8fafc', cabin: '#f1f5f9', glow: '#fbbf24' },
@@ -1801,59 +1801,197 @@ export function drawVesselHull(ctx, vessel = 0, bW = 140, bH = 40, time = 0, ski
 
     } else {
       // ==========================================
-      // TIER 0: WEATHERED DINGHY (Starter)
+      // TIER 0: WEATHERED DINGHY (Simple beaten-up wooden starter rowboat)
       // ==========================================
-      const ow = hw * 0.92;
+      const ow = hw * 0.96;
+      const sternX = -ow * 0.50;
+      const bowX = ow * 0.56;
 
-      ctx.fillStyle = '#271004';
+      // Subtle inner hull hollow & tucked wooden oar behind front gunwale
+      ctx.fillStyle = '#3b281c';
       ctx.beginPath();
-      ctx.moveTo(-ow * 0.42, h * 0.58);
-      ctx.quadraticCurveTo(0, h * 0.88, ow * 0.44, h * 0.48);
-      ctx.lineTo(ow * 0.42, h * 0.58);
-      ctx.quadraticCurveTo(0, h * 0.98, -ow * 0.4, h * 0.68);
+      ctx.moveTo(sternX + 2, -10.2);
+      ctx.quadraticCurveTo(0, -6.5, bowX - 3, -11.8);
+      ctx.lineTo(bowX - 7, -6.5);
+      ctx.quadraticCurveTo(0, -3.5, sternX + 5, -5.5);
       ctx.closePath();
       ctx.fill();
+
+      // Simple tucked weathered wooden oar resting inside the gunwale
+      ctx.save();
+      ctx.strokeStyle = '#9c7c58';
+      ctx.lineWidth = 2.1;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-ow * 0.30, -11.5);
+      ctx.lineTo(ow * 0.16, -8.5);
+      ctx.stroke();
+      ctx.fillStyle = '#8b6a48';
+      ctx.strokeStyle = '#473121';
+      ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      ctx.ellipse(-ow * 0.35, -12.0, 5.2, 2.0, 0.12, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      // Simple worn middle wooden thwart bench
+      ctx.fillStyle = '#6c4d36';
+      ctx.fillRect(-17, -11.2, 32, 4.4);
+      ctx.fillStyle = 'rgba(232, 210, 178, 0.22)';
+      ctx.fillRect(-16, -11.0, 30, 1.1);
+      ctx.strokeStyle = '#382518';
+      ctx.lineWidth = 0.9;
+      ctx.strokeRect(-17, -11.2, 32, 4.4);
+
+      // Humble worn tarred keel strip along the shallow hull bottom
+      ctx.fillStyle = '#241810';
+      ctx.beginPath();
+      ctx.moveTo(-ow * 0.41, 14.5);
+      ctx.quadraticCurveTo(0, 22.8, ow * 0.42, 12.2);
+      ctx.lineTo(ow * 0.40, 15.2);
+      ctx.quadraticCurveTo(0, 25.4, -ow * 0.39, 17.4);
+      ctx.closePath();
+      ctx.fill();
+
+      // Main low-slung weathered wooden rowboat hull path
+      const traceDinghyHull = () => {
+        ctx.beginPath();
+        ctx.moveTo(sternX, -10.2);
+        ctx.lineTo(-ow * 0.43, 15.2);
+        ctx.quadraticCurveTo(-ow * 0.04, 23.0, ow * 0.43, 12.6);
+        ctx.quadraticCurveTo(ow * 0.53, 2.5, bowX, -12.2);
+        ctx.quadraticCurveTo(ow * 0.08, -7.8, sternX, -10.2);
+        ctx.closePath();
+      };
 
       ctx.fillStyle = pal.hull;
-      ctx.beginPath();
-      ctx.moveTo(-ow * 0.5, -8);
-      ctx.lineTo(-ow * 0.42, h * 0.6);
-      ctx.quadraticCurveTo(0, h * 0.8, ow * 0.44, h * 0.5);
-      ctx.lineTo(ow * 0.52, -8);
-      ctx.closePath();
+      traceDinghyHull();
       ctx.fill();
-      drawHullCraftsmanship(ctx, pal, ow * .52, h, time, v);
 
-      ctx.strokeStyle = 'rgba(0, 0, 0, 0.35)';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(-ow * 0.46, 0);
-      ctx.quadraticCurveTo(0, 10, ow * 0.48, 0);
-      ctx.moveTo(-ow * 0.44, 7);
-      ctx.quadraticCurveTo(0, 17, ow * 0.46, 6);
-      ctx.stroke();
+      // Clipped weathered timber shading, lapstrake seams, patch planks, waterline stain & iron nails
+      ctx.save();
+      traceDinghyHull();
+      ctx.clip();
 
-      ctx.strokeStyle = '#451a03';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(-ow * 0.5, -8);
-      ctx.lineTo(ow * 0.52, -8);
-      ctx.stroke();
+      // Natural sun-faded upper hull to damp darker waterline gradient
+      const woodGrad = ctx.createLinearGradient(0, -12, 0, 23);
+      woodGrad.addColorStop(0, 'rgba(235, 212, 178, 0.24)');
+      woodGrad.addColorStop(0.45, 'rgba(0, 0, 0, 0)');
+      woodGrad.addColorStop(0.78, 'rgba(28, 38, 34, 0.28)');
+      woodGrad.addColorStop(1, 'rgba(14, 20, 22, 0.56)');
+      ctx.fillStyle = woodGrad;
+      ctx.fillRect(-ow * 0.65, -16, ow * 1.35, 44);
 
-      if (pal.hasCustomAccent) {
-        ctx.strokeStyle = pal.trim;
-        ctx.lineWidth = 2.4;
+      // Apply any equipped cosmetic finish cleanly inside the hull silhouette
+      if (pal.skinEffect && pal.skinEffect !== 'classic') {
+        drawHullCraftsmanship(ctx, pal, ow * 0.54, h, time, v);
+      }
+
+      // Three uneven hand-built lapstrake plank seams with faint weathered edge catchlight
+      for (let i = 0; i < 3; i++) {
+        const py = -3.2 + i * 6.4;
+        ctx.strokeStyle = 'rgba(26, 17, 11, 0.52)';
+        ctx.lineWidth = 1.05;
         ctx.beginPath();
-        ctx.moveTo(-ow * 0.46, -2);
-        ctx.quadraticCurveTo(0, 5, ow * 0.48, -2);
+        ctx.moveTo(-ow * 0.54, py);
+        ctx.quadraticCurveTo(0, py + 5.2, ow * 0.58, py - 1.4);
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(236, 214, 182, 0.16)';
+        ctx.lineWidth = 0.6;
+        ctx.beginPath();
+        ctx.moveTo(-ow * 0.54, py + 1.0);
+        ctx.quadraticCurveTo(0, py + 6.2, ow * 0.58, py - 0.4);
         ctx.stroke();
       }
 
-      ctx.fillStyle = '#78350f';
-      ctx.fillRect(-24, -12, 48, 6);
-      ctx.fillStyle = pal.trim;
-      ctx.fillRect(-ow * 0.25, -10, 4, 3);
-      ctx.fillRect(ow * 0.25, -10, 4, 3);
+      // Vertical plank butt joints
+      ctx.strokeStyle = 'rgba(24, 15, 9, 0.42)';
+      ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      ctx.moveTo(-ow * 0.18, -2.5); ctx.lineTo(-ow * 0.17, 4.0);
+      ctx.moveTo(ow * 0.14, 3.8); ctx.lineTo(ow * 0.15, 10.5);
+      ctx.moveTo(-ow * 0.05, 10.6); ctx.lineTo(-ow * 0.04, 17.5);
+      ctx.stroke();
+
+      // Two mismatched nailed repair patch boards for honest beaten-up character
+      const drawPatch = (px, py, pw, ph, rot, fill) => {
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.rotate(rot);
+        ctx.fillStyle = fill;
+        ctx.strokeStyle = 'rgba(26, 16, 10, 0.62)';
+        ctx.lineWidth = 0.85;
+        ctx.fillRect(-pw * 0.5, -ph * 0.5, pw, ph);
+        ctx.strokeRect(-pw * 0.5, -ph * 0.5, pw, ph);
+        // Four tiny rusted iron nail heads
+        ctx.fillStyle = '#201916';
+        for (const [nx, ny] of [[-pw * 0.36, -ph * 0.25], [pw * 0.36, -ph * 0.25], [-pw * 0.36, ph * 0.25], [pw * 0.36, ph * 0.25]]) {
+          ctx.beginPath();
+          ctx.arc(nx, ny, 0.72, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      };
+      drawPatch(-ow * 0.24, 5.4, 11.5, 5.2, 0.09, '#553a28');
+      drawPatch(ow * 0.22, -0.8, 10.0, 4.6, -0.07, '#967657');
+
+      // Subtle weathered wood-grain hairline checks & scuffs
+      ctx.strokeStyle = 'rgba(24, 15, 10, 0.36)';
+      ctx.lineWidth = 0.75;
+      ctx.beginPath();
+      ctx.moveTo(-ow * 0.04, -5.0); ctx.lineTo(ow * 0.06, -3.5); ctx.lineTo(ow * 0.09, -4.1);
+      ctx.moveTo(ow * 0.04, 8.2); ctx.lineTo(ow * 0.16, 7.6);
+      ctx.stroke();
+
+      // Subtle damp salt/moss waterline band near the bottom
+      ctx.fillStyle = 'rgba(32, 54, 48, 0.28)';
+      ctx.fillRect(-ow * 0.56, 11.5, ow * 1.15, 14);
+
+      // Optional thin hand-painted accent stripe only if the player equipped custom paint/skin
+      if (pal.hasCustomAccent) {
+        ctx.strokeStyle = pal.trim;
+        ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        ctx.moveTo(-ow * 0.49, -5.2);
+        ctx.quadraticCurveTo(0, -0.6, ow * 0.54, -6.5);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Crisp dark weathered hull outline
+      ctx.strokeStyle = '#332217';
+      ctx.lineWidth = 1.25;
+      traceDinghyHull();
+      ctx.stroke();
+
+      // Rough-hewn dark oak gunwale cap rail with small worn pale scuffs
+      ctx.strokeStyle = '#3f2a1c';
+      ctx.lineWidth = 3.0;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(sternX, -10.2);
+      ctx.quadraticCurveTo(ow * 0.08, -7.8, bowX, -12.2);
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(220, 198, 166, 0.34)';
+      ctx.lineWidth = 0.85;
+      ctx.beginPath();
+      ctx.moveTo(sternX + 4, -10.5);
+      ctx.quadraticCurveTo(-ow * 0.12, -9.2, -ow * 0.02, -9.0);
+      ctx.moveTo(ow * 0.16, -9.5);
+      ctx.quadraticCurveTo(ow * 0.36, -10.4, bowX - 3, -12.4);
+      ctx.stroke();
+
+      // Small worn notch chip in the gunwale timber
+      ctx.fillStyle = '#251810';
+      ctx.beginPath();
+      ctx.moveTo(ow * 0.08, -9.5);
+      ctx.lineTo(ow * 0.11, -8.1);
+      ctx.lineTo(ow * 0.14, -9.4);
+      ctx.closePath();
+      ctx.fill();
     }
 
     // Fine fittings stay behind the angler, trinkets, and all companion families.
@@ -1862,8 +2000,8 @@ export function drawVesselHull(ctx, vessel = 0, bW = 140, bH = 40, time = 0, ski
     drawVesselSignature(ctx,atmosphereLayout,pal,time);
     drawDeckIllumination(ctx,atmosphereLayout,pal,typeof skinColor==='object'?skinColor?.night||0:0,time);
 
-    // Lantern for tiers 0 through 4
-    if (pal.hullStyle === 'standard' && v < 5) {
+    // Lantern accent for upgraded small craft (tiers 1 through 4); Tier 0 uses its humble low bow lantern only.
+    if (pal.hullStyle === 'standard' && v >= 1 && v < 5) {
       const lanternX = v >= 3 ? 16 : 0;
       const lanternY = v >= 3 ? -24 : -24;
       drawGlowDot(ctx, lanternX, lanternY, 3.8, pal.glow);

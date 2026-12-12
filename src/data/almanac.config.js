@@ -73,7 +73,7 @@ export const ZONE_ALMANAC_DATA = {
   sea_1: {
     id: 'sea_1',
     numId: 1,
-    name: 'Sunlit Shoals',
+    name: 'Dawnkissed Shores',
     subtitle: 'Where the First Light Finds Us',
     icon: '🏝️',
     depthRange: '0 - 45m',
@@ -119,7 +119,7 @@ export const ZONE_ALMANAC_DATA = {
   sea_2: {
     id: 'sea_2',
     numId: 2,
-    name: 'Bioluminescent Trench',
+    name: 'Luminara Abyss',
     subtitle: 'Life Beyond the Last Light',
     icon: '🔮',
     depthRange: '45 - 105m',
@@ -219,7 +219,7 @@ export const ZONE_ALMANAC_DATA = {
   sea_4: {
     id: 'sea_4',
     numId: 4,
-    name: 'Sunken Atlantis',
+    name: 'Forgotten Throne of Atlantis',
     subtitle: 'What the Sea Refused to Forget',
     icon: '🏛️',
     depthRange: '180 - 280m',
@@ -267,7 +267,7 @@ export const ZONE_ALMANAC_DATA = {
   sea_5: {
     id: 'sea_5',
     numId: 5,
-    name: 'Whispering Aether Sea',
+    name: 'Divine Aether Sea',
     subtitle: 'Where Horizons Learn to Dream',
     icon: '🪶',
     depthRange: '280 - 410m',
@@ -303,7 +303,7 @@ export const ZONE_ALMANAC_DATA = {
   sea_6: {
     id: 'sea_6',
     numId: 6,
-    name: 'Hellfire Trench',
+    name: 'Hellfire Abyss',
     subtitle: 'The Fire Beneath All Things',
     icon: '🌋',
     depthRange: '410 - 530m',
@@ -339,8 +339,8 @@ export const ZONE_ALMANAC_DATA = {
   sea_7: {
     id: 'sea_7',
     numId: 7,
-    name: 'Eldritch Chrono Void',
-    subtitle: 'Where Time Becomes the Tide',
+    name: 'Eternal Horizon',
+    subtitle: 'The Godless Expanse',
     icon: '🌌',
     depthRange: '530 - 660m+',
     themeColor: '#38bdf8',
@@ -450,7 +450,7 @@ export function getZoneProgress(zoneId, saveSystem) {
   if (!saveSystem.data.zonePerks) {
     saveSystem.data.zonePerks = {};
   }
-  const perkUnlocked = !!saveSystem.data.zonePerks[zone.perk.id];
+  const perkUnlocked = completed && !!saveSystem.data.zonePerks[zone.perk.id];
 
   return {
     caught,

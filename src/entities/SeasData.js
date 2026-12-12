@@ -1,10 +1,11 @@
 // SeasData.js — The Seven Fantasy Seas
 // Rich world data, environmental aesthetics, gates, coordinates, and hotspots
+import { REALM_PROGRESSION } from '../data/BalanceConfig.js';
 
 export const FANTASY_SEAS = [
   {
     id: 1,
-    name: 'Sunlit Shoals',
+    name: 'Dawnkissed Shores',
     subtitle: 'Where the First Light Finds Us',
     icon: '🏝️',
     coordinates: "42° 18' N, 70° 52' W",
@@ -35,7 +36,7 @@ export const FANTASY_SEAS = [
   },
   {
     id: 2,
-    name: 'Bioluminescent Trench',
+    name: 'Luminara Abyss',
     subtitle: 'Life Beyond the Last Light',
     icon: '🔮',
     coordinates: "28° 44' N, 64° 19' W",
@@ -97,7 +98,7 @@ export const FANTASY_SEAS = [
   },
   {
     id: 4,
-    name: 'Sunken Atlantis',
+    name: 'Forgotten Throne of Atlantis',
     subtitle: 'What the Sea Refused to Forget',
     icon: '🏛️',
     coordinates: "34° 05' N, 25° 40' E",
@@ -128,7 +129,7 @@ export const FANTASY_SEAS = [
   },
   {
     id: 5,
-    name: 'Whispering Aether Sea',
+    name: 'Divine Aether Sea',
     subtitle: 'Where Horizons Learn to Dream',
     icon: '🪶',
     coordinates: "02° 33' N, 110° 15' E",
@@ -159,7 +160,7 @@ export const FANTASY_SEAS = [
   },
   {
     id: 6,
-    name: 'Hellfire Trench',
+    name: 'Hellfire Abyss',
     subtitle: 'The Fire Beneath All Things',
     icon: '🌋',
     coordinates: "19° 25' S, 175° 38' W",
@@ -190,8 +191,8 @@ export const FANTASY_SEAS = [
   },
   {
     id: 7,
-    name: 'Eldritch Chrono Void',
-    subtitle: 'Where Time Becomes the Tide',
+    name: 'Eternal Horizon',
+    subtitle: 'The Godless Expanse',
     icon: '🌌',
     coordinates: "??° ??' ??, ??° ??' ??",
     minDepth: 530,
@@ -234,12 +235,13 @@ export function getDepthSubZone(depth, maxDepth = 600) {
   return DEPTH_SUBZONES.find(zone => ratio < zone.maxRatio) || DEPTH_SUBZONES.at(-1);
 }
 
-// Preserve the free starter realm and already purchased unlocks.
-const baselineFees = [0, 2000, 17500, 35000, 70000, 140000, 1000000];
-const realmReqLevels = [10, 12, 20, 30, 37, 42, 50];
-FANTASY_SEAS.forEach((sea, index) => {
-  sea.gates.reqLevel = realmReqLevels[index] ?? Math.round(10 + index * 40 / (FANTASY_SEAS.length - 1));
-  sea.gates.unlockFee = baselineFees[index] * (index < 3 ? 2 : index >= 4 ? 3 : 1);
+// Preserve the free starter realm and already purchased unlocks; source fees and levels from BalanceConfig.
+FANTASY_SEAS.forEach((sea) => {
+  const prog = REALM_PROGRESSION[sea.id];
+  if (prog) {
+    sea.gates.reqLevel = prog.reqLevel;
+    sea.gates.unlockFee = prog.unlockFee;
+  }
 });
 
 export function getSeaById(id) {

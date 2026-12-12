@@ -443,7 +443,7 @@ export const SHOP_ART = {
  * 2. SEVEN FANTASY SEAS REALM DESTINATION ART
  */
 export const REALM_ART = {
-  // Sea 1: Sunlit Shoals — Tropical turquoise atoll, palm island & golden sun
+  // Sea 1: Dawnkissed Shores — Tropical turquoise atoll, palm island & golden sun
   1: svgWrap(`
     <defs>
       <linearGradient id="sea1Sky" x1="0" y1="0" x2="0" y2="30" gradientUnits="userSpaceOnUse">
@@ -464,7 +464,7 @@ export const REALM_ART = {
     <path d="M0 42c8-1 16 1 24 0s16 0 24-1v7H0v-6z" fill="#0284c7"/>
   `),
 
-  // Sea 2: Bioluminescent Trench — Glowing photophore jellyfish & neon corals
+  // Sea 2: Luminara Abyss — Glowing photophore jellyfish & neon corals
   2: svgWrap(`
     <defs>
       <linearGradient id="sea2Deep" x1="0" y1="0" x2="0" y2="48" gradientUnits="userSpaceOnUse">
@@ -510,7 +510,7 @@ export const REALM_ART = {
     <path d="M0 40c8-2 16 2 24 0s16 2 24 0v8H0v-8z" fill="#4338ca"/>
   `),
 
-  // Sea 4: Sunken Atlantis — Submerged classical marble columns & emerald reef
+  // Sea 4: Forgotten Throne of Atlantis — Submerged classical marble columns & emerald reef
   4: svgWrap(`
     <defs>
       <linearGradient id="sea4Atlan" x1="0" y1="0" x2="0" y2="48" gradientUnits="userSpaceOnUse">
@@ -532,7 +532,7 @@ export const REALM_ART = {
     <circle cx="24" cy="14" r="2" fill="#facc15"/>
   `),
 
-  // Sea 5: Whispering Aether Sea — Floating sky-island clouds & lilac horizon
+  // Sea 5: Divine Aether Sea — Floating sky-island clouds & lilac horizon
   5: svgWrap(`
     <defs>
       <linearGradient id="sea5Aether" x1="0" y1="0" x2="0" y2="48" gradientUnits="userSpaceOnUse">
@@ -553,7 +553,7 @@ export const REALM_ART = {
     <circle cx="34" cy="12" r="2" fill="#f472b6"/>
   `),
 
-  // Sea 6: Hellfire Trench — Smoldering volcano core, molten vents & basalt
+  // Sea 6: Hellfire Abyss — Smoldering volcano core, molten vents & basalt
   6: svgWrap(`
     <defs>
       <linearGradient id="sea6Magma" x1="0" y1="0" x2="0" y2="48" gradientUnits="userSpaceOnUse">
@@ -575,7 +575,7 @@ export const REALM_ART = {
     <circle cx="32" cy="14" r="1.5" fill="#ef4444"/>
   `),
 
-  // Sea 7: Eldritch Chrono Void — Time dilation vortex & prismatic aurora void
+  // Sea 7: Eternal Horizon — Time dilation vortex & prismatic aurora void
   7: svgWrap(`
     <defs>
       <linearGradient id="sea7Void" x1="0" y1="0" x2="0" y2="48" gradientUnits="userSpaceOnUse">

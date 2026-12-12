@@ -78,7 +78,7 @@ export class ParticleSystem {
     this.hitMarkers.push({ x, y, color, life: .32 });
   }
 
-  addFloatingText(text, x, y, color = '#ffffff', fontSize = 16, glowColor = null) {
+  addFloatingText(text, x, y, color = '#ffffff', fontSize = 16, glowColor = null, subtitle = null) {
     if (this.floatingTexts.length >= 24) this.floatingTexts.shift();
     this.floatingTexts.push({
       text,
@@ -90,6 +90,7 @@ export class ParticleSystem {
       color,
       fontSize,
       glowColor,
+      subtitle,
     });
   }
 
@@ -272,6 +273,14 @@ export class ParticleSystem {
 
       ctx.fillStyle = ft.color;
       ctx.fillText(ft.text, ft.x, drawY);
+      if (ft.subtitle) {
+        const subSize = Math.max(11, Math.round((ft.fontSize || 16) * 0.68));
+        ctx.font = `600 ${subSize}px 'Outfit', 'Segoe UI', sans-serif`;
+        ctx.lineWidth = 2.5;
+        ctx.strokeText(ft.subtitle, ft.x, drawY + (ft.fontSize || 16) + 3);
+        ctx.fillStyle = '#e0f2fe';
+        ctx.fillText(ft.subtitle, ft.x, drawY + (ft.fontSize || 16) + 3);
+      }
       ctx.restore();
     }
     ctx.restore();

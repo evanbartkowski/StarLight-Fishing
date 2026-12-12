@@ -48,7 +48,14 @@ export class CompanionSystem {
         if (this.accounts.isGuest()) throw new Error('Sign in to a captain account to securely save your lifelong companion.');
         const outboxKey = `${key}_pending_companion_discovery`;
         const recovery = action === 'collect' && this.storage.getItem(outboxKey);
-        if (!recovery) { this.save.save(); await this.accounts.syncCloudSave(); }
+        if (!recovery) {
+          const existingRaw = this.storage.getItem(key);
+          const sess = this.accounts.cloudSession;
+          if (!existingRaw || !sess || sess.snapshot !== existingRaw || JSON.stringify(this.save.data) !== existingRaw) {
+            this.save.save();
+          }
+          await this.accounts.syncCloudSave();
+        }
         if (this.ensureIdentity() !== key || this.generation !== generation) return null;
         if (action === 'collect') {
           const session = this.accounts.cloudSession, raw = this.storage.getItem(key);
@@ -63,15 +70,20 @@ export class CompanionSystem {
             if (!state?.settlement?.snapshot || !Number.isSafeInteger(state.settlement.revision)) throw new Error('Reconnect to recover your saved treasure.');
             const result = state.settlement;
             this.save.data = JSON.parse(result.snapshot); session.revision = result.revision; session.snapshot = result.snapshot;
-            this.save.save(); this.storage.setItem(`${key}_cloud_revision`, String(result.revision));
+            this.storage.setItem(`${key}_cloud_revision`, String(result.revision));
             this.storage.removeItem(outboxKey); state.collectedReward = result.reward; delete state.settlement;
+            this._justSettledLevel = this.save.data.level;
           } finally { session.busy = false; }
         } else state = await (await this.loadBackend()).invoke({ action, ...values });
       }
       if (this.ensureIdentity() !== key || this.generation !== generation) return null;
       if (!state || !['locked', 'box', 'egg', 'bonded'].includes(state.phase) || (state.phase === 'bonded' && !companionVariant(state.variantId))) throw new Error('Your companion could not be verified. Reconnect and try again.');
       this.state = state; this.verified = true; this.error = '';
-      this.save.checkAchievements?.();
+      if (typeof this.save.checkAchievements === 'function') {
+        this.save._batchSave = true;
+        try { this.save.checkAchievements(); } finally { this.save._batchSave = false; }
+      }
+      this.save.save();
       const awaitingMilestoneSync = (state.phase === 'locked' && this.save.data.level >= 25) || (state.phase === 'egg' && this.save.data.level >= 35);
       this.nextSync = Date.now() + (awaitingMilestoneSync ? 2500 : 60000);
       this.onChange?.(state);

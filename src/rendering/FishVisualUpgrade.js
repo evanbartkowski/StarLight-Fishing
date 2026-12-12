@@ -1,6 +1,6 @@
 import {drawCrabAnatomy,drawEelAnatomy,drawRayAnatomy} from './AquaticAnatomy.js';
 // Modular visual overhaul for fallback fish shapes, generic classes (eel, ray, shark, swordfish, narwhal),
-// and Hellfire Trench styling. Flip ENHANCED_FISH_VISUALS to false to instantly restore classic rendering.
+// and Hellfire Abyss styling. Flip ENHANCED_FISH_VISUALS to false to instantly restore classic rendering.
 import {lureIntensity,isAlbinoCreature} from './CreatureRadiance.js';
 export const ENHANCED_FISH_VISUALS = true;
 

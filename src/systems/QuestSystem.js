@@ -18,7 +18,8 @@ const FIXED_REALMS = {
 
 export function questReward(def, realmId, target = null) {
   const profile = REALM_PROFILES[realmId] || REALM_PROFILES[1];
-  const realmMultiplier = Math.sqrt(profile.commonValue / 6);
+  const baseCommon = REALM_PROFILES[1]?.commonValue || 10;
+  const realmMultiplier = Math.sqrt(profile.commonValue / baseCommon);
   const xpMult = profile.xpMultiplier || 1;
   const baseCoins = def.rewardCoins || 100;
   const baseXp = def.rewardXp || 50;
@@ -115,7 +116,7 @@ export class QuestSystem {
       const isComplete = state.current >= target;
       const baseDesc = getQuestDescriptionForRealm(def, state.realmId, target);
       const sea = getSeaById(state.realmId);
-      const seaName = sea?.name || 'Sunlit Shoals';
+      const seaName = sea?.name || 'Dawnkissed Shores';
       const seaIcon = sea?.icon || '🏝️';
 
       const appendSea = !baseDesc.toLowerCase().includes(seaName.toLowerCase()) && !baseDesc.toLowerCase().includes(`sea ${state.realmId}`);

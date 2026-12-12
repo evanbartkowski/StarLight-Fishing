@@ -2,6 +2,7 @@ import { drawMermaid } from '../rendering/MermaidArtwork.js';
 import {updateCreatureRadiance,drawCreatureWake,drawCreatureAccent,isAlbinoCreature} from '../rendering/CreatureRadiance.js';
 import {drawHollowFish} from '../rendering/HollowCreatureArtwork.js';
 import {drawCavernFish} from '../rendering/CavernCreatureArtwork.js';
+import {drawCoralReefCreature} from '../rendering/CoralReefArtwork.js';
 import { SANCTUARY_GENES } from '../../functions/shared/SanctuaryCatalog.js';
 import { drawMoonlitKoi } from '../rendering/MoonlitKoiArtwork.js';
 import { intersectsFishSweep } from './FishHitGeometry.js';
@@ -19,6 +20,7 @@ import { RARITY_CONFIG } from '../data/FishData.js';
 import { calculateCrown, getCrownMultiplier } from '../data/legendaries.js';
 import { soundManager } from '../audio/SoundManager.js';
 import { rollCatchTraits, depthRewardMultiplier } from '../systems/CatchTraits.js';
+import { computeCatchSpecialMultiplier } from '../data/BalanceConfig.js';
 import { drawMarineCreature } from '../rendering/MarineCreatureSilhouettes.js';
 import { getFishAnatomy, drawDistinctFish } from '../rendering/FishAnatomy.js';
 import { renderFishEasterEggOverlay } from '../systems/EasterEggs.js';
@@ -164,10 +166,13 @@ export class Fish {
     this.rareTraitLabel = pickedTrait?.label || null;
     this.rareTraitMult = pickedTrait?.valueMult || 1;
 
-    // Bigger fish sell for exponentially more + crown bonus (boosted +35% for rewarding fishing)
+    // Bigger fish sell for more + crown/shiny/rare-trait bonuses compressed smoothly against runaway stacking
     const sizeMultiplier = Math.pow(sizeRatio, 1.85);
-    let val = Math.round(species.baseValue * Math.min(1.8, sizeMultiplier) * Math.min(1.5, crownMult) * (this.isShiny ? 2 : 1) * (this.rareTraitMult || 1));
-    // Depth scaling: deeper catches yield higher reward multipliers
+    const rawSpecial = Math.min(1.8, sizeMultiplier) * Math.min(1.5, crownMult) * (this.isShiny ? 2 : 1) * (this.rareTraitMult || 1);
+    this._rawSpecialMult = rawSpecial;
+    this._appliedSpecialMult = computeCatchSpecialMultiplier(rawSpecial);
+    let val = Math.round(species.baseValue * this._appliedSpecialMult);
+    // Depth scaling: deeper catches yield higher reward multipliers (sub-exponential cap)
     const depthBonusMult = depthRewardMultiplier(this.depthMeters);
     this.value = Math.max(2, Math.round(val * (options.valueMultiplier || 1) * depthBonusMult));
     const isCaldera = this.zone === 6 || species.zone === 6 || species.realmId === 6 || (species.id && species.id.startsWith('realm_6_')) || (species.id && species.id.includes('caldera'));
@@ -938,7 +943,11 @@ export class Fish {
       this.weightClass = traits.weightClass;
       this.mutation = traits.mutation;
       this.weight = Math.round(this.weight * traits.weightMultiplier * 100) / 100;
-      this.value = Math.max(1, Math.round(this.value * traits.weightMultiplier * traits.sellMultiplier));
+      const baseSpecial = this._rawSpecialMult || 1;
+      const prevApplied = this._appliedSpecialMult || computeCatchSpecialMultiplier(baseSpecial);
+      const nextApplied = computeCatchSpecialMultiplier(baseSpecial * traits.weightMultiplier * traits.sellMultiplier);
+      const effectiveTraitRatio = prevApplied > 0 ? nextApplied / prevApplied : (traits.weightMultiplier * traits.sellMultiplier);
+      this.value = Math.max(1, Math.round(this.value * effectiveTraitRatio));
     }
     this.state = 'HOOKED';
     this.hook = hook;
@@ -1187,32 +1196,37 @@ export class Fish {
           ctx.restore();
         }
       } else if (isMythicFish) {
-        drawAura(ctx, t, '#a855f7', 64, 0.74, '#cffafe');
-        ctx.save();
-        ctx.scale(1, 0.62);
-        const hueShift = (t * 24) % 360;
-        const mythGrad = ctx.createRadialGradient(0, 0, 3, 0, 0, 58);
-        mythGrad.addColorStop(0, 'rgba(236, 254, 255, 0.36)');
-        mythGrad.addColorStop(0.38, `hsla(${(192 + hueShift * 0.25) % 360}, 92%, 72%, 0.22)`);
-        mythGrad.addColorStop(0.72, `hsla(${(282 + hueShift * 0.25) % 360}, 86%, 68%, 0.14)`);
-        mythGrad.addColorStop(1, 'rgba(139, 92, 246, 0)');
-        ctx.fillStyle = mythGrad;
-        ctx.beginPath();
-        ctx.arc(0, 0, 58, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
+        const isGoldMythic = s.id === 'golden_coelacanth';
+        drawAura(ctx, t, isGoldMythic ? '#f59e0b' : '#a855f7', 64, isGoldMythic ? 0.76 : 0.74, isGoldMythic ? '#fef08a' : '#cffafe');
+        if (!isGoldMythic) {
+          ctx.save();
+          ctx.scale(1, 0.62);
+          const hueShift = (t * 24) % 360;
+          const mythGrad = ctx.createRadialGradient(0, 0, 3, 0, 0, 58);
+          mythGrad.addColorStop(0, 'rgba(236, 254, 255, 0.36)');
+          mythGrad.addColorStop(0.38, `hsla(${(192 + hueShift * 0.25) % 360}, 92%, 72%, 0.22)`);
+          mythGrad.addColorStop(0.72, `hsla(${(282 + hueShift * 0.25) % 360}, 86%, 68%, 0.14)`);
+          mythGrad.addColorStop(1, 'rgba(139, 92, 246, 0)');
+          ctx.fillStyle = mythGrad;
+          ctx.beginPath();
+          ctx.arc(0, 0, 58, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
 
-        if (!hideRainbow) {
+        if (!hideRainbow && !this.isAquarium && !this._inTank) {
           ctx.save();
           ctx.globalCompositeOperation = 'lighter';
           for (let ring = 0; ring < 2; ring++) {
             ctx.save();
             ctx.rotate(ring === 0 ? 0.2 : -0.22);
             ctx.scale(1, 0.56);
-            ctx.strokeStyle = ring === 0 ? 'rgba(103, 232, 249, 0.36)' : 'rgba(232, 121, 249, 0.32)';
+            ctx.strokeStyle = isGoldMythic
+              ? (ring === 0 ? 'rgba(253, 224, 71, 0.38)' : 'rgba(251, 191, 36, 0.30)')
+              : (ring === 0 ? 'rgba(103, 232, 249, 0.36)' : 'rgba(232, 121, 249, 0.32)');
             ctx.lineWidth = 1.3;
             ctx.beginPath();
-            ctx.arc(0, 0, ring === 0 ? 49 : 41, 0, Math.PI * 2);
+            ctx.arc(0, 0, isGoldMythic ? (ring === 0 ? 42 : 35) : (ring === 0 ? 49 : 41), 0, Math.PI * 2);
             ctx.stroke();
             ctx.restore();
           }
@@ -1220,7 +1234,7 @@ export class Fish {
             const angle = i * (Math.PI / 3) + t * 0.26;
             const px = Math.cos(angle) * 46;
             const py = Math.sin(angle) * 26;
-            drawRainbowStarSparkle(ctx, px, py, i % 2 === 0 ? 2.1 : 1.55, t * 0.8 + i, 185 + i * 28, 0.68);
+            drawRainbowStarSparkle(ctx, px, py, i % 2 === 0 ? 2.1 : 1.55, t * 0.8 + i, isGoldMythic ? 42 + i * 6 : 185 + i * 28, 0.68);
           }
           ctx.restore();
         }
@@ -1246,7 +1260,7 @@ export class Fish {
       ctx.restore();
     }
 
-    // Ethereal celestial aura and selective orbiting stardust motes reserved for rarer Chrono Void species
+    // Ethereal celestial aura and selective orbiting stardust motes reserved for rarer Eternal Horizon species
     if (!hideRainbow && isVoidFish && isRareOrHigher && !isLegendary && !isHooked) {
       ctx.save();
       const auraRadius = s.isLeviathan ? 88 : 44;
@@ -1299,6 +1313,7 @@ export class Fish {
       }
       ctx.restore();
     }
+    const suppressTrailingDots = s.shape === 'puffin' || s.id === 'realm_1_atlantic_puffin' || s.shape === 'eel' || s.shape === 'ribbon_eel' || s.shape === 'star_ribbon' || /\beel\b/i.test(s.name || '');
     // Trailing rainbow stars reserved for legendary/rainbow; only a select few other fish show subtle dots
     if (!hideRainbow && !isHooked && (isRainbow || isLegendary)) {
       ctx.save();
@@ -1312,7 +1327,7 @@ export class Fish {
         drawRainbowStarSparkle(ctx, px, py, pSize, pRot, sparkHue, 0.85);
       }
       ctx.restore();
-    } else if (!isHooked && this.hasDotTrail && isRareOrHigher) {
+    } else if (!isHooked && !suppressTrailingDots && this.hasDotTrail && isRareOrHigher) {
       ctx.save();
       const t = this.wiggleTimer;
       ctx.fillStyle = isEpic ? '#f472b6' : '#67e8f9';
@@ -1327,7 +1342,7 @@ export class Fish {
     }
 
     // Fantasy species particle trail (only select showcase species)
-    if (!isHooked && this.hasDotTrail && hasFantasyTrail(s)) {
+    if (!isHooked && !suppressTrailingDots && this.hasDotTrail && hasFantasyTrail(s)) {
       ctx.save();
       const trail = s.fantasyTrail;
       const t = this.wiggleTimer;
@@ -1414,7 +1429,7 @@ export class Fish {
       secondary = `hsl(${(vHue + 180) % 360}, 95%, 78%)`;
       finColor = `hsla(${(vHue + 80) % 360}, 95%, 72%, 0.85)`;
     } else if (isVoidFish && !s.isLeviathan && !this.mutation && !this.isShiny) {
-      // Calm cosmic sheen for casual common/uncommon Chrono Void fish (no rapid swirl)
+      // Calm cosmic sheen for casual common/uncommon Eternal Horizon fish (no rapid swirl)
       primary = this.bodyColors[0] || '#4f46e5';
       secondary = this.bodyColors[1] || '#818cf8';
       finColor = this.bodyColors[2] || '#38bdf8';
@@ -1479,6 +1494,7 @@ export class Fish {
     ctx.beginPath();
 
     const isCustomMarine = drawAberrationFish(ctx, this, this.wiggleTimer) || drawMoonlitKoi(ctx,s,this.wiggleTimer,this) || drawExoticFishArtwork(ctx,s,this.wiggleTimer,this) || drawTrenchFishArtwork(ctx,s,this.wiggleTimer) || drawMermaid(ctx, s, this.wiggleTimer, this) || drawSeahorse(ctx,s,this.wiggleTimer,this) || drawShoalsFish(ctx, s, primary, secondary, finColor, this.wiggleTimer, this) ||
+      drawCoralReefCreature(ctx, s, primary, secondary, finColor, this.wiggleTimer, this) ||
       drawBespokeSpecies(ctx, s, primary, secondary, finColor, this.wiggleTimer, this) ||
       drawChronoVoidFish(ctx, s, primary, secondary, finColor, this.wiggleTimer, this) ||
       drawRareEncounterCreature(ctx, s, primary, secondary, finColor, this.wiggleTimer, this) ||
@@ -1747,12 +1763,12 @@ export class Fish {
       // Abyssal Star-Weaver: Celestial translucent ribbon eel
       ctx.ellipse(0, 0, 36, 7, 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = '#ffffff';
-      for (let st = -24; st <= 24; st += 12) {
-        ctx.beginPath();
-        ctx.arc(st, Math.sin(this.wiggleTimer * 2 + st) * 3, 1.8, 0, Math.PI * 2);
-        ctx.fill();
-      }
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(-28, 0);
+      ctx.quadraticCurveTo(0, Math.sin(this.wiggleTimer * 1.6) * 2.2, 28, 0);
+      ctx.stroke();
     } else if (s.shape === 'mossback_turtle') {
       // Kelpback Turtle / Mossback Turtle: Adorable leafy sea turtle with gentle rowing flippers & sparkling eyes
       const turtleWiggle = Math.sin(this.wiggleTimer * 2.2);
@@ -2624,7 +2640,7 @@ export class Fish {
       }
     }
 
-    // Hellfire Trench: Unique, species-tailored volcanic and lava monster artwork
+    // Hellfire Abyss: Unique, species-tailored volcanic and lava monster artwork
     if (this.isCaldera && !isHooked) {
       if (ENHANCED_FISH_VISUALS && renderCalderaEnhancedAccent(ctx, this, primary, secondary, finColor)) {
         // Enhanced Caldera glow/veins already keep eyes & silhouettes sharp
@@ -2783,7 +2799,7 @@ export class Fish {
       }
     }
 
-    // Eldritch Chrono Void: Super mythical celestial constellation artwork for select Realm 7 fish
+    // Eternal Horizon: Super mythical celestial constellation artwork for select Realm 7 fish
     if (!hideRainbow && isVoidFish && !isHooked && this.hasOrbitingStars) {
       ctx.save();
       const t = this.wiggleTimer;

@@ -2,17 +2,17 @@
 // connecting rare species to Starlight Fishing's realms, relics, and cosmic phenomena.
 
 const REALM_LORE_TIES = {
-  1: 'Mariners in Sunlit Shoals say its scales catch the same pale gleam as the midnight Ghost Ship when it drifts across the moonlit swell.',
-  2: 'Explorers of the Bioluminescent Trench link its lantern glow to sunken Atlantis beacons swallowed centuries ago.',
+  1: 'Mariners in Dawnkissed Shores say its scales catch the same pale gleam as the midnight Ghost Ship when it drifts across the moonlit swell.',
+  2: 'Explorers of the Luminara Abyss link its lantern glow to Forgotten Throne of Atlantis beacons swallowed centuries ago.',
   3: 'Astral stargazers chart its migration beside the Fish Constellation that wakes above Shimmerfall on clear nights.',
   4: 'Old Atlantean Forge tablets depict this creature circling clockwork vaults before the city sank beneath the waves.',
-  5: 'Sky-whalers of Whispering Aether claim it rides the warm updrafts between the floating cloud palaces at dusk.',
+  5: 'Sky-whalers of Divine Aether Sea claim it rides the warm updrafts between the floating cloud palaces at dusk.',
   6: 'Caldera smiths believed its heat-tempered scales once cooled beside the Obsidian Tablets forged inside the magma vents.',
-  7: 'Chrono Void navigators whisper that sightings herald tears in tide-time, carrying echoes from every sunken realm below.',
+  7: 'Eternal Horizon navigators whisper that sightings herald tears in tide-time, carrying echoes from every sunken realm below.',
 };
 
 const SPECIES_LORE_TIES = {
-  star_weaver: 'Woven from spilled constellation threads above Whispering Aether, it knots shattered starlight back into the abyss.',
+  star_weaver: 'Woven from spilled constellation threads above Divine Aether Sea, it knots shattered starlight back into the abyss.',
   mossback_leviathan: 'Ancient cartographers carved early sea charts directly onto the coral ridges of its shell during calm dawn fogs.',
   aurora_sailfin: 'Its prismatic sail splits sunken starlight cascades into rainbow beacons visible from Astral Shimmerfall to the surface.',
   golden_coelacanth: 'Outliving seven sunken empires, fossils matching its armored fins still rest in the Captain\'s Museum.',

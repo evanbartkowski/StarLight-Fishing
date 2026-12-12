@@ -45,6 +45,15 @@ const motifs={
  diamond:'<path d="m16 2 12 14-12 14L4 16Z" fill="currentColor"/>',
  spade:'<path d="M16 2C11 9-2 17 6 24q6 3 10-4-1 6-5 9h10q-4-3-5-9 4 7 10 4C34 17 21 9 16 2Z" fill="currentColor"/>',
  club:'<path d="M16 19C0 31-5 11 9 13-1-3 33-3 23 13c14-2 9 18-7 6-1 5-2 8-5 10h10q-4-3-5-10Z" fill="currentColor"/>',
+ aberration:'<circle cx="16" cy="16" r="11" fill="#4c1d95" stroke="#c084fc" stroke-width="1.5"/><path d="M16 7a6 6 0 0 1 5.5 8.5l4 2.5a10 10 0 0 0-9.5-11Zm-6.8 3.2A6 6 0 0 0 10 18.5l-4 2.2a10 10 0 0 1 3.2-10.5Zm13.6 10.6a6 6 0 0 1-9.6 3l-2.4 3.8a10 10 0 0 0 12-6.8Z" fill="#e9d5ff"/><circle cx="16" cy="16" r="2.6" fill="#2e1065" stroke="#f5d0fe" stroke-width="1.1"/>',
+ gift:'<rect x="5" y="13" width="22" height="15" rx="3" fill="#2b6777" stroke="#8fd8d2" stroke-width="1.4"/><rect x="4" y="10" width="24" height="5" rx="2" fill="#d9b26f" stroke="#fff0c4" stroke-width="1.2"/><path d="M16 10v18" stroke="#f5d58c" stroke-width="2.5"/><path d="M16 10C10 10 8 4 12 4s4 6 4 6Zm0 0c6 0 8-6 4-6s-4 6-4 6Z" fill="#f5d58c" stroke="#b58f5e" stroke-width="1.1"/>',
+ crown_gold:'<path d="m4 24 2-13 6 5 4-10 4 10 6-5 2 13Z" fill="#f3c669" stroke="#9e6d24" stroke-width="1.5"/><rect x="5" y="23" width="22" height="4" rx="1.5" fill="#d99b38" stroke="#9e6d24" stroke-width="1.2"/><circle cx="16" cy="5" r="1.8" fill="#fff0c4"/><circle cx="6" cy="10" r="1.5" fill="#fff0c4"/><circle cx="26" cy="10" r="1.5" fill="#fff0c4"/>',
+ crown_silver:'<path d="m5 24 2-11 5.5 4.5 3.5-8.5 3.5 8.5 5.5-4.5 2 11Z" fill="#cfe2ef" stroke="#648399" stroke-width="1.4"/><rect x="6" y="23" width="20" height="3.5" rx="1.5" fill="#9fb9cc" stroke="#648399" stroke-width="1.2"/><circle cx="16" cy="8" r="1.6" fill="#f8fafc"/>',
+ bait:'<path d="M7 22c2-7 8-8 10-3s5 7 9 3c2-2 1-5-1-6" fill="none" stroke="#f09b9b" stroke-width="4" stroke-linecap="round"/><path d="M7 22c2-7 8-8 10-3s5 7 9 3" fill="none" stroke="#fbcfe8" stroke-width="1.3" stroke-linecap="round"/><path d="M22 8v10a4 4 0 0 1-8 0" fill="none" stroke="#93c5fd" stroke-width="1.8" stroke-linecap="round"/>',
+ hourglass:'<path d="M9 5h14M9 27h14M11 5c0 7 5 9 5 11s-5 4-5 11M21 5c0 7-5 9-5 11s5 4 5 11" fill="none" stroke="#e5c88e" stroke-width="2" stroke-linecap="round"/><path d="M12 7h8l-4 6Zm1 18h6l-3-5Z" fill="#c4b5fd"/>',
+ crystal:'<path d="m16 3 9 9-9 17-9-17Z" fill="#93c5fd" stroke="#e0f2fe" stroke-width="1.3"/><path d="M16 3v26M7 12h18" fill="none" stroke="#dbeafe" stroke-width="1.2"/>',
+ ember:'<path d="M16 3c5 6 8 10 8 15a8 8 0 0 1-16 0c0-4 2.5-7.5 4.5-10 0 3 1.5 4.5 3 5-1-3 0-6.5.5-10Z" fill="#fb923c" stroke="#fed7aa" stroke-width="1.2"/><path d="M16 14c2.5 2.5 3.5 4.5 3.5 6.5a3.5 3.5 0 0 1-7 0c0-2 1.5-4 3.5-6.5Z" fill="#fef08a"/>',
+ feather:'<path d="M26 5C14 6 7 15 6 26l4-3c7 0 15-8 16-18Z" fill="#e9d5ff" stroke="#a78bfa" stroke-width="1.4"/><path d="M5 27 23 9" fill="none" stroke="#f8fafc" stroke-width="1.6" stroke-linecap="round"/>',
 };
 motifs.abyssal_storm=motifs.storm;
 const cache=new Map();

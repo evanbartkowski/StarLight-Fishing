@@ -9,15 +9,6 @@ export function drawCrabAmbush(ctx,threat,r,t){
  ctx.restore();
 }
 
-export function drawJellyStingBellAccents(ctx, threat, r, t) {
-  if (!threat.hasStingTrail) return;
-  ctx.save();
-  ctx.fillStyle = threat.glow || '#e879f9';
-  ctx.globalAlpha *= 0.85;
-  for (let i = -2; i <= 2; i++) {
-    ctx.beginPath();
-    ctx.arc(i * r * 0.18, -r * 0.28 + Math.abs(i) * 1.6 + Math.sin(t * 3 + i) * 1.2, 2.2, 0, TAU);
-    ctx.fill();
-  }
-  ctx.restore();
+export function drawJellyStingBellAccents() {
+  return;
 }

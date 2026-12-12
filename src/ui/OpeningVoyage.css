@@ -36,7 +36,7 @@
 .voyage-ending .voyage-depth-glow,.voyage-ending .voyage-depth-trails{animation:voyage-abyss-light var(--voyage-cover-ms,3200ms) ease both}
 .voyage-ending .voyage-depth-trails path{animation:voyage-star-fall var(--voyage-cover-ms,3200ms) cubic-bezier(.4,0,.65,1) both;animation-delay:calc(var(--trail-index) * -67ms)}
 .voyage-ending .voyage-blackout{animation:voyage-abyss-dark var(--voyage-cover-ms,3200ms) ease both}
-@keyframes voyage-abyss-fall{0%,7%{transform:perspective(1100px) translateY(0) translateZ(0) rotateX(0);opacity:1}45%{opacity:.86}100%{transform:perspective(1100px) translateY(66vh) translateZ(-530px) rotateX(23deg);opacity:0}}
+@keyframes voyage-abyss-fall{0%,2%{transform:perspective(1100px) translateY(0) translateZ(0) rotateX(0);opacity:1}45%{opacity:.86}100%{transform:perspective(1100px) translateY(66vh) translateZ(-530px) rotateX(23deg);opacity:0}}
 @keyframes voyage-words-sink{0%,15%{transform:translateY(0) scale(1);opacity:1}65%{opacity:0}100%{transform:translateY(32vh) scale(.8);opacity:0}}
 @keyframes voyage-abyss-light{0%,10%{opacity:0}42%{opacity:.42}75%{opacity:.23}100%{opacity:0}}
 @keyframes voyage-star-fall{from{stroke-dashoffset:1250}to{stroke-dashoffset:-1300}}

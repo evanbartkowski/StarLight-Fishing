@@ -6,8 +6,12 @@ export function reconcileRealmMastery(save,{legacy=false,now=Date.now()}={}){
  save.data.realmMastery||={};save.data.zonePerks||={};const completed=[];let changed=false;
  for(let id=1;id<=7;id++){
   const zone=ZONE_ALMANAC_DATA[`sea_${id}`],record=save.data.realmMastery[id];
+  const progressDone=getZoneProgress(`sea_${id}`,save).completed;
+  if(!progressDone){
+   if(save.data.zonePerks[zone.perk.id]||record){delete save.data.zonePerks[zone.perk.id];delete save.data.realmMastery[id];changed=true;}
+   continue;
+  }
   if(record){if(!save.data.zonePerks[zone.perk.id]){save.data.zonePerks[zone.perk.id]=true;changed=true;}continue;}
-  if(!getZoneProgress(`sea_${id}`,save).completed)continue;
   const alreadyCelebrated=legacy&&save.data.zonePerks[zone.perk.id]===true;
   save.data.zonePerks[zone.perk.id]=true;
   save.data.realmMastery[id]={completedAt:now,seenAt:alreadyCelebrated?now:0,pending:!alreadyCelebrated};changed=true;completed.push(id);

@@ -14,7 +14,7 @@ export function drawCatchCard(c,item,player,realm,profile,fish,rarityColor){
  c.lineWidth=1;rounded(c,13,13,774,514,15,'#09142330',rarityColor);rounded(c,20,20,760,500,11,null,accent+'38');
  c.strokeStyle='#e7d2a0';c.lineWidth=.8;for(const[x,y,sx,sy]of[[29,29,1,1],[771,29,-1,1],[29,511,1,-1],[771,511,-1,-1]]){c.beginPath();c.moveTo(x,y+sy*30);c.lineTo(x,y);c.lineTo(x+sx*48,y);c.stroke();c.beginPath();c.moveTo(x+sx*8,y+sy*21);c.quadraticCurveTo(x+sx*20,y+sy*6,x+sx*33,y+sy*8);c.stroke();}
  const name=String(item.name||fish?.species?.name||'A discovery from the deep');c.textAlign='center';c.textBaseline='middle';c.fillStyle='#f3e6cc';fitText(c,name,690,34);c.fillText(name,400,60,690);
- c.font='12px Outfit,sans-serif';c.fillStyle='#b8cbd5';c.fillText(realm.name||'Sunlit Shoals',400,93);
+ c.font='12px Outfit,sans-serif';c.fillStyle='#b8cbd5';c.fillText(realm.name||'Dawnkissed Shores',400,93);
  const rarity=item.isGodTier?'Divine':item.isMythic?'Mythic':String(item.rarity||fish?.rarity||'common').replace(/^./,s=>s.toUpperCase());
  c.textAlign='left';c.fillStyle=rarityColor;c.font='13px Outfit,sans-serif';c.fillText(rarity,42,121);
  c.textAlign='right';c.fillStyle='#9ab4c4';c.font='10px Outfit,sans-serif';const serial=String(item.instanceId||item.speciesId||item.id||'sea').replace(/[^a-z0-9]/gi,'').slice(-9).toUpperCase();c.fillText('SPECIMEN  '+serial,758,121);

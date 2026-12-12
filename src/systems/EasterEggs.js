@@ -30,6 +30,25 @@ export function getConstellationScreenCoords(screenWidth, surfaceY, cameraY) {
   }));
 }
 
+export function getCompletedConstellationTransform(pts, state, surfaceY = 220, cameraY = 0) {
+  const reduced = !!globalThis.__starlightSettings?.reducedMotion;
+  const p = reduced ? 1 : Math.min(1, (state?.revealAge ?? 2) / 1.8);
+  const ease = p * p * (3 - 2 * p);
+  const left = pts[3].x, right = pts[0].x, w = right - left;
+  const top = Math.min(...pts.map(pt => pt.y));
+  const bottom = Math.max(...pts.map(pt => pt.y));
+  const h = bottom - top;
+  const cx = (left + right) * 0.5;
+  const cy = (top + bottom) * 0.5;
+  const scale = 1 - 0.24 * ease;
+  const skyH = Math.max(120, surfaceY - cameraY);
+  const desiredTop = Math.max(16, Math.min(top - 18, skyH * 0.13));
+  const targetCy = desiredTop + (h * scale) * 0.5;
+  const dy = (targetCy - cy) * ease;
+  const dx = -Math.min(w * 0.45, Math.max(0, left - 24)) * ease;
+  return { ease, cx, cy, scale, dx, dy, left, right, top, bottom, w, h };
+}
+
 export function renderFishConstellation(ctx, state, screenWidth, surfaceY, cameraY, time) {
   if (!state?.active || cameraY >= surfaceY) return;
   const pts = getConstellationScreenCoords(screenWidth, surfaceY, cameraY);
@@ -41,18 +60,18 @@ export function renderFishConstellation(ctx, state, screenWidth, surfaceY, camer
   ctx.save();
   try {
     ctx.globalAlpha *= fadeAlpha;
-    if(solved){drawCompletedConstellation(ctx,pts,state,time);return;}
-    // Faint guide lines between already-lit adjacent stars (or full silhouette when solved)
+    if (solved) { drawCompletedConstellation(ctx, pts, state, time, surfaceY, cameraY); return; }
+    // Subtle gossamer guide threads between stars so the constellation blends organically into the night sky.
     ctx.lineCap = 'round';
     for (const [aIdx, bIdx] of CONSTELLATION_EDGES) {
       const a = pts[aIdx];
       const b = pts[bIdx];
       const bothLit = solved || (clicked.has(a.id) && clicked.has(b.id));
       ctx.strokeStyle = bothLit
-        ? 'rgba(250, 204, 21, 0.88)'
-        : 'rgba(148, 163, 184, 0.16)';
-      ctx.lineWidth = bothLit ? 1.8 : 0.9;
-      if (!bothLit) ctx.setLineDash([4, 5]);
+        ? 'rgba(250, 224, 144, 0.72)'
+        : 'rgba(176, 206, 238, 0.11)';
+      ctx.lineWidth = bothLit ? 1.35 : 0.7;
+      if (!bothLit) ctx.setLineDash([3, 7]);
       else ctx.setLineDash([]);
       ctx.beginPath();
       ctx.moveTo(a.x, a.y);
@@ -61,45 +80,46 @@ export function renderFishConstellation(ctx, state, screenWidth, surfaceY, camer
     }
     ctx.setLineDash([]);
 
-    // Draw the 7 interactive stars
+    // Draw the 7 interactive stars as natural sky starlight rather than loud HUD reticles.
     pts.forEach((star, idx) => {
       const isLit = solved || clicked.has(star.id);
-      const pulse = globalThis.__starlightSettings?.reducedMotion ? 1 : .94 + .12 * Math.sin(time * 2.1 + idx * 1.1);
-      const radius = (isLit ? 5.0 : 3.6) * pulse;
+      const pulse = globalThis.__starlightSettings?.reducedMotion ? 1 : 0.94 + 0.1 * Math.sin(time * 2.0 + idx * 1.15);
+      const radius = (isLit ? 3.4 : 2.35) * pulse;
 
-      // A dark backing and four crisp brackets remain readable over a bright sky.
-      ctx.fillStyle = 'rgba(8, 24, 46, .64)';
-      ctx.beginPath(); ctx.arc(star.x, star.y, 10, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = isLit ? '#ffe8a0' : '#b5dff3'; ctx.lineWidth = isLit ? 1.5 : 1;
-      for (const dx of [-1, 1]) for (const dy of [-1, 1]) {
-        ctx.beginPath(); ctx.moveTo(star.x + dx * 6, star.y + dy * 10);
-        ctx.lineTo(star.x + dx * 10, star.y + dy * 10); ctx.lineTo(star.x + dx * 10, star.y + dy * 6); ctx.stroke();
-      }
-
-      // Halo glow
-      ctx.fillStyle = isLit ? 'rgba(250, 204, 21, 0.36)' : 'rgba(56, 189, 248, 0.28)';
+      // Soft celestial halo that integrates seamlessly with surrounding night stars.
+      ctx.fillStyle = isLit ? 'rgba(253, 224, 130, 0.22)' : 'rgba(155, 210, 245, 0.13)';
       ctx.beginPath();
       ctx.arc(star.x, star.y, radius * 2.3, 0, Math.PI * 2);
       ctx.fill();
 
-      // Star core
-      ctx.fillStyle = isLit ? '#fef08a' : '#bae6fd';
+      // Whisper-faint starlight ring so clickable points remain discoverable without artificial brackets.
+      ctx.strokeStyle = isLit ? 'rgba(254, 240, 178, 0.34)' : 'rgba(196, 228, 248, 0.17)';
+      ctx.lineWidth = isLit ? 0.85 : 0.65;
+      ctx.beginPath();
+      ctx.arc(star.x, star.y, isLit ? 6.8 : 5.8, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Crisp star core.
+      ctx.fillStyle = isLit ? '#fef3b5' : '#dceeff';
       ctx.beginPath();
       ctx.arc(star.x, star.y, radius * 0.72, 0, Math.PI * 2);
       ctx.fill();
 
-      // 4-point star flare
-      ctx.strokeStyle = isLit ? '#fde047' : '#ffffff';
-      ctx.lineWidth = isLit ? 1.6 : 1.0;
+      // Delicate 4-point starlight flare.
+      ctx.strokeStyle = isLit ? 'rgba(254, 240, 138, 0.88)' : 'rgba(232, 246, 255, 0.68)';
+      ctx.lineWidth = isLit ? 1.05 : 0.75;
       ctx.beginPath();
-      ctx.moveTo(star.x - radius * 1.4, star.y);
-      ctx.lineTo(star.x + radius * 1.4, star.y);
-      ctx.moveTo(star.x, star.y - radius * 1.4);
-      ctx.lineTo(star.x, star.y + radius * 1.4);
+      ctx.moveTo(star.x - radius * 1.65, star.y);
+      ctx.lineTo(star.x + radius * 1.65, star.y);
+      ctx.moveTo(star.x, star.y - radius * 1.65);
+      ctx.lineTo(star.x, star.y + radius * 1.65);
       ctx.stroke();
+
       if (isLit) {
-        ctx.strokeStyle = '#e3fff6'; ctx.lineWidth = 1.5;
-        ctx.beginPath(); ctx.moveTo(star.x + 6, star.y - 12); ctx.lineTo(star.x + 8, star.y - 10); ctx.lineTo(star.x + 12, star.y - 15); ctx.stroke();
+        ctx.fillStyle = '#fffdf2';
+        ctx.beginPath();
+        ctx.arc(star.x, star.y, 1.05, 0, Math.PI * 2);
+        ctx.fill();
       }
     });
   } finally {
@@ -107,21 +127,26 @@ export function renderFishConstellation(ctx, state, screenWidth, surfaceY, camer
   }
 }
 
-function drawCompletedConstellation(c,pts,state,time){
- const reduced=!!globalThis.__starlightSettings?.reducedMotion,t=reduced?0:time,p=reduced?1:Math.min(1,(state.revealAge??2)/1.8),ease=p*p*(3-2*p),left=pts[3].x,right=pts[0].x,w=right-left,top=pts[1].y,h=pts[4].y-top,cy=pts[0].y;
- // The completed fish glides away from the right-hand horizon landmarks; targets stay put until solved.
- c.translate(-Math.min(w*.7,Math.max(0,left-20))*ease,0);
- const outline=q=>{q.moveTo(right,cy);q.bezierCurveTo(left+w*.87,top+h*.07,left+w*.64,top-h*.05,left+w*.35,cy-h*.12);q.lineTo(left,top);q.quadraticCurveTo(left+w*.08,cy,left,top+h);q.lineTo(left+w*.35,cy+h*.11);q.bezierCurveTo(left+w*.56,top+h*1.1,left+w*.83,top+h*.82,right,cy);};
- waterLight(c,left+w*.57,cy,w*.64,'#a9b8ed',.12+ease*.11,.35);
- c.save();c.beginPath();outline(c);c.clip();const silk=c.createLinearGradient(left,top,right,top+h);silk.addColorStop(0,'#a3e8df12');silk.addColorStop(.5,'#aba0e455');silk.addColorStop(1,'#f3d8ad22');c.fillStyle=silk;c.fillRect(left-5,top-10,w+10,h+20);
- for(let i=0;i<6;i++){const x=left+w*(.13+i*.14),y=cy+Math.sin(t*.18+i*1.4)*h*.21;waterLight(c,x,y,w*.25,['#51b7d8','#8d55c8','#c66baf'][i%3],(.25+ease*.18),.7);}
- for(let i=0;i<28;i++){const x=left+((i*47.13)%w),y=top+((i*23.77)%h)+Math.sin(t*.25+i)*1.3;c.globalAlpha=(.4+Math.sin(t*.7+i)*.22)*ease;c.fillStyle=i%3?'#ddf5f1':'#f7dfb5';c.beginPath();c.arc(x,y,i%7===0?1.4:.65,0,Math.PI*2);c.fill();}c.restore();
- const edge=c.createLinearGradient(left,top,right,top+h);edge.addColorStop(0,'#a7dfed');edge.addColorStop(.45,'#c4b9f2');edge.addColorStop(1,'#f0ddb9');c.strokeStyle=edge;c.lineWidth=.7+ease*.45;c.beginPath();outline(c);c.stroke();
- c.globalAlpha*=.42;for(const[a,b]of CONSTELLATION_EDGES){c.beginPath();c.moveTo(pts[a].x,pts[a].y);c.lineTo(pts[b].x,pts[b].y);c.stroke();}c.globalAlpha/=.42;
- c.lineWidth=.75;c.beginPath();c.moveTo(left+w*.69,top+h*.19);c.quadraticCurveTo(left+w*.52,cy,left+w*.7,top+h*.84);c.moveTo(left+w*.49,top+h*.72);c.quadraticCurveTo(left+w*.58,top+h*.97,left+w*.6,top+h*.65);c.stroke();
- for(let i=0;i<pts.length;i++){const n=pts[i],r=2.6+ease*.8+Math.sin(t*.8+i)*.25;waterLight(c,n.x,n.y,13+ease*5,i%2?'#adc4ed':'#efd7ac',.48);c.fillStyle='#fff2d5';c.beginPath();c.moveTo(n.x-r*1.8,n.y);c.quadraticCurveTo(n.x-r*.15,n.y-r*.2,n.x,n.y-r*1.8);c.quadraticCurveTo(n.x+r*.15,n.y-r*.2,n.x+r*1.8,n.y);c.quadraticCurveTo(n.x+r*.15,n.y+r*.2,n.x,n.y+r*1.8);c.quadraticCurveTo(n.x-r*.15,n.y+r*.2,n.x-r*1.8,n.y);c.fill();}
- const eyeX=right-w*.14,eyeY=cy-h*.1;c.fillStyle='#f9f6df';c.beginPath();c.arc(eyeX,eyeY,2,0,Math.PI*2);c.fill();
- if(ease<1){c.globalAlpha*=(1-ease)*.6;c.strokeStyle='#d4e5f6';c.lineWidth=.7;c.beginPath();c.ellipse(left+w*.56,cy,w*(.51+ease*.2),h*(.64+ease*.4),-.08,0,Math.PI*2);c.stroke();}
+function drawCompletedConstellation(c, pts, state, time, surfaceY = 220, cameraY = 0) {
+  const reduced = !!globalThis.__starlightSettings?.reducedMotion, t = reduced ? 0 : time;
+  const tr = getCompletedConstellationTransform(pts, state, surfaceY, cameraY);
+  const { ease, cx, cy, scale, dx, dy, left, right, top, w, h } = tr;
+  const midY = pts[0].y;
+  // Once completed, the constellation gently shrinks and ascends higher into the upper sky canopy.
+  c.translate(cx + dx, cy + dy);
+  c.scale(scale, scale);
+  c.translate(-cx, -cy);
+  const outline = q => { q.moveTo(right, midY); q.bezierCurveTo(left + w * .87, top + h * .07, left + w * .64, top - h * .05, left + w * .35, midY - h * .12); q.lineTo(left, top); q.quadraticCurveTo(left + w * .08, midY, left, top + h); q.lineTo(left + w * .35, midY + h * .11); q.bezierCurveTo(left + w * .56, top + h * 1.1, left + w * .83, top + h * .82, right, midY); };
+  waterLight(c, left + w * .57, midY, w * .58, '#a9b8ed', .09 + ease * .09, .35);
+  c.save(); c.beginPath(); outline(c); c.clip(); const silk = c.createLinearGradient(left, top, right, top + h); silk.addColorStop(0, '#a3e8df10'); silk.addColorStop(.5, '#aba0e44a'); silk.addColorStop(1, '#f3d8ad1e'); c.fillStyle = silk; c.fillRect(left - 5, top - 10, w + 10, h + 20);
+  for (let i = 0; i < 6; i++) { const x = left + w * (.13 + i * .14), y = midY + Math.sin(t * .18 + i * 1.4) * h * .21; waterLight(c, x, y, w * .23, ['#51b7d8', '#8d55c8', '#c66baf'][i % 3], (.2 + ease * .15), .7); }
+  for (let i = 0; i < 28; i++) { const x = left + ((i * 47.13) % w), y = top + ((i * 23.77) % h) + Math.sin(t * .25 + i) * 1.3; c.globalAlpha = (.36 + Math.sin(t * .7 + i) * .2) * ease; c.fillStyle = i % 3 ? '#ddf5f1' : '#f7dfb5'; c.beginPath(); c.arc(x, y, i % 7 === 0 ? 1.3 : .6, 0, Math.PI * 2); c.fill(); } c.restore();
+  const edge = c.createLinearGradient(left, top, right, top + h); edge.addColorStop(0, '#a7dfed'); edge.addColorStop(.45, '#c4b9f2'); edge.addColorStop(1, '#f0ddb9'); c.strokeStyle = edge; c.lineWidth = .65 + ease * .4; c.beginPath(); outline(c); c.stroke();
+  c.globalAlpha *= .38; for (const [a, b] of CONSTELLATION_EDGES) { c.beginPath(); c.moveTo(pts[a].x, pts[a].y); c.lineTo(pts[b].x, pts[b].y); c.stroke(); } c.globalAlpha /= .38;
+  c.lineWidth = .7; c.beginPath(); c.moveTo(left + w * .69, top + h * .19); c.quadraticCurveTo(left + w * .52, midY, left + w * .7, top + h * .84); c.moveTo(left + w * .49, top + h * .72); c.quadraticCurveTo(left + w * .58, top + h * .97, left + w * .6, top + h * .65); c.stroke();
+  for (let i = 0; i < pts.length; i++) { const n = pts[i], r = 2.2 + ease * .65 + Math.sin(t * .8 + i) * .2; waterLight(c, n.x, n.y, 10 + ease * 4, i % 2 ? '#adc4ed' : '#efd7ac', .38); c.fillStyle = '#fff2d5'; c.beginPath(); c.moveTo(n.x - r * 1.7, n.y); c.quadraticCurveTo(n.x - r * .15, n.y - r * .2, n.x, n.y - r * 1.7); c.quadraticCurveTo(n.x + r * .15, n.y - r * .2, n.x + r * 1.7, n.y); c.quadraticCurveTo(n.x + r * .15, n.y + r * .2, n.x, n.y + r * 1.7); c.quadraticCurveTo(n.x - r * .15, n.y + r * .2, n.x - r * 1.7, n.y); c.fill(); }
+  const eyeX = right - w * .14, eyeY = midY - h * .1; c.fillStyle = '#f9f6df'; c.beginPath(); c.arc(eyeX, eyeY, 1.8, 0, Math.PI * 2); c.fill();
+  if (ease < 1) { c.globalAlpha *= (1 - ease) * .5; c.strokeStyle = '#d4e5f6'; c.lineWidth = .65; c.beginPath(); c.ellipse(left + w * .56, midY, w * (.5 + ease * .18), h * (.62 + ease * .36), -.08, 0, Math.PI * 2); c.stroke(); }
 }
 
 export function handleConstellationClick(state, clickX, clickY, screenWidth, surfaceY, cameraY) {

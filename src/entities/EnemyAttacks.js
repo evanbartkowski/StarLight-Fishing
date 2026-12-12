@@ -67,45 +67,9 @@ export function updateAttack(enemy, dt, hook, width) {
 
 export function drawAttack(ctx, enemy, cameraY, height = 2000) {
   if(hazardCue(enemy)!=='eruption')drawHazardIntent(ctx, enemy, cameraY, height);
-  if (!enemy.attackState && !enemy.shots?.length && !enemy.stingTrail?.length) return;
+  if (!enemy.attackState && !enemy.shots?.length) return;
   ctx.save();
   ctx.globalAlpha = 1;
-
-  // Bioluminescent Venomous Sting Trail left behind selected enemy jellies
-  if (enemy.stingTrail?.length >= 1) {
-    const glow = enemy.glow || '#c084fc';
-    const pts = enemy.stingTrail;
-    if (pts.length >= 2) {
-      for (let i = 1; i < pts.length; i++) {
-        const a = pts[i - 1], b = pts[i];
-        const ratio = Math.max(0, Math.min(1, b.life / (b.maxLife || 4)));
-        ctx.strokeStyle = glow;
-        ctx.globalAlpha = ratio * 0.45;
-        ctx.lineWidth = Math.max(2, 5.5 * ratio);
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        const still=!!globalThis.__starlightSettings?.reducedMotion,driftA=still?0:Math.sin((a.maxLife-a.life)*.8+a.x*.03)*1.5,driftB=still?0:Math.sin((b.maxLife-b.life)*.8+b.x*.03)*1.5;
-        ctx.moveTo(a.x+driftA, a.y - cameraY);
-        ctx.lineTo(b.x+driftB, b.y - cameraY);
-        ctx.stroke();
-      }
-    }
-    for (const node of pts) {
-      const ratio = Math.max(0, Math.min(1, node.life / (node.maxLife || 4)));
-      const ny = node.y - cameraY;
-      ctx.globalAlpha = ratio * 0.36;
-      ctx.fillStyle = glow;
-      ctx.beginPath();
-      ctx.arc(node.x, ny, (node.radius || 12) * (0.55 + ratio * 0.45), 0, Math.PI * 2);
-      ctx.fill();
-      ctx.globalAlpha = ratio * 0.8;
-      ctx.fillStyle = '#fae8ff';
-      ctx.beginPath();
-      ctx.arc(node.x, ny, 2.4, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.globalAlpha = 1;
-  }
 
   // Cavitation wake and bubble trail during high-speed dash
   if (enemy.attackState && enemy.behavior.attack === 'dash' && enemy.attackState.warning <= 0) {

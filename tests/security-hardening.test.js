@@ -3,15 +3,20 @@ import assert from 'node:assert/strict';
 globalThis.localStorage={getItem:()=>null,setItem(){},removeItem(){}};
 const {ChatManager}=await import('../src/systems/ChatManager.js');
 
-test('production progression commands leave saves unchanged and never broadcast',async()=>{
+test('progression commands run outside development builds and stay off the radio',async()=>{
  const save={data:{level:1,xp:20,coins:3,gems:2,pets:{}},addCoins(n){this.data.coins+=n;},addGems(n){this.data.gems+=n;},save(){},mutateAtomically(fn){return fn();}};
  const chat=new ChatManager(save);chat.developerCommandsEnabled=false;
+ chat.onCaveCommand=()=>true;
  chat.loadBackend=()=>{throw Error('Commands must remain local');};
- const before=structuredClone(save.data);
- for(const command of ['/gold1','/gems1000','/lv30','/lvl25','/lvl35','/lvl45','/lvl55','/lvl65','/cave']){
-  assert.equal((await chat.sendMessage(command)).success,false,command);
-  assert.deepEqual(save.data,before,command);
- }
+ assert.equal((await chat.sendMessage('/gold1')).amount,1000000);
+ assert.equal(save.data.coins,1000003);
+ assert.equal((await chat.sendMessage('/gems1000')).amount,1000);
+ assert.equal(save.data.gems,1002);
+ assert.equal((await chat.sendMessage('/lv30')).success,true);
+ assert.equal(save.data.level,30);
+ assert.equal((await chat.sendMessage('/lvl45')).success,true);
+ assert.equal(save.data.level,45);
+ assert.equal((await chat.sendMessage('/cave')).success,true);
 });
 
 test('radio preserves trusted event metadata instead of trusting a system name or text prefix',()=>{

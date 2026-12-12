@@ -10,7 +10,6 @@ import {simpleIcon} from './SimpleIcons.js';
 import { premiumLook, drawCompanionRegalia } from '../rendering/GemShopArt.js';
 import {equippedCompanion} from '../../functions/shared/EmporiumCompanions.js';
 import {drawEmporiumCompanion,emporiumCompanionPose} from '../rendering/EmporiumCompanionArt.js';
-import {openCompanionCollection} from './CompanionCollection.js';
 
 const escape = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 const starfield = () => `<div class="bond-atmosphere" aria-hidden="true">${Array.from({length:18},(_,i)=>`<i style="--i:${i};--x:${(i*37+11)%100}%;--y:${(i*23+7)%100}%"></i>`).join('')}</div>`;
@@ -22,7 +21,7 @@ export class MysteryCompanion {
     this.service = service; this.ui = ui; this.world = world; this.sound = sound; this.time = 0; this.poll = 0; this.busy = false; this.postponed = false;
     this.surfaceButton = document.createElement('button'); this.surfaceButton.id = 'companion-surface-button'; this.surfaceButton.className = 'bond-surface-target'; this.surfaceButton.hidden = true;
     this.surfaceButton.addEventListener('click', () => this.open()); document.body.appendChild(this.surfaceButton);
-    this.shopPetButton=document.createElement('button');this.shopPetButton.className='bond-surface-target';this.shopPetButton.hidden=true;this.shopPetButton.addEventListener('click',()=>openCompanionCollection(this.ui));document.body.append(this.shopPetButton);
+    this.shopPetButton=document.createElement('button');this.shopPetButton.className='bond-surface-target';this.shopPetButton.hidden=true;this.shopPetButton.addEventListener('click',()=>this.ui.openJournalLogbook('journal','crew'));document.body.append(this.shopPetButton);
     window.addEventListener('online', () => service.refresh(true));
     this.life = new CompanionLifeUI(this);
   }
@@ -30,7 +29,16 @@ export class MysteryCompanion {
   update(dt, safe) {
     const key = this.service.key; this.service.ensureIdentity();
     if (key !== this.service.key) { this.postponed = false; this.busy = false; }
-    if (this.observedLevel !== this.service.save.data.level || this.observedSea !== this.world.currentSeaId) { this.observedLevel = this.service.save.data.level; this.observedSea = this.world.currentSeaId; this.service.nextSync = 0; this.poll = 1000; }
+    if (this.observedLevel !== this.service.save.data.level || this.observedSea !== this.world.currentSeaId) {
+      const seaChanged = this.observedSea !== this.world.currentSeaId;
+      const settledMatch = this.service._justSettledLevel === this.service.save.data.level;
+      this.service._justSettledLevel = null;
+      this.observedLevel = this.service.save.data.level;
+      this.observedSea = this.world.currentSeaId;
+      if (seaChanged || (!settledMatch && (this.service.phase !== 'bonded' || [25, 35, 45, 55, 65].some(m => this.observedLevel >= m)))) {
+        this.service.nextSync = 0; this.poll = 1000;
+      }
+    }
     this.time += Math.min(dt, 50) / 1000; this.poll += dt;
     this.delta = Math.min(dt, 50) / 1000;
     if (this.poll >= 1000) { this.poll = 0; this.service.refresh(); }
@@ -39,7 +47,7 @@ export class MysteryCompanion {
     this.surfaceButton.hidden = !safe || this.busy || !(['box', 'egg'].includes(phase) || pendingReveal);
     if (!this.surfaceButton.hidden) {
       const pose = this.boxPose();
-      this.surfaceButton.style.left = `${pose.x - 28}px`; this.surfaceButton.style.top = `${pose.y - 28}px`;
+      this.life.place(this.surfaceButton, pose, 28);
       this.surfaceButton.setAttribute('aria-label', phase === 'box' ? 'Open the mysterious sealed box' : 'Inspect your mystery egg');
       this.surfaceButton.title = phase === 'box' ? 'A sealed box…' : this.service.save.data.level >= 35 ? 'Your egg is stirring!' : 'Mystery egg · hatches at Level 35';
     }
@@ -50,7 +58,7 @@ export class MysteryCompanion {
     this.life.update(dt, safe);
     const pet=equippedCompanion(this.service.save.data);
     this.shopPetButton.hidden=!safe||!pet;
-    if(pet){const p=this.premiumPose(pet);this.life.petButton.hidden=true;this.shopPetButton.style.left=`${p.x-31}px`;this.shopPetButton.style.top=`${p.y-31}px`;this.shopPetButton.style.width='62px';this.shopPetButton.style.height='62px';this.shopPetButton.setAttribute('aria-label',`${pet.name}: open Companion Collection`);this.shopPetButton.title=pet.name;}
+    if(pet){const p=this.premiumPose(pet);this.life.petButton.hidden=true;this.life.place(this.shopPetButton,p,31);this.shopPetButton.setAttribute('aria-label',`${pet.name}: open Vessel Crew`);this.shopPetButton.title=pet.name;}
   }
   premiumPose(pet){return emporiumCompanionPose(pet,this.time,this.world.boat,this.layout(),this.world.worldWidth||innerWidth,this.world.surfaceY,this.reduced);}
   layout() { return getVesselLayout(this.service.save.getUpgradeLevel('boatVessel') || 0, this.world.boat.width, this.world.boat.height, this.service.save.getBoatHull()); }
@@ -268,7 +276,7 @@ export class MysteryCompanion {
     const portrait = v ? companionSVG(v.id, true, 'full', state) : this.service.phase === 'box' ? mysteryBoxSVG() : mysteryEggSVG();
     return `<section class="bond-crew" style="${this.crewTheme()}" data-stage="${state?.growthStage||0}" data-rarity="${rarity}" data-shiny="${!!state?.shiny}" aria-label="Companion Beast">
       ${magic ? '<div class="bond-crew-aura" aria-hidden="true"><i></i><i></i><i></i><i></i></div>' : ''}
-      <header class="bond-crew-heading"><div><h2>Companion Beast</h2><small>Your lifelong friend</small></div>${v ? rarityBadge(rarity) : '<span class="bond-awaiting">Awaiting first light</span>'}</header>
+      <header class="bond-crew-heading"><div><h2>Companion Beast</h2></div>${v ? rarityBadge(rarity) : '<span class="bond-awaiting">Awaiting first light</span>'}</header>
       ${this.previewNotice()}
       <div class="${v ? 'bond-crew-main' : 'bond-crew-unhatched'}"><div class="bond-crew-art">${portrait}</div><div class="bond-crew-identity">
         <div class="bond-name-heading"><h3>${v ? escape(state.name || pet.name) : this.service.phase === 'locked' ? 'A friend on the horizon' : this.service.phase === 'box' ? 'A sealed gift from the sea' : 'Something is stirring'}</h3>${v?`<button type="button" id="bond-edit-name" aria-label="Edit companion name" title="Edit companion name" aria-expanded="false" aria-controls="bond-name-form">${simpleIcon('pencil')}</button>`:''}</div>

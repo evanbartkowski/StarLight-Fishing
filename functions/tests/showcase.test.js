@@ -13,20 +13,24 @@ function stripe(){const calls=[],refundCalls=[];return{calls,refundCalls,refunds
 const checkout=(db,pay,offerId,requestId='request_0001',quoteId)=>createShopCheckout(db,pay,uid,{offerId,requestId,quoteId},{APP_URL:'https://starlightfishing.com'},fields,now);
 const paid=(pay,index=0)=>{const c=pay.calls[index];return{...c.input,id:c.id,payment_status:'paid',currency:'usd',amount_total:c.input.line_items[0].price_data.unit_amount,payment_intent:'pi_test'};};
 
-test('pet offers are version gated and a server-priced companion is delivered once without progression rewards',async()=>{
+test('companion bundles are version gated, exclude standalone familiar offers, and deliver once without progression rewards',async()=>{
  const db=database(),pay=stripe(),old=await readShop(db,uid,{catalogVersion:4},now),current=await readShop(db,uid,{catalogVersion:5},now);
- assert.ok(!old.offers.some(o=>o.section==='companions'));const offer=current.offers.find(o=>o.pieceSlot==='familiar');assert.ok(offer);assert.equal(offer.amount,399);
+ const c=COLLECTIONS.find(x=>x.companionCollection);
+ assert.ok(!old.offers.some(o=>o.collectionId===c.id));
+ assert.ok(!current.offers.some(o=>o.pieceSlot==='familiar'));
+ const offer=current.offers.find(o=>o.productId===c.id);assert.ok(offer);assert.equal(offer.section,'voyages');assert.ok(offer.rewards.cosmetics.includes(c.pieces.familiar));
  await createShopCheckout(db,pay,uid,{offerId:offer.offerId,quoteId:offer.quoteId,requestId:'pet_purchase_01',amount:1,gold:999999,cosmetics:['unknown']},{APP_URL:'https://starlightfishing.com'},fields,now);
- assert.equal(pay.calls[0].input.line_items[0].price_data.unit_amount,399);
+ assert.equal(pay.calls[0].input.line_items[0].price_data.unit_amount,offer.amount);
  assert.equal(await fulfillShopCheckout(db,pay,paid(pay),'evt_pet',fields),'credited');assert.equal(await fulfillShopCheckout(db,pay,paid(pay),'evt_pet_retry',fields),'duplicate');
- const a=await claimShopRewards(db,uid,{sessionId:'cs_test_1',revision:1},fields),b=await claimShopRewards(db,uid,{sessionId:'cs_test_1',revision:1},fields);assert.equal(a.snapshot,b.snapshot);const state=JSON.parse(a.snapshot);assert.ok(state.ownedPremiumCosmetics.includes(offer.rewards.cosmetics[0]));assert.equal(state.coins,100);assert.equal(state.gems,0);assert.equal(state.level,100);
+ const a=await claimShopRewards(db,uid,{sessionId:'cs_test_1',revision:1},fields),b=await claimShopRewards(db,uid,{sessionId:'cs_test_1',revision:1},fields);assert.equal(a.snapshot,b.snapshot);const state=JSON.parse(a.snapshot);assert.ok(state.ownedPremiumCosmetics.includes(c.pieces.familiar));assert.equal(state.coins,100);assert.equal(state.gems,0);assert.equal(state.level,100);
 });
 
-test('an owned companion is credited out of its matching set and cannot be bought individually twice',async()=>{
+test('an owned companion is credited out of its matching bundle and standalone familiar checkout is rejected',async()=>{
  const db=database(),pay=stripe(),c=COLLECTIONS.find(c=>c.companionCollection);db.records.get('players/captain').cosmetics=[`premium:${c.pieces.familiar}`];
- const catalog=await readShop(db,uid,{catalogVersion:5},now),bundle=catalog.offers.find(o=>o.productId===c.id),piece=catalog.offers.find(o=>o.collectionId===c.id&&o.pieceSlot==='familiar');
- assert.equal(bundle.endsAt,null);assert.equal(bundle.pricing.ownedCredit,399);assert.equal(bundle.amount,Math.round(300*(1-bundle.discount/100)));assert.ok(!bundle.rewards.cosmetics.includes(c.pieces.familiar));assert.equal(piece.owned,true);
- await assert.rejects(checkout(db,pay,piece.offerId,'pet_duplicate_01',piece.quoteId));
+ const catalog=await readShop(db,uid,{catalogVersion:5},now),bundle=catalog.offers.find(o=>o.productId===c.id);
+ assert.equal(bundle.endsAt,null);assert.equal(bundle.pricing.ownedCredit,399);assert.equal(bundle.amount,Math.round(300*(1-bundle.discount/100)));assert.ok(!bundle.rewards.cosmetics.includes(c.pieces.familiar));
+ assert.equal(catalog.offers.find(o=>o.collectionId===c.id&&o.pieceSlot==='familiar'),undefined);
+ await assert.rejects(checkout(db,pay,`piece_${c.pieces.familiar}`,'pet_standalone_01','fake-quote'),/invalid-argument/);
 });
 
 test('matching collections cover all seven realms and preserve each set of usable cosmetic slots',()=>{

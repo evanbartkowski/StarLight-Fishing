@@ -26,7 +26,7 @@ export const MYTHICAL_RARE_CREATURES = [
     swimSpeed: 0.72,
     wiggleSpeed: 3.2,
     evasion: { type: 'smoke', cooldown: 4.5, smokeColor: '#065f46', label: 'EMERALD SMOKE SCREEN!' },
-    lore: 'A leafy serpentine dragon whose fronds mirror swaying bull kelp blades in Sunlit Shoals. Almost invisible until amber eyes glint among golden air-bladders.',
+    lore: 'A leafy serpentine dragon whose fronds mirror swaying bull kelp blades in Dawnkissed Shores. Almost invisible until amber eyes glint among golden air-bladders.',
   },
   {
     id: 'arctic_bluetide_fox',

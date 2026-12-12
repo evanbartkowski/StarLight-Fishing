@@ -25,6 +25,13 @@ import { SUNKEN_PAGE_BY_ID, normalizeSunkenPages, normalizeSunkenPageRolls } fro
 import { normalizePremium } from '../../functions/shared/GemShopCatalog.js';
 import {PROFILE_COSMETICS} from '../../functions/shared/ProfileCosmetics.js';
 import {syncProgression,progressionEntries} from './ProgressionNotices.js';
+import {
+  XP_BALANCE,
+  computeXpRequired,
+  computeEffectiveXpMultiplier,
+  computeDepthExplorationXp,
+  computeEffectiveSellMultiplier,
+} from '../data/BalanceConfig.js';
 
 const STORAGE_KEY = 'seven_seas_fishing_save_v2';
 const LEGACY_STORAGE_KEY = 'fishing_game_save_v1';
@@ -186,9 +193,7 @@ export class SaveSystem {
   }
 
   getXpRequired(level) {
-    const lvl = Math.max(1, level || 1);
-    // Rebalanced XP curve: floor(60 * level^1.45)
-    return Math.floor(60 * Math.pow(lvl, 1.45) * (1 + Math.max(0, lvl - 12) * .025));
+    return computeXpRequired(level);
   }
 
   addXp(amount) {
@@ -422,6 +427,7 @@ export class SaveSystem {
         aberrations: parsed.aberrations || {},
         settings: { ...def.settings, ...(parsed.settings || {}) },
         casinoRound: parsed.casinoRound || null,
+        coralReefs: parsed.coralReefs || { seed: 23, serial: 0, visits: 0 },
         shownLevelTips: Array.isArray(parsed.shownLevelTips) ? parsed.shownLevelTips : [],
         hasSeenEndgame: Boolean(parsed.hasSeenEndgame),
       };
@@ -758,8 +764,8 @@ export class SaveSystem {
       this.breakPerfectReelStreak();
     }
 
-    // Award depth exploration XP
-    const depthXp = Math.round(maxDepth * 0.45);
+    // Award depth exploration XP (logarithmic curve prevents deep casts trivializing leveling)
+    const depthXp = computeDepthExplorationXp(maxDepth);
     this.addXp(depthXp);
 
     this.checkAchievements();
@@ -848,7 +854,7 @@ export class SaveSystem {
         xpGain += 75;
       }
 
-      this.addXp(Math.round(xpGain * Math.sqrt(item.species?.xpMultiplier || 1)));
+      this.addXp(Math.round(xpGain * Math.pow(item.species?.xpMultiplier || 1, XP_BALANCE.realmXpExponent)));
 
       // Grade evaluation
       if (!item.gradeTier && item.species) {
@@ -1122,11 +1128,24 @@ export class SaveSystem {
   }
 
   getCoinBonusMultiplier() {
-    return (this.hasActiveBuff('goldSurge') ? 2 : 1) * (1 + this.getCompanionBonus('gold'));
+    const surgeBonus = this.hasActiveBuff('goldSurge') ? 1 : 0;
+    const compBonus = Math.max(0, this.getCompanionBonus('gold') || 0);
+    return 1 + surgeBonus + compBonus;
+  }
+
+  getEffectiveSellMultiplier(rodMultiplier = 1, item = null) {
+    const realmMult = item ? this.getRealmSaleMultiplier(item) : 1;
+    return computeEffectiveSellMultiplier(rodMultiplier, this.getCoinBonusMultiplier(), realmMult);
   }
 
   getXpBonusMultiplier() {
-    return (this.hasActiveBuff('xpSurge') ? 2 : 1) * (1 + this.getCompanionBonus('xp'));
+    const vesselLvl = this.getUpgradeLevel('boatVessel') || 0;
+    const vesselTier = UPGRADE_DEFINITIONS.boatVessel?.tiers?.[vesselLvl] || { xpBonus: 0 };
+    return computeEffectiveXpMultiplier(
+      vesselTier.xpBonus || 0,
+      this.getCompanionBonus('xp') || 0,
+      this.hasActiveBuff('xpSurge')
+    );
   }
 
   getCompanionBonus(stat) { return this.companion?.getBonus(stat) || 0; }
@@ -1360,7 +1379,7 @@ export class SaveSystem {
     if (this.isItemInAquarium(instanceId)) return null;
 
     const gems = this.getItemGemValue(item);
-    const totalMult = multiplier * this.getCoinBonusMultiplier() * this.getRealmSaleMultiplier(item);
+    const totalMult = this.getEffectiveSellMultiplier(multiplier, item);
     const gold = gems > 0 ? 0 : (item.value > 0 ? Math.max(1, Math.round(item.value * totalMult)) : 0);
     this.removeItemFromInventory(instanceId);
     if (gems > 0) this.addGems(gems);
@@ -1382,12 +1401,11 @@ export class SaveSystem {
     let totalGold = 0;
     let totalGems = 0;
     const sellIds = new Set(itemsToSell.map((f) => f.instanceId));
-    const totalMult = multiplier * this.getCoinBonusMultiplier();
 
     itemsToSell.forEach((f) => {
       const g = this.getItemGemValue(f);
       if (g > 0) totalGems += g;
-      else totalGold += Math.max(1, Math.round(f.value * totalMult * this.getRealmSaleMultiplier(f)));
+      else totalGold += Math.max(1, Math.round(f.value * this.getEffectiveSellMultiplier(multiplier, f)));
     });
 
     this.data.inventory = inv.filter((i) => !sellIds.has(i.instanceId));
@@ -1981,9 +1999,14 @@ export class SaveSystem {
     const current = this.data.aquarium.bankedVisitorTips || 0;
     if (current >= maxTipCap) return;
 
-    // Tips accumulate strictly while playing the game
+    // Tips accumulate strictly while playing the game; integer-bank to avoid invalidating cloud snapshots every 0.25s
     const tipsToAdd = (ratePerMin / 60) * deltaSec;
-    this.data.aquarium.bankedVisitorTips = Math.min(maxTipCap, current + tipsToAdd);
+    this._pendingTipFraction = (this._pendingTipFraction || 0) + tipsToAdd;
+    const whole = Math.floor(this._pendingTipFraction);
+    if (whole >= 1) {
+      this._pendingTipFraction -= whole;
+      this.data.aquarium.bankedVisitorTips = Math.min(maxTipCap, current + whole);
+    }
   }
 
   calculatePendingVisitorTips() {

@@ -336,7 +336,7 @@ export const SUNKEN_PAGES = [
     "date": "The voyage beyond the last recorded cast",
     "note": "Seven circles are filled with tiny fish. A single missing minnow leaves the crown above them broken.",
     "paragraphs": [
-      "At the edge of the Chrono Void I saw seven boats reflected beneath my hull. Each carried a different version of me. One had never left the Shoals. One wore the crown of Atlantis. One had no face.",
+      "At the edge of the Eternal Horizon I saw seven boats reflected beneath my hull. Each carried a different version of me. One had never left Dawnkissed Shores. One wore the Forgotten Throne of Atlantis. One had no face.",
       "Then an eighth reflection rose between them. Its line passed through the jaws of a leviathan without breaking. A single catch reached its deck three times, each fish shining with stars. When its captain turned, seven seas moved behind the eyes.",
       "The figure opened a book. Every living fish I had passed, sold, lost, or failed to recognise appeared upon its pages. Whole constellations vanished wherever a name was missing. The smallest gap belonged to a common fish I had spent years ignoring.",
       "I understood why the final legacy hid its own name. A vessel can cross a realm without learning what lives there. The crown waits for a complete record of all seven seas: every almanac finished, every fish truly caught. The little ones count alongside the sovereigns.",

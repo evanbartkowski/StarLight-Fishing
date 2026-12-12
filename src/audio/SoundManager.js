@@ -55,7 +55,7 @@ export class SoundManager {
     this.surfaceMusic.loop = false;
     this.underwaterMusic.loop = false;
 
-    // Realm 1 (Sunlit Shoals) alternates between its main theme and the former Whispering Aether Sea song in a loop
+    // Realm 1 (Dawnkissed Shores) alternates between its main theme and the former Divine Aether Sea song in a loop
     this.underwaterMusic.addEventListener?.('ended', () => {
       if (this.currentSeaId === 1 && this.currentMusicMode === 'underwater' && !this.isMuted && !this.activeStation && !this.isSanctuaryActive) {
         const curSrc = this.underwaterMusic.src || '';
@@ -238,8 +238,8 @@ export class SoundManager {
     if (s.includes('caribbean-beach')) return 0.32;
     if (s.includes('peaceful.mp3')) return 0.30;
     if (s.includes('faespencer-island-heartbeat')) return 0.31;
-    if (s.includes('aether-ethereal-1')) return 0.33;
-    if (s.includes('aether-ethereal-2')) return 0.33;
+    if (s.includes('aether-ethereal-1')) return 0.18;
+    if (s.includes('aether-ethereal-2')) return 0.98;
     if (s.includes('realm2-second-song')) return 0.32;
     if (s.includes('juliush-relax')) return 0.32;
     if (s.includes('alex-morgan-underwater-dreamscape')) return 0.34;
@@ -264,7 +264,7 @@ export class SoundManager {
     const fade=track=>this._musicFade?.track===track?this._musicFade.level:1;
     for (const [key, track] of this.realmTracks?.entries() || []) {
       const mode = String(key).endsWith('_underwater') ? 'underwater' : 'surface';
-      track.volume = vol * caveDuck * this.getTrackScale(track.src, mode) * fade(track);
+      track.volume = Math.max(0, Math.min(1, vol * caveDuck * this.getTrackScale(track.src, mode) * fade(track)));
     }
     if (this.radioTrack) {
       this.radioTrack.volume = vol * this.getTrackScale(this.radioTrack.src, 'surface') * fade(this.radioTrack);
@@ -324,40 +324,60 @@ export class SoundManager {
       audio.addEventListener?.('error', () => {
         console.warn(`[SoundManager] Audio load error on track: ${primarySrc}`);
       });
+      const advanceMultiTrack = () => {
+        if (this.currentMusicMode === (isUnderwater ? 'underwater' : 'surface') && this.currentSeaId === id && !this.isMuted && !this.activeStation && !this.isSanctuaryActive) {
+          if (id === 2) {
+            const curSrc = audio.src || '';
+            audio.src = curSrc.includes('realm2-second-song.mp3')
+              ? primarySrc
+              : '/music/realm2-second-song.mp3';
+            audio.load?.();
+            this.applyVolumes();
+          } else if (id === 5) {
+            const curSrc = audio.src || '';
+            audio.src = curSrc.includes('aether-ethereal-1.mp3')
+              ? '/music/aether-ethereal-2.mp3'
+              : '/music/aether-ethereal-1.mp3';
+            audio.load?.();
+            this.applyVolumes();
+          } else if (id === 7) {
+            if (isUnderwater) {
+              // Only alexrockbeat-angel and deltax music angel play while fishing in Eternal Horizon
+              const curSrc = audio.src || '';
+              audio.src = (curSrc.includes('alexrockbeat') || curSrc.includes('595640'))
+                ? '/music/deltax-music-angel-love-539731.mp3'
+                : '/music/alexrockbeat-angel-595640.mp3';
+            } else {
+              // Surface: loop through angel songs (Angel Spirit -> Angel Choir)
+              const curSrc = audio.src || '';
+              audio.src = (curSrc.includes('angel-spirit') || curSrc.includes('450168'))
+                ? '/music/juliush-ambient-christmas-angel-choir-9293.mp3'
+                : '/music/megisss-epic-angel-spirit-450168.mp3';
+            }
+            audio.load?.();
+            this.applyVolumes();
+          }
+          const p = audio.play?.();
+          if (p && typeof p.catch === 'function') {
+            p.catch(() => { this._pendingTrackToResume = audio; });
+          }
+        }
+      };
       // Multi-track realms alternate through their songs on ended
       if (id === 2 || id === 5 || id === 7) {
-        audio.addEventListener?.('ended', () => {
-          if (this.currentMusicMode === (isUnderwater ? 'underwater' : 'surface') && this.currentSeaId === id && !this.isMuted && !this.activeStation && !this.isSanctuaryActive) {
-            if (id === 2) {
-              const curSrc = audio.src || '';
-              audio.src = curSrc.includes('realm2-second-song.mp3')
-                ? primarySrc
-                : '/music/realm2-second-song.mp3';
-              this.applyVolumes();
-            } else if (id === 5) {
-              const curSrc = audio.src || '';
-              audio.src = curSrc.includes('aether-ethereal-1.mp3')
-                ? '/music/aether-ethereal-2.mp3'
-                : '/music/aether-ethereal-1.mp3';
-              this.applyVolumes();
-            } else if (id === 7) {
-              if (isUnderwater) {
-                // Only alexrockbeat-angel and deltax music angel play while fishing in Chrono Void
-                const curSrc = audio.src || '';
-                audio.src = (curSrc.includes('alexrockbeat') || curSrc.includes('595640'))
-                  ? '/music/deltax-music-angel-love-539731.mp3'
-                  : '/music/alexrockbeat-angel-595640.mp3';
-              } else {
-                // Surface: loop through angel songs (Angel Spirit -> Angel Choir)
-                const curSrc = audio.src || '';
-                audio.src = (curSrc.includes('angel-spirit') || curSrc.includes('450168'))
-                  ? '/music/juliush-ambient-christmas-angel-choir-9293.mp3'
-                  : '/music/megisss-epic-angel-spirit-450168.mp3';
-              }
-              this.applyVolumes();
+        audio.addEventListener?.('ended', advanceMultiTrack);
+      }
+      // Realm 5 (Divine Aether Sea) tracks have silent fade-out tails; hand off before dead air
+      if (id === 5) {
+        let swappingTail = false;
+        audio.addEventListener?.('timeupdate', () => {
+          if (swappingTail || audio.paused || !Number.isFinite(audio.duration) || audio.duration <= 30) return;
+          const tailWindow = (audio.src || '').includes('aether-ethereal-1') ? 5.5 : 3.5;
+          if (audio.currentTime >= audio.duration - tailWindow) {
+            swappingTail = true;
+            try { advanceMultiTrack(); } finally {
+              setTimeout(() => { swappingTail = false; }, 1200);
             }
-            audio.currentTime = 0;
-            audio.play?.()?.catch?.(() => {});
           }
         });
       }
@@ -435,7 +455,8 @@ export class SoundManager {
 
     const caveDuck = typeof this._caveWorldDuck === 'number' ? this._caveWorldDuck : (this.caveActive ? 0.16 : 1);
     const vol = this.isMuted ? 0 : this.musicVolume * caveDuck;
-    const targetVol = vol * this.getTrackScale(toTrack.src, toMode);
+    const targetVol = Math.max(0, Math.min(1, vol * this.getTrackScale(toTrack.src, toMode)));
+    if ('preload' in toTrack) toTrack.preload = 'auto';
 
     // Node.js test runner / headless environment: immediate synchronous pause/play
     if (typeof window === 'undefined' || typeof requestAnimationFrame === 'undefined') {
@@ -496,7 +517,7 @@ export class SoundManager {
       const track = this.getTrackForMode(this.currentSeaId, mode);
       if (!track) return;
       const caveDuck = typeof this._caveWorldDuck === 'number' ? this._caveWorldDuck : (this.caveActive ? 0.16 : 1);
-      const vol = this.musicVolume * caveDuck * this.getTrackScale(track?.src, mode);
+      const vol = Math.max(0, Math.min(1, this.musicVolume * caveDuck * this.getTrackScale(track?.src, mode)));
       if (track.paused) {
         const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
         if (!this._lastKeepAliveAttempt || (now - this._lastKeepAliveAttempt > 1500)) {
@@ -538,6 +559,12 @@ export class SoundManager {
       if (track !== targetTrack) track.pause?.();
     }
     if (!targetTrack) return;
+    if ('preload' in targetTrack) targetTrack.preload = 'auto';
+    if (this.currentSeaId === 5) {
+      const otherMode = this.currentMusicMode === 'underwater' ? 'surface' : 'underwater';
+      const otherTrack = this.getTrackForMode(5, otherMode);
+      if (otherTrack && 'preload' in otherTrack) otherTrack.preload = 'auto';
+    }
     this.applyVolumes();
     if (targetTrack.paused) {
       const playPromise = targetTrack.play?.();

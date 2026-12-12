@@ -595,5 +595,6 @@ export function checkMythicSpawn(species, timeOfDay, weather, depthMeters, event
     return false;
   }
   const baseChance = cond.chance || 0.15;
-  return Math.random() < (baseChance >= 1 ? 1 : baseChance * 0.75);
+  const effectiveChance = baseChance >= 1 ? 1 : (baseChance <= 0.01 ? baseChance : baseChance * 0.45);
+  return Math.random() < effectiveChance;
 }

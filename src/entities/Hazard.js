@@ -54,17 +54,9 @@ export class Hazard {
     this.ambushState = this.marineKind === 'crab' ? 'hidden' : null;
     this.ambushTimer = 0;
     this.ambushVec = { x: 0, y: 0 };
-    const isTrailJelly = this.marineKind === 'jelly' && (
-      typeConfig.hasStingTrail === true ||
-      (typeConfig.hasStingTrail !== false && (
-        typeConfig.id === 'marine_2_specialist' ||
-        this.zone === 2 || this.zone === 4 || this.zone === 6 || this.zone === 7 ||
-        (Math.round(Math.abs(x) * 7 + Math.abs(y) * 13) % 2 === 0)
-      ))
-    );
-    this.hasStingTrail = isTrailJelly;
+    this.hasStingTrail = false;
     this.stingTrail = [];
-    this._stingSpawnTimer = 0.25;
+    this._stingSpawnTimer = 0;
   }
 
   update(dt, worldWidth, hook = null) {
@@ -100,14 +92,31 @@ export class Hazard {
     this.smoothFacing += (this.facing - this.smoothFacing) * Math.min(1, turnRate * deltaSec);
     if (updateAttack(this, dt, hook, worldWidth)) return;
     if (this.behavior.motion === 'falling') {
-      this.y += 150 * deltaSec;
-      if (this.y > this.homeY + 400) this.y = this.homeY;
+      // Two-phase natural fall: 0.95s visible tremor/debris telegraph at ceiling anchor, then tumbling plunge.
+      if (this._fallCycle === undefined) {
+        this._fallCycle = (this.timer % 3.6);
+      }
+      this._fallCycle = (this._fallCycle + deltaSec) % 3.6;
+      const telegraphWindow = 0.95;
+      if (this._fallCycle < telegraphWindow) {
+        this.y = this.homeY;
+        this.fallTelegraph = this._fallCycle / telegraphWindow;
+        this.fallSpin = Math.sin(this._fallCycle * 26) * 0.05;
+      } else {
+        const dropElapsed = this._fallCycle - telegraphWindow;
+        const speed = Math.min(185, 85 + dropElapsed * 95);
+        this.y = this.homeY + Math.min(420, dropElapsed * speed);
+        this.fallTelegraph = 0;
+        const spinDir = ((Math.round(this.homeX) % 2) === 0 ? 1 : -1);
+        this.fallSpin = spinDir * dropElapsed * 0.65;
+      }
       return;
     }
     if (this.behavior.motion === 'probe') {
       const prevX = this.x;
       this.x = Math.max(this.radius, Math.min(worldWidth - this.radius, this.homeX + Math.sin(this.timer) * 140));
       this.y = this.homeY + Math.cos(this.timer * .7) * 70;
+      this.beamSweep = Math.sin(this.timer * 1.85) * 0.30;
       if (Math.abs(this.x - prevX) > 0.01) {
         this.facing = this.x >= prevX ? 1 : -1;
       }
@@ -124,21 +133,7 @@ export class Hazard {
       const active = hook && ['DESCENDING', 'REELING'].includes(hook.state);
       const distance = active ? Math.hypot(hook.x - this.x, hook.y - this.y) : Infinity;
 
-      // Some enemy jellies leave a slow sting trail behind as they drift
-      if (this.marineKind === 'jelly' && this.hasStingTrail) {
-        for (let i = this.stingTrail.length - 1; i >= 0; i--) {
-          const n = this.stingTrail[i];
-          n.life -= deltaSec;
-          n.x += Math.sin(this.timer * 2 + i) * 5 * deltaSec;
-          if (n.life <= 0) this.stingTrail.splice(i, 1);
-        }
-        this._stingSpawnTimer -= deltaSec;
-        if (this._stingSpawnTimer <= 0) {
-          this._stingSpawnTimer = 0.28;
-          this.stingTrail.push({ x: this.x, y: this.y + 4, life: 4.0, maxLife: 4.0, radius: 13 });
-          if (this.stingTrail.length > 14) this.stingTrail.shift();
-        }
-      }
+      // Jellies drift cleanly without emitting trailing clouds or poison nodes
 
       // Specialized Ambush AI for Crab Enemies: crouch hidden until hook closes in -> telegraph -> sudden lunge
       if (this.marineKind === 'crab') {
@@ -288,16 +283,7 @@ export class Hazard {
     this.y += Math.sin(this.timer * 1.5) * 0.35;
   }
 
-  intersectsStingTrail(x, y, hookRadius = 36) {
-    if (!this.stingTrail?.length) return false;
-    const hitR = hookRadius * 0.55;
-    for (let i = this.stingTrail.length - 1; i >= 0; i--) {
-      const node = this.stingTrail[i];
-      if (Math.hypot(node.x - x, node.y - y) < (node.radius || 13) + hitR) {
-        this.stingTrail.splice(i, 1);
-        return true;
-      }
-    }
+  intersectsStingTrail() {
     return false;
   }
 
@@ -483,7 +469,7 @@ export class Hazard {
         ctx.lineTo(x + 9, r * 0.55); ctx.closePath(); ctx.fill(); ctx.stroke();
       }
     } else if (this.realmStyle === 'lava') {
-      // Hellfire Trench: Distinct, recognizable volcanic obstacles
+      // Hellfire Abyss: Distinct, recognizable volcanic obstacles
       const lavaVariant = (this.variant || 0) % 4;
       const t = this.timer || 0;
       const pulseLava = 0.5 + 0.5 * Math.sin(t * 3.5);
@@ -805,7 +791,7 @@ export class Hazard {
         ctx.restore();
       }
     } else if (this.realmStyle === 'ruins') {
-      // Sunken Atlantis: Fluted Marble Pillars, Poseidon's Trident Spires & Clockwork Astrolabes
+      // Forgotten Throne of Atlantis: Fluted Marble Pillars, Poseidon's Trident Spires & Clockwork Astrolabes
       const ruinsVariant = (this.variant || 0) % 3;
       if (ruinsVariant === 0) {
         // Fluted Corinthian/Ionic Marble Column & Capital with verdigris moss and gold veins
@@ -1128,7 +1114,7 @@ export class Hazard {
         ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + 8, y + r * 0.3, x - 4, y + r * 0.5); ctx.stroke();
       }
     } else if (this.realmStyle === 'cloud') {
-      // Whispering Aether Sea: Floating Sky-Island, Wind Vortex & Celestial Obelisk
+      // Divine Aether Sea: Floating Sky-Island, Wind Vortex & Celestial Obelisk
       const aetherVar = (this.variant || 0) % 3;
       if (aetherVar === 0) {
         // Floating Sky-Island with luminous cloudroot tendrils
@@ -1155,11 +1141,6 @@ export class Hazard {
         ctx.beginPath();
         ctx.ellipse(0, -r * 0.15, r * 0.72, r * 0.18, 0, 0, Math.PI * 2);
         ctx.fill();
-        // Orbiting floating crystal pebble
-        const orbX = Math.cos(this.timer * 1.4) * r * 0.95;
-        const orbY = Math.sin(this.timer * 1.4) * r * 0.4 - r * 0.1;
-        ctx.fillStyle = '#f0abfc';
-        ctx.beginPath(); ctx.arc(orbX, orbY, 2.5, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
       } else if (aetherVar === 1) {
         // Celestial Wind Vortex & Spiral Rift
@@ -1205,7 +1186,7 @@ export class Hazard {
         ctx.restore();
       }
     } else {
-      // Eldritch Chrono Void (Last Realm): Super mythical, unique, and very pretty cosmic obstacles with unmistakable red danger accents
+      // Eternal Horizon (Last Realm): Super mythical, unique, and very pretty cosmic obstacles with unmistakable red danger accents
       const voidVariant = (this.variant || 0) % 4;
       const t = this.timer || 0;
 
@@ -1432,7 +1413,20 @@ export class Hazard {
           const dir = Math.abs(this.smoothFacing) < 0.18 ? (this.facing || 1) * 0.18 : (this.smoothFacing || this.facing || 1);
           ctx.scale(dir, 1);
         }
-        drawNaturalHazard(ctx, this.naturalKind, this.radius / this.sizeScale, this.timer, this.subVariant ?? this.variant ?? 0);
+        drawNaturalHazard(
+          ctx,
+          this.naturalKind,
+          this.radius / this.sizeScale,
+          this.timer,
+          this.subVariant ?? this.variant ?? 0,
+          this.zone || this.behavior?.zone || 1,
+          {
+            motion: this.behavior?.motion || null,
+            telegraph: this.fallTelegraph || 0,
+            fallSpin: this.fallSpin || 0,
+            beamSweep: this.beamSweep,
+          }
+        );
         ctx.restore();
       } else if (this.realmStyle) {
         this.renderRealmHazard(ctx);
@@ -1999,20 +1993,8 @@ export class Hazard {
         ctx.fill();
         ctx.restore();
       } else {
-        // Driftwood Log
-        ctx.fillStyle = '#78350f';
-        ctx.beginPath();
-        ctx.moveTo(-20, -7);
-        ctx.lineTo(20, -7);
-        ctx.quadraticCurveTo(24, 0, 20, 7);
-        ctx.lineTo(-20, 7);
-        ctx.quadraticCurveTo(-24, 0, -20, -7);
-        ctx.closePath();
-        ctx.fill();
-
-        ctx.strokeStyle = '#451a03';
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
+        // Driftwood Log rendered via unified cylindrical organic timber art
+        drawNaturalHazard(ctx, 'log', 20, this.timer, this.variant || 0, this.zone || this.behavior?.zone || 1);
       }
     } catch (e) {
       // Safe fallback rendering so hazard never crashes canvas

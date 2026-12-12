@@ -90,14 +90,236 @@ export function drawSignatureCompanion(c,id,x,y,size,t=0,species=null){
  }
  c.restore();return true;
 }
+function sakuraBlossom(c,x,y,r,rot,petalFill,centerFill,gold,alpha=1){
+ c.save();c.translate(x,y);c.rotate(rot);c.globalAlpha*=alpha;
+ for(let i=0;i<5;i++){
+  c.save();c.rotate(i*TAU/5);
+  c.beginPath();c.moveTo(0,0);
+  c.bezierCurveTo(-r*.48,-r*.34,-r*.54,-r*.94,-r*.14,-r);
+  c.lineTo(0,-r*.8);c.lineTo(r*.14,-r);
+  c.bezierCurveTo(r*.54,-r*.94,r*.48,-r*.34,0,0);
+  finish(c,petalFill,gold+'55',.35);
+  c.restore();
+ }
+ dot(c,0,0,r*.2,centerFill);
+ c.strokeStyle=gold+'cc';c.lineWidth=.4;
+ for(let i=0;i<5;i++){const ang=i*TAU/5+.3;c.beginPath();c.moveTo(0,0);c.lineTo(Math.cos(ang)*r*.36,Math.sin(ang)*r*.36);c.stroke();dot(c,Math.cos(ang)*r*.38,Math.sin(ang)*r*.38,r*.065,gold);}
+ c.restore();
+}
+function sakuraBud(c,x,y,r,angle,fill,gold){
+ c.save();c.translate(x,y);c.rotate(angle);
+ c.beginPath();c.moveTo(0,r*.5);c.quadraticCurveTo(-r*.58,-r*.2,0,-r);c.quadraticCurveTo(r*.58,-r*.2,0,r*.5);
+ finish(c,fill,gold+'55',.35);
+ c.fillStyle='#4a2638';c.beginPath();c.arc(0,r*.45,r*.28,0,Math.PI);c.fill();
+ c.restore();
+}
+function drawEternalSakuraAquarium(c,w,h,t,colors){
+ const[ivory,rose,gold,deep,blossom]=colors;
+ const sway=Math.sin(t*.42),slow=Math.sin(t*.22);
+ const scale=Math.min(w/900,h/440);
+ c.save();
+
+ // 1. Rich twilight sakura-dusk wash with soft rose horizon bloom.
+ const wash=c.createLinearGradient(0,0,0,h);
+ wash.addColorStop(0,'#3e224666');wash.addColorStop(.32,'#6d375c36');wash.addColorStop(.72,'#2c1b3d4a');wash.addColorStop(1,'#160f2496');
+ c.fillStyle=wash;c.fillRect(0,0,w,h);
+ const duskBloom=c.createRadialGradient(w*.74,h*.24,w*.02,w*.74,h*.3,w*.56);
+ duskBloom.addColorStop(0,blossom+'28');duskBloom.addColorStop(.45,rose+'14');duskBloom.addColorStop(1,deep+'00');
+ c.fillStyle=duskBloom;c.fillRect(0,0,w,h);
+
+ // 2. Soft feathered underwater moonlight shafts (no harsh polygon edges).
+ c.save();
+ for(let i=0;i<4;i++){
+  const bx=w*(.52+i*.11)+Math.sin(t*.24+i*1.3)*9,bw=w*(.09+(i%2)*.035);
+  c.save();c.translate(bx,0);c.rotate(.24);
+  const beam=c.createLinearGradient(-bw,0,bw,0);
+  beam.addColorStop(0,ivory+'00');beam.addColorStop(.35,blossom+'0e');beam.addColorStop(.5,ivory+'18');beam.addColorStop(.65,blossom+'0e');beam.addColorStop(1,ivory+'00');
+  const fadeY=c.createLinearGradient(0,0,0,h*.9);
+  fadeY.addColorStop(0,'rgba(255,255,255,1)');fadeY.addColorStop(1,'rgba(255,255,255,0)');
+  c.fillStyle=beam;c.globalAlpha=.72+.16*Math.sin(t*.3+i);
+  c.fillRect(-bw,-h*.06,bw*2,h*.96);
+  // Soft vertical veil over lower ray tip for seamless dissolution.
+  c.fillStyle=fadeY;c.restore();
+ }
+ c.restore();
+
+ // 3. Luminous celestial moon with concentric gilded astrolabe orbits in upper right.
+ const mx=w*.75,my=h*.23,mr=Math.min(w,h)*.088;
+ const moonGlow=c.createRadialGradient(mx,my,mr*.15,mx,my,mr*4.2);
+ moonGlow.addColorStop(0,'#fff9eb60');moonGlow.addColorStop(.3,blossom+'2a');moonGlow.addColorStop(.65,rose+'10');moonGlow.addColorStop(1,deep+'00');
+ c.fillStyle=moonGlow;c.fillRect(mx-mr*4.2,my-mr*4.2,mr*8.4,mr*8.4);
+ c.save();c.translate(mx,my);
+ c.globalAlpha=.24;c.strokeStyle=gold;c.lineWidth=.8;
+ c.beginPath();c.arc(0,0,mr*1.52,0,TAU);c.stroke();
+ c.save();c.rotate(-.26+slow*.03);c.beginPath();c.ellipse(0,0,mr*2.32,mr*.68,0,0,TAU);c.stroke();c.restore();
+ c.save();c.rotate(.34-slow*.02);c.globalAlpha=.14;c.beginPath();c.ellipse(0,0,mr*1.92,mr*.52,0,0,TAU);c.stroke();c.restore();
+ c.globalAlpha=.66;
+ const moonDisc=c.createRadialGradient(-mr*.24,-mr*.24,mr*.08,0,0,mr);
+ moonDisc.addColorStop(0,'#fffcf5');moonDisc.addColorStop(.66,ivory);moonDisc.addColorStop(1,blossom+'cc');
+ c.fillStyle=moonDisc;c.beginPath();c.arc(0,0,mr,0,TAU);c.fill();
+ c.globalAlpha=.14;c.fillStyle=rose;c.beginPath();c.arc(mr*.24,mr*.15,mr*.32,0,TAU);c.arc(-mr*.26,mr*.2,mr*.2,0,TAU);c.fill();
+ for(let i=0;i<3;i++){const ang=t*.12+i*TAU/3;c.globalAlpha=.55;star(c,Math.cos(ang)*mr*1.52,Math.sin(ang)*mr*1.52,2.4,i===0?ivory:gold);}
+ c.restore();
+
+ // 4. Celestial constellation arc & shimmering upper starlight dust.
+ const constPts=[[w*.35,h*.14],[w*.43,h*.19],[w*.51,h*.12],[w*.59,h*.19],[w*.66,h*.14]];
+ c.save();c.strokeStyle=gold;c.lineWidth=.65;c.globalAlpha=.22;
+ c.beginPath();constPts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.stroke();
+ constPts.forEach(([x,y],i)=>{c.globalAlpha=.34+.26*Math.sin(t*.9+i*1.4);star(c,x,y,2.4+(i%2)*.75,i%2?ivory:gold);});
+ for(let i=0;i<24;i++){
+  const sx=(i*113.7+w*.09)%w,sy=h*(.05+((i*37)%38)/100);
+  c.globalAlpha=.16+.24*Math.sin(t*.75+i*1.8);
+  star(c,sx,sy,i%4===0?2.0:1.05,i%3?ivory:gold);
+ }
+ c.restore();
+
+ // 5. Distant atmospheric sanctuary hills, moonlit torii gate & stone lantern (soft receding depth).
+ c.save();
+ c.globalAlpha=.38;
+ const hill=c.createLinearGradient(0,h*.72,0,h);hill.addColorStop(0,'#2e1c3a');hill.addColorStop(1,'#140d21');
+ c.fillStyle=hill;c.beginPath();c.moveTo(0,h);c.lineTo(0,h*.85);
+ c.quadraticCurveTo(w*.17,h*.74,w*.35,h*.85);c.quadraticCurveTo(w*.56,h*.92,w*.78,h*.8);c.quadraticCurveTo(w*.92,h*.75,w,h*.82);
+ c.lineTo(w,h);c.closePath();c.fill();
+ const ts=scale*1.08;
+ // Torii gate silhouette on lower-left terrace with soft sakura reflection shimmer.
+ c.save();c.translate(w*.2,h*.88);c.scale(ts,ts);c.globalAlpha=.52;c.fillStyle='#2a1732';c.strokeStyle=gold+'88';c.lineWidth=1;
+ c.fillRect(-35,-84,9,84);c.fillRect(26,-84,9,84);
+ c.beginPath();c.moveTo(-56,-84);c.quadraticCurveTo(0,-73,56,-84);c.lineTo(49,-96);c.quadraticCurveTo(0,-86,-49,-96);c.closePath();c.fill();c.stroke();
+ c.fillRect(-42,-69,84,7);c.fillRect(-5,-85,10,16);
+ c.restore();
+ // Stone garden lantern (toro) on lower-right terrace with warm candle glow + water shimmer.
+ c.save();c.translate(w*.82,h*.88);c.scale(ts,ts);c.globalAlpha=.58;
+ glow(c,0,-46,38,gold);
+ c.fillStyle='#2b1a34';c.strokeStyle=gold+'80';c.lineWidth=.9;
+ c.fillRect(-10,-12,20,12);c.fillRect(-5,-36,10,24);c.fillRect(-13,-40,26,5);c.fillRect(-10,-54,20,14);
+ c.beginPath();c.moveTo(-21,-54);c.quadraticCurveTo(0,-70,21,-54);c.closePath();c.fill();c.stroke();
+ c.fillStyle='#fff6db';c.globalAlpha=.82;c.fillRect(-5,-51,10,8);
+ for(let r=0;r<4;r++){c.globalAlpha=.2-r*.04;c.fillStyle=gold;c.fillRect(-11+r*2+Math.sin(t+r)*2,4+r*4,22-r*4,1.6);}
+ c.restore();
+ c.restore();
+
+ // 6. Soft painterly blossom canopy mist behind the boughs (replaces flat per-cluster circles).
+ const canopyMists=[
+  [w*.14,h*.14,w*.18,h*.16],[w*.32,h*.20,w*.15,h*.13],[w*.08,h*.34,w*.11,h*.14],
+  [w*.86,h*.13,w*.17,h*.15],[w*.68,h*.17,w*.14,h*.12],[w*.90,h*.30,w*.10,h*.13],
+ ];
+ for(const[cx,cy,rx,ry]of canopyMists){
+  c.save();c.translate(cx,cy);c.scale(1,ry/rx);
+  const g=c.createRadialGradient(0,0,rx*.08,0,0,rx);
+  g.addColorStop(0,blossom+'2c');g.addColorStop(.55,rose+'18');g.addColorStop(1,rose+'00');
+  c.fillStyle=g;c.beginPath();c.arc(0,0,rx,0,TAU);c.fill();c.restore();
+ }
+
+ // 7. Organic gnarled ancient cherry boughs & fine forked twigs.
+ const drawBranch=(pts,width)=>{
+  c.save();c.lineCap='round';c.lineJoin='round';
+  c.strokeStyle='#2c172a';c.lineWidth=width;
+  c.beginPath();c.moveTo(pts[0][0],pts[0][1]);
+  for(let i=1;i<pts.length;i+=2){
+   if(i+1<pts.length)c.quadraticCurveTo(pts[i][0],pts[i][1],pts[i+1][0],pts[i+1][1]);
+   else c.lineTo(pts[i][0],pts[i][1]);
+  }
+  c.stroke();
+  c.strokeStyle=blossom+'48';c.lineWidth=Math.max(.7,width*.22);
+  c.translate(0,-width*.22);c.stroke();
+  c.restore();
+ };
+ c.save();c.globalAlpha=.88;
+ // Left grand bough + weeping twigs.
+ drawBranch([[-w*.03,h*.22],[w*.11,h*.13+sway*2],[w*.25,h*.19+sway*3],[w*.36,h*.24+sway*4],[w*.46,h*.19+sway*5]],Math.max(4.5,13*scale));
+ drawBranch([[w*.12,h*.16],[w*.19,h*.06+sway*2],[w*.31,h*.08+sway*3]],Math.max(2.2,6.5*scale));
+ drawBranch([[w*.24,h*.19],[w*.29,h*.30+sway*3],[w*.23,h*.41+sway*4]],Math.max(2,5.4*scale));
+ drawBranch([[w*.04,h*.21],[w*.08,h*.35+sway*2],[w*.15,h*.45+sway*3]],Math.max(2.2,6*scale));
+ drawBranch([[w*.34,h*.22],[w*.38,h*.32+sway*4],[w*.42,h*.35+sway*4]],Math.max(1.5,3.4*scale));
+ // Right overhanging bough framing the moon.
+ drawBranch([[w*1.03,h*.14],[w*.89,h*.08-sway*2],[w*.77,h*.13-sway*3],[w*.67,h*.18-sway*4],[w*.57,h*.14-sway*5]],Math.max(4.2,11.5*scale));
+ drawBranch([[w*.88,h*.10],[w*.84,h*.25-sway*2],[w*.92,h*.37-sway*3]],Math.max(2,5.6*scale));
+ drawBranch([[w*.74,h*.14],[w*.69,h*.26-sway*3],[w*.63,h*.30-sway*4]],Math.max(1.8,4.6*scale));
+ drawBranch([[w*.95,h*.12],[w*.97,h*.26-sway*2],[w*.93,h*.33-sway*3]],Math.max(1.6,3.8*scale));
+ c.restore();
+
+ // 8. Hanging gilded paper lanterns swaying from the cherry boughs.
+ const lanterns=[[w*.21,h*.20+sway*2.5,24*scale,0],[w*.86,h*.16-sway*2,22*scale,1.9]];
+ for(const[lx0,ly0,cord,phase]of lanterns){
+  c.save();c.translate(lx0,ly0);c.rotate(Math.sin(t*.55+phase)*.055);
+  c.strokeStyle=gold+'cc';c.lineWidth=.9;c.beginPath();c.moveTo(0,0);c.lineTo(0,cord);c.stroke();
+  c.translate(0,cord+8*scale);
+  glow(c,0,0,34*scale,gold);
+  const lw=8.5*scale,lh=13.5*scale;
+  const lg=c.createRadialGradient(0,-lh*.1,1,0,0,lh*1.1);
+  lg.addColorStop(0,'#fffaf0');lg.addColorStop(.52,blossom+'e8');lg.addColorStop(1,rose+'d0');
+  c.beginPath();c.ellipse(0,0,lw,lh,0,0,TAU);finish(c,lg,gold,.75);
+  c.strokeStyle=gold+'88';c.lineWidth=.55;
+  c.beginPath();c.moveTo(-lw*.78,-lh*.42);c.quadraticCurveTo(0,-lh*.3,lw*.78,-lh*.42);
+  c.moveTo(-lw*.92,0);c.quadraticCurveTo(0,lh*.12,lw*.92,0);
+  c.moveTo(-lw*.78,lh*.42);c.quadraticCurveTo(0,lh*.52,lw*.78,lh*.42);c.stroke();
+  c.fillStyle='#2f1a2d';c.fillRect(-lw*.55,-lh-1.5,lw*1.1,2.6);c.fillRect(-lw*.48,lh-1,lw*.96,2.2);
+  c.strokeStyle=gold;c.lineWidth=.75;c.beginPath();c.moveTo(0,lh+1.2);c.lineTo(0,lh+9*scale);c.stroke();
+  c.restore();
+ }
+
+ // 9. Lush, varied botanical cherry blossom bouquets & buds (organic overlapping spray).
+ const sprays=[
+  // Left canopy (dense near root, airy toward tips)
+  [w*.02,h*.17,1.25],[w*.06,h*.13,1.35],[w*.10,h*.15,1.22],[w*.14,h*.10,1.28],[w*.18,h*.08,1.15],
+  [w*.22,h*.07,1.18],[w*.27,h*.08,1.04],[w*.31,h*.08,.82],[w*.16,h*.17,1.18],[w*.22,h*.19,1.25],
+  [w*.27,h*.21,1.16],[w*.32,h*.23,1.12],[w*.37,h*.23,1.02],[w*.42,h*.21,.92],[w*.46,h*.19,.74],
+  [w*.27,h*.29,.96],[w*.24,h*.36,.88],[w*.22,h*.41,.72],[w*.05,h*.28,1.05],[w*.08,h*.35,.98],
+  [w*.12,h*.42,.86],[w*.16,h*.46,.68],[w*.39,h*.32,.78],
+  // Right canopy framing the luminous moon
+  [w*.97,h*.12,1.28],[w*.92,h*.09,1.32],[w*.87,h*.11,1.22],[w*.82,h*.10,1.18],[w*.77,h*.13,1.12],
+  [w*.71,h*.16,1.06],[w*.65,h*.17,.96],[w*.60,h*.15,.82],[w*.56,h*.14,.68],
+  [w*.88,h*.22,1.06],[w*.92,h*.30,.95],[w*.93,h*.37,.78],[w*.70,h*.25,.88],[w*.64,h*.30,.74],
+ ];
+ const baseR=Math.max(5.5,Math.min(12.2,w*.0132));
+ sprays.forEach(([cx,cy,sz],idx)=>{
+  const dx=Math.sin(t*.42+idx*.5)*1.3,dy=Math.cos(t*.38+idx*.7)*.9;
+  const r0=baseR*sz;
+  // Asymmetric multi-blossom cluster: deep rose shadow -> soft blush -> sunlit ivory top bloom.
+  const sub=[
+   [-r0*.78,r0*.28,.76,rose+'d8',.72],
+   [r0*.72,-r0*.32,.84,blossom+'e4',.82],
+   [-r0*.18,-r0*.62,.68,'#f8cde0e0',.78],
+   [r0*.12,r0*.08,1.0,ivory+'f4',.92],
+  ];
+  sub.forEach(([ox,oy,mult,fill,alpha],k)=>{
+   if(sz<.85&&k===2)return;
+   sakuraBlossom(c,cx+ox+dx,cy+oy+dy,r0*mult,idx*1.23+k*1.15+Math.sin(t*.35+idx)*.04,fill,k===3?'#c96787':'#863457',gold,alpha);
+  });
+  if(idx%3===0){
+   sakuraBud(c,cx+r0*1.1+dx,cy+r0*.55+dy,r0*.42,.6+idx*.5,blossom+'e0',gold);
+  }
+ });
+
+ // 10. Drifting tumbling sakura petals & rising celestial stardust motes.
+ for(let i=0;i<32;i++){
+  const speed=.017+(i%5)*.0045,p=(t*speed+i/32)%1;
+  const x=((i*91.3+p*w*.26+Math.sin(t*.46+i*1.7)*20)%w+w)%w;
+  const y=-12+p*(h+24);
+  const r=(2.1+(i%4)*.7)*Math.max(.75,Math.min(1.25,scale*1.1));
+  const flutter=.34+.66*Math.abs(Math.cos(t*1.1+i*2.1));
+  c.save();c.globalAlpha=Math.sin(p*Math.PI)*(.42+(i%3)*.12);
+  c.translate(x,y);c.rotate(p*5.5+i);c.scale(1,flutter);
+  petal(c,0,0,r,0,i%3===0?ivory:i%3===1?blossom:'#fad6e5',gold);
+  c.restore();
+ }
+ for(let i=0;i<16;i++){
+  const p=(t*.022+i/16)%1;
+  const x=(i*127.1+Math.sin(t*.35+i)*14)%w,y=h*(.94-p*.74);
+  c.globalAlpha=Math.sin(p*Math.PI)*.46;
+  star(c,x,y,i%3===0?2.1:1.2,i%2?ivory:gold);
+ }
+ c.restore();
+}
 export function drawSignatureAquarium(c,id,w,h,t){
- const set=collection(id);if(!isSignature(set))return false;const[a,b,gold,deep]=set.colors;c.save();const wash=c.createLinearGradient(0,0,0,h);wash.addColorStop(0,b+'40');wash.addColorStop(1,deep+'80');c.fillStyle=wash;c.fillRect(0,0,w,h);
+ const set=collection(id);if(!isSignature(set))return false;const[a,b,gold,deep]=set.colors;
+ if(set.motif==='sakura'){drawEternalSakuraAquarium(c,w,h,t,set.colors);return true;}
+ c.save();const wash=c.createLinearGradient(0,0,0,h);wash.addColorStop(0,b+'40');wash.addColorStop(1,deep+'80');c.fillStyle=wash;c.fillRect(0,0,w,h);
  for(let i=0;i<5;i++){const x=w*(.12+i*.19),top=h*(.32+(i%2)*.13);c.globalAlpha=.38;c.strokeStyle=gold;c.lineWidth=.8;
-  if(set.motif==='sakura'){c.beginPath();c.moveTo(x,h);c.bezierCurveTo(x-w*.05,h*.6,x+w*.07,h*.45,x,top);c.moveTo(x,h*.62);c.quadraticCurveTo(x-w*.09,h*.4,x-w*.15,h*.48);finish(c,null,b,3);for(let j=0;j<9;j++)drawSignatureGlyph(c,'sakura',x+Math.sin(j*2)*w*.095,top+h*.03+j*h*.03,Math.min(8,w*.018),t+j,set.colors);}
-  else if(set.motif==='crystal'){c.beginPath();c.moveTo(x-w*.06,h*.95);c.lineTo(x-w*.04,top);c.quadraticCurveTo(x,top-h*.1,x+w*.04,top);c.lineTo(x+w*.06,h*.95);finish(c,deep+'90',gold,.8);crystal(c,x,top+h*.15,Math.min(w*.025,18),a,b,gold);for(let j=0;j<4;j++){c.beginPath();c.moveTo(x+w*.055,h*.94);c.quadraticCurveTo(x+w*(.07+j*.01),h*(.83-j*.04),x+w*(.08+j*.014),h*(.8-j*.04));finish(c,null,a,.8);}}
+  if(set.motif==='crystal'){c.beginPath();c.moveTo(x-w*.06,h*.95);c.lineTo(x-w*.04,top);c.quadraticCurveTo(x,top-h*.1,x+w*.04,top);c.lineTo(x+w*.06,h*.95);finish(c,deep+'90',gold,.8);crystal(c,x,top+h*.15,Math.min(w*.025,18),a,b,gold);for(let j=0;j<4;j++){c.beginPath();c.moveTo(x+w*.055,h*.94);c.quadraticCurveTo(x+w*(.07+j*.01),h*(.83-j*.04),x+w*(.08+j*.014),h*(.8-j*.04));finish(c,null,a,.8);}}
   else{drawSignatureGlyph(c,set.motif,x,top,Math.min(w*.055,37),t+i,set.colors);c.beginPath();c.moveTo(x,h*.94);c.lineTo(x,top+25);finish(c,null,gold,.6);}
  }
- for(let i=0;i<24;i++){const p=(t*.025+i/24)%1,x=(i*73.7)%w,y=(1-p)*h;c.globalAlpha=Math.sin(p*Math.PI)*.4;if(set.motif==='sakura')petal(c,x,y,2,p*7,a,gold);else star(c,x,y,i%5===0?2:1,a);}c.restore();return true;
+ for(let i=0;i<24;i++){const p=(t*.025+i/24)%1,x=(i*73.7)%w,y=(1-p)*h;c.globalAlpha=Math.sin(p*Math.PI)*.4;star(c,x,y,i%5===0?2:1,a);}c.restore();return true;
 }
 export function signatureIllustration(set,key){
  if(!isSignature(set))return null;const[a,b,gold,deep,water]=set.colors;

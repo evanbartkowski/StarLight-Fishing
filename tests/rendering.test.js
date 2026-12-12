@@ -542,7 +542,7 @@ test('secret /gold1 chat command adds 1,000,000 gold without broadcasting to pub
   assert.equal(backendSendCalled, false, 'Must not send to backend');
 });
 
-test('Sea 7 (Eldritch Chrono Void) mythical fish, unique obstacles, rainbow clouds and water, and crate gold reward fixes', async () => {
+test('Sea 7 (Eternal Horizon) mythical fish, unique obstacles, rainbow clouds and water, and crate gold reward fixes', async () => {
   const { EXPEDITION_HAZARDS } = await import('../src/data/ExpeditionHazards.js');
   const { CRATE_BASE_VALUES, openCrate } = await import('../src/data/TreasureData.js');
   const { Hazard } = await import('../src/entities/Hazard.js');
@@ -1368,7 +1368,7 @@ test('ROV submersible probe redesign, Astral Shimmerfall passive enemy movement 
   assert.equal(world.aimDirection, 1, 'Aim direction must stay +1 when cursor is right of boat center');
 });
 
-test('Chrono Void forward space-whales with parallax, mermaid/unicorn gradient safety, Realm 5/1 music playlists, and Endgame Top 3 Players', async () => {
+test('Eternal Horizon forward space-whales with parallax, mermaid/unicorn gradient safety, Realm 5/1 music playlists, and Endgame Top 3 Players', async () => {
   const { FISH_SPECIES } = await import('../src/data/FishData.js');
   const { LEGENDARY_SPECIES } = await import('../src/data/legendaries.js');
   const { Fish } = await import('../src/entities/Fish.js');
@@ -1421,7 +1421,7 @@ test('Chrono Void forward space-whales with parallax, mermaid/unicorn gradient s
     assert.equal(saves, restores, `Canvas save/restore stack must be balanced for hooked ${sp.name}`);
   }
 
-  // 2. Verify Whispering Aether Sea (Realm 5) uses the two new ethereal tracks and loops between them
+  // 2. Verify Divine Aether Sea (Realm 5) uses the two new ethereal tracks and loops between them
   const s5Surf = soundManager.getTrackForMode(5, 'surface');
   const s5Fish = soundManager.getTrackForMode(5, 'underwater');
   assert.ok(s5Surf.src.includes('/music/aether-ethereal-1.mp3'), 'Realm 5 surface must use aether-ethereal-1.mp3');
@@ -1453,7 +1453,7 @@ test('Realm 7 rare space-whales, Realm 5 floating cloud palace, Realm 2 giant tr
   assert.equal(seaSnake.secondaryColor, '#0f172a', 'Striped Sea Snake must use jet black stripe secondary color');
   assert.equal(seaSnake.finColor, '#38bdf8', 'Striped Sea Snake must use bright cyan fin color');
 
-  // 2. Whispering Aether Sea Surface Floating Cloud Palace
+  // 2. Divine Aether Sea Surface Floating Cloud Palace
   const world = new OceanWorld({ width: 1280, height: 720 });
   world.setCurrentSea(5);
   let palaceDrawn = false;
@@ -1471,11 +1471,11 @@ test('Realm 7 rare space-whales, Realm 5 floating cloud palace, Realm 2 giant tr
     world.renderAetherSurfaceFloatingPalace(mockCtx, 320, 0);
   }, 'Floating cloud palace must render without error');
 
-  // 3. Bioluminescent Trench Rare Background Titans
+  // 3. Luminara Abyss Rare Background Titans
   world.setCurrentSea(2);
   assert.doesNotThrow(() => {
     world.renderBioluminescentTrenchTitans(mockCtx, 400, 720);
-  }, 'Bioluminescent Trench giant titans must render smoothly without error');
+  }, 'Luminara Abyss giant titans must render smoothly without error');
 
   // 4. Realm 7 Background Space-Whales Rarity & Clean Looping
   world.setCurrentSea(7);
@@ -1527,7 +1527,7 @@ test('Obstacle and deep enemy spawn reductions, Realm 3 sky constellations, dist
     world.renderShimmerfallConstellations(mockCtx, 320, 0);
   }, 'Astral Shimmerfall constellations must render smoothly without error');
 
-  // 3. Verify Whispering Aether Sea floating palace position and distant scaling
+  // 3. Verify Divine Aether Sea floating palace position and distant scaling
   assert.ok(oceanWorldJs.includes('ctx.scale(0.35, 0.35)') || oceanWorldJs.includes('ctx.scale(0.68, 0.68)'), 'Floating palace must be scaled smaller to appear distant');
   assert.ok(oceanWorldJs.includes('w * 0.74') || oceanWorldJs.includes('w * 0.82'), 'Floating palace must be positioned clear of boat');
   assert.doesNotThrow(() => {
@@ -1557,7 +1557,7 @@ test('Obstacle and deep enemy spawn reductions, Realm 3 sky constellations, dist
   assert.equal(playInvocations, 1, 'keepAliveUnderwaterMusic must debounce play calls to prevent rapid restarts');
 });
 
-test('Chrono Void rare fading circles, Whispering Aether distant palace, exclusive finale music, rainbow bubble transition, and persistent poem with Next button', async () => {
+test('Chrono Void rare fading circles, Divine Aether Sea distant palace, exclusive finale music, rainbow bubble transition, and persistent poem with Next button', async () => {
   const { OceanWorld } = await import('../src/world/OceanWorld.js');
   const { SoundManager } = await import('../src/audio/SoundManager.js');
   const { EndgameScene } = await import('../src/ui/EndgameScene.js');
@@ -1566,14 +1566,14 @@ test('Chrono Void rare fading circles, Whispering Aether distant palace, exclusi
   const soundManagerJs = fs.readFileSync('src/audio/SoundManager.js', 'utf-8');
   const mainJs = fs.readFileSync('src/main.js', 'utf-8');
 
-  // 1. Whispering Aether palace scale & placement
+  // 1. Divine Aether Sea palace scale & placement
   assert.ok(oceanWorldJs.includes('ctx.scale(0.35, 0.35)'), 'Floating castle must be scaled smaller (0.35) to seem further away');
   assert.ok(oceanWorldJs.includes('w * 0.82'), 'Floating castle must be positioned in upper right sky away from boat');
 
-  // 2. Chrono Void background circles rare apparition & fade out
-  assert.ok(oceanWorldJs.includes('riftCycle = 80'), 'Chrono Void circles must have a long apparition cycle');
-  assert.ok(oceanWorldJs.includes('riftVisibility <= 0.005'), 'Chrono Void circles must skip rendering when invisible');
-  assert.ok(oceanWorldJs.includes('riftVisibility})'), 'Chrono Void circles must fade in and fade out smoothly');
+  // 2. Eternal Horizon background circles rare apparition & fade out
+  assert.ok(oceanWorldJs.includes('riftCycle = 80'), 'Eternal Horizon circles must have a long apparition cycle');
+  assert.ok(oceanWorldJs.includes('riftVisibility <= 0.005'), 'Eternal Horizon circles must skip rendering when invisible');
+  assert.ok(oceanWorldJs.includes('riftVisibility})'), 'Eternal Horizon circles must fade in and fade out smoothly');
 
   // 3. Special finale music without overlap
   assert.ok(soundManagerJs.includes('/music/endgame-finale.mp3'), 'Finale scene must use attached special music file');
@@ -1840,7 +1840,7 @@ test('public SEO describes the game accurately with one canonical URL', async ()
   assert.match(endgame, /<button[^>]*id="endgame-back-btn"[^>]*>\s*Back\s*<\/button>/);
 });
 
-test('Bioluminescent Trench fee is 4000, titan spawn rate is lowered, and aquarium & visiting aquarium work reliably', async () => {
+test('Luminara Abyss fee is 4000, titan spawn rate is lowered, and aquarium & visiting aquarium work reliably', async () => {
   const { FANTASY_SEAS } = await import('../src/entities/SeasData.js');
   const { extractAquariumHost } = await import('../src/ui/AquariumSocial.js');
   const { specimen } = await import('../src/ui/CatchCard.js');
@@ -1848,10 +1848,10 @@ test('Bioluminescent Trench fee is 4000, titan spawn rate is lowered, and aquari
   const { SaveSystem } = await import('../src/systems/SaveSystem.js');
   const fs = await import('fs');
 
-  // 1. Bioluminescent Trench unlock fee must be exactly 4000
+  // 1. Luminara Abyss unlock fee must be exactly 4000
   const trenchSea = FANTASY_SEAS.find(s => s.id === 2);
   assert.ok(trenchSea, 'Sea 2 must exist');
-  assert.equal(trenchSea.gates.unlockFee, 4000, 'Bioluminescent Trench unlock fee must be 4,000 gold');
+  assert.equal(trenchSea.gates.unlockFee, 4000, 'Luminara Abyss unlock fee must be 4,000 gold');
 
   // Sparse world habitats keep the giants deep without vertical wrapping.
   const { TRENCH_FAUNA, VOID_FAUNA } = await import('../src/rendering/BackgroundFauna.js');

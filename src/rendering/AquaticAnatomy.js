@@ -31,7 +31,7 @@ export function drawEelAnatomy(c,s,primary,light,fin,time=0,fish=null){
  drawRibbon(c,spine,linear(c,0,-7,0,7,primary,light),INK,.85);
  c.save();const bodyEdges=ribbonEdges(spine);c.beginPath();smoothPath(c,bodyEdges.map(p=>p.a));smoothPath(c,bodyEdges.map(p=>p.b).reverse(),false);c.closePath();c.clip();
  line(c,p=>smoothPath(p,spine.map(q=>({x:q.x,y:q.y+1.4}))),light,.75);
- if(s.zone===6)for(let i=3;i<20;i+=3)oval(c,spine[i].x,spine[i].y-1,1.1,.6,'#ffcf8f');c.restore();
+ c.restore();
  // Fleshy pectoral attachment, opening operculum and a separate lower mandible.
  const beat=Math.sin(t*2.5)*2;
  shape(c,p=>{p.moveTo(16,head.y+2);p.bezierCurveTo(13,head.y+5,9,11+beat,12,13+beat);p.quadraticCurveTo(20,12+beat,20,head.y+4);p.closePath();},fin,INK,.65);

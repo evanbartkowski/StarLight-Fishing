@@ -63,7 +63,7 @@ export class MinimapUI {
 
         <!-- Interactive Fantasy Nautical Chart Canvas / Grid -->
         <div class="treasure-chart" aria-label="Treasure map of the seven realms">
-          <svg viewBox="0 0 760 380" role="img" aria-label="A winding sea route from Sunlit Shoals to the final realm">
+          <svg viewBox="0 0 760 380" role="img" aria-label="A winding sea route from Dawnkissed Shores to the final realm">
             <defs>
               <pattern id="chart-lines" width="38" height="38" patternUnits="userSpaceOnUse"><path d="M38 0H0V38" fill="none" stroke="#79552d" stroke-opacity=".13"/></pattern>
               <!-- Dynamic bathymetric contour pattern -->
@@ -123,14 +123,6 @@ export class MinimapUI {
           </div>
 
           <p class="sea-card-desc">${sea.description}</p><p class="sea-card-desc">${REALM_ECOLOGY[sea.id].description}</p>
-
-          <!-- Hotspots list -->
-          <div class="sea-card-hotspots">
-            <div style="font-size:0.75rem; font-weight:600; color:#cbd5e1; margin-bottom:4px;"><svg viewBox="0 0 24 24" width="12" height="12" fill="#f43f5e" style="vertical-align:middle; margin-right:4px;"><circle cx="12" cy="9" r="4"/><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/></svg>Known Chart Hotspots:</div>
-            <div class="hotspots-tags">
-              ${sea.hotspots.map(h => `<span class="hotspot-tag" title="${h.bonus}">● ${h.name}</span>`).join('')}
-            </div>
-          </div>
 
           <!-- Action / Gate status -->
           <div class="sea-card-actions">

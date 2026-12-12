@@ -10,13 +10,13 @@ export const SANCTUARY_TIERS = [
   { tier: 6, name: 'Celestial oceanarium', cost: 120000, reqLevel: 28, capacity: 45, decorLimit: 72 },
 ];
 export const SANCTUARY_REALMS = {
-  1: { name: 'Sunlit Shoals', colors: ['#58c8bd', '#edcf8c', '#dc8d9a'], stone: '#c7bba2', plant: '#399f89' },
-  2: { name: 'Bioluminescent Trench', colors: ['#81d7d8', '#a89bdc', '#9fd8a6'], stone: '#627d91', plant: '#6499a2' },
+  1: { name: 'Dawnkissed Shores', colors: ['#58c8bd', '#edcf8c', '#dc8d9a'], stone: '#c7bba2', plant: '#399f89' },
+  2: { name: 'Luminara Abyss', colors: ['#81d7d8', '#a89bdc', '#9fd8a6'], stone: '#627d91', plant: '#6499a2' },
   3: { name: 'Astral Shimmerfall', colors: ['#a7b9e7', '#e4d6b2', '#cab1e3'], stone: '#8794bb', plant: '#8e9bc7' },
-  4: { name: 'Sunken Atlantis', colors: ['#d6ba75', '#8ac4b0', '#93c4d9'], stone: '#c7c9b5', plant: '#609e94' },
-  5: { name: 'Whispering Aether', colors: ['#d3bfdc', '#addbe5', '#f1d7cb'], stone: '#cbc4dc', plant: '#a7b9d2' },
-  6: { name: 'Hellfire Trench', colors: ['#efad76', '#c5807f', '#ded3a6'], stone: '#646473', plant: '#b48485' },
-  7: { name: 'Chrono Void', colors: ['#91b7d7', '#be9fd4', '#d4c7e9'], stone: '#6d779c', plant: '#8898c7' },
+  4: { name: 'Forgotten Throne of Atlantis', colors: ['#d6ba75', '#8ac4b0', '#93c4d9'], stone: '#c7c9b5', plant: '#609e94' },
+  5: { name: 'Divine Aether Sea', colors: ['#d3bfdc', '#addbe5', '#f1d7cb'], stone: '#cbc4dc', plant: '#a7b9d2' },
+  6: { name: 'Hellfire Abyss', colors: ['#efad76', '#c5807f', '#ded3a6'], stone: '#646473', plant: '#b48485' },
+  7: { name: 'Eternal Horizon', colors: ['#91b7d7', '#be9fd4', '#d4c7e9'], stone: '#6d779c', plant: '#8898c7' },
 };
 
 // id suffix, name, art, currency, price, animation. Every entry has its own motif.

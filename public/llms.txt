@@ -9,13 +9,13 @@
 - Technology: HTML5 Canvas, Web Audio API, JavaScript ES Modules, Firebase
 
 ## Seven Enchanted Ocean Realms
-1. **Sunlit Shoals**: Peaceful coastal shallows with coral gardens and vibrant starting species.
-2. **Bioluminescent Trench**: Abyssal midnight depths glowing with bioluminescent fauna and rare jellyfish.
+1. **Dawnkissed Shores**: Peaceful coastal shallows with coral gardens and vibrant starting species.
+2. **Luminara Abyss**: Abyssal midnight depths glowing with bioluminescent fauna and rare jellyfish.
 3. **Astral Shimmerfall**: Starlit celestial waters showered with falling meteorites and prism-fin fish.
-4. **Sunken Atlantis**: Ancient submerged temples, marble columns, and restorable civilization relics.
-5. **Whispering Aether Sea**: Floating cloud islands, aerial currents, and wind-blown mythical catches.
-6. **Magma Caldera Trench**: Subterranean volcanic vents, thermal columns, and obsidian leviathans.
-7. **Eldritch Chrono Void**: Reality-bending cosmic fractures home to mythical world serpents.
+4. **Forgotten Throne of Atlantis**: Ancient submerged temples, marble columns, and restorable civilization relics.
+5. **Divine Aether Sea**: Floating cloud islands, aerial currents, and wind-blown mythical catches.
+6. **Hellfire Abyss**: Subterranean volcanic vents, thermal columns, and obsidian leviathans.
+7. **Eternal Horizon**: Reality-bending cosmic fractures home to mythical world serpents.
 
 ## Key Features
 - **290+ Native Species**: Distinct silhouettes, rarities, shiny variants, and record-breaking crown sizes.

@@ -5,10 +5,12 @@ import {COLLECTION_BY_ID,collectionPrice} from '../functions/shared/CelestialCol
 import * as pets from '../functions/shared/EmporiumCompanions.js';
 import {emporiumCompanionPose,drawEmporiumCompanion} from '../src/rendering/EmporiumCompanionArt.js';
 import {getVesselLayout} from '../src/rendering/VesselRenderer.js';
-test('four original companion pets have permanent individual offers and matching bundles',()=>{
+test('four original companion pets are bundle-exclusive with no standalone companion offers',()=>{
  assert.equal(typeof pets.equippedCompanion,'function');assert.equal(pets.EMPORIUM_COMPANIONS.length,4);
  const offers=shopOffers({level:1,unlockedSeas:[1]},Date.UTC(2026,11,11));
- for(const pet of pets.EMPORIUM_COMPANIONS){const c=COLLECTION_BY_ID[pet.collectionId];assert.equal(COSMETICS[pet.id]?.slot,'familiar');assert.ok(c.companionCollection);assert.ok(offers.find(o=>o.collectionId===c.id&&o.pieceSlot==='familiar'&&o.eligible));const bundle=offers.find(o=>o.productId===c.id);assert.equal(bundle.section,'companions');assert.ok(bundle.eligible);assert.equal(bundle.rewards.gems,0);assert.equal(bundle.rewards.gold,0);}
+ assert.ok(!offers.some(o=>o.pieceSlot==='familiar'));
+ assert.ok(!offers.some(o=>o.section==='companions'));
+ for(const pet of pets.EMPORIUM_COMPANIONS){const c=COLLECTION_BY_ID[pet.collectionId];assert.equal(COSMETICS[pet.id]?.slot,'familiar');assert.ok(c.companionCollection);assert.ok(!offers.find(o=>o.collectionId===c.id&&o.pieceSlot==='familiar'));const bundle=offers.find(o=>o.productId===c.id);assert.equal(bundle.section,'voyages');assert.ok(bundle.eligible);assert.ok(bundle.rewards.cosmetics.includes(pet.id));assert.equal(bundle.rewards.gems,0);assert.equal(bundle.rewards.gold,0);}
 });
 test('owning several pets permits only one equipped companion and rejects forged ownership',()=>{
  assert.equal(typeof pets.equipCompanion,'function');const [a,b,c]=pets.EMPORIUM_COMPANIONS,state={ownedPremiumCosmetics:[a.id,b.id],premiumLoadout:{},companion:{variantId:'earned_friend'}};

@@ -1,5 +1,6 @@
-// DriftItems.js — Floating bottles with messages and craftable driftwood drifting across surface waves
+// DriftItems.js — Floating bottles with messages, craftable driftwood, and rare realm-specific surface flotsam
 import { getRandomBottleMessage, DRIFTWOOD_BOBBERS } from '../data/DriftMessages.js';
+import { FLOTSAM_PHYSICS, pickRealmFlotsamMeta, drawFloatingFlotsam } from '../rendering/FloatingFlotsamArt.js';
 
 export class DriftBottle {
   constructor(x, y, { message, direction, random = Math.random, reducedMotion = false } = {}) {
@@ -132,6 +133,17 @@ export class DriftWood {
     const drawY = this.y - cameraY;
     const angle = Math.sin(this.bobTimer * 0.7) * 0.18;
 
+    // Subtle waterline ripples so driftwood blends cohesively with the ocean surface.
+    ctx.save();
+    ctx.translate(this.x, drawY + 8);
+    ctx.globalAlpha = 0.2;
+    ctx.strokeStyle = '#c8dde4';
+    ctx.lineWidth = 0.8;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 20, 3, 0, 0.15, Math.PI - 0.15);
+    ctx.stroke();
+    ctx.restore();
+
     ctx.save();
     ctx.translate(this.x, drawY);
     ctx.rotate(angle);
@@ -163,6 +175,45 @@ export class DriftWood {
     const dx = worldX - this.x;
     const dy = worldY - this.y;
     return (dx * dx + dy * dy) < 24 * 24;
+  }
+}
+
+export class DriftFlotsam {
+  constructor(x, y, { realmId = 1, meta = null, direction, random = Math.random, reducedMotion = false } = {}) {
+    this.realmId = realmId;
+    this.meta = meta || pickRealmFlotsamMeta(realmId, random);
+    this.kind = this.meta.kind;
+    this.type = 'flotsam';
+    const phys = FLOTSAM_PHYSICS[this.kind] || FLOTSAM_PHYSICS.wooden_barrel;
+    this.phys = phys;
+    this.x = x;
+    this.y = y;
+    this.baseY = y;
+    const dir = direction || (random() < 0.5 ? 1 : -1);
+    this.speed = dir * (phys.speedMin + random() * (phys.speedMax - phys.speedMin));
+    this.bobTimer = random() * Math.PI * 2;
+    this.age = 0;
+    this.reducedMotion = reducedMotion;
+    this.radius = phys.radius;
+  }
+
+  update(dt, surfaceY) {
+    const sec = dt / 1000;
+    this.age += sec;
+    if (!this.reducedMotion) this.bobTimer += sec * this.phys.bobSpeed;
+    this.x += this.speed * sec;
+    this.y = surfaceY + Math.sin(this.bobTimer) * this.phys.bobAmp - 3;
+  }
+
+  render(ctx, cameraY = 0) {
+    drawFloatingFlotsam(ctx, this, cameraY);
+  }
+
+  hitTest(worldX, worldY) {
+    const dx = worldX - this.x;
+    const dy = worldY - this.y;
+    const hitR = Math.max(26, this.radius + 4);
+    return (dx * dx + dy * dy) < hitR * hitR;
   }
 }
 
@@ -203,11 +254,20 @@ export class DriftItemManager {
       this.spawnTimer = 150 + this.random() * 150;
       const fromLeft = this.random() < .5;
       const x = fromLeft ? 22 : this.worldWidth - 22;
-      if (this.random() < .28) {
+      const reducedMotion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches || !!globalThis.__starlightSettings?.reducedMotion || false;
+      const roll = this.random();
+      if (roll < .28) {
         const message = getRandomBottleMessage({ realmId: this.realmId,
           discoveredIds: (this.saveSystem?.getBottleMessages?.() || []).map(entry => entry.id), random: this.random });
         this.items.push(new DriftBottle(x, surfaceY, { message, direction: fromLeft ? 1 : -1,
-          random: this.random, reducedMotion: globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches || false }));
+          random: this.random, reducedMotion }));
+      } else if (roll < .39) {
+        this.items.push(new DriftFlotsam(x, surfaceY, {
+          realmId: this.realmId,
+          direction: fromLeft ? 1 : -1,
+          random: this.random,
+          reducedMotion,
+        }));
       } else {
         const wood = new DriftWood(x, surfaceY);
         wood.speed = Math.abs(wood.speed) * (fromLeft ? 1 : -1);
@@ -240,6 +300,8 @@ export class DriftItemManager {
           return { type: 'bottle', message: it.message };
         } else if (it.type === 'driftwood') {
           return { type: 'driftwood', data: { bobber: it.bobber } };
+        } else if (it.type === 'flotsam') {
+          return { type: 'flotsam', data: it.meta, kind: it.kind, realmId: it.realmId };
         }
       }
     }

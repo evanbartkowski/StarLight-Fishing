@@ -44,6 +44,7 @@ export function drawHullCraftsmanship(c,pal,span,h,time,tier){
       }
     }
     applyFinish(c,pal,span,h,time);
+    if(tier===0&&pal.hullStyle==='standard')return;
     // Fine inset sheer line and raised metal bolt heads frame every finish.
     c.strokeStyle=pal.trim;c.globalAlpha=.65;c.lineWidth=.8;c.beginPath();
     c.moveTo(-span,-6);c.quadraticCurveTo(0,1,span,-6);c.stroke();c.globalAlpha=1;
@@ -199,7 +200,17 @@ export function drawVesselFittings(c,pal,v,hw,h,t,exW,exH){
     }
     if(style!=='standard')c.scale(exW,exH);
     const s=hw*(style==='standard'?[.92,.96,1,1.04,1.08,1.15,1.2,1.25,1.35][v]:1.36);
-    if(style==='standard'&&v<=4){
+    if(style==='standard'&&v===0){
+      // Starter dinghy keeps only modest dark iron oarlock pins and a frayed stern mooring rope.
+      for(const x of[-s*.24,s*.24]){
+        line(c,'#1d1713',2.2,[[x-1.2,-10.2],[x+1.2,-10.2]]);
+        line(c,'#6e5c4a',.75,[[x-1,-11],[x+1,-11]]);
+      }
+      c.strokeStyle='#b89e76';c.lineWidth=.8;
+      c.beginPath();c.ellipse(-s*.42,-11.2,3.1,1.3,0,0,TAU);c.stroke();
+      c.strokeStyle='#877050';c.lineWidth=.65;
+      c.beginPath();c.ellipse(-s*.42,-11.2,1.7,.7,0,0,TAU);c.stroke();
+    }else if(style==='standard'&&v<=4){
       // Oarlocks, a lashed bow rope, small rubbing plates and wheelhouse glazing.
       for(const x of[-s*.4,s*.42]){
         line(c,'#051222',3,[[x-2,-9],[x+3,-9]]);line(c,pal.trim,1,[[x-2,-10],[x+3,-10]]);

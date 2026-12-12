@@ -5,6 +5,11 @@ import { UPGRADE_DEFINITIONS } from '../data/UpgradesData.js';
 import { soundManager } from '../audio/SoundManager.js';
 import {awakenAncientTreasure,echoLandedHaul,hasSevenfoldDominion} from '../systems/EndgameUpgrades.js';
 import {realmPerkBonuses} from '../systems/RealmMastery.js';
+import {
+  EQUIPMENT_BALANCE,
+  computeCollisionFishLossChance,
+  computeDiveComboMultiplier,
+} from '../data/BalanceConfig.js';
 import { premiumLook, drawPremiumHook, drawFishingEffect } from '../rendering/GemShopArt.js';
 
 export class Hook {
@@ -32,6 +37,7 @@ export class Hook {
     // Caught items
     this.caughtItems = [];
     this.diveCombo = 0;
+    this.cleanCatchStreak = 0;
     this.tookDamage = false;
 
     // Previous position for continuous collision sweep
@@ -75,10 +81,14 @@ export class Hook {
 
     const reelTier = UPGRADE_DEFINITIONS.reelPower?.tiers?.[getLvl('reelPower')] || { multiplier: 1.0 };
     const barnacleMult = saveSystem.hasActiveBuff?.('cursedBarnacles') ? 0.85 : 1.0;
-    this.reelSpeed = (reelTier.multiplier || 1.0) * barnacleMult * (1 + (saveSystem.getCompanionBonus?.('reel') || 0)) * mastery.reel;
+    const rawReelSpeed = (reelTier.multiplier || 1.0) * barnacleMult * (1 + (saveSystem.getCompanionBonus?.('reel') || 0)) * mastery.reel;
+    this.reelSpeed = Math.min(EQUIPMENT_BALANCE.maxReelMultiplier, rawReelSpeed);
 
+    const armorLvl = getLvl('lineArmor') || 0;
+    const armorTier = UPGRADE_DEFINITIONS.lineArmor?.tiers?.[armorLvl] || { shields: 0, impactGuard: 0 };
     const baseResistance = Math.min(0.4, (getLvl('highTensionLine') || 0) * 0.05);
-    this.knockbackResistance = 1 - (1 - baseResistance) * (1 - (saveSystem.getCompanionBonus?.('resistance') || 0));
+    const guardResistance = Math.min(0.4, armorTier.impactGuard || 0);
+    this.knockbackResistance = 1 - (1 - baseResistance) * (1 - guardResistance * 0.5) * (1 - (saveSystem.getCompanionBonus?.('resistance') || 0));
 
     const luckLvl = getLvl('lureLuck') || 0;
     this.lureLuckLevel = luckLvl;
@@ -86,7 +96,8 @@ export class Hook {
     this.initialBiteWait = Math.max(1.5, 7.5 - luckLvl * 1.0 - reelLvl * 0.5);
 
     const agilTier = UPGRADE_DEFINITIONS.hookAgility?.tiers?.[getLvl('hookAgility')] || { speedMult: 1.0 };
-    this.agility = (agilTier.speedMult || 1.0) * (1 + (saveSystem.getCompanionBonus?.('agility') || 0)) * mastery.agility;
+    const rawAgility = (agilTier.speedMult || 1.0) * (1 + (saveSystem.getCompanionBonus?.('agility') || 0)) * mastery.agility;
+    this.agility = Math.min(EQUIPMENT_BALANCE.maxAgilityMultiplier, rawAgility);
 
     const lanternTier = UPGRADE_DEFINITIONS.abyssalLantern?.tiers?.[getLvl('abyssalLantern')] || { radius: 100 };
     const fogLensMult = saveSystem.hasActiveBuff?.('foggedLens') ? 0.72 : 1.0;
@@ -95,9 +106,10 @@ export class Hook {
     const sonarTier = UPGRADE_DEFINITIONS.treasureSonar?.tiers?.[getLvl('treasureSonar')] || { levelName: 'None' };
     this.sonarLevel = sonarTier.levelName || 'None';
 
-    const armorTier = UPGRADE_DEFINITIONS.lineArmor?.tiers?.[getLvl('lineArmor')] || { shields: 0 };
+    this.armorTierLevel = armorLvl;
     this.initialShields = armorTier.shields || 0;
     this.shields = this.initialShields;
+    this.cleanCatchStreak = 0;
     this.hasDominion=hasSevenfoldDominion(saveSystem);
     this.hasChronosFavor = getLvl('chronosFavor') > 0;
   }
@@ -116,6 +128,7 @@ export class Hook {
     this.maxDepthReachedThisDive = 0;
     this.caughtItems = [];
     this.diveCombo = 0;
+    this.cleanCatchStreak = 0;
     this._seenNewSpeciesThisDive = null;
     this.tookDamage = false;
     this.tension = 0;
@@ -161,6 +174,7 @@ export class Hook {
     this.targetX = startX;
     this.caughtItems = [];
     this.diveCombo = 0;
+    this.cleanCatchStreak = 0;
     this._seenNewSpeciesThisDive = null;
     this.tookDamage = false;
     this.tension = 0;
@@ -213,8 +227,7 @@ export class Hook {
   }
 
   getComboMultiplier() {
-    const combo = Math.max(0, this.diveCombo || 0);
-    return 1 + Math.min(0.5, Math.max(0, combo - 1) * 0.05);
+    return computeDiveComboMultiplier(this.diveCombo || 0);
   }
 
   addCatch(entity, particles) {
@@ -233,6 +246,15 @@ export class Hook {
     if(catchStyle)this.cosmeticCatches=[...(this.cosmeticCatches||[]).slice(-3),{id:catchStyle,x:this.x,y:this.y,at:performance.now()/1000}];
     this.caughtItems.push(entity);
     this.diveCombo = (this.diveCombo || 0) + 1;
+    // Reward skilled hazard-free fishing with periodic 1-shield recovery for Diamond Plated armor (Tier 4+)
+    if ((this.armorTierLevel || 0) >= EQUIPMENT_BALANCE.shieldRechargeMinTier && this.shields < this.initialShields) {
+      this.cleanCatchStreak = (this.cleanCatchStreak || 0) + 1;
+      if (this.cleanCatchStreak >= EQUIPMENT_BALANCE.shieldRechargeStreak) {
+        this.cleanCatchStreak = 0;
+        this.shields = Math.min(this.initialShields, this.shields + 1);
+        particles?.addFloatingText?.(`🛡️ CLEAN STREAK! +1 SHIELD (${this.shields}/${this.initialShields})`, this.x, this.y - 68, '#38bdf8', 15);
+      }
+    }
     entity.hookTo(this, this.caughtItems.length - 1);
 
     if (entity.isGodTier) {
@@ -313,6 +335,7 @@ export class Hook {
     hazard.restTime = 3;
     this.tookDamage = true;
     this.diveCombo = 0;
+    this.cleanCatchStreak = 0;
     soundManager.playHazardShock();
 
     if (particles) {
@@ -328,19 +351,38 @@ export class Hook {
       }
     } else {
       this.shields = Math.max(0, this.shields - shieldCost);
-      // Heavy impacts break two shields or always dislodge a fish.
+      // Heavy impacts break two shields or always dislodge fish; normal impacts scale with realm & depth.
       if (this.state === 'REELING' && this.caughtItems.length > 0 && !hazard.skipFishLoss) {
         const fishIndexes = this.caughtItems.map((item, index) => item.speciesId && !item.isTreasure && !item.isRelic ? index : -1).filter(index => index >= 0);
-        if (fishIndexes.length && Math.random() < (shieldCost >= 2 ? 1 : .5)) {
-          const lostIdx = fishIndexes[Math.floor(Math.random() * fishIndexes.length)];
-          const lostFish = this.caughtItems.splice(lostIdx, 1)[0];
-          if (lostFish) {
-            lostFish.state = 'SWIMMING';
-            lostFish.hook = null;
-            lostFish.evasionCooldown = 2;
+        const realmZone = hazard.zone || this.saveSystem?.getCurrentSea?.() || 1;
+        const dropChance = computeCollisionFishLossChance(realmZone, this.depthMeters || 0, shieldCost);
+        if (fishIndexes.length && Math.random() < dropChance) {
+          const dropCount = (
+            shieldCost >= 2
+            && realmZone >= EQUIPMENT_BALANCE.heavySecondDropMinRealm
+            && fishIndexes.length >= EQUIPMENT_BALANCE.heavySecondDropMinFish
+            && Math.random() < EQUIPMENT_BALANCE.heavySecondDropChance
+          ) ? 2 : 1;
+          const droppedNames = [];
+          for (let d = 0; d < dropCount; d++) {
+            const currentFishIndexes = this.caughtItems.map((item, index) => item.speciesId && !item.isTreasure && !item.isRelic ? index : -1).filter(index => index >= 0);
+            if (!currentFishIndexes.length) break;
+            const lostIdx = currentFishIndexes[Math.floor(Math.random() * currentFishIndexes.length)];
+            const lostFish = this.caughtItems.splice(lostIdx, 1)[0];
+            if (lostFish) {
+              lostFish.state = 'SWIMMING';
+              lostFish.hook = null;
+              lostFish.evasionCooldown = 2;
+              droppedNames.push(lostFish.name);
+            }
+          }
+          if (droppedNames.length) {
             soundManager.playFishEscape();
             if (particles) {
-              particles.addFloatingText(`💥 ${lostFish.name} slipped off the line!`, this.x, this.y - 35, '#ef4444', 17);
+              const msg = droppedNames.length > 1
+                ? `💥 ${droppedNames.length} fish knocked off the line!`
+                : `💥 ${droppedNames[0]} slipped off the line!`;
+              particles.addFloatingText(msg, this.x, this.y - 35, '#ef4444', 17);
               particles.emitSplash(this.x, this.y, 22, 1.2);
               particles.addTrauma(0.35);
             }

@@ -3678,10 +3678,12 @@ html, body {
 #fleet-toggle { width: 30px; height: 30px; border: 1px solid #64748b; border-radius: 6px; background: #1e293b; color: #e2e8f0; font-size: 20px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1); }
 #fleet-toggle svg { width: 18px; height: 18px; display: block; }
 #fleet-toggle:focus-visible { outline: 2px solid #38bdf8; outline-offset: 2px; }
-#fleet-radio.fleet-minimized { width: 34px; padding: 0; border: 0; background: transparent; box-shadow: none; }
+#fleet-radio.fleet-minimized { width: var(--fleet-icon-w, 34px); height: var(--fleet-icon-h, 34px); padding: 0; border: 0; background: transparent; box-shadow: none; }
 #fleet-radio.fleet-minimized #fleet-toggle {
-  width: 34px;
-  height: 34px;
+  box-sizing: border-box;
+  width: var(--fleet-icon-w, 34px);
+  height: var(--fleet-icon-h, 34px);
+  padding: 0;
   border-radius: 10px;
   background: linear-gradient(180deg, rgba(30, 41, 59, 0.88) 0%, rgba(15, 23, 42, 0.94) 100%);
   backdrop-filter: blur(10px);
@@ -6011,10 +6013,14 @@ canvas.journal-fish-preview { width: 240px; height: 100px; max-width: 100%; obje
 }
 
 .endgame-crown-emblem {
-  font-size: 1.45rem;
-  letter-spacing: 6px;
+  display: flex;
+  justify-content: center;
   margin-bottom: 8px;
   filter: drop-shadow(0 0 12px rgba(250, 204, 21, 0.5));
+}
+.endgame-crown-emblem .ending-art-crest {
+  width: 108px;
+  height: 104px;
 }
 
 .endgame-title {

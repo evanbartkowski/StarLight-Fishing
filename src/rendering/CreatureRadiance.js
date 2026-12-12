@@ -1,7 +1,19 @@
 import {waterLight} from './WaterLight.js';
-const TAU=Math.PI*2,types=new WeakMap();
+const TAU=Math.PI*2,types=new WeakMap(),SHADOW_RARITIES=new Set(['legendary','mythic','ancient','god']);
 const mutationName=fish=>String(fish.mutation?.id||fish.mutation?.label||fish.mutation||'').toLowerCase();
 export const isAlbinoCreature=fish=>fish.geneticMutation==='albino'||fish.rareTrait==='albino_pearl'||mutationName(fish)==='albino';
+export function hasDistinctiveFishShadow(fish){
+ if(!fish||isAlbinoCreature(fish))return false;
+ const sp=fish.species||{};
+ const rarity=String(fish.rarity||sp.rarity||'').toLowerCase();
+ if(SHADOW_RARITIES.has(rarity))return true;
+ return !!(
+  fish.isLegendary||fish.isMythic||fish.isGodTier||fish.isLeviathan||
+  fish.isSpecialDeep||fish.isCelestial||fish.isCloudkissed||fish.isAberration||
+  sp.isLegendary||sp.isMythic||sp.isGodTier||sp.isLeviathan||
+  sp.isSpecialDeep||sp.isRareEncounter||sp.isSecret
+ );
+}
 function speciesLook(species){
  if(!species||typeof species!=='object')return{angler:false,eel:false,emission:null};if(types.has(species))return types.get(species);
  const text=`${species.id||''} ${species.name||''} ${species.shape||''}`,angler=/angler|lanternfish/i.test(text),eel=/eel|moray|oarfish|ribbonfish/i.test(text);
@@ -9,7 +21,7 @@ function speciesLook(species){
 }
 export function creatureAppearance(fish){
  const base=speciesLook(fish.species),albino=isAlbinoCreature(fish);
- return{...base,albino,shadow:!albino,eye:albino?'#e64965':null,emission:albino?null:fish.geneticMutation==='bioluminescent'||['glow','bioluminescent'].includes(mutationName(fish))?'#91eee1':base.emission};
+ return{...base,albino,shadow:hasDistinctiveFishShadow(fish),eye:albino?'#e64965':null,emission:albino?null:fish.geneticMutation==='bioluminescent'||['glow','bioluminescent'].includes(mutationName(fish))?'#91eee1':base.emission};
 }
 export function lureIntensity(time=0,phase=0,reduced=false){
  if(reduced)return .58;const p=((time+phase)%7.8+7.8)%7.8;
@@ -34,7 +46,12 @@ export function drawCreatureWake(c,fish,cameraY){
  if(fish._inTank||fish.isAquarium||fish.state==='HOOKED')return;
  const p=creatureAppearance(fish),scale=Math.max(.4,Math.min(3,fish.scale||1)),y=fish.y-cameraY;
  c.save();
- if(p.shadow){c.fillStyle='#041422';c.globalAlpha=.075;c.beginPath();c.ellipse(fish.x-4,y+12*scale,22*scale,4*scale,fish.swimAngle||0,0,TAU);c.fill();}
+ if(p.shadow){
+  const rx=24*scale,ry=4.6*scale,sy=y+13*scale,ang=fish.swimAngle||0;
+  c.fillStyle='#03111f';
+  c.globalAlpha=.055;c.beginPath();c.ellipse(fish.x-4,sy,rx*1.28,ry*1.38,ang,0,TAU);c.fill();
+  c.globalAlpha=.095;c.beginPath();c.ellipse(fish.x-4,sy,rx*.9,ry*.9,ang,0,TAU);c.fill();
+ }
  const points=fish._waterRibbon?.points;if(p.eel&&points?.length>1){c.lineCap='round';for(let i=1;i<points.length;i++){const a=points[i-1],b=points[i];c.globalAlpha=b.life/1.15*.23;c.strokeStyle=p.emission||fish.finColor||fish.species.finColor||'#a5c9de';c.lineWidth=(1+i/points.length)*scale;c.beginPath();c.moveTo(a.x,a.y-cameraY);c.quadraticCurveTo((a.x+b.x)/2,(a.y+b.y)/2-cameraY+Math.sin(i+(fish.auraTime||0))*.8,b.x,b.y-cameraY);c.stroke();}}
  c.restore();
 }

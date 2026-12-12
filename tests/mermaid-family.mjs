@@ -65,7 +65,7 @@ try {
         const c = canvas.getContext('2d'), fish = specimen({ speciesId: species.id }, 180, 105);
         Object.assign(fish, { scale: 1.95, direction: 1, facingScale: 1, crown: null, wiggleTimer: .9 }); fish.render(c);
         card.append(canvas); const title = document.createElement('div'); title.textContent = species.name; title.style.cssText = 'font:17px Georgia;color:#f0ddbb'; card.append(title);
-        const detail = document.createElement('div'); detail.textContent = species.rarity.toUpperCase() + ' · ' + (species.zone === 4 ? 'Sunken Atlantis' : 'Realm ' + species.zone);
+        const detail = document.createElement('div'); detail.textContent = species.rarity.toUpperCase() + ' · ' + (species.zone === 4 ? 'Forgotten Throne of Atlantis' : 'Realm ' + species.zone);
         detail.style.cssText = 'font:11px sans-serif;letter-spacing:1px;margin:8px 0;color:#a8c2cb'; card.append(detail);
         const thumb = document.createElement('div'); thumb.innerHTML = specimenThumbnail({ speciesId: species.id, name: species.name });
         thumb.querySelector('img').style.cssText = 'width:96px;height:64px'; card.append(thumb); grid.append(card);

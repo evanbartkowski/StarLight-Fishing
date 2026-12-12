@@ -167,7 +167,7 @@ export class EndgameScene {
         <div class="endgame-bubble-content">
           <div class="endgame-bubble-badge">✦ 3,000 METERS · THE CELESTIAL ABYSS ✦</div>
           <h1 class="endgame-bubble-title">You have reached the bottom of starlight fishing!</h1>
-          <div class="endgame-bubble-subtitle">${endingArtwork('constellation')} Entering the Eldritch Chrono Void Finale...</div>
+          <div class="endgame-bubble-subtitle">${endingArtwork('constellation')} Entering the Eternal Horizon Finale...</div>
         </div>
       </div>
       
@@ -176,7 +176,7 @@ export class EndgameScene {
         <!-- POEM VIEW -->
         <div class="endgame-poem-view" id="endgame-poem-view">
           <div class="endgame-prelude-badge" id="endgame-prelude">
-            <span>${endingArtwork('constellation')}</span> <span>Realm VII · Eldritch Chrono Void · Finale</span>
+            <span>${endingArtwork('constellation')}</span> <span>Realm VII · Eternal Horizon · Finale</span>
           </div>
 
           <div class="endgame-quote-container">
@@ -495,15 +495,23 @@ export class EndgameScene {
       const hue = (b.hue + t * 40) % 360;
       ctx.save();
 
-      // Translucent layered rainbow sphere body (avoids per-frame radial gradient allocations)
-      ctx.fillStyle = `hsla(${(hue + 170) % 360}, 95%, 78%, 0.42)`;
+      // Translucent rainbow sphere body
+      try {
+        const bGrad = ctx.createRadialGradient(
+          b.x - b.radius * 0.35, b.y - b.radius * 0.35, b.radius * 0.08,
+          b.x, b.y, b.radius
+        );
+        bGrad.addColorStop(0, `hsla(${hue}, 100%, 95%, 0.75)`);
+        bGrad.addColorStop(0.35, `hsla(${(hue + 55) % 360}, 95%, 80%, 0.32)`);
+        bGrad.addColorStop(0.72, `hsla(${(hue + 130) % 360}, 90%, 72%, 0.45)`);
+        bGrad.addColorStop(1, `hsla(${(hue + 210) % 360}, 100%, 85%, 0.85)`);
+        ctx.fillStyle = bGrad;
+      } catch (_) {
+        ctx.fillStyle = `hsla(${hue}, 90%, 80%, 0.6)`;
+      }
+
       ctx.beginPath();
       ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = `hsla(${(hue + 55) % 360}, 95%, 86%, 0.28)`;
-      ctx.beginPath();
-      ctx.arc(b.x - b.radius * 0.22, b.y - b.radius * 0.22, b.radius * 0.65, 0, Math.PI * 2);
       ctx.fill();
 
       // Glowing rainbow contour rim

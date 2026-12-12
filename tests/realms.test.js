@@ -220,7 +220,7 @@ test('every realm has 42 real native fish, distinct content, and complete journa
 });
 
 test('charter prices and common rewards rise together; gates charge the authoritative price', () => {
-  assert.deepEqual(FANTASY_SEAS.map(s => s.gates.unlockFee), [0,4000,35000,35000,210000,420000,3000000]);
+  assert.deepEqual(FANTASY_SEAS.map(s => s.gates.unlockFee), [0, 4000, 18000, 55000, 165000, 450000, 1150000]);
   for (let i = 1; i < FANTASY_SEAS.length; i++) {
     const sea = FANTASY_SEAS[i], previous = FANTASY_SEAS[i-1];
     assert.equal(sea.gates.unlockFee, REALM_PROFILES[sea.id].fee);
@@ -448,7 +448,7 @@ test('upgraded lines have native fish throughout the lower depths of every realm
   }
 });
 
-test('Sunlit Shoals has more small hazards and reserves giant obstacles for deep water', () => {
+test('Dawnkissed Shores has more small hazards and reserves giant obstacles for deep water', () => {
   const save = advancedSave();
   save.data.currentSea = 1;
   const world = new OceanWorld(1000, 700);
@@ -502,6 +502,9 @@ test('depth populations taper fish gently and increase hazards and treasure deep
   Date.now = () => 1795826800000;
   try {
     const save = advancedSave();
+    save.data.hollow = { seed: 17, serial: 0, visits: 0 };
+    save.data.caverns = { seed: 17, serial: 0, visits: 0 };
+    save.data.coralReefs = { seed: 17, serial: 0, visits: 0 };
     const world = new OceanWorld({ width: 1280, height: 720 });
     for (const sea of FANTASY_SEAS) {
       save.data.currentSea = sea.id;
@@ -514,6 +517,7 @@ test('depth populations taper fish gently and increase hazards and treasure deep
             const depth = (entity.y - world.surfaceY) / world.pixelsPerMeter;
             assert.ok(Number.isFinite(entity.x) && depth >= 0 && depth <= 3000);
             if (kind === 'fish' && (entity.species.isSpecialDeep || !FISH_SPECIES.includes(entity.species))) continue;
+            if (kind === 'treasures' && (entity.isCoralReef || entity.fromCavern)) continue;
             if (depth >= 100 && depth < 600) totals[kind][0]++;
             if (depth >= 2400 && depth < 2900) totals[kind][1]++;
           }
@@ -529,7 +533,7 @@ test('depth populations taper fish gently and increase hazards and treasure deep
     for (const tier of [0, 3, 11]) {
       save.data.upgrades.lineLength = tier;
       world.populateWorld(save);
-      const surfaceFish = world.entities.fish.filter(f => (f.y - world.surfaceY) / world.pixelsPerMeter < 50);
+      const surfaceFish = world.entities.fish.filter(f => !f.reefResident && !f.fromCavern && (f.y - world.surfaceY) / world.pixelsPerMeter < 50);
       assert.ok(surfaceFish.length >= 3 && surfaceFish.length <= 6, `surface population stays modest after upgrades (tier ${tier}): ${surfaceFish.map(f => f.name).join(', ')}`);
     }
   } finally {
@@ -572,20 +576,32 @@ test('stars and plankton stay at world positions as a dive begins', () => {
 
 test('deep water favors rarer valuable catches and leviathans remain occasional', () => {
   const random = Math.random;
+  const now = Date.now;
+  const origTod = worldCycle.getTimeOfDay;
+  const origWeather = worldCycle.getWeather;
+  const origEvent = worldCycle.getGlobalEvent;
   let seed = 54678;
   Math.random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
+  Date.now = () => 1795826800000;
+  worldCycle.getTimeOfDay = () => 'DAY';
+  worldCycle.getWeather = () => 'CLEAR';
+  worldCycle.getGlobalEvent = () => null;
   try {
     const save = advancedSave();
+    save.data.hollow = { seed: 42, serial: 0, visits: 0 };
+    save.data.caverns = { seed: 42, serial: 0, visits: 0 };
+    save.data.coralReefs = { seed: 42, serial: 0, visits: 0 };
     const world = new OceanWorld({ width: 1280, height: 720 });
     for (const sea of FANTASY_SEAS) {
       save.data.currentSea = sea.id;
       const rank = { common: 0, uncommon: 1, rare: 2, epic: 3, legendary: 4 };
       const bins = [{ count: 0, rarity: 0, value: 0 }, { count: 0, rarity: 0, value: 0 }];
       let leviathanDives = 0;
-      for (let dive = 0; dive < 40; dive++) {
+      for (let dive = 0; dive < 120; dive++) {
         world.populateWorld(save);
-        if (world.entities.fish.some(f => f.species.id === `realm_${sea.id}_deep_2`)) leviathanDives++;
+        if (dive < 40 && world.entities.fish.some(f => f.species.id === `realm_${sea.id}_deep_2`)) leviathanDives++;
         for (const f of world.entities.fish) {
+          if (f.cavernResident || f.reefResident) continue;
           const depth = (f.y - world.surfaceY) / world.pixelsPerMeter;
           const bin = depth < 400 ? bins[0] : depth >= 2000 ? bins[1] : null;
           if (bin) { bin.count++; bin.rarity += rank[f.rarity]; bin.value += f.value; }
@@ -595,7 +611,13 @@ test('deep water favors rarer valuable catches and leviathans remain occasional'
       assert.ok(bins[1].value / bins[1].count > bins[0].value / bins[0].count, sea.name);
       assert.ok(leviathanDives > 0 && leviathanDives < 25, `${sea.name}: leviathans should be occasional`);
     }
-  } finally { Math.random = random; }
+  } finally {
+    Math.random = random;
+    Date.now = now;
+    worldCycle.getTimeOfDay = origTod;
+    worldCycle.getWeather = origWeather;
+    worldCycle.getGlobalEvent = origEvent;
+  }
 });
 
 test('marine hunters chase briefly, respect habitat bounds, and jellyfish move slowly', () => {
@@ -864,10 +886,10 @@ test('creature roster updates, powerup durations, and centered modal overlay sty
   assert.ok(css.includes('.chat-announcement-fleet') && css.includes('.chat-announcement-global'), 'Announcement styles should be present');
 });
 
-test('Sunken Atlantis mermaids, krakens and serpents; Shimmerfall deep sirens; Caldera magma monsters and lava obstacles', () => {
-  // 1. Sunken Atlantis Mermaids: catchable species with shape 'mermaid' and distinct hair colors
+test('Forgotten Throne of Atlantis mermaids, krakens and serpents; Shimmerfall deep sirens; Caldera magma monsters and lava obstacles', () => {
+  // 1. Forgotten Throne of Atlantis Mermaids: catchable species with shape 'mermaid' and distinct hair colors
   const atlantisMermaids = FISH_SPECIES.filter(f => f.zone === 4 && f.shape === 'mermaid');
-  assert.ok(atlantisMermaids.length >= 2, 'Sunken Atlantis must have catchable mermaids');
+  assert.ok(atlantisMermaids.length >= 2, 'Forgotten Throne of Atlantis must have catchable mermaids');
   assert.ok(atlantisMermaids.some(f => f.name.includes('Mermaid')));
 
   // Test individual hair color variation on mermaids
@@ -892,7 +914,7 @@ test('Sunken Atlantis mermaids, krakens and serpents; Shimmerfall deep sirens; C
   const corinthianFish = new Fish(corinthian, 200, 400);
   corinthianFish.render(mockCtx, 0);
 
-  // 3. Sunken Atlantis Giant Kraken and Sea Serpents: attack player
+  // 3. Forgotten Throne of Atlantis Giant Kraken and Sea Serpents: attack player
   const krakenEnemy = HAZARD_TYPES.find(h => h.zone === 4 && h.marineKind === 'monster' && h.name.includes('Kraken'));
   assert.ok(krakenEnemy, 'Atlantis giant kraken enemy exists');
   assert.equal(krakenEnemy.attack, 'dash', 'Kraken enemy attacks hook with dash');
@@ -1003,7 +1025,7 @@ test('Caldera fish visual cleanup, smooth Caldera shark chase, and enlarged enem
   assert.ok(calderaShark.behavior.leash >= 600, 'Enemy leash tracking range is enlarged');
 });
 
-test('Realm 1 music transition, Striped Sea Snake slower movement, and Sunken Atlantis surface ruins', async () => {
+test('Realm 1 music transition, Striped Sea Snake slower movement, and Forgotten Throne of Atlantis surface ruins', async () => {
   const { SoundManager } = await import('../src/audio/SoundManager.js');
   const { FISH_SPECIES } = await import('../src/data/FishData.js');
   const { Fish } = await import('../src/entities/Fish.js');
@@ -1032,11 +1054,11 @@ test('Realm 1 music transition, Striped Sea Snake slower movement, and Sunken At
   assert.ok(snakeFish.speed <= 0.45, 'Snake swimming speed is slowed down');
   assert.equal(snakeFish.movementType, 'sine_wave', 'Snake undulates in sine_wave');
 
-  // 3. Sunken Atlantis surface atmosphere renders ruined classical architecture
+  // 3. Forgotten Throne of Atlantis surface atmosphere renders ruined classical architecture
   const world = new OceanWorld({ width: 1200, height: 720 });
   world.currentSeaId = 4;
   const atlantisSea = getSeaById(4);
-  assert.ok(atlantisSea, 'Sunken Atlantis sea exists');
+  assert.ok(atlantisSea, 'Forgotten Throne of Atlantis sea exists');
 
   let drawCalls = 0;
   const mockCtx = new Proxy({}, {
@@ -1053,7 +1075,7 @@ test('Realm 1 music transition, Striped Sea Snake slower movement, and Sunken At
   });
 
   world.renderSeaAtmosphere(mockCtx, atlantisSea, 220, 0);
-  assert.ok(drawCalls > 25, 'Sunken Atlantis renders rich ruined acropolis, aqueducts, and marble pillars');
+  assert.ok(drawCalls > 25, 'Forgotten Throne of Atlantis renders rich ruined acropolis, aqueducts, and marble pillars');
 });
 
 test('Shark tracking reduction, Caldera unique volcanic art, volcano obstacles depth and sizing, music keepAlive, and hide seabed traps setting', async () => {
@@ -1145,11 +1167,11 @@ test('Penguin in Aether sea, Sunfire Eel diamond removal, 5min trap cycle with r
 
   const allRealmFish = buildRealmFish(FISH_SPECIES);
 
-  // 1. Penguin spawns in Whispering Aether Sea (Sea 5), not Realm 1
+  // 1. Penguin spawns in Divine Aether Sea (Sea 5), not Realm 1
   const realm1Penguins = allRealmFish.filter(f => f.zone === 1 && f.shape === 'penguin');
   assert.equal(realm1Penguins.length, 0, 'No penguins in Realm 1');
   const realm5Penguins = allRealmFish.filter(f => f.zone === 5 && f.shape === 'penguin');
-  assert.ok(realm5Penguins.length > 0, 'Penguin spawns in Whispering Aether Sea');
+  assert.ok(realm5Penguins.length > 0, 'Penguin spawns in Divine Aether Sea');
 
   // 2. Velella replaced by starfish in Realm 1
   const realm1Velella = allRealmFish.filter(f => f.zone === 1 && (f.shape === 'velella' || f.name.includes('Velella')));

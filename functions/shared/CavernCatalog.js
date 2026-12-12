@@ -14,7 +14,7 @@ export const CAVERN_FISH = Object.freeze(rows.map(([key,name,rarity,cavernShape,
   id:`cavern_${key}`,name,rarity,cavernShape,shape,scaleFactor,baseValue,baseWeight,sizeRange,
   primaryColor,secondaryColor,finColor,movementType,zone:1,minDepth:0,maxDepth:450,
   caveExclusive:true,isBioluminescent:true,swimSpeed:rarity==='common'?.55:.4,wiggleSpeed:2.2,xpMultiplier:1,
-  description:`A cave-native ${name.toLowerCase()} found among the open mineral passages beneath Sunlit Shoals.`,
+  description:`A cave-native ${name.toLowerCase()} found among the open mineral passages beneath Dawnkissed Shores.`,
   lore:'A resident of the living caverns below the shoals. Its pale markings catch the light from the stone.',
 })));
 
@@ -23,7 +23,7 @@ const realmRows = [
   // Realm 1 additional exotic + mythical
   ['cave_sun_tetra','Shoals Pearl Tetra','uncommon','tetra','oval',.95,45,.25,[12,22],'#7dd3fc','#fef3c7','#38bdf8','hover',1,false,false,true],
   ['cavern_mythic_1','Opal Sovereign Koi','legendary','mythic_koi','oval',2.2,2400,26,[110,175],'#fb7185','#fef08a','#38bdf8','sine_wave',1,true,true,true],
-  // Realm 2: Bioluminescent Trench Caverns
+  // Realm 2: Luminara Abyss Caverns
   ['cavern_spore_goby','Sporecap Cave Goby','common','darter','oval',.88,36,.35,[12,22],'#34d399','#a7f3d0','#10b981','hover',2,false,false,true],
   ['cavern_uv_eel','Blacklight Cave Eel','rare','eel','eel',1.25,180,2.4,[45,80],'#818cf8','#22d3ee','#c084fc','sine_wave',2,false,false,true],
   ['cavern_mythic_2','Abyssal Crystal Wyrm','legendary','mythic_wyrm','eel',2.45,4800,48,[160,260],'#22d3ee','#c084fc','#34d399','sine_wave',2,true,true,true,[2],{type:'smoke',smokeColor:'#22d3ee',cooldown:4.2,label:'💎 CRYSTAL MIST VEIL!'}],
@@ -31,11 +31,11 @@ const realmRows = [
   ['cavern_starglass_shrimp','Starglass Grotto Shrimp','uncommon','shrimp','shrimp',1.0,95,.22,[12,24],'#c4b5fd','#e0e7ff','#67e8f9','hover',3,false,false,true],
   ['cavern_comet_mothfin','Cometwing Mothfin','rare','mothfin','oval',1.3,310,1.9,[24,42],'#a5b4fc','#f0abfc','#67e8f9','diagonal_glide',3,false,false,true],
   ['cavern_mythic_3','Astral Geode Leviathan','legendary','mythic_geode','nautilus',2.6,8200,88,[190,310],'#818cf8','#fef08a','#38bdf8','hover',3,true,true,true],
-  // Realm 4: Sunken Atlantis Vaults
+  // Realm 4: Forgotten Throne of Atlantis Vaults
   ['cavern_marble_loach','Marble Vault Loach','common','loach','oval',1.0,120,.9,[22,40],'#e2e8f0','#facc15','#10b981','bottom_feeder',4,false,false,false],
   ['cavern_brass_coelacanth','Clockwork Cave Coelacanth','rare','coelacanth','oval',1.4,480,6.5,[55,92],'#d97706','#2dd4bf','#fef3c7','hover',4,false,false,true],
   ['cavern_mythic_4','Sunken Oracle Sphinx-Fish','legendary','mythic_oracle','cuttlefish',2.65,11500,115,[200,320],'#10b981','#fef08a','#fbbf24','diagonal_glide',4,true,true,true,[4],{type:'teleport',blinkDist:105,cooldown:4.3,label:'🏛️ ORACLE RIFT BLINK!'}],
-  // Realm 5: Whispering Aether Sky-Cisterns
+  // Realm 5: Divine Aether Sky-Cisterns
   ['cavern_cloud_darter','Cloudmist Cistern Darter','uncommon','darter','oval',1.05,210,.55,[16,30],'#f5d0fe','#f8fafc','#c084fc','hover',5,false,false,true],
   ['cavern_zephyr_ray','Zephyr Grotto Ray','rare','ray','ray',1.45,740,5.2,[52,88],'#a855f7','#e0f2fe','#f472b6','diagonal_glide',5,false,false,true],
   ['cavern_mythic_5','Cloudstone Seraph Manta','legendary','mythic_seraph','ray',2.8,15000,130,[230,370],'#e879f9','#fef9c3','#7dd3fc','diagonal_glide',5,true,true,true],
@@ -43,7 +43,7 @@ const realmRows = [
   ['cavern_ember_loach','Embervein Tube Loach','uncommon','loach','oval',1.15,320,1.6,[26,46],'#f97316','#fde047','#991b1b','bottom_feeder',6,false,false,true],
   ['cavern_obsidian_cuttlefish','Obsidian Tube Cuttlefish','rare','cuttlefish','cuttlefish',1.45,1100,4.8,[42,72],'#44403c','#fb923c','#fde047','jet_burst',6,false,false,true],
   ['cavern_mythic_6','Caldera Diamond Salamander','legendary','mythic_salamander','coelacanth',2.9,19500,155,[240,390],'#ea580c','#fef08a','#38bdf8','lunge',6,true,true,true],
-  // Realm 7: Chrono Void Paradox Cavities
+  // Realm 7: Eternal Horizon Paradox Cavities
   ['cavern_null_nautilus','Paradox Rift Nautilus','rare','nautilus','nautilus',1.45,1650,9.5,[48,84],'#7c3aed','#67e8f9','#f43f5e','hover',7,false,false,true],
   ['cavern_epoch_eel','Chronolith Mirror Eel','epic','eel','eel',1.55,3400,11.0,[68,118],'#38bdf8','#f472b6','#fde047','sine_wave',7,false,false,true],
   ['cavern_mythic_7','Chronolith Void Axolotl','legendary','mythic_axolotl','coelacanth',3.1,26000,190,[260,420],'#7c3aed','#22d3ee','#f472b6','figure_eight',7,true,true,true,[7],{type:'teleport',blinkDist:115,cooldown:4.2,label:'⏳ PARADOX BLINK!'}],
@@ -128,7 +128,7 @@ export const CAVERN_STYLES_BY_REALM = Object.freeze(
 );
 
 export const CAVE_JOURNAL_PAGES = Object.freeze([
-  { id: 'page_1', num: 1, chapter: 1, title: 'I. The Opening Under the Reef', summary: 'Captain Veren logs a singing rift beneath Sunlit Shoals where living opals pulse against tides.', body: 'Captain Veren logs a singing rift beneath Sunlit Shoals where living opals pulse against tides.' },
+  { id: 'page_1', num: 1, chapter: 1, title: 'I. The Opening Under the Reef', summary: 'Captain Veren logs a singing rift beneath Dawnkissed Shores where living opals pulse against tides.', body: 'Captain Veren logs a singing rift beneath Dawnkissed Shores where living opals pulse against tides.' },
   { id: 'page_2', num: 2, chapter: 2, title: 'II. Lanterns Without Wicks', summary: 'In the phosphorescent dark, crystal veins awaken when brushed—lighting up shy lantern fish in stone alcoves.', body: 'In the phosphorescent dark, crystal veins awaken when brushed—lighting up shy lantern fish in stone alcoves.' },
   { id: 'page_3', num: 3, chapter: 3, title: 'III. Gems That Bite Back', summary: 'Warning scribbled in charcoal: not every sunken crown inside the caves is gold. Look closely before the claw moves.', body: 'Warning scribbled in charcoal: not every sunken crown inside the caves is gold. Look closely before the claw moves.' },
   { id: 'page_4', num: 4, chapter: 4, title: 'IV. Guardians of the Stone Shelves', summary: 'Carnivorous pitcher-vines, territorial stone crabs, and ancient clams whose pearly mouths open and snap shut by tide-rhythm.', body: 'Carnivorous pitcher-vines, territorial stone crabs, and ancient clams whose pearly mouths open and snap shut by tide-rhythm.' },

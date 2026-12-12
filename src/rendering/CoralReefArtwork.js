@@ -1,0 +1,357 @@
+import { coralReefBounds, coralReefRandom } from '../../functions/shared/CoralReefModel.js';
+import { oval, shape, line, linear, eye } from './CreatureInk.js';
+
+const TAU = Math.PI * 2;
+const INK = '#183342';
+
+function strokePath(c, color, width, draw) {
+  c.strokeStyle = color;
+  c.lineWidth = width;
+  c.lineCap = 'round';
+  c.beginPath();
+  draw();
+  c.stroke();
+}
+
+export class CoralReefArtwork {
+  constructor(reef) {
+    this.reef = reef;
+    const rng = coralReefRandom(reef.seed ^ 0x2c9e17);
+    this.pebbles = Array.from({ length: Math.min(90, Math.ceil((reef.bottomY - reef.topY) / 70)) }, () => {
+      const t = rng();
+      const side = rng() < 0.5 ? 'left' : 'right';
+      return { t, side, rx: 10 + rng() * 26, ry: 6 + rng() * 14, offset: rng() * 32, angle: (rng() - 0.5) * 0.5 };
+    });
+  }
+
+  render(c, cameraY, height, time = 0) {
+    const reef = this.reef;
+    const top = reef.topY - cameraY;
+    const bottom = reef.bottomY - cameraY;
+    if (bottom < -80 || top > height + 80) return;
+
+    const reduced = !!globalThis.__starlightSettings?.reducedMotion;
+    const t = reduced ? 0 : time;
+    const visTopWorld = Math.max(reef.topY, cameraY - 24);
+    const visBottomWorld = Math.min(reef.bottomY, cameraY + height + 24);
+    const visTop = visTopWorld - cameraY;
+    const visBottom = visBottomWorld - cameraY;
+    if (visBottom <= visTop) return;
+
+    const style = reef.style || {};
+    c.save();
+    c.beginPath();
+    c.rect(0, top, reef.width, bottom - top);
+    c.clip();
+
+    // 1. Sunlit turquoise lagoon tint inside the reef bounds
+    const waterGrad = c.createLinearGradient(0, top, 0, bottom);
+    waterGrad.addColorStop(0, `${style.water || '#0891b2'}00`);
+    waterGrad.addColorStop(0.12, `${style.water || '#0891b2'}98`);
+    waterGrad.addColorStop(0.88, `${style.deepWater || '#0e7490'}98`);
+    waterGrad.addColorStop(1, `${style.water || '#0891b2'}00`);
+    const waterTop = Math.max(-10, top);
+    const waterH = Math.min(height + 20, bottom) - waterTop;
+    if (waterH > 0) {
+      c.fillStyle = waterGrad;
+      c.fillRect(0, waterTop, reef.width, waterH);
+    }
+
+    // 2. Diagonal warm sunbeams streaming through the upper coral arch
+    if (top > -height * 0.7 && top < height) {
+      c.save();
+      const rayGrad = c.createLinearGradient(0, top, 0, top + Math.min(420, bottom - top));
+      rayGrad.addColorStop(0, `${style.ray || '#fef3c7'}40`);
+      rayGrad.addColorStop(1, `${style.ray || '#fef3c7'}00`);
+      c.fillStyle = rayGrad;
+      for (let i = 0; i < 4; i++) {
+        const rx = reef.width * (0.28 + i * 0.14) + Math.sin(t * 0.6 + i) * 10;
+        c.beginPath();
+        c.moveTo(rx - 14, top + 12);
+        c.lineTo(rx + 18, top + 12);
+        c.lineTo(rx + 64, top + Math.min(380, (bottom - top) * 0.72));
+        c.lineTo(rx - 32, top + Math.min(380, (bottom - top) * 0.72));
+        c.closePath();
+        c.fill();
+      }
+      c.restore();
+    }
+
+    // 3. Anemone Updraft Currents (warm bubbling ascending columns)
+    for (const cur of reef.currents || []) {
+      const cy = cur.y - cameraY;
+      const halfH = cur.height * 0.5;
+      if (cy + halfH < -40 || cy - halfH > height + 40) continue;
+      c.save();
+      const colGrad = c.createLinearGradient(cur.x, cy + halfH, cur.x, cy - halfH);
+      colGrad.addColorStop(0, 'rgba(94, 234, 212, 0)');
+      colGrad.addColorStop(0.5, 'rgba(103, 232, 249, 0.22)');
+      colGrad.addColorStop(1, 'rgba(224, 242, 254, 0)');
+      c.fillStyle = colGrad;
+      c.fillRect(cur.x - cur.width * 0.5, cy - halfH, cur.width, cur.height);
+
+      for (let b = 0; b < 6; b++) {
+        const cycle = ((t * 0.55 + b / 6 + cur.phase) % 1);
+        const bx = cur.x + Math.sin(t * 2 + b * 1.9) * (cur.width * 0.28);
+        const by = cy + halfH - cycle * cur.height;
+        const br = 2.0 + (b % 3) * 0.85;
+        c.fillStyle = 'rgba(240, 253, 250, 0.68)';
+        c.beginPath();
+        c.arc(bx, by, br, 0, TAU);
+        c.fill();
+      }
+      c.restore();
+    }
+
+    // 4. Limestone Coral Terraces along Left & Right Borders
+    const wallGrad = c.createLinearGradient(0, 0, reef.width, 0);
+    wallGrad.addColorStop(0, style.rock || '#1e4e5f');
+    wallGrad.addColorStop(0.5, style.edge || '#388e9c');
+    wallGrad.addColorStop(1, style.rock || '#1e4e5f');
+
+    for (const side of ['left', 'right']) {
+      const points = [];
+      for (let y = visTopWorld; y <= visBottomWorld + 1; y += 18) {
+        const q = Math.min(visBottomWorld, y);
+        points.push({ x: coralReefBounds(reef, q)[side], y: q - cameraY });
+      }
+      points.push({ x: reef.width * (side === 'left' ? 0 : 1), y: visBottom });
+      c.fillStyle = wallGrad;
+      c.beginPath();
+      c.moveTo(side === 'left' ? -1 : reef.width + 1, visTop);
+      for (const pt of points) c.lineTo(pt.x, pt.y);
+      c.lineTo(side === 'left' ? -1 : reef.width + 1, visBottom);
+      c.closePath();
+      c.fill();
+
+      // Sunlit limestone rim highlight
+      c.globalAlpha = 0.42;
+      strokePath(c, style.sand || '#fde68a', 2.0, () => {
+        let first = true;
+        for (const pt of points.slice(0, -1)) {
+          first ? c.moveTo(pt.x, pt.y) : c.lineTo(pt.x, pt.y);
+          first = false;
+        }
+      });
+      c.globalAlpha = 1;
+    }
+
+    // Layered Reef Terrace Boulders
+    for (const st of this.pebbles) {
+      const y = reef.topY + st.t * (reef.bottomY - reef.topY);
+      const drawY = y - cameraY;
+      if (drawY < -40 || drawY > height + 40) continue;
+      const b = coralReefBounds(reef, y);
+      const x = st.side === 'left' ? b.left - st.offset * 0.45 : b.right + st.offset * 0.45;
+      c.save();
+      c.translate(x, drawY);
+      c.rotate(st.angle);
+      oval(c, 0, 0, st.rx, st.ry, st.side === 'left' ? '#164151' : '#1b4958');
+      c.restore();
+    }
+
+    // 5. Lush Wall-Anchored Corals, Gorgonian Fans & Swaying Anemones
+    for (const cr of reef.corals || []) {
+      const drawY = cr.y - cameraY;
+      if (drawY < -75 || drawY > height + 75) continue;
+      const sway = Math.sin(t * 1.4 + cr.phase) * 3.5;
+      c.save();
+      c.translate(cr.x, drawY);
+      if (cr.side === 'right') c.scale(-1, 1);
+
+      if (cr.kind === 'staghorn') {
+        strokePath(c, cr.color, 4.2, () => {
+          c.moveTo(-4, 4); c.quadraticCurveTo(cr.size * 0.5, -2, cr.size, -8 + sway * 0.5);
+          c.moveTo(cr.size * 0.4, 0); c.quadraticCurveTo(cr.size * 0.65, 8, cr.size * 0.9, 14 + sway * 0.3);
+          c.moveTo(cr.size * 0.3, -1); c.quadraticCurveTo(cr.size * 0.45, -14, cr.size * 0.72, -18 + sway * 0.6);
+        });
+        oval(c, cr.size, -8 + sway * 0.5, 2.5, 2.5, '#fef08a');
+        oval(c, cr.size * 0.72, -18 + sway * 0.6, 2.3, 2.3, '#fef08a');
+      } else if (cr.kind === 'brain') {
+        oval(c, 4, 0, cr.size * 0.65, cr.size * 0.46, cr.color);
+        strokePath(c, style.sand || '#fde68a', 1.2, () => {
+          c.moveTo(-2, -6); c.quadraticCurveTo(8, -2, 2, 4); c.quadraticCurveTo(10, 7, 1, 10);
+        });
+      } else if (cr.kind === 'anemone') {
+        oval(c, 2, 4, 12, 6.5, style.coralC || '#2dd4bf');
+        for (let a = -2; a <= 2; a++) {
+          const tipX = 12 + Math.abs(a) * 2.5 + sway * 0.65;
+          const tipY = a * 5.2 + Math.sin(t * 2 + a + cr.phase) * 2.2;
+          strokePath(c, cr.color, 2.2, () => {
+            c.moveTo(2, a * 2); c.quadraticCurveTo(9, a * 4, tipX, tipY);
+          });
+          oval(c, tipX, tipY, 2.1, 2.1, '#fef9c3');
+        }
+      } else if (cr.kind === 'tube_sponge') {
+        for (let j = -1; j <= 1; j++) {
+          const tx = 6 + Math.abs(j) * 4;
+          const ty = j * 7;
+          oval(c, tx, ty, 9, 4.2, cr.color);
+          oval(c, tx + 6, ty, 2.2, 3.2, '#0f293a');
+        }
+      } else {
+        // Gorgonian coral fan
+        for (let b = -3; b <= 3; b++) {
+          strokePath(c, cr.color, 1.5, () => {
+            c.moveTo(0, 0);
+            c.quadraticCurveTo(cr.size * 0.5, b * 3, cr.size * 0.9, b * 6 + sway * 0.3);
+          });
+        }
+      }
+      c.restore();
+    }
+
+    c.restore();
+  }
+}
+
+export function drawCoralReefCreature(ctx, species, primary, secondary, finColor, time = 0, fish = null) {
+  const rs = species?.reefShape;
+  if (!rs) return false;
+  const reduced = Boolean(fish?.options?.reducedMotion || globalThis.__starlightSettings?.reducedMotion);
+  const t = reduced ? 0 : time;
+
+  ctx.save();
+  try {
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    const tailBeat = Math.sin(t * 4.2) * 3.2;
+
+    if (rs === 'triggerfish') {
+      // Bold diamond reef triggerfish with azure & gold diagonal bands and tall trigger spine
+      shape(ctx, c => {
+        c.moveTo(-14, 0);
+        c.lineTo(-24, -8 + tailBeat * 0.5);
+        c.quadraticCurveTo(-20, 0, -24, 8 + tailBeat * 0.5);
+        c.closePath();
+      }, finColor, INK, 0.8);
+      // Dorsal trigger spine
+      shape(ctx, c => { c.moveTo(2, -12); c.lineTo(-5, -22 + tailBeat * 0.2); c.lineTo(-6, -11); c.closePath(); }, secondary, INK, 0.75);
+      shape(ctx, c => {
+        c.moveTo(22, 0);
+        c.quadraticCurveTo(10, -15, -6, -13);
+        c.lineTo(-17, 0);
+        c.lineTo(-6, 13);
+        c.quadraticCurveTo(10, 15, 22, 0);
+        c.closePath();
+      }, linear(ctx, -16, -13, 18, 13, primary, '#b45309'), INK, 0.9);
+      ctx.save();
+      ctx.clip();
+      strokePath(ctx, secondary, 3.2, () => {
+        ctx.moveTo(8, -14); ctx.lineTo(-6, 14);
+        ctx.moveTo(-2, -14); ctx.lineTo(-15, 14);
+      });
+      oval(ctx, 10, 5, 9, 4.5, '#fef3c7');
+      ctx.restore();
+      eye(ctx, 13, -3.5, 2.3, '#38bdf8');
+      ctx.restore();
+      return true;
+    }
+
+    if (rs === 'dragonet') {
+      // Mandarin Reef Dragonet: wide fluttering pectoral wings + cobalt-orange swirls
+      for (const side of [-1, 1]) {
+        const fWave = Math.sin(t * 3.8 + side) * 2.5;
+        shape(ctx, p => {
+          p.moveTo(4, side * 4);
+          p.quadraticCurveTo(-2, side * (16 + fWave), -12, side * (13 + fWave));
+          p.quadraticCurveTo(-7, side * 6, -4, side * 4);
+          p.closePath();
+        }, finColor, INK, 0.7);
+      }
+      shape(ctx, p => {
+        p.moveTo(-13, 0); p.lineTo(-24, -6 + tailBeat * 0.4); p.quadraticCurveTo(-19, 0, -24, 6 + tailBeat * 0.4); p.closePath();
+      }, secondary, INK, 0.7);
+      oval(ctx, 2, 0, 16, 7.8, primary);
+      strokePath(ctx, secondary, 2.2, () => {
+        ctx.moveTo(-8, -3); ctx.quadraticCurveTo(0, 3, 9, -4);
+        ctx.moveTo(-4, 4); ctx.quadraticCurveTo(4, -2, 11, 3);
+      });
+      eye(ctx, 12, -2.5, 2.2, '#fef08a');
+      ctx.restore();
+      return true;
+    }
+
+    if (rs === 'moray') {
+      // Jewel Reef Moray: undulating cobalt-and-gold crested ribbon eel with serene face
+      const pts = Array.from({ length: 16 }, (_, i) => {
+        const u = i / 15;
+        const amp = 1 + u * 5.2;
+        return { x: 24 - u * 56, y: Math.sin(t * 2.1 - u * 5.8) * amp, r: (1 - u * 0.85) * 6.2 + 0.8 };
+      });
+      // Crest fin
+      shape(ctx, p => {
+        p.moveTo(pts[0].x - 4, pts[0].y - 5);
+        for (let i = 1; i < pts.length; i++) p.lineTo(pts[i].x, pts[i].y - pts[i].r - 3.8);
+        for (let i = pts.length - 1; i >= 0; i--) p.lineTo(pts[i].x, pts[i].y);
+        p.closePath();
+      }, finColor, INK, 0.6);
+      shape(ctx, p => {
+        p.moveTo(pts[0].x, pts[0].y - pts[0].r);
+        for (let i = 1; i < pts.length; i++) p.lineTo(pts[i].x, pts[i].y - pts[i].r);
+        for (let i = pts.length - 1; i >= 0; i--) p.lineTo(pts[i].x, pts[i].y + pts[i].r);
+        p.closePath();
+      }, linear(ctx, -28, -8, 22, 8, primary, secondary), INK, 0.85);
+      eye(ctx, pts[0].x - 3, pts[0].y - 2.2, 1.9, '#fef08a');
+      ctx.restore();
+      return true;
+    }
+
+    if (rs === 'reef_nautilus') {
+      // Atoll Gold Nautilus: spiral mother-of-pearl shell with rose-gold tiger ribs
+      for (let i = -3; i <= 3; i++) {
+        strokePath(ctx, secondary, 2.0, () => {
+          ctx.moveTo(10, i * 2); ctx.quadraticCurveTo(18, i * 3 + Math.sin(t * 2.5 + i) * 2.5, 24, i * 4);
+        });
+      }
+      oval(ctx, -2, 0, 16, 14, secondary);
+      ctx.save();
+      ctx.clip();
+      for (let i = -2; i <= 2; i++) {
+        strokePath(ctx, primary, 3.0, () => {
+          ctx.moveTo(-4, 0); ctx.quadraticCurveTo(-8 + i * 5, -9, -15 + i * 4, -14);
+        });
+      }
+      ctx.restore();
+      oval(ctx, -2, 0, 16, 14, 'none');
+      ctx.strokeStyle = INK; ctx.lineWidth = 1.0; ctx.beginPath(); ctx.ellipse(-2, 0, 16, 14, 0, 0, TAU); ctx.stroke();
+      strokePath(ctx, finColor, 1.6, () => { ctx.arc(-4, 1, 5.5, 0, TAU * 0.8); });
+      eye(ctx, 10, -2.5, 2.4, '#0f172a');
+      ctx.restore();
+      return true;
+    }
+
+    if (rs === 'lion_phoenix') {
+      // Sunfire Lion-Phoenix: radiant fanned coral plumes, sweeping ribbons & striped koi body
+      for (let i = -4; i <= 4; i++) {
+        const ang = i * 0.24 + Math.sin(t * 2.2 + i) * 0.06;
+        const reach = 28 - Math.abs(i) * 1.8;
+        strokePath(ctx, i % 2 ? finColor : secondary, 2.6, () => {
+          ctx.moveTo(2, 0);
+          ctx.quadraticCurveTo(-reach * 0.4, Math.sin(ang) * reach * 0.7 - 10, -Math.cos(ang) * reach, Math.sin(ang) * reach);
+        });
+      }
+      shape(ctx, p => {
+        p.moveTo(22, 0);
+        p.bezierCurveTo(12, -13, -10, -14, -22, 0);
+        p.bezierCurveTo(-10, 14, 12, 13, 22, 0);
+        p.closePath();
+      }, linear(ctx, -20, -12, 22, 12, primary, finColor), INK, 0.95);
+      strokePath(ctx, '#fef3c7', 1.8, () => {
+        ctx.moveTo(7, -10); ctx.quadraticCurveTo(3, 0, 7, 10);
+        ctx.moveTo(-3, -11); ctx.quadraticCurveTo(-7, 0, -3, 11);
+      });
+      eye(ctx, 14, -3.5, 2.6, '#fef08a');
+      ctx.restore();
+      return true;
+    }
+  } catch (e) {
+    ctx.restore();
+    return false;
+  }
+  ctx.restore();
+  return false;
+}
+
+// Note: helper `shape(c => ...)` in triggerfish used ctx directly above; ensure closure binds ctx cleanly!
+function _unused() {}

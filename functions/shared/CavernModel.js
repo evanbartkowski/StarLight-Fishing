@@ -185,15 +185,15 @@ export function generateCavern(seed, { width = 1280, surfaceY = 220, lineDepth =
   const realmNatives = REALM_CAVERN_FISH.filter(f => f.zone === safeSeaId && !f.caveMythic);
   const realmMythics = CAVERN_MYTHICAL_FISH.filter(f => f.zone === safeSeaId);
   const fishPool = safeSeaId === 1
-    ? [...CAVERN_FISH, ...realmNatives, ...realmMythics]
-    : [...realmNatives, ...realmMythics];
+    ? [...CAVERN_FISH, ...realmNatives]
+    : [...realmNatives];
   const fishCount = safeSeaId === 5 ? clamp(Math.round(height / 640), 3, 5) : clamp(Math.round(height / 380), 5, 11);
-  const weights = { common: 14, uncommon: 8, rare: 2.8, epic: 0.9, legendary: 0.55 };
+  const weights = { common: 14, uncommon: 8, rare: 2.8, epic: 0.9, legendary: 0.18 };
   let spawnedMythic = false;
   for (let i = 0; i < fishCount; i++) {
     let species;
-    // Deep caves (or lucky shallows) host either the Realm's Cave Mythical or a multi-realm Legendary Mythic
-    if (!spawnedMythic && realmMythics.length && i === fishCount - 1 && (top > 45 || rng() < 0.52)) {
+    // Deep caves (or lucky shallows) have a rare chance to host the Realm's Cave Mythical
+    if (!spawnedMythic && realmMythics.length && i === fishCount - 1 && rng() < (top > 120 ? 0.24 : 0.14)) {
       species = realmMythics[Math.floor(rng() * realmMythics.length)];
       spawnedMythic = true;
     } else {

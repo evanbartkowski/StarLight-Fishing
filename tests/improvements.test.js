@@ -234,9 +234,9 @@ test('Crate timed multipliers buff Coin sales & XP, crate SVG art renders, and S
   assert.equal(save.data.level, 0);
   save.addBuff('xpSurge', 120000);
   save.addXp(50);
-  // 50 * 2 = 100 XP at Level 0 (req 60) -> Level 1 with 40 XP remaining
+  // 50 * 2 = 100 XP at Level 0 (req = save.getXpRequired(1) = 82) -> Level 1 with 18 XP remaining
   assert.equal(save.data.level, 1);
-  assert.equal(save.data.xp, xpBefore + 40);
+  assert.equal(save.data.xp, xpBefore + (100 - save.getXpRequired(1)));
 
   // Crate rolls remain bounded & include 2% gem rule
   const sample = rollCrateLoot(3, save);
@@ -507,12 +507,12 @@ test('Submarine seating & dome overlay, 5m silent AFK knitting, 30m AFK pause, m
   assert.ok(MISC_ART.sellCoin.includes('#fde047') && !MISC_ART.sellCoin.includes('currentColor'));
 });
 
-test('Casual Chrono Void fish have reduced swirl/dots and the Drifting Casino stays ten minutes with Roulette & Blackjack', async () => {
+test('Casual Eternal Horizon fish have reduced swirl/dots and the Drifting Casino stays ten minutes with Roulette & Blackjack', async () => {
   const { Fish } = await import('../src/entities/Fish.js');
   const { OceanWorld } = await import('../src/world/OceanWorld.js');
   const { resolveRouletteSpin, evaluateBlackjackHand, resolveBlackjackRound, getRouletteColor } = await import('../src/ui/IslandCasino.js');
 
-  // 1. Casual Chrono Void fish should not have orbiting stars
+  // 1. Casual Eternal Horizon fish should not have orbiting stars
   const casualVoid = new Fish({
     id: 'realm_7_common_test', name: 'Void Minnow', zone: 7, rarity: 'common',
     sizeRange: [15, 22], baseWeight: 1, baseValue: 50,
@@ -838,7 +838,7 @@ test('bespoke species art, Wormhole slow spin, Aether & realm scale boosts, bead
   const svg = treasureSvg(scepter);
   assert.ok(svg.includes('#f97316') && svg.includes('#fde047'), 'Obsidian Scepter uses ember-opal accents');
 
-  // Whispering Aether Sea fish scale boost (especially small fish) & cross-realm moderate boost
+  // Divine Aether Sea fish scale boost (especially small fish) & cross-realm moderate boost
   const nimbus = FISH_SPECIES.find(s => s.id === 'realm_5_nimbus_ribbonfish');
   const smallNim = new Fish(nimbus, 200, 300);
   assert.equal(smallNim.realmVisualBoost, 1.78, 'Small Zone 5 fish receive strong 1.78x visual boost');
@@ -1085,11 +1085,11 @@ test('cute reef tang/clown/butterfly, California Sea Lion CanvasGradient fix, Kr
   assert.equal(krillOk, true);
   assert.ok(calls.count > krillBefore + 40, 'Sunlit Krill Swarm renders multi-shrimp swarm');
 
-  // 4. Sunken Atlantis fish slightly larger visually & less frequent spawns
+  // 4. Forgotten Throne of Atlantis fish slightly larger visually & less frequent spawns
   const tilefish = FISH_SPECIES.find(s => s.id === 'realm_4_mosaic_tilefish');
   const atlantisFish = new Fish(tilefish, 200, 300);
-  assert.equal(atlantisFish.realmVisualBoost, 1.66, 'Sunken Atlantis visual scale boosted to 1.66x');
-  assert.equal(REALM_ECOLOGY[4].fish, 0.55, 'Sunken Atlantis fish spawn multiplier lowered to 0.55');
+  assert.equal(atlantisFish.realmVisualBoost, 1.66, 'Forgotten Throne of Atlantis visual scale boosted to 1.66x');
+  assert.equal(REALM_ECOLOGY[4].fish, 0.55, 'Forgotten Throne of Atlantis fish spawn multiplier lowered to 0.55');
 
   // 5. Unique yet cute Magma & Chrono Void signatures
   for (const id of [

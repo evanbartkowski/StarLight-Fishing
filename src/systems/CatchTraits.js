@@ -1,4 +1,5 @@
 // @ts-check
+import { computeDepthRewardMultiplier } from '../data/BalanceConfig.js';
 /** @param {() => number} random */
 export function rollCatchTraits(random = Math.random, {glowBoost=0} = {}) {
   const roll = random();
@@ -11,7 +12,7 @@ export function rollCatchTraits(random = Math.random, {glowBoost=0} = {}) {
 }
 
 /** @param {number} depth */
-export const depthRewardMultiplier = depth => Math.exp(Math.min(3, Math.max(0, depth) / 900));
+export const depthRewardMultiplier = depth => computeDepthRewardMultiplier(depth);
 
 /** @param {string} value */
 export const displaySpeciesName = value => value.replace(/^(?:sea|realm)[_ ]*\d+[_ :?-]+/i, '').replace(/_/g, ' ').replace(/\b\w/g, letter => letter.toUpperCase());

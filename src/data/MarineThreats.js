@@ -32,7 +32,7 @@ MARINE_THREATS.push(
  {id:'marine_2_radspine_axolotl',name:'Radspine Abyssal Axolotl',zone:2,marineKind:'monster',mutant:'axolotl',monsterForm:'mutant_axolotl',minDepth:2050,maxDepth:3000,radius:80,sizeScale:1.6,isColossal:true,shieldCost:2,damage:3,knockback:85,speed:66,detectionRadius:400,leash:460,spawnChance:.13,color:'#727e98',glow:'#b6d9a4',chaseDuration:2.5,restDuration:4.5}
 );
 MARINE_THREATS.push(
-  // Sunken Atlantis Giant Sea Serpent
+  // Forgotten Throne of Atlantis Giant Sea Serpent
   {
     id: 'marine_4_sea_serpent', name: 'Sunken Colossal Sea Serpent', zone: 4, marineKind: 'monster', monsterForm: 'serpent',
     minDepth: 450, maxDepth: 3000, attack: 'dash', radius: 72, sizeScale: 1.5,

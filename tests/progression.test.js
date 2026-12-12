@@ -76,8 +76,8 @@ test('trait boundaries, readable names and depth rewards are deterministic', () 
   assert.ok(depthRewardMultiplier(1800) > depthRewardMultiplier(900) * 2);
 });
 
-test('depth thresholds use realm depth and gates span levels 10 through 50', () => {
-  assert.deepEqual(FANTASY_SEAS.map(sea => sea.gates.reqLevel), [10, 12, 20, 30, 37, 42, 50]);
+test('depth thresholds use realm depth and gates span levels 1 through 50', () => {
+  assert.deepEqual(FANTASY_SEAS.map(sea => sea.gates.reqLevel), [1, 10, 18, 26, 34, 42, 50]);
   assert.equal(getDepthSubZone(149, 1000).id, 'sunlit');
   assert.equal(getDepthSubZone(150, 1000).id, 'twilight');
   assert.equal(getDepthSubZone(400, 1000).id, 'midnight');

@@ -163,58 +163,23 @@ test('some enemy jellies leave a slow sting trail that slows the hook without da
   const { MARINE_THREATS } = await import('../src/data/MarineThreats.js');
 
   const jellyCfg = MARINE_THREATS.find(m => m.marineKind === 'jelly');
-  const trailingJelly = new Hazard({ ...jellyCfg, hasStingTrail: true }, 400, 800);
-  const calmJelly = new Hazard({ ...jellyCfg, hasStingTrail: false }, 400, 800);
+  const jelly = new Hazard({ ...jellyCfg, hasStingTrail: true }, 400, 800);
 
   for (let i = 0; i < 12; i++) {
-    trailingJelly.update(100, 1200, null);
-    calmJelly.update(100, 1200, null);
+    jelly.update(100, 1200, null);
   }
-  assert.ok(trailingJelly.stingTrail.length >= 2, 'Stinging jelly emits trailing venom nodes');
-  assert.equal(calmJelly.stingTrail.length, 0, 'Non-trailing jelly leaves no sting trail');
+  assert.equal(jelly.stingTrail.length, 0, 'Sea jelly leaves no smoke or poison sting trail');
+  assert.equal(jelly.intersectsStingTrail(400, 800, 36), false);
 
-  const atkOps = [];
-  trailingJelly.renderAttacks(mockCtx(atkOps), 500, 900);
-  assert.ok(atkOps.length > 5, 'Sting trail renders glowing trail segments');
-
-  const trailPt = trailingJelly.stingTrail[0];
-  const hook = new Hook();
-  hook.x = trailPt.x;
-  hook.y = trailPt.y;
-  hook.agility = 1.0;
-  hook.shields = 3;
-  hook.state = 'DESCENDING';
-  assert.equal(trailingJelly.intersectsStingTrail(hook.x, hook.y, 36), true);
-  hook.applyStingSlow(2.5, 0.48, null);
-  assert.ok(hook.stingSlowTimer > 2.0);
-  assert.equal(hook.shields, 3, 'Sting trail slows hook without removing shields');
-
-  const prevX = hook.x;
-  hook.targetX = prevX + 400;
-  hook.update(100, 220, 1200, null);
-  const slowedDx = Math.abs(hook.x - prevX);
-
-  const freshHook = new Hook();
-  freshHook.x = prevX;
-  freshHook.y = trailPt.y;
-  freshHook.agility = 1.0;
-  freshHook.state = 'DESCENDING';
-  freshHook.targetX = prevX + 400;
-  freshHook.update(100, 220, 1200, null);
-  const normalDx = Math.abs(freshHook.x - prevX);
-  assert.ok(slowedDx < normalDx * 0.7, `Slow sting trail cuts hook movement speed (${slowedDx.toFixed(1)} vs ${normalDx.toFixed(1)})`);
-
-  // Cavern jelly with sting trail slows hook cleanly
   const cavJelly = new CavernLivingObstacle({ kind: 'jellyfish', x: 300, y: 700, side: 'left', seaId: 2, hasStingTrail: true });
   for (let i = 0; i < 6; i++) cavJelly.update(100, null);
-  assert.ok(cavJelly.stingTrail.length >= 1);
+  assert.equal(cavJelly.stingTrail.length, 0, 'Cavern jelly leaves no smoke or poison sting trail');
   const cavHook = new Hook();
-  cavHook.x = cavJelly.stingTrail[0].x;
-  cavHook.y = cavJelly.stingTrail[0].y;
+  cavHook.x = 300;
+  cavHook.y = 708;
   cavHook.state = 'REELING';
   const hitRes = cavJelly.checkHookInteraction(cavHook, null, null, null, null);
-  assert.equal(hitRes?.type, 'jelly_sting_slow');
-  assert.ok(cavHook.stingSlowTimer > 0);
+  assert.notEqual(hitRes?.type, 'jelly_sting_slow');
 });
 
 test('rare appearance-changing fish traits roll rarely, visibly alter rendering, and persist cleanly in saves', async () => {

@@ -1,4 +1,4 @@
-// Bespoke Canvas artwork for Eldritch Chrono Void temporal creatures (Wormhole Sturgeon, Causality Ribbonfish, etc.)
+// Bespoke Canvas artwork for Eternal Horizon temporal creatures (Wormhole Sturgeon, Causality Ribbonfish, etc.)
 // and the 9 rare hidden encounters (Kelp Dragon, Arctic Bluetide Fox, Hermit-Crab Village, Ocean Djinn,
 // Living Shipwreck, Mirror Creature, Coral Guardian, Origami Koi, Deep-Sea Witch).
 
@@ -32,7 +32,7 @@ function drawEye(ctx, x, y, r = 2.5, iris = '#fde047', glow = false) {
 }
 
 // =========================================================================
-// PART 1: Chrono Void (Realm 7) Bespoke Wormhole & Temporal Species Art
+// PART 1: Eternal Horizon (Realm 7) Bespoke Wormhole & Temporal Species Art
 // =========================================================================
 export function isChronoVoidSpecial(species) {
   if (!species || species.isLeviathan) return false;
@@ -285,7 +285,7 @@ export function drawChronoVoidFish(ctx, species, primary, secondary, finColor, t
       return true;
     }
 
-    // 3. Other signature Chrono Void species (Clockjaw, Zero Hour Shark, Singularity Lanternfish, Paradox Glassfish)
+    // 3. Other signature Eternal Horizon species (Clockjaw, Zero Hour Shark, Singularity Lanternfish, Paradox Glassfish)
     const isClock = name.includes('clock') || name.includes('zero hour');
     const isSingularity = name.includes('singularity') || name.includes('paradox');
 

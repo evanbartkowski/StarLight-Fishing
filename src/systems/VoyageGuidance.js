@@ -26,7 +26,7 @@ export function nextVoyageObjective(data) {
   if (!lineLevel) return lineObjective();
   const coastal = FISH_SPECIES.filter(s => s.zone === 1 && !s.isEasterEgg && !s.caveExclusive && !s.caveExclusive);
   const discovered = coastal.filter(s => (data.journal?.[s.id]?.count || 0) > 0).length;
-  if (discovered < 3) return { id: 'coastal-species', title: 'Discover three coastal species', text: 'Try different depths in Sunlit Shoals; every new species fills your Field Journal.', current: discovered, target: 3, detail: `${discovered} / 3 species discovered`, action: 'journal', button: 'Field Journal' };
+  if (discovered < 3) return { id: 'coastal-species', title: 'Discover three coastal species', text: 'Try different depths in Dawnkissed Shores; every new species fills your Field Journal.', current: discovered, target: 3, detail: `${discovered} / 3 species discovered`, action: 'journal', button: 'Field Journal' };
   if (nextLine) return lineObjective();
   return null;
 }

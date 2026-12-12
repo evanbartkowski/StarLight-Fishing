@@ -26,7 +26,7 @@ export async function readShop(db, uid, input = {}, now = Date.now(), createdAt 
     }
   } else if (input.sessionId) fail('unauthenticated');
   const offers=shopOffers(state,now,{owned:wallet.bundleProducts||[],cosmetics:wallet.cosmetics||[],createdAt})
-    .filter(offer=>!offer.collectionId||(input.catalogVersion>=2&&(!COLLECTION_BY_ID[offer.collectionId]?.moments||input.catalogVersion>=3)&&(!COLLECTION_BY_ID[offer.collectionId]?.signature||input.catalogVersion>=4)&&(!COLLECTION_BY_ID[offer.collectionId]?.companionCollection||input.catalogVersion>=5)))
+    .filter(offer=>offer.pieceSlot!=='familiar'&&(!offer.collectionId||(input.catalogVersion>=2&&(!COLLECTION_BY_ID[offer.collectionId]?.moments||input.catalogVersion>=3)&&(!COLLECTION_BY_ID[offer.collectionId]?.signature||input.catalogVersion>=4)&&(!COLLECTION_BY_ID[offer.collectionId]?.companionCollection||input.catalogVersion>=5))))
     .map(offer=>({...offer,quoteId:hash([offer.offerId,offer.amount,offer.rewards])}));
   return { serverNow: now, catalogVersion: CATALOG_VERSION,event:activeShopEvent(now), offers, pending: wallet.pendingBundles || [], receipt,
     showcase:{...showcaseWindow(now),collections:showcaseWindow(now).collections.filter(id=>!COLLECTION_BY_ID[id].signature||input.catalogVersion>=4)},dailyGift:dailyGiftStatus(daily,now),firstPurchaseEligible:!wallet.firstPurchaseBonused };
@@ -51,7 +51,7 @@ export async function createShopCheckout(db, stripe, uid, input, env, fields, no
     }
     const state = parseState(saved.data());
     const offer = shopOffers(state, now, { owned: wallet.data()?.bundleProducts || [], cosmetics:wallet.data()?.cosmetics||[], createdAt }).find(o => o.offerId === input.offerId);
-    if (!offer) fail('invalid-argument');
+    if (!offer || offer.pieceSlot === 'familiar') fail('invalid-argument');
     if (!offer.eligible || offer.owned) fail('failed-precondition');
     const quoteId=hash([offer.offerId,offer.amount,offer.rewards]);
     if((offer.collectionId&&!input.quoteId)||(input.quoteId&&input.quoteId!==quoteId))fail('aborted');

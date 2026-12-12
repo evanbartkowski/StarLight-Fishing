@@ -4,6 +4,7 @@ import {showSaleNotice} from './SaleNotice.js';
 import {updateDailyHud,animateDailyClaim} from './DailyHud.js';
 import {mountAnglerCategories} from './AnglerCategories.js';
 import {openCaptainProfile,openWardrobe,openProfileAtelier} from './CaptainProfile.js';
+import {renderCrewCompanionCollection,bindCrewCompanionCollection} from './CompanionCollection.js';
 import {updateProgressionUI,decorateCustomization,bindProgressionReview,bindProfileMotion} from './ProgressionUI.js';
 import {equipmentArtwork,profileMeta} from './ProfileArtwork.js';
 import {aquariumLinkTarget} from '../systems/FleetLinks.js';
@@ -54,6 +55,7 @@ import { Treasure } from '../entities/Treasure.js';
 import { ANGLER_OPTIONS, AQUARIUM_OPTIONS, normalizeCustomization, normalizeBoatColors, BOAT_PART_PALETTES, drawAngler, drawAquariumDecor, BOAT_TRINKETS, BOAT_SKIN_OPTIONS, EXOTIC_BOAT_HULLS, drawBoatTrinket, MERCHANT_EXCLUSIVE_HATS, ROD_SKINS, drawFishingRod, PLAYER_TITLES } from '../data/CustomizationData.js';
 import { CAVERN_FISH, ALL_CAVERN_CREATURES, CAVERN_STYLES_BY_REALM, CAVE_JOURNAL_PAGES, CAVE_MASTERY_REWARDS } from '../../functions/shared/CavernCatalog.js';
 import { normalizeCavernState } from '../../functions/shared/CavernModel.js';
+import { CORAL_REEF_CREATURES } from '../../functions/shared/CoralReefModel.js';
 import { getMerchantShipTheme, purchaseMerchantOffer } from '../systems/TravelingMerchant.js';
 import { ShipsCat, PerchingPelican, BackgroundDolphin, BoatShark } from '../entities/BoatCompanions.js';
 import { getCurrentDerby, getLocalDerbyStandings } from '../systems/WeeklyDerby.js';
@@ -233,14 +235,24 @@ export class UIManager {
     });
     const hud = document.getElementById('game-hud');
     const positionFleet = () => {
-      // Both states share the icon's anchor. Secondary HUD rows must not move an open radio.
-      const anchor=['btn-mute','btn-mobile-menu-toggle','hud-level'].map(id=>document.getElementById(id)?.getBoundingClientRect()).find(r=>r?.width&&r.height);
-      const viewport=window.visualViewport,topEdge=viewport?.offsetTop||0,bottomEdge=topEdge+(viewport?.height||innerHeight);
-      const iconSize=matchMedia('(pointer: coarse)').matches?44:34;
-      const top=Math.max(topEdge+8,Math.min((anchor?.bottom||48)+6,bottomEdge-100));
-      panel.style.top=`${top}px`;
-      panel.style.right=`${Math.max(8,Math.min(innerWidth-52,innerWidth-(anchor?.right||innerWidth-12)+((anchor?.width||iconSize)-iconSize)/2))}px`;
-      panel.style.maxHeight=`${Math.max(80,bottomEdge-top-8)}px`;
+      const muteRect = document.getElementById('btn-mute')?.getBoundingClientRect();
+      const hudRect = hud?.getBoundingClientRect();
+      const anchor = [muteRect, document.getElementById('btn-mobile-menu-toggle')?.getBoundingClientRect(), document.getElementById('hud-level')?.getBoundingClientRect()].find(r => r?.width && r?.height);
+      const viewport = window.visualViewport, topEdge = viewport?.offsetTop || 0, bottomEdge = topEdge + (viewport?.height || innerHeight);
+      const fallback = matchMedia('(pointer: coarse)').matches ? 44 : 34;
+      const muteVisible = !!(muteRect?.width && muteRect?.height);
+      const iconW = Math.round(muteVisible ? muteRect.width : (anchor?.width && anchor?.height ? anchor.width : fallback));
+      const iconH = Math.round(muteVisible ? muteRect.height : (anchor?.width && anchor?.height ? anchor.height : fallback));
+      panel.style.setProperty('--fleet-icon-w', `${iconW}px`);
+      panel.style.setProperty('--fleet-icon-h', `${iconH}px`);
+      const anchorBottom = muteVisible ? muteRect.bottom : (hudRect?.bottom || anchor?.bottom || 48);
+      const top = Math.max(topEdge + 8, Math.min(anchorBottom + 6, bottomEdge - 100));
+      panel.style.top = `${top}px`;
+      const minimized = panel.classList.contains('fleet-minimized');
+      const panelWidth = minimized ? iconW : Math.min(280, innerWidth - 24);
+      const rightFromAnchor = anchor ? (innerWidth - anchor.right) : 12;
+      panel.style.right = `${Math.max(8, Math.min(innerWidth - panelWidth - 8, rightFromAnchor))}px`;
+      panel.style.maxHeight = `${Math.max(80, bottomEdge - top - 8)}px`;
     };
     this.positionFleet=positionFleet;
     this.fleetHudObserver = new ResizeObserver(positionFleet);
@@ -375,7 +387,7 @@ export class UIManager {
           <span id="coin-amount">$0</span>
         </div>
 
-        <button class="gem-display" id="hud-gems" type="button" title="Enter Starlight Emporium" aria-label="Enter Starlight Emporium with your gems">${simpleIcon('gem')} <span id="gem-amount">0</span></button>
+        <button class="gem-display" id="hud-gems" type="button" title="Enter Starlight Emporium" aria-label="Enter Starlight Emporium with your gems">${simpleIcon('gem')} <span id="gem-amount">0</span><span class="gem-sparkle-sheen" aria-hidden="true"></span><span class="gem-sparkle-glints" aria-hidden="true"><i class="gem-glint g1"></i><i class="gem-glint g2"></i><i class="gem-glint g3"></i></span></button>
         <div class="capacity-display" id="hud-capacity">
           <span class="basket-icon">${simpleIcon('bucket')}</span>
           <span id="capacity-amount">0 / 3</span>
@@ -1836,8 +1848,12 @@ export class UIManager {
 
     const rodTier = UPGRADE_DEFINITIONS.fishingRod.tiers[this.saveSystem.getUpgradeLevel('fishingRod')] || UPGRADE_DEFINITIONS.fishingRod.tiers[0];
     const sellMultiplier = 1 + rodTier.sellBonus;
-    const coinBonusMult = this.saveSystem.getCoinBonusMultiplier ? this.saveSystem.getCoinBonusMultiplier() : 1;
-    const displayMultiplier = sellMultiplier * coinBonusMult;
+    const calcItemSellGold = (targetItem, rawBase) => {
+      const effMult = this.saveSystem.getEffectiveSellMultiplier
+        ? this.saveSystem.getEffectiveSellMultiplier(sellMultiplier, targetItem)
+        : sellMultiplier * (this.saveSystem.getCoinBonusMultiplier?.() || 1) * (this.saveSystem.getRealmSaleMultiplier?.(targetItem) || 1);
+      return Math.max(1, Math.round(rawBase * effMult));
+    };
 
     let subtotal = 0;
     let subtotalGems = 0;
@@ -1868,8 +1884,8 @@ export class UIManager {
           : itemGems > 0
           ? 0
           : (isCrate
-            ? (item.unboxed ? (item.loot && Number.isFinite(item.loot.coins) ? Math.max(0, item.loot.coins) : 0) : Math.max(1, Math.round(baseVal * displayMultiplier * (this.saveSystem.getRealmSaleMultiplier?.(item) || 1))))
-            : Math.max(1, Math.round(baseVal * displayMultiplier * (this.saveSystem.getRealmSaleMultiplier?.(item) || 1))));
+            ? (item.unboxed ? (item.loot && Number.isFinite(item.loot.coins) ? Math.max(0, item.loot.coins) : 0) : calcItemSellGold(item, baseVal))
+            : calcItemSellGold(item, baseVal));
         if (itemGems > 0) subtotalGems += itemGems;
         else if (isSellable) subtotal += itemVal;
 
@@ -2084,7 +2100,7 @@ export class UIManager {
           ${hasBottles ? '<button type="button" class="btn btn-secondary" id="btn-read-dive-bottles">Read Message</button>' : ''}
           ${unboxedCrates.length > 0 ? '<button type="button" class="btn btn-secondary" id="btn-open-crates">Open Crates</button>' : ''}
           ${hasUnrestoredRelic ? '<button type="button" class="btn btn-secondary" id="btn-restore-relic">Restoration Desk</button>' : ''}
-          ${hook.caughtItems.some(item => item.species && (item.rarity === 'legendary' || item.isMythic || item.isGodTier)) ? `<button type="button" class="btn btn-secondary" id="share-best-catch"><span class="catch-action-art">${MISC_ART.trophyCup}</span> Create Catch Card</button>` : ''}
+          ${hook.caughtItems.some(item => item.species) ? `<button type="button" class="btn btn-secondary" id="share-best-catch"><span class="catch-action-art">${MISC_ART.trophyCup}</span> Create Catch Card</button>` : ''}
         </div>
         ${renderSunkenFinds(hook.caughtItems, this.saveSystem)}
         ${listHtml}
@@ -2318,8 +2334,7 @@ export class UIManager {
             this.saveSystem.addGems(soldGems);
           } else {
             const baseVal = Number.isFinite(item.value) ? item.value : (item.loot && Number.isFinite(item.loot.coins) ? item.loot.coins : 350);
-            const bonusMult = this.saveSystem.getCoinBonusMultiplier ? this.saveSystem.getCoinBonusMultiplier() : 1;
-            soldGold = Math.max(1, Math.round(baseVal * sellMultiplier * bonusMult * (this.saveSystem.getRealmSaleMultiplier?.(item) || 1)));
+            soldGold = calcItemSellGold(item, baseVal);
             this.saveSystem.addCoins(soldGold);
           }
         }
@@ -2362,8 +2377,7 @@ export class UIManager {
           } else {
             // Cannot fit into full tackle box, auto-sell so haul is not permanently lost
             const baseVal = Number.isFinite(item.value) ? item.value : (item.loot && Number.isFinite(item.loot.coins) ? item.loot.coins : 350);
-            const bonusMult = this.saveSystem.getCoinBonusMultiplier ? this.saveSystem.getCoinBonusMultiplier() : 1;
-            const gold = Math.max(1, Math.round(baseVal * sellMultiplier * bonusMult * (this.saveSystem.getRealmSaleMultiplier?.(item) || 1)));
+            const gold = calcItemSellGold(item, baseVal);
             this.saveSystem.addCoins(gold);
             soldIds.add(instId);
             item._isSold = true;
@@ -2407,8 +2421,7 @@ export class UIManager {
             this.saveSystem.addGems(gems);
           } else {
             const baseVal = Number.isFinite(item.value) ? item.value : (item.loot && Number.isFinite(item.loot.coins) ? item.loot.coins : 350);
-            const bonusMult = this.saveSystem.getCoinBonusMultiplier ? this.saveSystem.getCoinBonusMultiplier() : 1;
-            gold = Math.max(1, Math.round(baseVal * sellMultiplier * bonusMult * (this.saveSystem.getRealmSaleMultiplier?.(item) || 1)));
+            gold = calcItemSellGold(item, baseVal);
             this.saveSystem.addCoins(gold);
           }
         }
@@ -3031,7 +3044,7 @@ export class UIManager {
     if (defaultSubTab === 'fossils') defaultSubTab = 'skeletons';
     this.activeModal = primaryMenu === 'logbook' ? 'achievements' : 'journal';
     const save = this.saveSystem;
-    const allSpecies = [...FISH_SPECIES, ...LEGENDARY_SPECIES, ...MYTHICAL_RARE_CREATURES, ...TIME_EVENT_SPECIES, ...ALL_CAVERN_CREATURES];
+    const allSpecies = [...FISH_SPECIES, ...LEGENDARY_SPECIES, ...MYTHICAL_RARE_CREATURES, ...TIME_EVENT_SPECIES, ...ALL_CAVERN_CREATURES, ...CORAL_REEF_CREATURES];
     const caughtSpeciesCount = Object.keys(save.data.journal).length;
     const allFossilItems = TREASURE_ITEMS.filter(item => item.category === 'fossil');
     const fossilCount = Object.keys(save.data.fossils || {}).length;
@@ -3126,7 +3139,7 @@ export class UIManager {
             <div class="almanac-header-card" style="border-left: 4px solid #a855f7; background: linear-gradient(135deg, rgba(88, 28, 135, 0.45), rgba(15, 23, 42, 0.85)); padding: 16px 20px; border-radius: 8px; margin-bottom: 18px;">
               <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
                 <div>
-                  <h3 style="color: #f3e8ff; margin: 0 0 4px 0; font-size: 1.25rem;">☣️ The Eldritch Aberrations</h3>
+                  <h3 style="color: #f3e8ff; margin: 0 0 4px 0; font-size: 1.25rem;">${simpleIcon('aberration')} The Eldritch Aberrations</h3>
                   <p style="color: #c084fc; font-size: 0.88rem; margin: 0;">Unnatural corrupted horrors dredged from the black depths. Sells for 3.5x to 5.0x gold value!</p>
                 </div>
                 ${bestiaryMeter(discoveredCount, catalogList.length, 'Aberration bestiary')}
@@ -3144,8 +3157,8 @@ export class UIManager {
             html += `
               <div class="journal-card journal-discovered" style="border-color: #a855f7; background: rgba(30, 27, 75, 0.65);">
                 <div class="journal-card-top">
-                  <span class="rarity-tag" style="background:#581c87; color:#f3e8ff; border:1px solid #c084fc;">☣️ ABERRATION</span>
-                  <span class="zone-tag" style="color: #facc15;">💰 ${ab.sellMultiplier}x Value</span>
+                  <span class="rarity-tag" style="background:#581c87; color:#f3e8ff; border:1px solid #c084fc;">${simpleIcon('aberration')} ABERRATION</span>
+                  <span class="zone-tag" style="color: #facc15;">${simpleIcon('coin')} ${ab.sellMultiplier}x Value</span>
                 </div>
                 <div class="journal-visual">
                   <div class="journal-fish-preview" style="color: ${ab.primaryColor}; font-size: 2.2rem; filter: drop-shadow(0 0 10px ${ab.glowColor});">${specimenThumbnail({ speciesId: ab.baseSpeciesId, isAberration: true, name: ab.name })}</div>
@@ -3165,17 +3178,17 @@ export class UIManager {
             html += `
               <div class="journal-card journal-undiscovered" style="border-color: #475569;">
                 <div class="journal-card-top">
-                  <span class="rarity-tag" style="background:#334155; color:#94a3b8;">☣️ ???</span>
+                  <span class="rarity-tag" style="background:#334155; color:#94a3b8;">${simpleIcon('aberration')} ???</span>
                   <span class="zone-tag">Unknown Depth</span>
                 </div>
                 <div class="journal-visual">
-                  <div class="journal-fish-preview silhouette" style="font-size: 2.2rem;">🐟</div>
+                  <div class="journal-fish-preview silhouette" style="display:flex;align-items:center;justify-content:center;">${specimenThumbnail({ speciesId: ab.baseSpeciesId, name: 'Undiscovered Aberration' })}</div>
                 </div>
                 <div class="journal-card-info">
                   <h4 style="color: #94a3b8;">Undiscovered Aberration</h4>
                   <p class="journal-lore">Eerie genetic mutation of a ${displaySpeciesName(ab.baseSpeciesId)}. Emerges in dark waters, stormy seas, and nocturnal tides.</p>
                   <div style="margin-top: 8px; font-size: 0.78rem; color: #fbbf24; background: rgba(15, 23, 42, 0.5); padding: 4px 8px; border-radius: 4px;">
-                    ⚡ <em>Tip: Fish during Thunderstorms or Night tides to trigger mutations!</em>
+                    ${simpleIcon('storm')} <em>Tip: Fish during Thunderstorms or Night tides to trigger mutations!</em>
                   </div>
                 </div>
               </div>
@@ -3192,14 +3205,16 @@ export class UIManager {
       const progress = getZoneProgress(zoneKey, save);
       const zoneNum = parseInt(zoneKey.replace('sea_', ''), 10) || 1;
       const zoneArtwork = REALM_ART[zoneNum] || zoneData.icon;
+      const perkIconKey = { 1: 'palm', 2: 'clear', 3: 'crystal', 4: 'trophy', 5: 'feather', 6: 'ember', 7: 'hourglass' }[zoneNum] || 'star';
+      const perkStateClass = (progress.completed && progress.perkUnlocked) ? 'is-active' : progress.completed ? 'is-ready' : 'is-locked';
 
       let perkStatusHtml = '';
-      if (progress.perkUnlocked) {
+      if (progress.completed && progress.perkUnlocked) {
         perkStatusHtml = `<span style="background: rgba(34, 197, 94, 0.2); color: #4ade80; border: 1px solid #22c55e; padding: 4px 10px; border-radius: 4px; font-size: 0.82rem; font-weight: 700;">${simpleIcon('check')} PERK ACTIVE</span>`;
       } else if (progress.completed) {
-        perkStatusHtml = `<button class="btn btn-primary btn-claim-zone-perk" data-zone="${zoneKey}" style="padding: 4px 12px; font-size: 0.85rem;">🎁 Claim Zone Perk!</button>`;
+        perkStatusHtml = `<button class="btn btn-primary btn-claim-zone-perk" data-zone="${zoneKey}" style="padding: 4px 12px; font-size: 0.85rem;">${simpleIcon('gift')} Claim Zone Perk!</button>`;
       } else {
-        perkStatusHtml = `<span style="color: #94a3b8; font-size: 0.82rem; font-style: italic;">🔒 Unlocks at 100% Bestiary</span>`;
+        perkStatusHtml = `<span style="color: #94a3b8; font-size: 0.82rem; font-style: italic;">${simpleIcon('lock')} Unlocks at 100% Bestiary</span>`;
       }
 
       let html = `
@@ -3216,9 +3231,9 @@ export class UIManager {
               </div>
               <div style="min-width: 220px;">
                 ${bestiaryMeter(progress.caught, progress.total)}
-                <div style="display: flex; justify-content: space-between; align-items: center; background: rgba(30, 41, 59, 0.6); padding: 6px 10px; border-radius: 6px;">
+                <div class="almanac-perk-card ${perkStateClass}">
                   <div style="font-size: 0.82rem; color: #e2e8f0; margin-right: 8px;">
-                    <strong>${zoneData.perk.icon} ${zoneData.perk.title}:</strong> <span style="color: #94a3b8;">${zoneData.perk.description}</span>
+                    <strong>${simpleIcon(perkIconKey)} ${zoneData.perk.title}:</strong> <span style="color: #94a3b8;">${zoneData.perk.description}</span>
                   </div>
                   <div>${perkStatusHtml}</div>
                 </div>
@@ -3237,6 +3252,7 @@ export class UIManager {
         return rarityOrder[sp.rarity] ?? 0;
       };
       const rareWonderIds = MYTHICAL_RARE_CREATURES.filter(c => c.zone === zoneNum).map(c => c.id);
+      const reefIds = zoneNum === 1 ? CORAL_REEF_CREATURES.map(s => s.id) : [];
       const cavernIds = zoneNum === 1
         ? CAVERN_FISH.map(s => s.id)
         : allSpecies.filter(s => s.cavernShape && Number(s.zone || 1) === zoneNum).map(s => s.id);
@@ -3250,11 +3266,12 @@ export class UIManager {
         return String(spA?.name || aId).localeCompare(String(spB?.name || bId));
       });
 
-      [...sortedSpeciesIds,...cavernIds].forEach((spId) => {
+      [...sortedSpeciesIds, ...reefIds, ...cavernIds].forEach((spId) => {
         const species = allSpecies.find((s) => s.id === spId);
         if (!species) return;
+        if (reefIds.length && spId === reefIds[0]) html += '<div style="grid-column: 1 / -1; margin-top: 8px; padding-top: 10px; border-top: 1px solid rgba(56, 189, 248, 0.28);"><h3 style="margin:0 0 4px 0;">Explorable Coral Reefs</h3><p style="margin:0; font-size:0.84rem; color:#94a3b8;">These vibrant reef creatures dwell inside sunlit coral reefs spawning occasionally between 1–1,000m beneath Dawnkissed Shores.</p></div>';
         if (spId === cavernIds[0]) html += zoneNum === 1
-          ? '<div style="grid-column: 1 / -1; margin-top: 8px; padding-top: 10px; border-top: 1px solid rgba(94, 234, 212, 0.28);"><h3 style="margin:0 0 4px 0;">Life in the caverns</h3><p style="margin:0; font-size:0.84rem; color:#94a3b8;">These residents live in the mineral passages beneath Sunlit Shoals. Watch the stone for pale fins and living flowers.</p></div>'
+          ? '<div style="grid-column: 1 / -1; margin-top: 8px; padding-top: 10px; border-top: 1px solid rgba(94, 234, 212, 0.28);"><h3 style="margin:0 0 4px 0;">Life in the caverns</h3><p style="margin:0; font-size:0.84rem; color:#94a3b8;">These residents live in the mineral passages beneath Dawnkissed Shores. Watch the stone for pale fins and living flowers.</p></div>'
           : `<div style="grid-column: 1 / -1; margin-top: 8px; padding-top: 10px; border-top: 1px solid rgba(94, 234, 212, 0.28);"><h3 style="margin:0 0 4px 0;">Life in the Sea ${zoneNum} Caverns</h3><p style="margin:0; font-size:0.84rem; color:#94a3b8;">These bioluminescent residents, disguised mimics, and cave mythicals inhabit the subterranean chambers beneath Sea ${zoneNum}.</p></div>`;
 
         const entry = save.getSpeciesJournalEntry(species.id);
@@ -3263,19 +3280,19 @@ export class UIManager {
         const hint = zoneData.hints[species.id] || {};
 
         if (isDiscovered) {
-          const goldCrownBadge = entry.goldCrown ? `<span class="crown-badge gold-crown" title="Gold Crown (Giant)">👑 Giant</span>` : '';
-          const silverCrownBadge = entry.silverCrown ? `<span class="crown-badge silver-crown" title="Silver Crown (Mini)">🥈 Mini</span>` : '';
+          const goldCrownBadge = entry.goldCrown ? `<span class="crown-badge gold-crown" title="Gold Crown (Giant)">${simpleIcon('crown_gold')} Giant</span>` : '';
+          const silverCrownBadge = entry.silverCrown ? `<span class="crown-badge silver-crown" title="Silver Crown (Mini)">${simpleIcon('crown_silver')} Mini</span>` : '';
           const gradeBadge = entry.bestGrade === 'Monster'
-            ? `<span class="grade-badge grade-monster" style="background:#b45309;color:#fef08a;border:1px solid #facc15;padding:2px 6px;border-radius:4px;font-size:10px;font-weight:800;">👑 MONSTER</span>`
+            ? `<span class="grade-badge grade-monster" style="background:#b45309;color:#fef08a;border:1px solid #facc15;padding:2px 6px;border-radius:4px;font-size:10px;font-weight:800;">${simpleIcon('crown_gold')} MONSTER</span>`
             : entry.bestGrade === 'Trophy'
-            ? `<span class="grade-badge grade-trophy" style="background:#6b21a8;color:#f5d0fe;border:1px solid #d8b4fe;padding:2px 6px;border-radius:4px;font-size:10px;font-weight:800;">🏆 TROPHY</span>`
+            ? `<span class="grade-badge grade-trophy" style="background:#6b21a8;color:#f5d0fe;border:1px solid #d8b4fe;padding:2px 6px;border-radius:4px;font-size:10px;font-weight:800;">${simpleIcon('trophy')} TROPHY</span>`
             : `<span class="grade-badge grade-average" style="background:#0369a1;color:#bae6fd;padding:2px 6px;border-radius:4px;font-size:10px;">Average</span>`;
 
           const cleanFishName = displaySpeciesName(species.name || species.id);
           html += `
             <div class="journal-card journal-discovered rarity-border-${species.rarity}">
               <div class="journal-card-top">
-                <span class="rarity-tag rarity-${species.rarity}">${species.isGodTier ? 'GOD TIER' : species.isMythic ? '🌟 MYTHIC' : species.rarity.toUpperCase()}</span>
+                <span class="rarity-tag rarity-${species.rarity}">${species.isGodTier ? `${simpleIcon('crown_gold')} GOD TIER` : species.isMythic ? `${simpleIcon('star')} MYTHIC` : species.rarity.toUpperCase()}</span>
                 <span class="zone-tag">Sea ${species.zone}: ${zoneName}</span>
                 <span class="zone-tag">${gradeBadge}</span>
               </div>
@@ -3290,9 +3307,9 @@ export class UIManager {
                   <span>Record Wt: <strong>${entry.recordWeight || entry.maxWeight || 0} kg</strong></span>
                   <span>Record Len: <strong>${entry.recordLength || entry.maxSize || 0} cm</strong></span>
                   <span>Top Grade: <strong>${entry.bestGrade || 'Average'}</strong></span>
-                  ${entry.shinyCount > 0 ? `<span style="color:#fef08a; grid-column: span 2;">✨ ${entry.shinyCount} Shiny</span>` : ''}
-                  ${entry.aberrationCount > 0 ? `<span style="color:#c084fc; grid-column: span 2;">☣️ ${entry.aberrationCount} Mutated</span>` : ''}
-                  ${entry.celestialCount > 0 ? `<span style="color:#cbd4ff; grid-column: span 2;">✧ ${entry.celestialCount} Celestial</span>` : ''}
+                  ${entry.shinyCount > 0 ? `<span style="color:#fef08a; grid-column: span 2;">${simpleIcon('clear')} ${entry.shinyCount} Shiny</span>` : ''}
+                  ${entry.aberrationCount > 0 ? `<span style="color:#c084fc; grid-column: span 2;">${simpleIcon('aberration')} ${entry.aberrationCount} Mutated</span>` : ''}
+                  ${entry.celestialCount > 0 ? `<span style="color:#cbd4ff; grid-column: span 2;">${simpleIcon('star')} ${entry.celestialCount} Celestial</span>` : ''}
                 </div>
               </div>
             </div>
@@ -3301,7 +3318,7 @@ export class UIManager {
           html += `
             <div class="journal-card journal-undiscovered">
               <div class="journal-card-top">
-                <span class="rarity-tag">${species.isMythic ? '🌟 MYTHIC' : '???'}</span>
+                <span class="rarity-tag">${species.isMythic ? `${simpleIcon('star')} MYTHIC` : '???'}</span>
                 <span class="zone-tag">Sea ${species.zone}: ${zoneName}</span>
                 <span class="zone-tag">Dwells: ${hint.depth || (species.minDepth + '-' + species.maxDepth + 'm')}</span>
               </div>
@@ -3312,10 +3329,10 @@ export class UIManager {
                 <h4>??? Undiscovered Species</h4>
                 <p class="journal-lore">Dwells between ${species.minDepth}m and ${species.maxDepth}m.${species.isMythic ? ' Responds to specific atmospheric weather and time of day!' : ' Cast deep to discover!'}</p>
                 <div style="font-size: 0.82rem; color: #94a3b8; display: flex; flex-direction: column; gap: 3px; background: rgba(15, 23, 42, 0.4); padding: 8px; border-radius: 6px; margin-top: 6px;">
-                  <div>📍 <strong>Depth:</strong> ${hint.depth || (species.minDepth + ' - ' + species.maxDepth + 'm')}</div>
-                  <div>☁️ <strong>Weather:</strong> ${hint.weather || 'Any weather'}</div>
-                  <div>🕒 <strong>Time:</strong> ${hint.time || 'Any time'}</div>
-                  <div>🪱 <strong>Preferred:</strong> ${hint.bait || 'Standard bait'}</div>
+                  <div>${simpleIcon('anchor')} <strong>Depth:</strong> ${hint.depth || (species.minDepth + ' - ' + species.maxDepth + 'm')}</div>
+                  <div>${simpleIcon('cloud')} <strong>Weather:</strong> ${hint.weather || 'Any weather'}</div>
+                  <div>${simpleIcon('timer')} <strong>Time:</strong> ${hint.time || 'Any time'}</div>
+                  <div>${simpleIcon('bait')} <strong>Preferred:</strong> ${hint.bait || 'Standard bait'}</div>
                 </div>
               </div>
             </div>
@@ -3594,6 +3611,7 @@ export class UIManager {
 
     const renderCrewTab = () => `<div class="crew-panel" style="${this.mysteryCompanion?.crewTheme()||''}">
       ${this.mysteryCompanion?.crewHTML() || ''}
+      ${renderCrewCompanionCollection(save, this.mysteryCompanion)}
       <p class="skeleton-header-tip">Your vessel companions. Bring a friend aboard, or choose a new skin for your next voyage. Purchased skins are yours to reuse.</p>
       <div class="crew-grid">${Object.values(PET_DEFINITIONS).map(pet => {
         const unlocked = save.hasPet(pet.id), aboard = save.isPetEquipped(pet.id), skinId = save.getPetSkin(pet.id);
@@ -3680,7 +3698,11 @@ export class UIManager {
       if(document.getElementById('tab-scoreboard')?.classList.contains('active'))this.renderScoreboardTab(this._scoreboardSortMode || 'level');
     });
 
+    let stopCrewCollection = () => {};
+    const cleanupCrewCollection = () => { stopCrewCollection(); stopCrewCollection = () => {}; };
+
     logbookTabBtn?.addEventListener('click', () => {
+      cleanupCrewCollection();
       this.stopScoreboardUpdates();
       soundManager.playButtonClick();
       this.activeModal = 'achievements';
@@ -3692,7 +3714,9 @@ export class UIManager {
     });
 
     const bindCrewEvents = () => {
+      cleanupCrewCollection();
       this.mysteryCompanion?.bindCrew();
+      stopCrewCollection = bindCrewCompanionCollection(this, document.getElementById('journal-tab-content'));
       document.querySelectorAll('[data-equip-pet]').forEach(button => button.addEventListener('click', () => {
         const id = button.dataset.equipPet;
         save.setPetEquipped(id, !save.isPetEquipped(id));
@@ -3772,6 +3796,7 @@ export class UIManager {
 
     const setupTabListeners = () => {
       const activateTab = (tabId) => {
+        cleanupCrewCollection();
         this.stopScoreboardUpdates();
         document.querySelectorAll('#view-journal .tab-btn').forEach((b) => b.classList.remove('active'));
         document.getElementById(tabId)?.classList.add('active');
@@ -3832,6 +3857,8 @@ export class UIManager {
     };
 
     setupTabListeners();
+    const priorJournalCleanup = this._activeModalCleanup;
+    this._activeModalCleanup = () => { cleanupCrewCollection(); priorJournalCleanup?.(); };
 
     if (primaryMenu === 'journal') {
       if (defaultSubTab === 'messages') {
@@ -4428,8 +4455,12 @@ export class UIManager {
     const save = this.saveSystem;
     const rodTier = UPGRADE_DEFINITIONS.fishingRod.tiers[save.getUpgradeLevel('fishingRod')] || UPGRADE_DEFINITIONS.fishingRod.tiers[0];
     const sellMultiplier = 1 + rodTier.sellBonus;
-    const coinMult = save.getCoinBonusMultiplier ? save.getCoinBonusMultiplier() : 1;
-    const displaySellMultiplier = sellMultiplier * coinMult;
+    const calcInvGold = (targetItem) => {
+      const effMult = save.getEffectiveSellMultiplier
+        ? save.getEffectiveSellMultiplier(sellMultiplier, targetItem)
+        : sellMultiplier * (save.getCoinBonusMultiplier?.() || 1) * (save.getRealmSaleMultiplier?.(targetItem) || 1);
+      return Math.max(1, Math.round(targetItem.value * effMult));
+    };
 
     const fishCount = inv.filter(i => i.type === 'fish').length;
     const crateCount = inv.filter(i => (i.isCrate || i.category === 'crate') && !i.unboxed).length;
@@ -4444,7 +4475,7 @@ export class UIManager {
     sellableItems.forEach(f => {
       const g = save.getItemGemValue ? save.getItemGemValue(f) : 0;
       if (g > 0) totalSellableGems += g;
-      else totalSellableValue += Math.max(1, Math.round(f.value * displaySellMultiplier * (save.getRealmSaleMultiplier?.(f) || 1)));
+      else totalSellableValue += calcInvGold(f);
     });
 
     let filteredItems = inv;
@@ -4483,7 +4514,7 @@ export class UIManager {
         const inTank = save.isItemInAquarium(item.instanceId);
         const isLocked = !!item.isLocked;
         const itemGems = save.getItemGemValue ? save.getItemGemValue(item) : 0;
-        const itemVal = itemGems > 0 ? 0 : Math.max(1, Math.round(item.value * displaySellMultiplier * (save.getRealmSaleMultiplier?.(item) || 1)));
+        const itemVal = itemGems > 0 ? 0 : calcInvGold(item);
 
         const shinyTag = (item.isShiny ? `<span class="shiny-tag">✨ SHINY</span>` : '') + (item.isEcho ? '<span class="endgame-catch-tag">ABYSS ECHO</span>' : '');
         const mythicTag = item.isMythic ? `<span class="mythic-tag">🌟 MYTHIC</span>` : '';
@@ -4775,7 +4806,10 @@ export class UIManager {
     const rodTier = UPGRADE_DEFINITIONS.fishingRod.tiers[save.getUpgradeLevel('fishingRod')] || UPGRADE_DEFINITIONS.fishingRod.tiers[0];
     const sellMultiplier = 1 + rodTier.sellBonus;
     const itemGems = save.getItemGemValue ? save.getItemGemValue(item) : 0;
-    const itemVal = itemGems > 0 ? 0 : Math.max(1, Math.round(item.value * sellMultiplier * (save.getCoinBonusMultiplier?.() || 1) * (save.getRealmSaleMultiplier?.(item) || 1)));
+    const effInspectMult = save.getEffectiveSellMultiplier
+      ? save.getEffectiveSellMultiplier(sellMultiplier, item)
+      : sellMultiplier * (save.getCoinBonusMultiplier?.() || 1) * (save.getRealmSaleMultiplier?.(item) || 1);
+    const itemVal = itemGems > 0 ? 0 : Math.max(1, Math.round(item.value * effInspectMult));
 
     const isFish = item.type === 'fish';
     const isRelic = item.type === 'relic' || item.isRelic;
@@ -4786,7 +4820,7 @@ export class UIManager {
     const tankFull = save.getAquariumItems().length >= save.getAquariumCapacity();
 
     const sea = FANTASY_SEAS.find((s) => s.id === (item.zone || item.species?.zone || 1)) || FANTASY_SEAS[0];
-    const realmName = sea?.name || 'Sunlit Shoals';
+    const realmName = sea?.name || 'Dawnkissed Shores';
     const realmIcon = sea?.icon || '🏝️';
 
     const journalEntry = save.data.journal?.[item.speciesId || item.id];
@@ -4983,7 +5017,7 @@ export class UIManager {
     const status = save.getDailyLoginStatus();
     const guest = accountManager.isGuest();
     const describe = reward => reward.gems+' Gems'+(reward.xp?' + '+reward.xp+' XP':'')+(reward.crates?.length?' + '+reward.crates.length+' sealed crates':'')+(reward.mysteryPrize?' + '+reward.mysteryPrize.name:'');
-    this.openModal('Daily Check-In', `${fromSettings?'<button type="button" class="captain-return daily-settings-return" id="daily-back-settings">&larr; Back to settings</button>':''}${renderDailyCalendar(save,status,guest)}`);
+    this.openModal('Daily Check-In', `${fromSettings?'<button type="button" class="btn btn-secondary captain-return daily-settings-return" id="daily-back-settings"><span aria-hidden="true">&larr;</span> Back to settings</button>':''}${renderDailyCalendar(save,status,guest)}`);
     document.getElementById('daily-back-settings')?.addEventListener('click',()=>this.openSettings());
 
     document.getElementById('open-gem-store').onclick = () => save.gemShop?.open();
@@ -5711,7 +5745,7 @@ export class UIManager {
     let reason='unavailable';
     try{reason=await playOpeningVoyage({muted,musicVolume:this.saveSystem.data.settings.musicVolume??.5,voiceVolume:this.saveSystem.data.settings.sfxVolume??.7,audioContext:soundManager.audioCtx,reducedMotion:!!globalThis.__starlightSettings?.reducedMotion,welcomeElement,prepare:()=>this.onIntroPrepare?.(),onReveal:async({soundscape}={})=>{
       this.introRevealing=true;this.activeModal=previousModal;await onReveal?.();this.onIntroReveal?.();
-      soundManager.introSoundscape=soundscape||null;soundManager.setMusicMode(musicMode,{fadeInMs:8000});soundManager.setMuted(muted);soundManager.unlockActiveMusicOnGesture?.();
+      soundManager.introSoundscape=soundscape||null;soundManager.setMusicMode(musicMode,{fadeInMs:11500});soundManager.setMuted(muted);soundManager.unlockActiveMusicOnGesture?.();
     }});}
     catch(error){console.warn('Character introduction unavailable:',error);}
     finally{

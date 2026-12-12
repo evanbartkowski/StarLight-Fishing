@@ -7,7 +7,7 @@ import { CompanionBehavior } from '../entities/CompanionBehavior.js';
 import { discoverySVG, drawCompanionAction } from '../rendering/CompanionLifeVFX.js';
 import { playCompanionCue } from '../audio/CompanionAudio.js';
 const escape = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
-const realms = ['Sunlit Shoals','Bioluminescent Trench','Astral Shimmerfall','Sunken Atlantis','Whispering Aether Sea','Hellfire Trench','Eldritch Chrono Void'];
+const realms = ['Dawnkissed Shores','Luminara Abyss','Astral Shimmerfall','Forgotten Throne of Atlantis','Divine Aether Sea','Hellfire Abyss','Eternal Horizon'];
 export function companionBenefit(state) {
   const v=companionVariant(state?.variantId), pet=v && COMPANION_SPECIES[v.speciesId];
   if(!pet)return '';
@@ -42,7 +42,13 @@ export class CompanionLifeUI {
       if(safe&&!o.busy&&!o.cinematic&&s.growthStage>s.evolutionSeen&&s.growthStage>this.dismissedStage)this.showEvolution();
     }
   }
-  place(button,p,r) {button.style.left=`${p.x-r}px`;button.style.top=`${p.y-r}px`;button.style.width=`${r*2}px`;button.style.height=`${r*2}px`;}
+  place(button,p,r) {
+    const x=Math.round((p.x-r)*2)/2,y=Math.round((p.y-r)*2)/2,size=r*2;
+    if(button._px===x&&button._py===y&&button._ps===size)return;
+    button._px=x;button._py=y;
+    if(button._ps!==size){button._ps=size;button.style.left='0px';button.style.top='0px';button.style.width=`${size}px`;button.style.height=`${size}px`;}
+    button.style.transform=`translate3d(${x}px,${y}px,0)`;
+  }
   giftPose() {const o=this.owner,w=o.world.worldWidth||innerWidth,p=this.service.state?.visible&&o.pose?o.pose:{x:o.world.boat.x+o.layout().halfWidth+10,y:o.world.surfaceY-35};return {x:Math.max(28,Math.min(w-28,p.x+34)),y:p.y-18+(o.world.boat.bobOffset||0)+(o.reduced?0:Math.sin(o.time*1.7)*2)};}
 
   hitPet(x,y) {const p=this.owner.pose;return !this.petButton.hidden&&p&&Math.hypot(x-p.x,y-p.y-(this.owner.world.boat.bobOffset||0))<25;}
@@ -65,10 +71,11 @@ export class CompanionLifeUI {
   async collectDiscovery() {
     const gift=this.service.state?.discovery;
     if((!gift&&!this.service.pendingGift)||!this.service.verified||this.collecting||this.ui.socialBusy||this.ui.premiumBusy)return;
-    this.collecting=true;this.giftButton.disabled=true;this.ui.socialBusy=true;
+    this.collecting=true;this.giftButton.disabled=true;this.ui.socialBusy=Boolean(this.ui.socialBusy);
     const previousLevel=this.service.save.data.level;
     try{
       const result=await this.service.act('collect',{giftId:gift?.id});if(!result)return;
+      if(this.owner)this.owner.observedLevel=this.service.save.data.level;
       if(this.service.save.data.level>previousLevel)this.service.save.onLevelUp?.(this.service.save.data.level);
       playCompanionCue(this.owner.sound,'open');const r=result.collectedReward;
       this.ui.showToast(`Treasure brought aboard! +${r.coins} gold${r.xp?` +${r.xp} base XP`:''}.`);

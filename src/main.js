@@ -542,6 +542,31 @@ function handlePointerDown(e) {
           }
           uiManager.showToast(`🪵 Salvaged Driftwood! Carved new bobber: ${bobber.name} (${bobber.description})`);
           return;
+        } else if (picked.type === 'flotsam') {
+          const item = picked.data || {};
+          const realmId = picked.realmId || oceanWorld.currentSeaId || 1;
+          const levelFactor = Math.min(60, Math.max(0, save.data.level || 0));
+          const coins = Math.round((45 + realmId * 34 + levelFactor * 5) * (item.valueMult || 1));
+          const xp = Math.round(18 + realmId * 12);
+          const bonusGem = item.gemChance && Math.random() < item.gemChance ? 1 : 0;
+          save.addCoins(coins);
+          save.addXp(xp);
+          if (bonusGem) {
+            save.data.gems = (save.data.gems || 0) + bonusGem;
+            save.save();
+          }
+          soundManager.playRareChime();
+          const sparkleColor = item.palette?.glow || item.palette?.facet || item.palette?.accent || '#f5dfa2';
+          particles.emitSparkles(mousePos.x, mousePos.y + cameraY, 14, sparkleColor);
+          particles.addFloatingText(
+            bonusGem ? `+$${coins.toLocaleString()} · +1 Gem` : `+$${coins.toLocaleString()}`,
+            mousePos.x,
+            mousePos.y + cameraY - 18,
+            sparkleColor,
+            15
+          );
+          uiManager.showToast(`Salvaged ${item.name || 'Rare Flotsam'}! +$${coins.toLocaleString()} · +${xp} XP${bonusGem ? ' · +1 Gem' : ''}`);
+          return;
         }
       }
     }
@@ -592,6 +617,7 @@ function handlePointerDown(e) {
       return;
     }
 
+    if (mysteryCompanion?.life?.collecting) return;
     gameState = 'AIMING';
     const aimDx = mousePos.x - oceanWorld.boat.x;
     if (Math.abs(aimDx) > 10) {
@@ -784,7 +810,7 @@ window.addEventListener('keyup', (e) => {
 });
 
 function triggerCast() {
-  if (gameState !== 'AIMING') return;
+  if (gameState !== 'AIMING' || mysteryCompanion?.life?.collecting) return;
 
   const boatDx = mousePos.x - oceanWorld.boat.x;
   if (Math.abs(boatDx) > 10) {
@@ -1077,6 +1103,7 @@ const update = (rawDt) => {
     hook.rodTip = oceanWorld.rodTip;
     hook.update(dt, oceanWorld.surfaceY, screenWidth, particles, isReelingInput, zoneManager);
     oceanWorld.caverns.constrainHook(hook, particles);
+    oceanWorld.coralReefs?.constrainHook(hook, particles);
     soundManager.keepAliveUnderwaterMusic?.();
 
     // Transition: entering water
@@ -1118,13 +1145,19 @@ const update = (rawDt) => {
           if (hit.reward?.buff) saveSystem.addBuff(hit.reward.buff, hit.reward.durationMs);
           uiManager?.showToast?.(`Surface glow: ${hit.reward?.coins ? `+$${hit.reward.coins} · ` : ''}${hit.reward?.xp ? `+${hit.reward.xp} XP · ` : ''}Siren's Grace`);
           if (particles) {
+            const rewardParts = ['0s Instant Bite'];
+            if (hit.reward?.coins) rewardParts.push(`+$${hit.reward.coins}`);
+            if (hit.reward?.xp) rewardParts.push(`+${hit.reward.xp} XP`);
+            if (hit.reward?.buff === 'sirensGrace') rewardParts.push("+35% Rare Luck");
             particles.emitSparkles(hook.x, oceanWorld.surfaceY, 28, hit.isSunkenSafe ? '#fbbf24' : '#38bdf8');
             particles.addFloatingText(
               hit.isSunkenSafe ? '🪙 SUNKEN SAFE STRIKE! 0s BITE!' : '✨ HOTSPOT STRIKE! INSTANT BITE!',
               hook.x,
               oceanWorld.surfaceY - 30,
               hit.isSunkenSafe ? '#fbbf24' : '#38bdf8',
-              18
+              18,
+              null,
+              rewardParts.join(' · ')
             );
             particles.addTrauma(0.3);
           }
@@ -1173,7 +1206,7 @@ const update = (rawDt) => {
       }
     }
 
-    // Check for Endgame Trigger on the last realm (Sea 7: Eldritch Chrono Void) at 3000 meters
+    // Check for Endgame Trigger on the last realm (Sea 7: Eternal Horizon) at 3000 meters
     const isLastRealm = (save.getCurrentSea ? save.getCurrentSea() : save.data.currentSea) === 7;
     const reachedMaxReelDepth = (hook.depthMeters >= 2995) || (hook.depthMeters >= hook.maxDepthMeters - 1) || (hook.maxDepthReachedThisDive >= hook.maxDepthMeters - 1);
 
@@ -1317,11 +1350,12 @@ const update = (rawDt) => {
 
       const rodLvl = save.getUpgradeLevel('fishingRod') || 0;
       const rodTier = UPGRADE_DEFINITIONS.fishingRod?.tiers?.[rodLvl] || { sellBonus: 0 };
-      const sellMult = (1 + (rodTier.sellBonus || 0)) * (save.getCoinBonusMultiplier?.() || 1);
+      const rodMult = 1 + (rodTier.sellBonus || 0);
       const rawHaulGold = hook.caughtItems.reduce((sum, item) => {
         if (item.isCrate || item.category === 'crate') return sum;
         const val = Number.isFinite(item.value) ? item.value : 0;
-        return sum + Math.max(0, Math.round(val * sellMult * save.getRealmSaleMultiplier(item)));
+        const effMult = save.getEffectiveSellMultiplier ? save.getEffectiveSellMultiplier(rodMult, item) : (rodMult * (save.getCoinBonusMultiplier?.() || 1) * save.getRealmSaleMultiplier(item));
+        return sum + Math.max(0, Math.round(val * effMult));
       }, 0);
       const comboCount = hook.diveCombo || 0;
       const comboMult = hook.getComboMultiplier ? hook.getComboMultiplier() : 1;
@@ -1484,9 +1518,6 @@ const update = (rawDt) => {
       const hy = hook.y;
       for (const haz of oceanWorld.entities.hazards) {
         if (Math.abs(haz.y - hy) > (haz.radius || 40) + 120) continue;
-        if (!(hook.stingSlowCooldown > 0) && haz.intersectsStingTrail?.(hook.x, hy, hookRadius)) {
-          hook.applyStingSlow?.(2.5, 0.48, particles);
-        }
         if (haz.intersectsHook(hook.x, hy, hookRadius) && !(hook.hazardCooldown > 0)) {
           hook.takeHazardHit(haz, particles);
           // Deflect hazard away to prevent rapid repeated hits
@@ -1624,6 +1655,7 @@ const render = () => {
   // 2. 7 Seas Underwater Background
   try {
     oceanWorld.renderUnderwaterBackground(ctx, cameraY, screenHeight);
+    oceanWorld.coralReefs?.render(ctx, cameraY, screenHeight);
     oceanWorld.caverns.render(ctx,cameraY,screenHeight);
   } catch (e) {
     console.warn('Error in renderUnderwaterBackground:', e);

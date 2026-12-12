@@ -38,7 +38,7 @@ export function playOpeningVoyage({muted=false,musicVolume=.5,voiceVolume=.7,aud
    for(const word of words){const opacity=Math.max(0,Math.min(1,(time-word.time+.12)/.48));if(opacity!==word.opacity&&(opacity===0||opacity===1||Math.abs(opacity-word.opacity)>.015)){word.node.style.opacity=String(opacity);word.opacity=opacity;}}
    // The final sentence settles before the live sea sinks into the abyss.
    // Its last wave bridges the descent, reveal and longer game-music fade.
-   if(time>=narration.duration-(sky.reduced?.5:1.45))void finish('ended');
+   if(time>=narration.duration-(sky.reduced?.5:1.52))void finish('ended');
    narration.tick();if(!finished&&narration.playing)raf=requestAnimationFrame(draw);
   };
   const run=async()=>{
@@ -57,8 +57,9 @@ export function playOpeningVoyage({muted=false,musicVolume=.5,voiceVolume=.7,aud
   };
   async function finish(reason){
    if(finished)return;finished=true;dialog.dataset.phase='ending';cancelAnimationFrame(raf);
+   const reduced=sky.reduced,cover=reduced?250:reason==='ended'?2800:220,reveal=reduced?250:reason==='ended'?2150:650;
    if(reason!=='ended'){narration.pause();ambience.fadeOut(850);}
-   const reduced=sky.reduced,cover=reduced?250:reason==='ended'?3200:220,reveal=reduced?250:reason==='ended'?1800:650;
+   else if(!reduced){narration.slowEnding(.64,.28);}
    dialog.style.setProperty('--voyage-cover-ms',cover+'ms');dialog.style.setProperty('--voyage-reveal-ms',reveal+'ms');
    dialog.classList.add('voyage-ending');dialog.querySelectorAll('button').forEach(b=>b.disabled=true);
    const descentStart=performance.now(),sceneTime=narration.time;

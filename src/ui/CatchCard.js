@@ -31,7 +31,7 @@ export function specimen(item, x, y, options = {}) {
 
 export function openCatchCard(ui, item, player, onBack) {
   ui.activeModal = 'catch-card';
-  const fish=specimen(item,400,220),realm=getSeaById(item.zone||item.species?.zone||fish?.species?.zone)||{name:'Sunlit Shoals',topColor:'#228e9e',bottomColor:'#071d36'},profile=catchCardProfile(item,fish?.species||item.species||{}),rarity=RARITY_CONFIG[item.rarity||fish?.rarity]||{color:'#b7d7dd'};
+  const fish=specimen(item,400,220),realm=getSeaById(item.zone||item.species?.zone||fish?.species?.zone)||{name:'Dawnkissed Shores',topColor:'#228e9e',bottomColor:'#071d36'},profile=catchCardProfile(item,fish?.species||item.species||{}),rarity=RARITY_CONFIG[item.rarity||fish?.rarity]||{color:'#b7d7dd'};
   const esc=value=>String(value||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   ui.openModal('Catch Card',`<div class="catch-collector-card"><canvas id="share-catch" width="800" height="540" role="img" aria-label="${esc(item.name)} catch card from ${esc(realm.name)}"></canvas><div class="catch-card-caption"><strong>${esc(item.name||'A discovery from the deep')}</strong><span>${profile.length.toLocaleString()} cm &middot; ${profile.weight.toLocaleString()} kg</span></div>${profile.badges.length?`<p class="catch-card-badges">${profile.badges.map(esc).join(' &middot; ')}</p>`:''}<div class="catch-share-actions"><button class="btn btn-primary" id="copy-catch">Copy image</button><button class="btn btn-secondary" id="download-catch">Download PNG</button><button class="btn btn-secondary" id="back-catch">Back to catch</button></div></div>`);
   const canvas=document.getElementById('share-catch'),ctx=canvas.getContext('2d');

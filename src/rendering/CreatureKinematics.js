@@ -44,7 +44,7 @@ export function rayRig(time=0,reduced=false){
 }
 export function seahorseSpiral(time=0,reduced=false){
  const t=clock(time,reduced),curl=Math.sin(t*.55)*.6,points=[point(-7,9,4.7),point(-9,13,4.6),point(-9.4,17.5,4.5)];
- for(let i=0;i<=40;i++){const u=i/40,a=Math.PI+u*TAU*1.13,r=13*(1-u)+.65;points.push(point(4+Math.cos(a)*r,22+Math.sin(a)*r+curl*u,(1-u)*4.3+.14));}
+ for(let i=0;i<=40;i++){const u=i/40,a=Math.PI-u*TAU*1.13,r=13*(1-u)+.65;points.push(point(4+Math.cos(a)*r,22+Math.sin(a)*r+curl*u,(1-u)*4.3+.14));}
  return points;
 }
 export function jellyRig(time=0,reduced=false){

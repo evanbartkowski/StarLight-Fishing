@@ -1,16 +1,17 @@
 import { getRealmDepthZones } from './RealmDepths.js';
 import { MERMAID_DESIGNS, MERMAID_PREVIEW_BOUNDS } from './MermaidDesigns.js';
+import { REALM_PROGRESSION } from './BalanceConfig.js';
 // Native ecology and economy shared by world generation, the chart, and the journal.
 import { FANTASY_SEAS } from '../entities/SeasData.js';
 
 export const REALM_PROFILES = {
-  1: { fee: 0, commonValue: 6, xpMultiplier: 1, colors: ['#fbbf24', '#fb7185', '#2dd4bf', '#38bdf8', '#f97316'], trail: 'bubbles', habitat: 'coral gardens and sunlit seagrass', style: 'reef', hazardDensity: 1, treasureChance: 0.12 },
-  2: { fee: 3000, commonValue: 18, xpMultiplier: 1.3, colors: ['#22d3ee', '#a3e635', '#c084fc', '#34d399', '#818cf8'], trail: 'biolum', habitat: 'glowing fungal shelves and lantern kelp', style: 'spore', hazardDensity: 1.1, treasureChance: 0.13 },
-  3: { fee: 17500, commonValue: 40, xpMultiplier: 1.7, colors: ['#818cf8', '#e0e7ff', '#c4b5fd', '#67e8f9', '#f0abfc'], trail: 'stardust', habitat: 'meteor craters and falling starlight', style: 'crystal', hazardDensity: 1.2, treasureChance: 0.14 },
-  4: { fee: 35000, commonValue: 65, xpMultiplier: 2.2, colors: ['#facc15', '#10b981', '#d97706', '#fef3c7', '#2dd4bf'], trail: 'emerald', habitat: 'marble courtyards and clockwork aqueducts', style: 'ruins', hazardDensity: 1.3, treasureChance: 0.16 },
-  5: { fee: 70000, commonValue: 100, xpMultiplier: 2.9, colors: ['#f0abfc', '#e9d5ff', '#7dd3fc', '#f9a8d4', '#a5b4fc'], trail: 'aether', habitat: 'cloud reefs and floating root islands', style: 'cloud', hazardDensity: 1.1, treasureChance: 0.17 },
-  6: { fee: 140000, commonValue: 180, xpMultiplier: 3.8, colors: ['#fb923c', '#ef4444', '#facc15', '#a8a29e', '#f97316'], trail: 'embers', habitat: 'black smokers and rivers of molten basalt', style: 'lava', hazardDensity: 1.15, treasureChance: 0.18 },
-  7: { fee: 1000000, commonValue: 420, xpMultiplier: 5, colors: ['#a855f7', '#22d3ee', '#f43f5e', '#818cf8', '#e2e8f0'], trail: 'aurora', habitat: 'gravity wells and shattered timelines', style: 'void', hazardDensity: 1.2, treasureChance: 0.19 },
+  1: { fee: REALM_PROGRESSION[1].unlockFee, commonValue: REALM_PROGRESSION[1].commonValue, xpMultiplier: REALM_PROGRESSION[1].xpMultiplier, colors: ['#fbbf24', '#fb7185', '#2dd4bf', '#38bdf8', '#f97316'], trail: 'bubbles', habitat: 'coral gardens and sunlit seagrass', style: 'reef', hazardDensity: REALM_PROGRESSION[1].hazardDensity, treasureChance: 0.12 },
+  2: { fee: REALM_PROGRESSION[2].unlockFee, commonValue: REALM_PROGRESSION[2].commonValue, xpMultiplier: REALM_PROGRESSION[2].xpMultiplier, colors: ['#22d3ee', '#a3e635', '#c084fc', '#34d399', '#818cf8'], trail: 'biolum', habitat: 'glowing fungal shelves and lantern kelp', style: 'spore', hazardDensity: REALM_PROGRESSION[2].hazardDensity, treasureChance: 0.13 },
+  3: { fee: REALM_PROGRESSION[3].unlockFee, commonValue: REALM_PROGRESSION[3].commonValue, xpMultiplier: REALM_PROGRESSION[3].xpMultiplier, colors: ['#818cf8', '#e0e7ff', '#c4b5fd', '#67e8f9', '#f0abfc'], trail: 'stardust', habitat: 'meteor craters and falling starlight', style: 'crystal', hazardDensity: REALM_PROGRESSION[3].hazardDensity, treasureChance: 0.14 },
+  4: { fee: REALM_PROGRESSION[4].unlockFee, commonValue: REALM_PROGRESSION[4].commonValue, xpMultiplier: REALM_PROGRESSION[4].xpMultiplier, colors: ['#facc15', '#10b981', '#d97706', '#fef3c7', '#2dd4bf'], trail: 'emerald', habitat: 'marble courtyards and clockwork aqueducts', style: 'ruins', hazardDensity: REALM_PROGRESSION[4].hazardDensity, treasureChance: 0.16 },
+  5: { fee: REALM_PROGRESSION[5].unlockFee, commonValue: REALM_PROGRESSION[5].commonValue, xpMultiplier: REALM_PROGRESSION[5].xpMultiplier, colors: ['#f0abfc', '#e9d5ff', '#7dd3fc', '#f9a8d4', '#a5b4fc'], trail: 'aether', habitat: 'cloud reefs and floating root islands', style: 'cloud', hazardDensity: REALM_PROGRESSION[5].hazardDensity, treasureChance: 0.17 },
+  6: { fee: REALM_PROGRESSION[6].unlockFee, commonValue: REALM_PROGRESSION[6].commonValue, xpMultiplier: REALM_PROGRESSION[6].xpMultiplier, colors: ['#fb923c', '#ef4444', '#facc15', '#a8a29e', '#f97316'], trail: 'embers', habitat: 'black smokers and rivers of molten basalt', style: 'lava', hazardDensity: REALM_PROGRESSION[6].hazardDensity, treasureChance: 0.18 },
+  7: { fee: REALM_PROGRESSION[7].unlockFee, commonValue: REALM_PROGRESSION[7].commonValue, xpMultiplier: REALM_PROGRESSION[7].xpMultiplier, colors: ['#a855f7', '#22d3ee', '#f43f5e', '#818cf8', '#e2e8f0'], trail: 'aurora', habitat: 'gravity wells and shattered timelines', style: 'void', hazardDensity: REALM_PROGRESSION[7].hazardDensity, treasureChance: 0.19 },
 };
 
 for (const sea of FANTASY_SEAS) REALM_PROFILES[sea.id].fee = sea.gates.unlockFee;
@@ -63,7 +64,7 @@ export function buildRealmFish(originals) {
         finColor: coastalPalette?.[2] || (isPinkAngel ? '#fda4af' : isStripedSnake ? '#38bdf8' : profile.colors[(i + 3) % 5]),
         eyeColor: '#ffffff',
         swimSpeed: shape === 'sea_snake' ? 0.35 : (0.55 + (i % 6) * 0.22 + sea.id * 0.04),
-        wiggleSpeed: shape === 'sea_snake' ? 1.2 : (3 + i % 7),
+        wiggleSpeed: name === 'Pearl Column Wrasse' ? 2.0 : shape === 'sea_snake' ? 1.2 : (3 + i % 7),
         pattern: ['spots', 'bands', 'stripe', 'diamonds'][i % 4], fantasyTrail: profile.trail, xpMultiplier: profile.xpMultiplier,
         lore: `${name} inhabits the ${['sheltered surface nurseries', 'kelp-lined ledges', 'open currents', 'shadowed shelves', 'deep sanctuaries'][niche]} of ${sea.name}. It ${['grazes on mineral blooms', 'hunts drifting larvae', 'sifts tiny shells', 'stalks luminous plankton', 'follows warm upwellings'][i % 5]} among ${profile.habitat}.`,
       });
@@ -94,13 +95,13 @@ export function buildRealmFish(originals) {
     }));
     const deityNames = ['Aurelia, Heart of the Reef', 'Lux, the Living Aurora', 'Asterion, Star Forger', 'Thalassa, Crown of Atlantis', "Seraph, Heaven's Tide", 'Ignis, Sun Devourer', 'Aeon, Keeper of Eternity'];
     const deityLores = [
-      'The radiant celestial sovereign slumbering at the deepest pearl floor of Sunlit Shoals, crowned in living gold coral and constellations.',
+      'The radiant celestial sovereign slumbering at the deepest pearl floor of Dawnkissed Shores, crowned in living gold coral and constellations.',
       'An ethereal polar-light goddess undulating across the darkest bioluminescent chasm floor, weaving aurora ribbons through pitch-black water.',
       'A colossal astral star-forger resting at the very bottom of Astral Shimmerfall, cradling newborn suns within luminous nebula fins.',
-      'The ancient divine empress of Sunken Atlantis, guarding the drowned marble throne at the ocean floor with a spinning golden astrolabe halo.',
+      'The ancient divine empress of Forgotten Throne of Atlantis, guarding the drowned marble throne at the ocean floor with a spinning golden astrolabe halo.',
       'A six-winged seraphic sky-leviathan descending only to the Silent Firmament abyssal floor, trailing twin golden halos of pure cloudlight.',
       'A primordial solar-eclipse furnace deity coiled beneath the deepest molten magma floor, devouring miniature suns in its ember crown.',
-      'The transcendent keeper of cosmic time drifting along the Chrono Void event horizon floor, ringed by spinning temporal prophecy wheels.',
+      'The transcendent keeper of cosmic time drifting along the Eternal Horizon event horizon floor, ringed by spinning temporal prophecy wheels.',
     ];
     const deityGemRewards = [8, 12, 16, 20, 25, 30, 40];
     natives.push({

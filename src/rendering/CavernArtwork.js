@@ -1,22 +1,27 @@
 import { cavernBounds, cavernRandom } from '../../functions/shared/CavernModel.js';
+import { drawStalactiteFormation, drawStarglassCluster } from '../entities/NaturalHazardArt.js';
 const TAU = Math.PI * 2;
 const oval = (c, x, y, rx, ry, color) => { c.fillStyle = color; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, TAU); c.fill(); };
 function stroke(c, color, width, draw) { c.strokeStyle = color; c.lineWidth = width; c.lineCap = 'round'; c.beginPath(); draw(); c.stroke(); }
 
 function crystal(c, x, y, size, color, glow = false) {
   if (glow) {
-    const halo = c.createRadialGradient(x, y - size * 0.4, size * 0.1, x, y - size * 0.4, size * 2.2);
-    halo.addColorStop(0, `${color}66`);
+    const halo = c.createRadialGradient(x, y - size * 0.4, size * 0.1, x, y - size * 0.4, size * 2.1);
+    halo.addColorStop(0, `${color}55`);
     halo.addColorStop(1, `${color}00`);
     c.fillStyle = halo;
-    c.beginPath(); c.arc(x, y - size * 0.4, size * 2.2, 0, TAU); c.fill();
+    c.beginPath(); c.arc(x, y - size * 0.4, size * 2.1, 0, TAU); c.fill();
   }
-  const g = c.createLinearGradient(x - size, y, x + size, y);
-  g.addColorStop(0, '#344c60'); g.addColorStop(0.55, color); g.addColorStop(1, '#dbe5dc');
+  const g = c.createLinearGradient(x - size * 0.5, y - size, x + size * 0.5, y + size * 0.3);
+  g.addColorStop(0, '#eef6ff'); g.addColorStop(0.45, color); g.addColorStop(1, '#1e2c44');
   c.fillStyle = g;
-  c.beginPath(); c.moveTo(x, y - size); c.lineTo(x + size * 0.38, y - size * 0.6); c.lineTo(x + size * 0.3, y + size * 0.3);
-  c.lineTo(x - size * 0.3, y + size * 0.3); c.lineTo(x - size * 0.4, y - size * 0.5); c.closePath(); c.fill();
-  stroke(c, '#ebf5e999', 0.85, () => { c.moveTo(x, y - size); c.lineTo(x + size * 0.03, y + size * 0.2); });
+  c.beginPath(); c.moveTo(x, y - size); c.lineTo(x + size * 0.36, y - size * 0.62); c.lineTo(x + size * 0.28, y + size * 0.32);
+  c.lineTo(x - size * 0.28, y + size * 0.32); c.lineTo(x - size * 0.38, y - size * 0.54); c.closePath(); c.fill();
+  // Sunlit left facet & shaded right facet + internal fracture lines
+  c.fillStyle = 'rgba(255, 255, 255, 0.28)';
+  c.beginPath(); c.moveTo(x, y - size); c.lineTo(x - size * 0.38, y - size * 0.54); c.lineTo(x - size * 0.28, y + size * 0.32); c.lineTo(x - size * 0.04, y + size * 0.24); c.closePath(); c.fill();
+  stroke(c, '#ebf5e9bb', 0.85, () => { c.moveTo(x, y - size); c.lineTo(x - size * 0.04, y + size * 0.24); });
+  stroke(c, 'rgba(255,255,255,0.45)', 0.6, () => { c.moveTo(x - size * 0.22, y - size * 0.34); c.lineTo(x + size * 0.16, y - size * 0.22); });
 }
 
 export class CavernArtwork {
@@ -69,7 +74,7 @@ export class CavernArtwork {
         for (const p of points.slice(0, -1)) { first ? c.moveTo(p.x, p.y) : c.lineTo(p.x, p.y); first = false; }
       });
       c.globalAlpha = 1;
-      // Embedded twinkling stars & stardust veins directly inside Astral Shimmerfall (Realm 3) & Chrono Void (Realm 7) walls
+      // Embedded twinkling stars & stardust veins directly inside Astral Shimmerfall (Realm 3) & Eternal Horizon (Realm 7) walls
       if (cave.seaId === 3 || cave.seaId === 7) {
         const sign = side === 'left' ? -1 : 1;
         const starSpacing = 54;
@@ -122,6 +127,13 @@ export class CavernArtwork {
       c.bezierCurveTo(ex - 57, top + 4, ex + 57, top + 4, ex + 57, top + 62);
       c.stroke();
       for (const sx of [-50, 50]) crystal(c, ex + sx, top + 34, 15, cave.style.crystal || cave.style.light, true);
+      // Ceiling-attached fractured stalactites naturally fused into the cavern entrance arch ceiling
+      for (const [ox, oy, sr, sv] of [[-32, 22, 14, 1], [-12, 16, 17, 2], [14, 17, 15, 3], [34, 24, 13, 4]]) {
+        c.save();
+        c.translate(ex + ox, top + oy);
+        drawStalactiteFormation(c, sr, t, sv, cave.seaId || 1, { attached: true });
+        c.restore();
+      }
       const shaft=c.createLinearGradient(ex-53,top+35,ex+33,top+120);shaft.addColorStop(0,cave.style.light+'26');shaft.addColorStop(1,cave.style.light+'00');c.fillStyle=shaft;c.beginPath();c.moveTo(ex-52,top+36);c.lineTo(ex+27,top+115);c.lineTo(ex+53,top+109);c.closePath();c.fill();
     }
 
@@ -183,12 +195,12 @@ export class CavernArtwork {
           c.restore();
         });
       } else if (f.kind === 'star_crystal') {
-        for (let i = 0; i < 4; i++) {
-          c.save(); c.rotate((i - 1.5) * 0.34 + 0.55);
-          crystal(c, i * 6, 0, f.size * (0.55 + (i % 2) * 0.18), i % 2 ? '#e0e7ff' : '#a855f7', true);
-          c.restore();
-        }
-        oval(c, 18 + Math.cos(t * 1.8 + f.phase) * 7, -14 + Math.sin(t * 1.8 + f.phase) * 7, 2.5, 2.5, '#fef08a');
+        c.save();
+        c.translate(4, 2);
+        c.rotate(0.75);
+        drawStarglassCluster(c, Math.max(18, f.size * 0.72), t, Math.round(f.phase * 10), cave.seaId || 3, { attached: true });
+        c.restore();
+        oval(c, 18 + Math.cos(t * 1.8 + f.phase) * 7, -14 + Math.sin(t * 1.8 + f.phase) * 7, 2.2, 2.2, '#fef08a');
       } else if (f.kind === 'glow_fungi') {
         for (let i = 0; i < 3; i++) {
           const fx = 6 + i * 11, fy = 10 - i * 14, r = 9 - i * 1.5;

@@ -1,7 +1,7 @@
 // Realm Fossil Collections: unlocked progressively as captains chart each Fantasy Sea.
 // Every fossil has a distinct anatomical shape rendered both underwater and in the journal.
 const collectionSpecs = [
-  // Realm 1: Sunlit Shoals
+  // Realm 1: Dawnkissed Shores
   {
     id: 'tidal_ancestors',
     name: 'Tidal Ancestors',
@@ -25,7 +25,7 @@ const collectionSpecs = [
     ],
   },
 
-  // Realm 2: Bioluminescent Trench
+  // Realm 2: Luminara Abyss
   {
     id: 'lantern_age',
     name: 'Lantern Age',
@@ -73,7 +73,7 @@ const collectionSpecs = [
     ],
   },
 
-  // Realm 4: Sunken Atlantis
+  // Realm 4: Forgotten Throne of Atlantis
   {
     id: 'lost_dynasty',
     name: 'Lost Dynasty',
@@ -97,7 +97,7 @@ const collectionSpecs = [
     ],
   },
 
-  // Realm 5: Whispering Aether
+  // Realm 5: Divine Aether Sea
   {
     id: 'skyborn_ancestors',
     name: 'Skyborn Ancestors',
@@ -145,7 +145,7 @@ const collectionSpecs = [
     ],
   },
 
-  // Realm 7: Chrono Void
+  // Realm 7: Eternal Horizon
   {
     id: 'before_time',
     name: 'Before Time',

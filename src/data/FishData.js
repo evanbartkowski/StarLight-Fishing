@@ -178,7 +178,7 @@ const ORIGINAL_SPECIES = [
     swimSpeed: 1.3,
     wiggleSpeed: 8,
     fantasyTrail: 'bubbles',
-    lore: 'Famous for dwelling safely among anemones in the sunlit shoals. Very playful and inquisitive.',
+    lore: 'Famous for dwelling safely among anemones in Dawnkissed Shores. Very playful and inquisitive.',
   },
   {
     id: 'blue_tang',
@@ -715,7 +715,7 @@ const ORIGINAL_SPECIES = [
   },
 
   // ==========================================
-  // SEA 2: Bioluminescent Trench (45 - 105m)
+  // SEA 2: Luminara Abyss (45 - 105m)
   // Neon-Cyan Abyss, Glow Plankton & Jellies
   // ==========================================
   {
@@ -945,7 +945,7 @@ const ORIGINAL_SPECIES = [
   },
 
   // ==========================================
-  // SEA 4: Sunken Atlantis (180 - 280m)
+  // SEA 4: Forgotten Throne of Atlantis (180 - 280m)
   // Marble pillars, emerald currents, ancient brass automatons
   // ==========================================
   {
@@ -1059,7 +1059,7 @@ const ORIGINAL_SPECIES = [
   },
 
   // ==========================================
-  // SEA 5: Whispering Aether Sea (280 - 410m)
+  // SEA 5: Divine Aether Sea (280 - 410m)
   // Floating sky-islands, lilac winds, celestial chimes
   // ==========================================
   {
@@ -1173,7 +1173,7 @@ const ORIGINAL_SPECIES = [
   },
 
   // ==========================================
-  // SEA 6: Hellfire Trench (410 - 530m)
+  // SEA 6: Hellfire Abyss (410 - 530m)
   // Volcanic reefs, obsidian spires, floating embers
   // ==========================================
   {
@@ -1287,7 +1287,7 @@ const ORIGINAL_SPECIES = [
   },
 
   // ==========================================
-  // SEA 7: Eldritch Chrono Void (530 - 660m+)
+  // SEA 7: Eternal Horizon (530 - 660m+)
   // Iridescent auroras, space whales, temporal tides
   // ==========================================
   {
@@ -1379,7 +1379,7 @@ const ORIGINAL_SPECIES = [
     wiggleSpeed: 5,
     fantasyTrail: 'aurora',
     evasion: { type: 'teleport', cooldown: 2.0, blinkDist: 240, label: 'VOID BLINK!' },
-    lore: 'The sovereign monarch of the Chrono Void. Wings ripple with auroral starlight from distant galaxies.',
+    lore: 'The sovereign monarch of the Eternal Horizon. Wings ripple with auroral starlight from distant galaxies.',
   },
   {
     id: 'chrono_siphon',
@@ -1453,7 +1453,7 @@ export const TIME_EVENT_SPECIES = [
     wiggleSpeed: 6,
     fantasyTrail: 'bubbles',
     conditions: { time: 'DAY' },
-    lore: 'Its mirror-bright sail catches high noon rays over Sunlit Shoals. Appears exclusively during Sunlit Noon.',
+    lore: 'Its mirror-bright sail catches high noon rays over Dawnkissed Shores. Appears exclusively during Sunlit Noon.',
   },
   {
     id: 'midnight_moonbeam_koi',

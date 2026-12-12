@@ -161,8 +161,9 @@
 @media (prefers-reduced-motion: reduce) { #toast-notification, .btn-reel-dive, #touch-controls button { transition: none; } }
 .inv-card-icon > svg[data-treasure] { display: block; width: 40px; height: 40px; flex-shrink: 0; }
 @media (pointer: coarse) {
-  #fleet-radio.fleet-minimized { width: 44px; }
-  #fleet-radio.fleet-minimized #fleet-toggle, #fleet-toggle { width: 44px; height: 44px; }
+  #fleet-radio.fleet-minimized { width: var(--fleet-icon-w, 44px); height: var(--fleet-icon-h, 44px); }
+  #fleet-radio.fleet-minimized #fleet-toggle { width: var(--fleet-icon-w, 44px); height: var(--fleet-icon-h, 44px); }
+  #fleet-toggle { width: 44px; height: 44px; }
   #fleet-input { font-size: 16px; min-height: 44px; box-sizing: border-box; }
   #fleet-form button { min-height: 44px; }
   #fleet-messages .chat-profile { min-height: 32px; }

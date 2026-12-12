@@ -10,7 +10,7 @@ export class ChatManager {
     this.loadBackend = () => import('./FleetFirebase.js');
     this.retryAt = 0;
     this._sendTimestamps = [];
-    this.developerCommandsEnabled = import.meta.env?.DEV === true;
+    this.developerCommandsEnabled = true;
   }
 
   async connect() {
@@ -42,9 +42,6 @@ export class ChatManager {
         return { secret: true, command: 'intro', success, message: success
           ? 'Replaying the introduction.'
           : 'The introduction cannot replay right now. Try again after the current scene.' };
-      }
-      if (!this.developerCommandsEnabled && /^\/(?:lvl(?:25|35|45|55|65)|lv30|gems1000|gold1|cave)$/.test(clean)) {
-        return {secret:true,success:false,message:'Progression commands are available only in a local development build.'};
       }
       if (/^\/lvl(25|35|45|55|65)$/.test(clean)) {
         const level = Number(clean.slice(4));

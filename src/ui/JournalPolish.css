@@ -129,3 +129,8 @@
   .bestiary-meter-track>span { transition:none; }
 }
 .achievement-group-count{font:600 11px Arial,sans-serif;letter-spacing:.06em;color:#a9bdcf;margin-left:8px;white-space:nowrap}
+.almanac-container .simple-icon{width:15px;height:15px;display:inline-block;vertical-align:-2px;flex-shrink:0}
+.almanac-perk-card{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 10px;border-radius:6px}
+.almanac-perk-card.is-locked{background:rgba(15,23,42,.55);border:1px dashed rgba(148,163,184,.35);opacity:.82}
+.almanac-perk-card.is-ready{background:rgba(30,58,138,.35);border:1px solid rgba(96,165,250,.5)}
+.almanac-perk-card.is-active{background:rgba(20,83,45,.28);border:1px solid rgba(34,197,94,.45)}

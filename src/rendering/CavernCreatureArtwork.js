@@ -319,12 +319,100 @@ export function drawCavernFish(c, s, time = 0, item = {}) {
       c.fillStyle = primary;
       c.strokeStyle = '#fef08a';
       c.lineWidth = 1.8;
-      if (s.disguiseKind === 'crown') {
+      if (s.id === 'cavern_mimic_cloud') {
+        oval(c, -6, 6, 13, 6, 'rgba(241, 245, 255, 0.85)');
+        oval(c, 5, 7, 11, 5.5, 'rgba(224, 231, 255, 0.82)');
+        c.beginPath(); c.arc(0, -1, 11, 0, TAU); c.fill(); c.stroke();
+        c.strokeStyle = '#fbbf24'; c.lineWidth = 1.2;
+        c.beginPath(); c.arc(0, -1, 7.5, 0, TAU); c.stroke();
+      } else if (s.disguiseKind === 'crown') {
         c.beginPath(); c.moveTo(-15, 8); c.lineTo(-13, -8); c.lineTo(-5, 0); c.lineTo(0, -14); c.lineTo(5, 0); c.lineTo(13, -8); c.lineTo(15, 8); c.closePath(); c.fill(); c.stroke();
       } else {
         c.beginPath(); c.moveTo(0, -15); c.lineTo(13, 0); c.lineTo(0, 15); c.lineTo(-13, 0); c.closePath(); c.fill(); c.stroke();
       }
       oval(c, -4, -4, 3, 3, '#ffffff');
+      c.restore();
+      return;
+    }
+    if (shape === 'mimic_ray') {
+      const wingLift = Math.sin(t * 2.4) * 5.2;
+      const tailWave = Math.sin(t * 1.9 - 0.8) * 3.8;
+      const isCloudRay = s.id === 'cavern_mimic_cloud';
+
+      // Flowing whip tail with celestial lure medallion
+      const tailGrad = c.createLinearGradient(-12, 0, -45, tailWave);
+      tailGrad.addColorStop(0, primary);
+      tailGrad.addColorStop(1, edge);
+      c.fillStyle = tailGrad;
+      c.beginPath();
+      c.moveTo(-11, -3.2);
+      c.bezierCurveTo(-24, -2.5, -34, tailWave - 2, -45, tailWave);
+      c.bezierCurveTo(-34, tailWave + 2, -24, 2.5, -11, 3.2);
+      c.closePath();
+      c.fill();
+      if (isCloudRay) {
+        oval(c, -45, tailWave, 4.2, 4.2, '#fde047');
+        oval(c, -45, tailWave, 2.3, 2.3, '#fef9c3');
+      }
+
+      // Billowing cloud/mist tufts drifting off trailing edges
+      if (isCloudRay) {
+        for (const [cx, cy, rx, ry, alpha] of [[-18, -11, 8, 5, 0.45], [-21, 10, 7.5, 4.8, 0.42], [-27, -2, 6.5, 4.2, 0.35]]) {
+          c.fillStyle = `rgba(241, 245, 255, ${alpha})`;
+          c.beginPath();
+          c.ellipse(cx + Math.sin(t * 1.2 + cy) * 1.2, cy + wingLift * 0.25, rx, ry, 0, 0, TAU);
+          c.fill();
+        }
+      }
+
+      // Broad swept manta/eagle-ray wings
+      const wingSpan = 28 + wingLift * 0.55;
+      const wingGrad = c.createLinearGradient(-16, -wingSpan, 24, wingSpan);
+      wingGrad.addColorStop(0, primary);
+      wingGrad.addColorStop(0.55, light);
+      wingGrad.addColorStop(1, edge);
+      c.fillStyle = wingGrad;
+      c.beginPath();
+      c.moveTo(22, 0);
+      c.bezierCurveTo(15, -7, 5, -wingSpan * 0.88, -11, -wingSpan);
+      c.bezierCurveTo(-15, -wingSpan * 0.55, -18, -10, -15, -4);
+      c.lineTo(-17, 0);
+      c.lineTo(-15, 4);
+      c.bezierCurveTo(-18, 10, -15, wingSpan * 0.55, -11, wingSpan);
+      c.bezierCurveTo(5, wingSpan * 0.88, 15, 7, 22, 0);
+      c.closePath();
+      c.fill();
+      c.strokeStyle = isCloudRay ? '#f8fafc' : '#fef08a';
+      c.lineWidth = 1.15;
+      c.stroke();
+
+      // Ornate filigree wing ribs & nimbus crown / gold coin crest
+      c.save();
+      c.clip();
+      for (const side of [-1, 1]) {
+        line(c, isCloudRay ? 'rgba(255, 255, 255, 0.55)' : 'rgba(254, 240, 138, 0.55)', 1.0, () => {
+          c.moveTo(9, side * 3);
+          c.quadraticCurveTo(-2, side * 12, -10, side * (wingSpan - 3));
+          c.moveTo(2, side * 5);
+          c.quadraticCurveTo(-6, side * 14, -12, side * (wingSpan - 7));
+        });
+      }
+      c.restore();
+
+      // Golden mimic crown crest on dorsal midline + translucent cloud cheeks
+      if (isCloudRay) {
+        oval(c, -2, 0, 12, 7.5, 'rgba(248, 250, 252, 0.42)');
+        c.fillStyle = '#fde047';
+        c.beginPath();
+        c.moveTo(-4, 4); c.lineTo(-3, -4); c.lineTo(0, -1); c.lineTo(3, -5.5); c.lineTo(6, -1); c.lineTo(9, -4); c.lineTo(10, 4); c.closePath();
+        c.fill();
+      } else {
+        oval(c, 2, 0, 6.5, 4.5, '#fde047');
+      }
+
+      // Expressive forward ray eyes & serene smile line
+      drawCuteEye(c, 13, -5.2, 2.5, '#0f172a', '#fef08a');
+      drawCuteEye(c, 13, 5.2, 2.5, '#0f172a', '#fef08a');
       c.restore();
       return;
     }

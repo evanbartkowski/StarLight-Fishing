@@ -3,6 +3,7 @@ import {drawCosmeticSky} from '../rendering/CosmeticEffects.js';
 import {OceanOptics,surfaceChop} from '../rendering/OceanOptics.js';
 import {drawDriftingCasino,CASINO_VISIT_SECONDS} from '../rendering/DriftingCasinoArt.js';
 import { drawShoalsGarden } from '../rendering/ShoalsGarden.js';
+import { floraMotionPhase, drawRootedBase } from '../rendering/FloraHelpers.js';
 import {drawCalderaThermalVents,calderaSmokeColor} from '../rendering/CalderaAtmosphere.js';
 import { drawCelestialWake } from '../rendering/EchoesArtwork.js';
 import { SkyEncounters } from '../systems/SkyEncounters.js';
@@ -29,6 +30,14 @@ import {
 import { REALM_RELICS, RELIC_TYPES, RELIC_SPAWN } from '../data/RelicsData.js';
 import { Relic } from '../entities/Relic.js';
 import { belongsToRealm, REALM_PROFILES } from '../data/RealmContent.js';
+import {
+  RARITY_BALANCE,
+  EQUIPMENT_BALANCE,
+  computeDepthRarityFactor,
+  computeEffectiveLuckBoost,
+  computeEffectiveShinyChance,
+  normalizeBandRarityWeights,
+} from '../data/BalanceConfig.js';
 import { DEPTH_ZONES, FISH_SPECIES, TIME_EVENT_SPECIES } from '../data/FishData.js';
 import { THIEF_FISH_BY_ZONE } from '../data/ThiefSpecies.js';
 import { FANTASY_SEAS, getSeaById } from '../entities/SeasData.js';
@@ -51,6 +60,7 @@ import { InteractiveFlora, FLORA_TYPES } from '../entities/InteractiveFlora.js';
 import { Powerup, POWERUP_TYPES } from '../entities/Powerup.js';
 import { LANTERN_PIP } from '../data/SecretFishData.js';
 import { CavernSystem } from '../systems/CavernSystem.js';
+import { CoralReefSystem } from '../systems/CoralReefSystem.js';
 
 export class OceanWorld {
   constructor(canvas, trapSystem = null) {
@@ -73,6 +83,7 @@ export class OceanWorld {
       powerups: [],
     };
     this.caverns = new CavernSystem(this);
+    this.coralReefs = new CoralReefSystem(this);
 
     // Parallax background clouds
     this.clouds = [
@@ -298,6 +309,7 @@ export class OceanWorld {
 
   resize(width, height) {
     this.caverns?.resize(width);
+    this.coralReefs?.resize(width);
     this.worldWidth = Number.isFinite(width) && width > 200 ? width : (this.canvas?.width || 800);
     if (Number.isFinite(height) && height > 100) {
       this.worldHeight = height;
@@ -388,9 +400,30 @@ export class OceanWorld {
     const weatherApexMult = worldCycle.getApexSpawnMultiplier ? worldCycle.getApexSpawnMultiplier() : 1.0;
     const buffRareMult = (saveSystem.hasActiveBuff?.('sirensGrace') ? 1.35 : 1.0)
       * (saveSystem.hasActiveBuff?.('cartographerMark') ? 1.25 : 1.0);
-    const rareBoost = luckTier.rareBoost * weatherApexMult * buffRareMult * endgame.luck;
+    const ecology = REALM_ECOLOGY[this.currentSeaId];
+    const rareEpicBoost = computeEffectiveLuckBoost(luckTier.rareBoost, {
+      weatherMult: weatherApexMult,
+      buffMult: buffRareMult,
+      endgameLuck: endgame.luck,
+      ecologyRarity: ecology.rarity,
+      companionBonus: saveSystem.getCompanionBonus?.('luck') || 0,
+      tier: 'rare',
+    });
+    const legendaryBoost = computeEffectiveLuckBoost(luckTier.rareBoost, {
+      weatherMult: weatherApexMult,
+      buffMult: buffRareMult,
+      endgameLuck: endgame.luck,
+      ecologyRarity: ecology.rarity,
+      companionBonus: saveSystem.getCompanionBonus?.('legendary') || 0,
+      tier: 'legendary',
+    });
+    const rareBoost = rareEpicBoost;
     const surveyTreasureMult = saveSystem.hasActiveBuff?.('cartographerMark') ? 1.35 : 1.0;
-    const shinyChance = Math.min(1, luckTier.shinyChance * (1 + (saveSystem.getCompanionBonus?.('shiny') || 0)) * mastery.shiny);
+    const shinyChance = computeEffectiveShinyChance(
+      luckTier.shinyChance,
+      saveSystem.getCompanionBonus?.('shiny') || 0,
+      mastery.shiny
+    );
 
     const fossilLevel = saveSystem.getUpgradeLevel('fossilRadar') || 0;
     const fossilBonus = UPGRADE_DEFINITIONS.fossilRadar.tiers[fossilLevel]?.fossilBonus || 1.0;
@@ -399,21 +432,21 @@ export class OceanWorld {
     const activeMaxDepth = Math.min(3000, this.maxDepthMeters, maxLineTier.depth + 30);
 
     const realmProfile = REALM_PROFILES[this.currentSeaId];
-    const ecology = REALM_ECOLOGY[this.currentSeaId];
     const mutationWeather = /night|storm/i.test(`${worldCycle.getTimeOfDay()} ${worldCycle.getWeather()}`);
     const fishOptions = { shinyChance, glowMutationBoost:mastery.glowMutationBoost, surfaceY: this.surfaceY, sizeMultiplier: ecology.size, valueMultiplier: ecology.value * endgame.fishValue, celestialChance: endgame.celestialChance, cloudChance: this.currentSeaId === 5 ? CLOUD_CHANCE : 0, aberrationChance: this.currentSeaId === 7 ? (mutationWeather ? .04 : .02) : 0 };
 
     // Depth-band budgets prevent overlapping species habitats crowding the surface.
     const currentEvent = worldCycle.getGlobalEvent ? worldCycle.getGlobalEvent() : null;
     const environment = { time: worldCycle.getTimeOfDay(), weather: worldCycle.getWeather(), event: currentEvent, minZoneTier: this.currentSeaId };
-    const rarityWeight = { common: 1, uncommon: 0.5, rare: 0.16, epic: 0.045, legendary: 0.0036 };
-    const populateBands = (pool, density, weight, spawn) => {
+    const rarityWeight = RARITY_BALANCE.baseWeights;
+    const populateBands = (pool, density, weight, spawn, { normalizeRarity = false } = {}) => {
       const limit = Math.min(activeMaxDepth, 3000);
       for (let start = 0; start < limit; start += 50) {
         const end = Math.min(start + 50, limit);
         const candidates = pool.map(item => ({ item, low: Math.max(start, item.minDepth), high: Math.min(end, item.maxDepth) }))
           .filter(candidate => candidate.high > candidate.low);
-        const weights = candidates.map(({ item, low, high }) => weight(item, (low + high) / 2) * (high - low) / (end - start));
+        const rawWeights = candidates.map(({ item, low, high }) => weight(item, (low + high) / 2) * (high - low) / (end - start));
+        const weights = normalizeRarity ? normalizeBandRarityWeights(candidates, rawWeights, (start + end) / 2) : rawWeights;
         const total = weights.reduce((sum, value) => sum + value, 0);
         if (!total) continue;
         const expected = density((start + end) / 2) * (end - start) / 50;
@@ -433,14 +466,16 @@ export class OceanWorld {
     const fishPool = FISH_SPECIES.filter(species => !species.secretEncounter && !species.caveExclusive && belongsToRealm(species, this.currentSeaId)
       && !species.isSpecialDeep && (!species.conditions || isConditionMet(species.conditions, environment)));
     const earlyRealmSpawnMult = this.currentSeaId <= 3 ? 0.8 : 1.0;
-    // Overall ~15% reduction across all realms; Realm 5 further thinned in REALM_ECOLOGY
+    // Overall ~15% reduction across all realms; Realm 5 further thinned in REALM_ECOLOGY.
+    // Normalized per-band rarity probabilities ensure rare/epic/legendary stay exciting at all gear levels.
     populateBands(fishPool, depth => (5 / (1 + depth / 1800)) * 0.98 * ecology.fish * earlyRealmSpawnMult,
       (species, depth) => (rarityWeight[species.rarity] || 0.01)
-        * ({ common: 1 / (1 + depth / 350), uncommon: 1 / (1 + depth / 700), rare: 1 + depth / 300, epic: 1 + depth / 180, legendary: 1 + depth / 185 }[species.rarity] || 1)
-        * (species.rarity === 'legendary' ? rareBoost * 1.15 * ecology.rarity * (1 + (saveSystem.getCompanionBonus?.('legendary') || 0)) : (['rare', 'epic'].includes(species.rarity) ? rareBoost * 1.5 * ecology.rarity * (1 + (saveSystem.getCompanionBonus?.('luck') || 0)) : 1))
-        * (species.conditions ? 2.2 : 1)
+        * computeDepthRarityFactor(species.rarity, depth)
+        * (species.rarity === 'legendary' ? legendaryBoost : (['rare', 'epic'].includes(species.rarity) ? rareEpicBoost : 1))
+        * (species.conditions ? 1.85 : 1)
         * (species.zone === this.currentSeaId ? 1 : 0.03),
-      (species, x, y) => this.entities.fish.push(new Fish(species, x, y, fishOptions)));
+      (species, x, y) => this.entities.fish.push(new Fish(species, x, y, fishOptions)),
+      { normalizeRarity: true });
 
     // Ensure active time-of-day or event-exclusive species spawn cleanly during their matching window
     const conditionalNatives = [...fishPool, ...TIME_EVENT_SPECIES].filter(s => s.zone === this.currentSeaId && s.conditions && s.minDepth < activeMaxDepth && isConditionMet(s.conditions, environment));
@@ -460,8 +495,10 @@ export class OceanWorld {
       const hasResident = this.entities.fish.some(f => f.zone === this.currentSeaId && Math.abs((f.y - this.surfaceY) / this.pixelsPerMeter - checkDepth) < 82);
       if (hasResident) continue;
       const bandPool = fishPool.filter(s => s.zone === this.currentSeaId && !s.isGodTier && !s.isSpecialDeep && s.minDepth <= checkDepth + 50 && s.maxDepth >= checkDepth - 50);
-      if (bandPool.length) {
-        const sp = bandPool[Math.floor(Math.random() * bandPool.length)];
+      const fillerPool = bandPool.filter(s => s.rarity !== 'legendary');
+      const pickPool = fillerPool.length ? fillerPool : bandPool;
+      if (pickPool.length) {
+        const sp = pickPool[Math.floor(Math.random() * pickPool.length)];
         this.entities.fish.push(new Fish(sp, 70 + Math.random() * (this.worldWidth - 140), this.surfaceY + (checkDepth + (Math.random() - 0.5) * 60) * this.pixelsPerMeter, fishOptions));
       }
     }
@@ -562,7 +599,8 @@ export class OceanWorld {
     FISH_SPECIES.filter(species => species.isSpecialDeep && belongsToRealm(species, this.currentSeaId)).forEach(species => {
       const end = Math.min(activeMaxDepth, species.maxDepth);
       if (species.isGodTier && (species.zone !== this.currentSeaId || activeMaxDepth < species.minDepth + 20)) return;
-      const deepChance = (species.spawnChance ?? 0.85) * (species.rarity === 'legendary' ? 0.72 : 1);
+      const rawDeepChance = species.spawnChance ?? (species.rarity === 'legendary' ? 0.18 : 0.85);
+      const deepChance = species.isGodTier ? rawDeepChance : rawDeepChance * (species.rarity === 'legendary' ? 0.45 : 1);
       if (end <= species.minDepth || (species.conditions && !isConditionMet(species.conditions, environment)) || Math.random() >= deepChance) return;
       const y = this.surfaceY + (species.minDepth + Math.random() * (end - species.minDepth)) * this.pixelsPerMeter;
       this.entities.fish.push(new Fish(species, 70 + Math.random() * (this.worldWidth - 140), y, fishOptions));
@@ -703,10 +741,20 @@ export class OceanWorld {
         if (isVolcano) return 0.20;
         return hazard.isColossal ? 0.55 : (this.currentSeaId === 1 && hazard.naturalKind === 'plant' ? 0.22 : 0.9);
       },
-      (hazard, x, y) => this.entities.hazards.push(new Hazard(hazard, x, y)));
+      (hazard, x, y) => this.entities.hazards.push(new Hazard({ ...hazard, zone: hazard.zone || this.currentSeaId }, x, y)));
     populateBands(EXPEDITION_HAZARDS.filter(h => !h.expedition && h.seas.includes(this.currentSeaId)),
-      depth => .06 + .15 * depthProgress(depth), () => 1,
-      (hazard, x, y) => this.entities.hazards.push(new Hazard(hazard, x, y)));
+      depth => (0.06 + 0.16 * depthProgress(depth)) * (this.currentSeaId >= 4 ? 1.15 : 1.0), () => 1,
+      (hazard, x, y) => this.entities.hazards.push(new Hazard({ ...hazard, zone: this.currentSeaId }, x, y)));
+    // Occasional salvage diver exploring Forgotten Throne of Atlantis ruins (keeps Realm 1 purely natural coastal hazards)
+    const diverCfg = EXPEDITION_HAZARDS.find(h => h.id === 'human_diver');
+    if (diverCfg && this.currentSeaId === 4 && activeMaxDepth >= 160 && Math.random() < 0.35) {
+      const dDepth = 120 + Math.random() * Math.min(720, activeMaxDepth - 140);
+      const diver = new Hazard({ ...diverCfg, zone: this.currentSeaId, minDepth: 120, maxDepth: 950 },
+        110 + Math.random() * Math.max(80, this.worldWidth - 220),
+        this.surfaceY + dDepth * this.pixelsPerMeter);
+      diver.facing = Math.random() < 0.5 ? 1 : -1;
+      this.entities.hazards.push(diver);
+    }
     // Creature encounters are sparse groups, separate from static obstacles (modestly lowered density across all realms).
     let mutantCount=0;
     for (const creature of HAZARD_TYPES.filter(h => h.marineKind && h.zone === this.currentSeaId)) {
@@ -770,6 +818,10 @@ export class OceanWorld {
       this.entities.hazards.push(subHazard);
     }
 
+    // Guarantee navigable steering corridors: no horizontal depth slice may be sealed off by overlapping static/falling hazards,
+    // and the immediate drop zone directly below the boat stays clear for fair reaction time.
+    this._enforceHazardFairSpacing();
+
     // Populate Interactive Realm Flora
     const floraConfig = FLORA_TYPES[this.currentSeaId] || FLORA_TYPES[1];
     // Jittered patches across the entire realm, with open water between clusters.
@@ -818,6 +870,76 @@ export class OceanWorld {
     }
     applyNarrativeWaters(this, saveSystem, Math.min(maxLineTier.depth, activeMaxDepth));
     this.caverns.prepare(saveSystem,maxLineTier.depth);
+    this.coralReefs.prepare(saveSystem,maxLineTier.depth);
+  }
+
+  _enforceHazardFairSpacing() {
+    const hazards = this.entities.hazards;
+    if (!Array.isArray(hazards) || hazards.length === 0) return;
+
+    // 1. Keep the immediate plunge zone below the surface clear so players never take instant hits.
+    const safeTopM = this.currentSeaId === 1 ? 14 : 10;
+    const minSafeY = this.surfaceY + safeTopM * this.pixelsPerMeter;
+    for (let i = hazards.length - 1; i >= 0; i--) {
+      const h = hazards[i];
+      if (!h || h.y < minSafeY) hazards.splice(i, 1);
+    }
+
+    // 2. Guarantee at least one navigable horizontal corridor per 110px depth slice so no obstacle wall is unavoidable.
+    const worldW = Math.max(320, this.worldWidth || 1200);
+    const minCorridor = Math.min(worldW * 0.42, EQUIPMENT_BALANCE.navigableCorridorMinPx || 175);
+    const bandHeight = 110;
+    const bands = new Map();
+    for (const h of hazards) {
+      if (h.marineKind || h.behavior?.expedition) continue;
+      const bIdx = Math.floor((h.y - this.surfaceY) / bandHeight);
+      if (!bands.has(bIdx)) bands.set(bIdx, []);
+      bands.get(bIdx).push(h);
+    }
+
+    const removed = new Set();
+    const largestGap = (items) => {
+      const spans = items
+        .filter(h => !removed.has(h))
+        .map(h => {
+          const pad = (h.radius || 24) + 18;
+          return [Math.max(24, h.x - pad), Math.min(worldW - 24, h.x + pad)];
+        })
+        .sort((a, b) => a[0] - b[0]);
+      let cursor = 24;
+      let best = 0;
+      for (const [start, end] of spans) {
+        if (start > cursor) best = Math.max(best, start - cursor);
+        cursor = Math.max(cursor, end);
+      }
+      best = Math.max(best, (worldW - 24) - cursor);
+      return best;
+    };
+
+    for (const items of bands.values()) {
+      if (items.length < 2) continue;
+      let guard = 0;
+      while (largestGap(items) < minCorridor && guard < items.length) {
+        guard++;
+        // Prefer trimming the most central or largest overlapping hazard in this crowded slice.
+        let victim = null;
+        let victimScore = -Infinity;
+        for (const h of items) {
+          if (removed.has(h)) continue;
+          const centerProximity = 1 - Math.abs(h.x - worldW * 0.5) / (worldW * 0.5);
+          const score = (h.radius || 24) + centerProximity * 60;
+          if (score > victimScore) {
+            victimScore = score;
+            victim = h;
+          }
+        }
+        if (!victim) break;
+        removed.add(victim);
+      }
+    }
+    if (removed.size > 0) {
+      this.entities.hazards = hazards.filter(h => !removed.has(h));
+    }
   }
 
   refreshNarrativeWater(saveSystem) {
@@ -942,6 +1064,7 @@ export class OceanWorld {
     this.entities.treasures.forEach((treasure) => treasure.update(dt, this.worldWidth, hook));
     this.entities.flora?.forEach((flora) => flora.update(dt));
     this.caverns.update(dt, hook, particles);
+    this.coralReefs.update(dt, hook, particles);
     this.entities.powerups?.forEach((powerup) => powerup.update(dt, this.worldWidth));
 
     // Update vessel companions (only if unlocked)
@@ -1166,7 +1289,7 @@ export class OceanWorld {
       }
       ctx.restore();
     } else if (sea.id === 2) {
-      // Bioluminescent Trench: Floating neon plankton spores in twilight air
+      // Luminara Abyss: Floating neon plankton spores in twilight air
       ctx.save();
       for (let i = 0; i < 20; i++) {
         const seed = i * 31.7;
@@ -1194,13 +1317,13 @@ export class OceanWorld {
       ctx.restore();
       this.renderShimmerfallConstellations(ctx, skyHeight, cameraY);
     } else if (sea.id === 4) {
-      // Sunken Atlantis: Classical Atlantean architecture emerging from the horizon in ruins
+      // Forgotten Throne of Atlantis: Classical Atlantean architecture emerging from the horizon in ruins
       this.renderAtlantisSurfaceRuins(ctx, skyHeight, cameraY);
     } else if (sea.id === 5) {
-      // Whispering Aether Sea: Floating celestial palace on a luminous cloud in the surface background
+      // Divine Aether Sea: Floating celestial palace on a luminous cloud in the surface background
       this.renderAetherSurfaceFloatingPalace(ctx, skyHeight, cameraY);
     } else if (sea.id === 7) {
-      // Eldritch Chrono Void: Surface background Black Vortex and Tornados that periodically spawn and leave
+      // Eternal Horizon: Surface background Black Vortex and Tornados that periodically spawn and leave
       this.renderVoidSurfaceAnomalies(ctx, skyHeight, cameraY);
     }
   }
@@ -1376,7 +1499,7 @@ export class OceanWorld {
     ctx.restore();
   }
 
-  // Sunken Atlantis Surface Background: Grand Classical temples, shattered aqueducts, and fluted marble pillars in ruins
+  // Forgotten Throne of Atlantis Surface Background: Grand Classical temples, shattered aqueducts, and fluted marble pillars in ruins
   renderAtlantisSurfaceRuins(ctx, skyHeight, cameraY) {
     const vY = this.surfaceY - cameraY;
     if (!Number.isFinite(vY)) return;
@@ -1621,7 +1744,7 @@ export class OceanWorld {
     ctx.restore();
   }
 
-  // Whispering Aether Sea Surface Background: Dreamy floating palace on a luminous celestial cloud
+  // Divine Aether Sea Surface Background: Dreamy floating palace on a luminous celestial cloud
   renderAetherSurfaceFloatingPalace(ctx, skyHeight, cameraY) {
     const vY = this.surfaceY - cameraY;
     if (!Number.isFinite(vY)) return;
@@ -1927,7 +2050,7 @@ export class OceanWorld {
     ctx.restore();
   }
 
-  // Sea 7: Eldritch Chrono Void Surface Background Anomalies
+  // Sea 7: Eternal Horizon Surface Background Anomalies
   // Periodically spawns a majestic Black Vortex and Cosmic Tornados at the horizon that eventually leave
   renderVoidSurfaceAnomalies(ctx, skyHeight, cameraY) {
     const vY = this.surfaceY - cameraY;
@@ -2275,7 +2398,7 @@ export class OceanWorld {
     let surfaceStyle = sea.waterSurfaceColor || 'rgba(56, 189, 248, 0.45)';
     let crestStyle = sea.skyHorizon || '#e0f2fe';
 
-    // Undulating rainbow colored water for Sea 7 (Eldritch Chrono Void)
+    // Undulating rainbow colored water for Sea 7 (Eternal Horizon)
     if (sea.id === 7) {
       const t = globalThis.__starlightSettings?.reducedMotion ? 0 : this.waveTimer || 0;
       const baseHue = (t * 35) % 360;
@@ -2638,7 +2761,7 @@ export class OceanWorld {
       ctx.fillRect(-48, topY - 2, this.worldWidth + 96, bottomY - topY + 64);
     } catch (e) {}
 
-    // Undulating rainbow water wash for Sea 7 (Eldritch Chrono Void)
+    // Undulating rainbow water wash for Sea 7 (Eternal Horizon)
     if (this.currentSeaId === 7) {
       try {
         const t = this.waveTimer || 0;
@@ -2674,7 +2797,7 @@ export class OceanWorld {
       this.renderSunlitReefFlora(ctx, cameraY, screenHeight);
     }
 
-    // Sea 2: Bioluminescent Trench Plankton, Flora & Giant Background Titans (45 - 105m)
+    // Sea 2: Luminara Abyss Plankton, Flora & Giant Background Titans (45 - 105m)
     if (this.currentSeaId === 2) {
       this.renderBioluminescentPlankton(ctx, cameraY, screenHeight);
       this.renderBioluminescentFlora(ctx, cameraY, screenHeight);
@@ -2686,22 +2809,22 @@ export class OceanWorld {
       this.renderAstralStarlightCascades(ctx, cameraY, screenHeight);
     }
 
-    // Sea 4: Sunken Atlantis Marble Pillars & Gears (180 - 280m)
+    // Sea 4: Forgotten Throne of Atlantis Marble Pillars & Gears (180 - 280m)
     if (this.currentSeaId === 4) {
       this.renderSunkenAtlantisPillars(ctx, cameraY, screenHeight);
     }
 
-    // Sea 5: Whispering Aether Sea Sky-Islands & Lilac Winds (280 - 410m)
+    // Sea 5: Divine Aether Sea Sky-Islands & Lilac Winds (280 - 410m)
     if (this.currentSeaId === 5) {
       this.renderAetherSkyIslands(ctx, cameraY, screenHeight);
     }
 
-    // Sea 6: Hellfire Trench Embers & Volcanic Spire (410 - 530m)
+    // Sea 6: Hellfire Abyss Embers & Volcanic Spire (410 - 530m)
     if (this.currentSeaId === 6) {
       this.renderThermalVentBackground(ctx, cameraY, screenHeight);
     }
 
-    // Sea 7: Eldritch Chrono Void Auroras & Space-Whales (530 - 660m+)
+    // Sea 7: Eternal Horizon Auroras & Space-Whales (530 - 660m+)
     if (this.currentSeaId === 7) {
       this.renderEldritchVoidWhales(ctx, cameraY, screenHeight);
     }
@@ -2856,12 +2979,12 @@ export class OceanWorld {
       time:this.causticTimer||0, reducedMotion:!!globalThis.__starlightSettings?.reducedMotion});
   }
 
-  // Sea 2: Bioluminescent Trench Luminous Flora, Phosphorescent Fans & Fungi
+  // Sea 2: Luminara Abyss Luminous Flora, Rooted Gorgonian Fans, Wall Bracket Shelves & Shelf-Rooted Tendrils
   renderBioluminescentFlora(ctx, cameraY, screenHeight) {
     ctx.save();
     const time = this.causticTimer || 0;
     const w = this.worldWidth;
-    
+
     // Depth clusters in Realm 2: sparse and spread out, well below the surface (50m+ depth)
     const clusterCount = 7;
     for (let c = 0; c < clusterCount; c++) {
@@ -2870,73 +2993,236 @@ export class OceanWorld {
       const screenY = worldY - cameraY;
       if (screenY < -130 || screenY > screenHeight + 130) continue;
 
+      // Each background cluster gets its own staggered phase and slightly different sway speed;
+      // reduced motion draws the quiet resting pose with no pulsing.
+      const motion = floraMotionPhase(time, {
+        phase: c * 2.13 + 0.55,
+        speed: 0.72 + ((c * 31) % 7) * 0.065,
+      });
+
       ctx.save();
       ctx.translate(worldX, screenY);
-      ctx.globalAlpha = 0.42 + (c % 3) * 0.16;
+      ctx.globalAlpha = 0.44 + (c % 3) * 0.14;
 
       const floraType = c % 3;
       if (floraType === 0) {
-        // Glowing Neon Gorgonian Sea Fan with Pulsating Polyps
-        const fanColor = c % 2 === 0 ? '#38bdf8' : '#a855f7';
-        ctx.strokeStyle = fanColor;
-        ctx.lineWidth = 3;
-        ctx.lineCap = 'round';
-        const fanSway = Math.sin(time * 1.4 + c) * 9;
+        // Rooted Gorgonian Sea Fan: dark basalt mound -> sturdy tapered trunk -> reticulated fan branches
+        drawRootedBase(ctx, {
+          type: 'rock',
+          x: 0,
+          y: 6,
+          width: 58,
+          height: 16,
+          light: '#3e526b',
+          mid: '#233145',
+          dark: '#101826',
+          seed: c + 1.3,
+        });
+
+        const isCyan = c % 2 === 0;
+        const trunkDark = isCyan ? '#14445e' : '#351b5c';
+        const trunkLight = isCyan ? '#2c7ea1' : '#6c3ea6';
+        const ribColor = isCyan ? '#42a5c9' : '#8d5bd4';
+        const polypColor = isCyan ? '#9ef5ee' : '#e0b3ff';
+
+        const sway = motion.reduced ? 0 : motion.sway * 7.5;
+        const crownX = sway * 0.24;
+        const crownY = -24;
+
+        // Tapered coral trunk rising out of the rock mound
+        ctx.fillStyle = trunkDark;
+        ctx.strokeStyle = trunkLight;
+        ctx.lineWidth = 1.0;
         ctx.beginPath();
-        ctx.moveTo(0, 0);
-        ctx.lineTo(fanSway * 0.3, -22);
+        ctx.moveTo(-6.5, 1);
+        ctx.quadraticCurveTo(-4.2, -12, crownX - 3.6, crownY);
+        ctx.lineTo(crownX + 3.6, crownY);
+        ctx.quadraticCurveTo(4.2, -12, 6.5, 1);
+        ctx.closePath();
+        ctx.fill();
         ctx.stroke();
 
-        // Branching delicate fan grid
-        ctx.lineWidth = 1.5;
-        for (let fb = -3; fb <= 3; fb++) {
-          const bx = fb * 9 + fanSway;
-          const by = -22 - 28 + Math.abs(fb) * 4;
+        // Five curved fan ribs radiating from the trunk crown + cross-webbing
+        const ribs = [
+          { ang: -0.92, len: 34, lit: false },
+          { ang: -0.46, len: 44, lit: true },
+          { ang: 0.02,  len: 48, lit: false },
+          { ang: 0.48,  len: 42, lit: true },
+          { ang: 0.90,  len: 32, lit: false },
+        ];
+        const innerArc = [];
+        const outerArc = [];
+        ctx.lineCap = 'round';
+        for (let i = 0; i < ribs.length; i++) {
+          const rb = ribs[i];
+          const ex = crownX + Math.sin(rb.ang) * rb.len + sway * (0.7 + (1 - Math.abs(rb.ang) * 0.4) * 0.35);
+          const ey = crownY - Math.cos(rb.ang) * rb.len * 0.92;
+          const cx = crownX + Math.sin(rb.ang * 0.8) * rb.len * 0.52 + sway * 0.4;
+          const cy = crownY - Math.cos(rb.ang * 0.8) * rb.len * 0.50;
+          innerArc.push({ x: (crownX + 2 * cx + ex) * 0.25, y: (crownY + 2 * cy + ey) * 0.25 });
+          outerArc.push({ x: crownX * 0.06 + cx * 0.36 + ex * 0.58, y: crownY * 0.06 + cy * 0.36 + ey * 0.58 });
+
+          ctx.strokeStyle = trunkLight;
+          ctx.lineWidth = 2.4;
           ctx.beginPath();
-          ctx.moveTo(fanSway * 0.3, -22);
-          ctx.quadraticCurveTo(bx * 0.6, by + 12, bx, by);
+          ctx.moveTo(crownX, crownY + 2);
+          ctx.quadraticCurveTo(cx, cy, ex, ey);
           ctx.stroke();
 
-          // Luminous tip node
-          ctx.fillStyle = '#67e8f9';
+          ctx.strokeStyle = ribColor;
+          ctx.lineWidth = 1.0;
+          ctx.stroke();
+
+          // A few selectively lit polyps nestled on the branch mid-forks (not circles on every tip)
+          if (rb.lit) {
+            const p = outerArc[i];
+            ctx.save();
+            ctx.globalAlpha *= motion.reduced ? 0.85 : 0.65 + 0.35 * motion.pulse;
+            ctx.fillStyle = polypColor;
+            ctx.beginPath();
+            ctx.ellipse(p.x, p.y, 2.2, 1.5, rb.ang * 0.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+        }
+        // Reticulated cross-threads connecting the fan ribs
+        ctx.strokeStyle = `${ribColor}88`;
+        ctx.lineWidth = 0.85;
+        for (const arc of [innerArc, outerArc]) {
           ctx.beginPath();
-          ctx.arc(bx, by, 2.2, 0, Math.PI * 2);
-          ctx.fill();
+          arc.forEach((pt, idx) => (idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y)));
+          ctx.stroke();
         }
       } else if (floraType === 1) {
-        // Phosphorescent Shelf Bracket Coral / Fungal Ledges
-        ctx.fillStyle = c % 2 ? '#34d399' : '#818cf8';
-        for (let shelf = 0; shelf < 3; shelf++) {
-          const sx = (shelf % 2 ? 1 : -1) * 12;
-          const sy = -shelf * 18;
+        // Wall-Anchored Shelf Bracket Coral: vertical rocky wall column behind scalloped terraced shelves
+        const wallSide = c % 2 === 0 ? -1 : 1;
+        drawRootedBase(ctx, {
+          type: 'ledge',
+          x: wallSide * 8,
+          y: -16,
+          width: 44,
+          height: 76,
+          light: '#3b4e66',
+          mid: '#213044',
+          dark: '#0f1825',
+          seed: c * 1.9,
+        });
+
+        const shelfBase = c % 2 ? '#1f7a68' : '#4a4f96';
+        const shelfTop = c % 2 ? '#45b89a' : '#7b82d6';
+        const shelfRim = c % 2 ? '#a5f0dc' : '#c9ceff';
+        const shelves = [
+          { sy: 6,   dir: -wallSide, len: 28, thick: 8.5 },
+          { sy: -14, dir: -wallSide, len: 24, thick: 7.5 },
+          { sy: -33, dir: -wallSide, len: 19, thick: 6.5 },
+          { sy: -4,  dir: wallSide,  len: 16, thick: 6.0 },
+        ];
+        for (const sh of shelves) {
+          const sx0 = wallSide * 2;
+          const sx1 = sx0 + sh.dir * sh.len;
+          // Shaded ribbed bracket underside anchored into the wall crevice
+          ctx.fillStyle = shelfBase;
+          ctx.strokeStyle = '#111c2b';
+          ctx.lineWidth = 1.0;
           ctx.beginPath();
-          ctx.ellipse(sx, sy, 18 - shelf * 2, 7, (shelf % 2 ? 0.2 : -0.2), 0, Math.PI * 2);
+          ctx.moveTo(sx0, sh.sy + sh.thick);
+          ctx.quadraticCurveTo(sx0 + sh.dir * sh.len * 0.45, sh.sy + sh.thick * 0.72, sx1, sh.sy + 1);
+          ctx.quadraticCurveTo(sx0 + sh.dir * sh.len * 0.55, sh.sy - sh.thick * 0.55, sx0, sh.sy - 2);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          // Scalloped upper plate ledge with fine pale margin
+          ctx.fillStyle = shelfTop;
+          ctx.beginPath();
+          ctx.moveTo(sx0, sh.sy - 2);
+          ctx.quadraticCurveTo(sx0 + sh.dir * sh.len * 0.42, sh.sy - sh.thick * 0.75, sx1, sh.sy + 1);
+          ctx.quadraticCurveTo(sx0 + sh.dir * sh.len * 0.52, sh.sy + sh.thick * 0.25, sx0, sh.sy + 2.5);
+          ctx.closePath();
           ctx.fill();
 
-          // Bioluminescent glow margin
-          ctx.strokeStyle = '#a7f3d0';
-          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = shelfRim;
+          ctx.lineWidth = 1.05;
+          ctx.beginPath();
+          ctx.moveTo(sx0 + sh.dir * 3, sh.sy - 1.2);
+          ctx.quadraticCurveTo(sx0 + sh.dir * sh.len * 0.45, sh.sy - sh.thick * 0.58, sx1, sh.sy + 1);
           ctx.stroke();
         }
       } else {
-        // Abyssal Lantern Tendril Plants with undulating spore filaments
-        ctx.strokeStyle = '#06b6d4';
-        ctx.lineWidth = 2.2;
-        ctx.lineCap = 'round';
-        for (let tend = -2; tend <= 2; tend++) {
-          const tSway = Math.sin(time * 2.2 + c + tend * 0.7) * 14;
-          const tx = tend * 8;
+        // Shelf-Rooted Abyssal Tendrils: rugged rock shelf anchoring tapered vines with closed pointed buds
+        drawRootedBase(ctx, {
+          type: 'ledge',
+          x: 0,
+          y: 4,
+          width: 68,
+          height: 22,
+          light: '#3a4e66',
+          mid: '#1f2e42',
+          dark: '#0e1724',
+          seed: c * 2.7,
+        });
+
+        const tendrils = [
+          { bx: -16, h: 62, lean: -0.22, w: 3.6, phase: 0.4 },
+          { bx: -5,  h: 80, lean: -0.06, w: 4.2, phase: 1.5 },
+          { bx: 6,   h: 74, lean: 0.08,  w: 3.9, phase: 2.6 },
+          { bx: 17,  h: 56, lean: 0.24,  w: 3.3, phase: 3.8 },
+        ];
+        for (const td of tendrils) {
+          const localSway = motion.reduced ? 0 : Math.sin(motion.t * 1.15 + td.phase) * 11;
+          const localSway2 = motion.reduced ? 0 : Math.cos(motion.t * 1.5 + td.phase) * 5;
+          const anchorY = -5;
+          const sample = (u) => {
+            const bend = u * u * 0.65 + Math.pow(u, 1.5) * 0.35;
+            return {
+              x: td.bx + td.lean * td.h * u + localSway * bend + localSway2 * Math.sin(u * Math.PI) * 0.35,
+              y: anchorY - td.h * u,
+            };
+          };
+          const steps = 10;
+          const left = [], right = [];
+          for (let i = 0; i <= steps; i++) {
+            const u = i / steps;
+            const p = sample(u);
+            const hw = Math.max(0.65, td.w * Math.pow(1 - u * 0.85, 1.1));
+            left.push({ x: p.x - hw, y: p.y });
+            right.push({ x: p.x + hw, y: p.y });
+          }
+          const tip = sample(1);
+          const pre = sample(0.86);
+          const tipAng = Math.atan2(tip.x - pre.x, -(tip.y - pre.y));
+
+          const tGrad = ctx.createLinearGradient(td.bx, anchorY, tip.x, tip.y);
+          tGrad.addColorStop(0, '#0f3f52');
+          tGrad.addColorStop(0.6, '#13798c');
+          tGrad.addColorStop(1, '#55bfd1');
+          ctx.fillStyle = tGrad;
+          ctx.strokeStyle = '#0a2b38';
+          ctx.lineWidth = 0.8;
           ctx.beginPath();
-          ctx.moveTo(tx, 0);
-          ctx.bezierCurveTo(tx + tSway * 0.4, -30, tx - tSway * 0.4, -60, tx + tSway, -85);
+          ctx.moveTo(left[0].x, left[0].y);
+          for (let i = 1; i <= steps; i++) ctx.lineTo(left[i].x, left[i].y);
+          ctx.lineTo(tip.x, tip.y);
+          for (let i = steps; i >= 0; i--) ctx.lineTo(right[i].x, right[i].y);
+          ctx.closePath();
+          ctx.fill();
           ctx.stroke();
 
-          // Glowing photophore lantern bulb on tip
-          const bulbPulse = 0.5 + Math.sin(time * 3 + c + tend) * 0.5;
-          ctx.fillStyle = `rgba(165, 243, 252, ${bulbPulse * 0.8})`;
+          // Small closed pointed photophore bud at tip (no pulsing glow halo)
+          ctx.save();
+          ctx.translate(tip.x, tip.y);
+          ctx.rotate(tipAng);
+          ctx.fillStyle = '#a8f0f5';
+          ctx.strokeStyle = '#1d697a';
+          ctx.lineWidth = 0.7;
           ctx.beginPath();
-          ctx.arc(tx + tSway, -85, 3.2, 0, Math.PI * 2);
+          ctx.moveTo(0, -5.2);
+          ctx.quadraticCurveTo(2.8, -1.2, 0, 2.0);
+          ctx.quadraticCurveTo(-2.8, -1.2, 0, -5.2);
+          ctx.closePath();
           ctx.fill();
+          ctx.stroke();
+          ctx.restore();
         }
       }
 
@@ -2945,7 +3231,7 @@ export class OceanWorld {
     ctx.restore();
   }
 
-  // Sea 2: Bioluminescent Trench Rare Giant Background Behemoths
+  // Sea 2: Luminara Abyss Rare Giant Background Behemoths
   // Visual-only, uncatchable, scary & cool deep-sea titans that rarely swim across the trench background
   renderBioluminescentTrenchTitans(ctx, cameraY, screenHeight) {
     const time = this.causticTimer || 0;
@@ -3176,7 +3462,7 @@ export class OceanWorld {
           ctx.stroke();
         }
 
-        // 5. Ventral Luminous Photophore Dots (Bioluminescent Trench Lantern Constellation)
+        // 5. Ventral Luminous Photophore Dots (Luminara Abyss Lantern Constellation)
         for (let vp = 0; vp < 9; vp++) {
           const vpx = 120 - vp * 34;
           const vpy = 18 + Math.sin(time * 1.2 + vp * 0.5) * 4;
@@ -3192,7 +3478,7 @@ export class OceanWorld {
     }
   }
 
-  // Sea 2: Bioluminescent Trench Plankton & Jellies
+  // Sea 2: Luminara Abyss Plankton & Jellies
   renderBioluminescentPlankton(ctx, cameraY, screenHeight) {
     ctx.save();
     const time = this.causticTimer;
@@ -3329,7 +3615,7 @@ export class OceanWorld {
     ctx.restore();
   }
 
-  // Sea 4: Sunken Atlantis Marble Pillars & Ancient Gilded Gears
+  // Sea 4: Forgotten Throne of Atlantis Marble Pillars & Ancient Gilded Gears
   renderSunkenAtlantisPillars(ctx, cameraY, screenHeight) {
     // Ruins belong to a fixed world depth, independent of the moving camera.
     const basePillarY = this.surfaceY + 60 * this.pixelsPerMeter - cameraY;
@@ -3455,7 +3741,7 @@ export class OceanWorld {
     ctx.restore();
   }
 
-  // Sea 5: Whispering Aether Sea Clouds & Sky-Islands
+  // Sea 5: Divine Aether Sea Clouds & Sky-Islands
   renderAetherSkyIslands(ctx, cameraY, screenHeight) {
     // These islands sit in the world, never pinned to a screen corner.
     const aetherDrawY = this.surfaceY + 85 * this.pixelsPerMeter - cameraY;
@@ -3524,12 +3810,12 @@ export class OceanWorld {
     ctx.restore();
   }
 
-  // Sea 6: Hellfire Trench Deep Ambient Thermal Heat & Vents
+  // Sea 6: Hellfire Abyss Deep Ambient Thermal Heat & Vents
   renderThermalVentBackground(ctx, cameraY, screenHeight) {
     drawCalderaThermalVents(ctx,this.worldWidth,this.surfaceY,cameraY,screenHeight,this.causticTimer);
   }
 
-  // Sea 7: Eldritch Chrono Void Auroras, Cosmic Nebulas & Gliding Space-Whales
+  // Sea 7: Eternal Horizon Auroras, Cosmic Nebulas & Gliding Space-Whales
   renderEldritchVoidWhales(ctx, cameraY, screenHeight) {
     const seaStartY = Math.max(this.surfaceY, cameraY - 120);
     const voidY = seaStartY - cameraY;

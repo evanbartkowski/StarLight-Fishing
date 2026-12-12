@@ -1,4 +1,10 @@
 /* A little sea air: motion is confined to the illustrations and card backdrop. */
+.captain-return.btn.daily-settings-return { display:inline-flex; align-items:center; gap:8px; margin:0 0 14px; padding:8px 15px; min-height:38px; border-radius:10px; background:linear-gradient(135deg,#183549,#102638); border:1px solid #8cb5c244; color:#d2e4eb; font:500 13px/1.2 Outfit,system-ui,sans-serif; letter-spacing:.01em; box-shadow:inset 0 1px 0 #c9e6f016,0 2px 8px #04101d38; cursor:pointer; transition:background .18s ease,border-color .18s ease,color .18s ease,transform .18s ease,box-shadow .18s ease; }
+.captain-return.btn.daily-settings-return span { font-size:16px; line-height:1; color:#e6cf98; transition:transform .18s ease; }
+.captain-return.btn.daily-settings-return:hover { background:linear-gradient(135deg,#21445c,#153147); border-color:#dfc99270; color:#f3e9cf; box-shadow:inset 0 1px 0 #f2dfb322,0 4px 12px #04101d52; }
+.captain-return.btn.daily-settings-return:hover span { transform:translateX(-2px); }
+.captain-return.btn.daily-settings-return:active { transform:translateY(1px); }
+.captain-return.btn.daily-settings-return:focus-visible { outline:2px solid #e9d49a; outline-offset:2px; }
 .daily-calendar-intro { gap:17px; margin-bottom:14px; }
 .daily-calendar-art { width:104px; flex-basis:104px; }
 .daily-calendar-stats { margin-top:10px; }
@@ -48,4 +54,6 @@
 @keyframes daily-chest-glimmer { 0%,35%,80%,100% { opacity:.3; } 56% { opacity:.85; } }
 
 @media(max-width:600px) { .daily-calendar-art { width:86px; flex-basis:86px; } .daily-calendar-intro { gap:10px; margin-bottom:11px; } .daily-calendar h2 { font-size:20px; } .daily-today-art:has(.captain-chest-art) { width:76px; flex-basis:76px; } .daily-day-art:has(.captain-chest-art) { width:72px; height:62px; } }
-@media(prefers-reduced-motion:reduce) { .daily-calendar *,.daily-calendar *::before,.daily-calendar *::after { animation:none!important; transition:none!important; } }
+@media(prefers-reduced-motion:reduce) { .daily-settings-return,.daily-settings-return span,.daily-calendar *,.daily-calendar *::before,.daily-calendar *::after { animation:none!important; transition:none!important; } .daily-settings-return:hover span { transform:none; } }
+html[data-reduced-motion='true'] .daily-settings-return,html[data-reduced-motion='true'] .daily-settings-return span { transition:none!important; }
+html[data-reduced-motion='true'] .daily-settings-return:hover span { transform:none; }

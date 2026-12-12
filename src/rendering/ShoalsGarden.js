@@ -73,13 +73,14 @@ export function drawShoalsGarden(ctx,{cameraY=0,surfaceY=220,width=1200,height=8
     for(let x=95;x<width+60;x+=490){ctx.save();ctx.translate(x,y+10+Math.sin(x*.013+row*2)*24);ctx.scale(.4,.4);branches(ctx,0,0,55,'#357e88');ctx.restore();}
     ctx.restore();
   }
-  // Alternating side shelves keep the center open while providing scenery through the first 200m.
+  // Alternating side shelves are now rare in Realm 1, leaving most open water unobstructed.
   const scale=Math.max(.42,Math.min(.78,width/1300));
-  for(let i=0;i<4;i++){
-    const worldY=surfaceY+580+i*930,y=worldY-cameraY;
+  for(const worldOffset of [580,3420]){
+    const i=worldOffset===580?0:1;
+    const worldY=surfaceY+worldOffset,y=worldY-cameraY;
     if(y<-165*scale||y>height+160*scale)continue;
     const x=i%2?width-width*.025:width*.025;
-    ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);ctx.globalAlpha*=.17+(i%2)*.025;
+    ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);ctx.globalAlpha*=.13+(i%2)*.02;
     const garden=patch(i%4);if(garden)ctx.drawImage(garden,-210,-125);else staticGarden(ctx,i%4);vegetation(ctx,t,i);ctx.restore();
   }
   ctx.restore();
