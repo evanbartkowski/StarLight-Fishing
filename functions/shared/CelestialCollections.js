@@ -23,7 +23,7 @@ const definitions=[
  definition('sunlit-court','Tidecourt of the Sun','sun',['#c2f4dc','#4b9eaa','#f5d28e','#15364c','#5ecbb7'],'Where the first tide gilds the shore, even a small boat wears a crown.',
   ['The Sunpetal Skiff','Coral Coronation','Daybreak Harpoon','Sunseed Drift','Gilded Undertow','Child of the First Tide','The Shellwork Crest','Garden of the Morning Sea'],{realm:1,realmName:'Dawnkissed Shores'}),
  definition('luminous-nocturne','Luminous Nocturne','medusa',['#b7f6ed','#6b75c5','#f0c5f5','#15263e','#42c9be'],'A thousand quiet lanterns rise through a sea that has forgotten daylight.',
-  ['The Lanternwake','Moon-Jelly Mantle','The Medusa Needle','Drifting Lantern Choir','Noctilucent Bloom','Keeper of Quiet Lights','The Lantern Rosette','Cathedral of the Glowtide'],{realm:2,realmName:'Luminara Abyss'}),
+  ['The Lanternwake','Moon-Jelly Mantle','The Medusa Needle','Drifting Lantern Choir','Noctilucent Bloom','Keeper of Quiet Lights','The Lantern Rosette','Cathedral of the Glowtide'],{realm:2,realmName:'Stellara Expanse'}),
  definition('falling-orrery','Orrery of Falling Stars','orrery',['#d9cdff','#7779c2','#f5d393','#20243f','#9990dd'],'Sail the little spaces between constellations. Leave a new star in your wake.',
   ['The Sidereal Ark','Stargazer’s Silk','The Astronomer’s Compass','Meteor Script','Silver Ephemeris','Cartographer of Starlight','The Turning Astrolabe','The Glass Observatory'],{realm:3,realmName:'Astral Shimmerfall'}),
  definition('drowned-crown','Crown of the Drowned City','atlantis',['#bdebd9','#4b948f','#dfbd7c','#16343e','#6dbdab'],'Beneath the oldest city, the sea still remembers the shape of a promise.',

@@ -29,7 +29,7 @@ export async function publishAquarium(db, auth, uid, expectedRevision, fieldValu
   if (!snapshot || typeof snapshot !== 'object' || Array.isArray(snapshot)) throw new Error('failed-precondition');
   const username = profile.data()?.username || (await auth.getUser(uid)).displayName;
   const exhibit = await premiumExhibit(db,uid,snapshot,publicAquarium(snapshot, username));
-  await db.doc(`aquariums/${uid}`).set({ ...exhibit, saveRevision: saved.revision, updatedAt: fieldValue.serverTimestamp() });
+  await db.doc(`aquariums/${uid}`).set({ ...exhibit, saveRevision: saved.revision, updatedAt: fieldValue.serverTimestamp() }, { merge: true });
   return { host: uid, displayCount: exhibit.items.length, revision: saved.revision };
 }
 
@@ -87,5 +87,9 @@ export async function resolveAquariumVisit(db, auth, rawHost) {
   const username = target.profile.data()?.username || user?.displayName || published.username || target.save.data()?.username || host;
   const sanctuary = await db.doc(`aquariumSanctuaries/${target.uid}`).get();
   if (sanctuary.exists && snapshot) { snapshot.aquarium ||= {}; snapshot.aquarium.sanctuary = sanctuary.data(); }
-  return { targetUid: target.uid, exhibit: await premiumExhibit(db,target.uid,snapshot||{},publicAquarium(snapshot || {}, username)), hasPublished: target.published.exists };
+  const exhibit = await premiumExhibit(db,target.uid,snapshot||{},publicAquarium(snapshot || {}, username));
+  const tips = Math.max(published.tipCount || 0, sanctuary.data()?.stats?.tips || 0, exhibit.sanctuary?.stats?.tips || 0);
+  exhibit.tipCount = tips;
+  if (exhibit.sanctuary?.stats) exhibit.sanctuary.stats.tips = tips;
+  return { targetUid: target.uid, exhibit, hasPublished: target.published.exists };
 }

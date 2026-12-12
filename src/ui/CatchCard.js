@@ -25,6 +25,9 @@ export function specimen(item, x, y, options = {}) {
   fish.maxY = options.maxY ?? 320;
   fish.isAquarium = true;
   fish._inTank = true;
+  const sizeAvg = species.sizeRange ? (species.sizeRange[0] + species.sizeRange[1]) / 2 : 30;
+  const sizeMult = item.size && sizeAvg ? Math.max(0.78, Math.min(1.38, item.size / sizeAvg)) : 1;
+  fish.aquariumBaseScale = Math.max(0.45, (item.scaleFactor || species.scaleFactor || 1) * sizeMult);
   fish.scale = Math.min(2, item.scaleFactor || item.scale || species.scaleFactor || 1);
   return fish;
 }

@@ -30,6 +30,7 @@ test('shop puts usable equipment before future tiers and distinguishes affordabi
  assert.match(shopRecommendation(captain()).title,/Reach 130m/);
  const veteran=shopInventory(captain({level:40,coins:100000}));assert.equal(veteran.locked.length,0);
  assert.ok(veteran.locked.every(upgrade=>upgrade.endgame));
- assert.equal(new Set([...veteran.available,...veteran.mastered].map(x=>x.id)).size,17);
+ assert.equal(new Set([...veteran.available,...veteran.mastered].map(x=>x.id)).size,18);
+ assert.ok(veteran.available.some(x=>x.id==='seabedTrapBait'), 'seabedTrapBait upgrade must appear in shop harbor group');
  assert.equal(shopInventory(captain({level:100})).locked.length,0);
 });

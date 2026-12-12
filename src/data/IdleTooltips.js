@@ -30,11 +30,12 @@ export const IDLE_TOOLTIPS = Object.freeze([
   { category: 'Tip', icon: '🪵', text: 'Driftwood and message bottles floating near the surface count toward subtle discoveries even between deep dives.' },
   { category: 'Advice', icon: '🔋', text: 'Stronger lines increase your maximum diving depth—upgrade steadily rather than rushing straight into the bottom abyss.' },
   { category: 'Tip', icon: '🔱', text: 'Different realms shelter different shipwright tastes; the Traveling Merchant changes both vessel and stock depending on which sea you sail.' },
+  { category: 'Tip', icon: '🖥️', text: 'Press F anytime outside text fields (or toggle Fullscreen in Settings) to expand your voyage to full screen.' },
 
   // World & Starlight Ocean Lore
   { category: 'Lore', icon: '🌠', text: 'Old mariners say all seven oceans were born when a single fallen star sank beneath the tide and split into living light.' },
   { category: 'Lore', icon: '🪸', text: 'In Dawnkissed Shores, ancient coral rings still hum at the exact pitch of the first lantern ever lowered into the deep.' },
-  { category: 'Lore', icon: '🌑', text: 'Luminara Abyss lanterns burn cold rather than hot—fed by mineral spores that remember every shipwreck passing overhead.' },
+  { category: 'Lore', icon: '🌑', text: 'Stellara Expanse lanterns burn cold rather than hot—fed by mineral spores that remember every shipwreck passing overhead.' },
   { category: 'Lore', icon: '🌙', text: 'Under the Astral Shimmerfall, tides rise not toward the moon alone, but toward drifting echoes of forgotten constellations.' },
   { category: 'Lore', icon: '🏛️', text: 'The marble arches of Forgotten Throne of Atlantis were carved without mortar, locked together by brass star-charts tuned to ocean currents.' },
   { category: 'Lore', icon: '☁️', text: 'High above the horizon in Divine Aether Sea, water droplets linger in silver clouds before spiraling softly back as sea mist.' },

@@ -34,8 +34,9 @@ export function playRealmCinematic({realmId,muted=false,musicVolume=.5,sfxVolume
    raf=0;if(finished||document.hidden)return;
    const time=started?score.time:(performance.now()-readyTime)/1000;
    scene?.render(started?time:time*.15);dialog.dataset.time=(started?time:0).toFixed(2);
-   const storyOpacity=started?smooth((time-.8)/1.2)*(1-smooth((time-config.titleFadeAt)/1.1)):0;
-   title.style.opacity=String(storyOpacity);quote.style.opacity=String(smooth((time-2)/1.2));
+   dialog.classList.toggle('realm-story-visible',started&&time>=.65);
+   const storyOpacity=started?smooth((time-.7)/1.15)*(1-smooth((time-config.titleFadeAt)/1.1)):0;
+   title.style.opacity=String(storyOpacity);quote.style.opacity=String(smooth((time-1.8)/1.15));
    const reveal=started?smooth((time-config.revealAt)/.28):0;perk.style.opacity=String(reveal);perk.style.transform='';perk.setAttribute('aria-hidden',String(reveal===0));
    const revealed=started&&time>=config.revealAt;if(revealed&&!impactPlayed){impactPlayed=true;dialog.classList.add('realm-impact');impactSound=playRealmImpact(audioContext,{muted,volume:sfxVolume});}dialog.classList.toggle('realm-perk-visible',revealed);if(started)dialog.dataset.phase=revealed?'perk':'story';
    if(started&&time>=config.duration-2){void finish('ended');return;}

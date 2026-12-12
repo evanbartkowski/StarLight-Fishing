@@ -8,8 +8,8 @@ export async function sanctuaryAction(db, uid, input, fieldValue, now = Date.now
  if (!uid || !/^[\w-]{8,80}$/.test(input?.requestId || '')) throw new Error('invalid-argument');
  const signature=sanctuaryRequestSignature(input);
  return db.runTransaction(async tx=>{
-  const saveRef=db.doc(`captainSaves/${uid}`), stateRef=db.doc(`aquariumSanctuaries/${uid}`), walletRef=db.doc(`players/${uid}`), receiptRef=db.doc(`sanctuaryReceipts/${uid}_${input.requestId}`);
-  const [saved,stored,wallet,receipt]=await Promise.all([tx.get(saveRef),tx.get(stateRef),tx.get(walletRef),tx.get(receiptRef)]);
+  const saveRef=db.doc(`captainSaves/${uid}`), stateRef=db.doc(`aquariumSanctuaries/${uid}`), walletRef=db.doc(`players/${uid}`), receiptRef=db.doc(`sanctuaryReceipts/${uid}_${input.requestId}`), aquariumRef=db.doc(`aquariums/${uid}`);
+  const [saved,stored,wallet,receipt,aquariumSnap]=await Promise.all([tx.get(saveRef),tx.get(stateRef),tx.get(walletRef),tx.get(receiptRef),tx.get(aquariumRef)]);
   const data=saved.data();if(!data)throw new Error('failed-precondition');
   const paid=Math.max(0,wallet.data()?.gems || 0);
   if(receipt.exists){if(receipt.data().signature!==signature&&!(input.meals===undefined&&input.anchors===undefined&&input.position===undefined&&receipt.data().signature===legacySanctuarySignature(input)))throw new Error('invalid-argument');return {snapshot:data.snapshot,revision:data.revision,gems:paid,serverNow:now,sanctuary:ownerSanctuaryView(stored.data()),duplicate:true};}
@@ -21,6 +21,7 @@ export async function sanctuaryAction(db, uid, input, fieldValue, now = Date.now
   if(stored.exists)snapshot.aquarium.sanctuary=stored.data();
   const state=createSanctuary(snapshot,now);delete snapshot.aquarium.sanctuary;
   state.tier=Math.max(state.tier,Math.min(6,snapshot.upgrades?.personalAquarium||0));
+  state.stats.tips=Math.max(state.stats.tips||0,aquariumSnap.data()?.tipCount||0);
   state._secret ||= randomBytes(32).toString('hex');
   const random=key=>createHmac('sha256',state._secret).update(key).digest().readUInt32BE(0)/4294967296;
   advanceSanctuary(snapshot,state,now,{allowGems:true,random});

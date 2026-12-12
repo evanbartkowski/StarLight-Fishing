@@ -1471,11 +1471,11 @@ test('Realm 7 rare space-whales, Realm 5 floating cloud palace, Realm 2 giant tr
     world.renderAetherSurfaceFloatingPalace(mockCtx, 320, 0);
   }, 'Floating cloud palace must render without error');
 
-  // 3. Luminara Abyss Rare Background Titans
+  // 3. Stellara Expanse Rare Background Titans
   world.setCurrentSea(2);
   assert.doesNotThrow(() => {
     world.renderBioluminescentTrenchTitans(mockCtx, 400, 720);
-  }, 'Luminara Abyss giant titans must render smoothly without error');
+  }, 'Stellara Expanse giant titans must render smoothly without error');
 
   // 4. Realm 7 Background Space-Whales Rarity & Clean Looping
   world.setCurrentSea(7);
@@ -1840,7 +1840,7 @@ test('public SEO describes the game accurately with one canonical URL', async ()
   assert.match(endgame, /<button[^>]*id="endgame-back-btn"[^>]*>\s*Back\s*<\/button>/);
 });
 
-test('Luminara Abyss fee is 4000, titan spawn rate is lowered, and aquarium & visiting aquarium work reliably', async () => {
+test('Stellara Expanse fee is 4000, titan spawn rate is lowered, and aquarium & visiting aquarium work reliably', async () => {
   const { FANTASY_SEAS } = await import('../src/entities/SeasData.js');
   const { extractAquariumHost } = await import('../src/ui/AquariumSocial.js');
   const { specimen } = await import('../src/ui/CatchCard.js');
@@ -1848,10 +1848,10 @@ test('Luminara Abyss fee is 4000, titan spawn rate is lowered, and aquarium & vi
   const { SaveSystem } = await import('../src/systems/SaveSystem.js');
   const fs = await import('fs');
 
-  // 1. Luminara Abyss unlock fee must be exactly 4000
+  // 1. Stellara Expanse unlock fee must be exactly 4000
   const trenchSea = FANTASY_SEAS.find(s => s.id === 2);
   assert.ok(trenchSea, 'Sea 2 must exist');
-  assert.equal(trenchSea.gates.unlockFee, 4000, 'Luminara Abyss unlock fee must be 4,000 gold');
+  assert.equal(trenchSea.gates.unlockFee, 4000, 'Stellara Expanse unlock fee must be 4,000 gold');
 
   // Sparse world habitats keep the giants deep without vertical wrapping.
   const { TRENCH_FAUNA, VOID_FAUNA } = await import('../src/rendering/BackgroundFauna.js');

@@ -9,7 +9,7 @@ export function hasDistinctiveFishShadow(fish){
  if(SHADOW_RARITIES.has(rarity))return true;
  return !!(
   fish.isLegendary||fish.isMythic||fish.isGodTier||fish.isLeviathan||
-  fish.isSpecialDeep||fish.isCelestial||fish.isCloudkissed||fish.isAberration||
+  fish.isSpecialDeep||fish.isCelestial||fish.isAberration||
   sp.isLegendary||sp.isMythic||sp.isGodTier||sp.isLeviathan||
   sp.isSpecialDeep||sp.isRareEncounter||sp.isSecret
  );

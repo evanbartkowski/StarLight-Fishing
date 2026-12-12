@@ -299,14 +299,26 @@ test('all 6 CavernLivingObstacle creatures render with organic art, no mine face
   }
 });
 
-test('falling stalactite and starglass hazards telegraph before plunging with smooth spin', () => {
+test('falling stalactite and starglass hazards fall slowly continuously from offscreen and expire forever offscreen below', () => {
   const haz = new Hazard({ id: 'falling_stalactite', naturalKind: 'stalactite', motion: 'falling', zone: 2, radius: 28 }, 400, 1200);
-  haz._fallCycle = 0;
-  haz.update(300, 1200);
-  assert.equal(haz.y, 1200, 'stays anchored while telegraphing');
-  assert.ok(haz.fallTelegraph > 0, 'exposes telegraph progress for tremor & falling dust');
+  // Falls immediately even before entering the screen, and strictly slower than fishing line descent (~126-264 px/s)
+  const y0 = haz.y;
+  haz.update(1000, 1200, null, { cameraY: 2000, viewportHeight: 800, maxWorldY: 50000 });
+  const speedPerSec = haz.y - y0;
+  assert.ok(speedPerSec >= 40 && speedPerSec <= 65, `fall speed ${speedPerSec}px/s must be slow (<126px/s min descent)`);
+  assert.equal(haz.fallTelegraph, 0);
+  assert.ok(Math.abs(haz.fallSpin) > 0.1, 'rotates smoothly while falling');
 
-  for (let i = 0; i < 20; i++) haz.update(100, 1200);
-  assert.ok(haz.y > 1250, 'plunges downward after telegraph window');
-  assert.ok(Math.abs(haz.fallSpin) > 0.1, 'rotates realistically during fall');
+  // Enters visible screen, continues downward without ever resetting back to homeY
+  haz.update(100, 1200, null, { cameraY: 800, viewportHeight: 800, maxWorldY: 50000 });
+  assert.equal(haz._hasEnteredScreen, true);
+  assert.equal(Boolean(haz.expired), false);
+  const midY = haz.y;
+  for (let i = 0; i < 40; i++) haz.update(100, 1200, null, { cameraY: 800, viewportHeight: 800, maxWorldY: 50000 });
+  assert.ok(haz.y > midY + 150, 'keeps falling downward smoothly without respawning at homeY');
+
+  // Once off-screen below, permanently expires and disappears
+  haz.update(100, 1200, null, { cameraY: -500, viewportHeight: 700, maxWorldY: 50000 });
+  assert.equal(haz.expired, true, 'must permanently expire once off-screen below');
+  assert.equal(haz.intersectsHook(haz.x, haz.y, 12), false, 'expired hazards never collide');
 });

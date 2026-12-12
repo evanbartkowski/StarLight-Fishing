@@ -49,6 +49,7 @@ import { drawTreasureArtwork } from './rendering/TreasureArtwork.js';
 import { OceanWorld } from './world/OceanWorld.js';
 import { UIManager } from './ui/UIManager.js';
 import { UPGRADE_DEFINITIONS } from './data/UpgradesData.js';
+import { CRATE_RANKS } from './data/CrateData.js';
 import { TrapSystem } from './systems/TrapSystem.js';
 import { checkRandomPetEncounter } from './data/PetsData.js';
 import { QuestSystem } from './systems/QuestSystem.js';
@@ -68,6 +69,7 @@ import { GemShop } from './ui/GemShop.js';
 import { handleConstellationClick, createGhostCaptainEncounter } from './systems/EasterEggs.js';
 import { AfkManager } from './systems/AfkManager.js';
 import { IdleTooltipController } from './systems/IdleTooltipController.js';
+import { isEditableEventTarget, toggleDocumentFullscreen } from './ui/FullscreenController.js';
 
 // Setup canvas and rendering context
 const canvas = document.querySelector('#game-canvas');
@@ -586,10 +588,32 @@ function handlePointerDown(e) {
       if (oceanWorld.shipsCat.hasMorningGift) {
         const gift = oceanWorld.shipsCat.collectGift();
         if (gift) {
-          save.data.coins += gift.value;
-          save.save();
+          const extras = [];
+          let bonusGold = gift.value || 0;
+          if (gift.gems) {
+            save.addGems(gift.gems);
+            extras.push(`+${gift.gems} 💎 Gem${gift.gems > 1 ? 's' : ''}`);
+          }
+          if (gift.crateRank) {
+            const crateDef = CRATE_RANKS.find(c => c.rank === gift.crateRank) || CRATE_RANKS[0];
+            if (save.addItemToInventory({ ...crateDef, isCrate: true, category: 'crate', crateRank: crateDef.rank, value: 0 })) {
+              extras.push(`+${crateDef.name}`);
+            } else {
+              bonusGold += crateDef.rank * 400;
+            }
+          }
+          if (gift.treasure) {
+            if (save.addItemToInventory(gift.treasure)) {
+              extras.push(`+${gift.treasure.name}`);
+            } else {
+              bonusGold += gift.treasure.value || 300;
+            }
+          }
+          save.addCoins(bonusGold);
           soundManager.playCoin();
-          uiManager.showToast(`🐱 Angela the Cat gifted you: ${gift.icon} ${gift.name} (+${gift.value} coins)!`);
+          particles.emitSparkles?.(oceanWorld.boat.x - 20, oceanWorld.boat.y - 25, 22, '#fde047');
+          const summary = [`+$${bonusGold.toLocaleString()} gold`, ...extras].join(' · ');
+          uiManager.showToast(`🐱 Angela the Cat brought a treasure: ${gift.icon} ${gift.name} (${summary})!`);
           return;
         }
       }
@@ -789,9 +813,16 @@ window.addEventListener('blur', () => { if (fishingTouchId !== null) cancelFishi
 window.addEventListener('keydown', (e) => {
   if(e.defaultPrevented)return;
   if (uiManager?.aquariumOpen) return;
-  if (e.target?.matches?.('input, textarea, select, [contenteditable=true]')) return;
-  if (uiManager?.activeModal) return;
+  if (isEditableEventTarget(e.target)) return;
   const k = e.key.toLowerCase();
+  if (k === 'f' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    e.preventDefault();
+    void toggleDocumentFullscreen().catch(() => {
+      uiManager?.showToast?.('Fullscreen is unavailable in this browser.');
+    });
+    return;
+  }
+  if (uiManager?.activeModal) return;
   if (['arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
   keysDown[k] = true;
   if (['arrowleft', 'arrowright', 'a', 'd'].includes(k)) {
@@ -1575,9 +1606,30 @@ const update = (rawDt) => {
     const msg = oceanWorld.pendingBottleMessage;
     oceanWorld.pendingBottleMessage = null;
     if (msg.type === 'pelican_retrieve') {
-      save.data.coins += msg.value;
-      save.save();
-      uiManager.showToast(`🦤 Evan the Bird dove into the surf and brought you +$${msg.value} in coins!`);
+      const extras = [];
+      let totalGold = msg.value || 0;
+      if (msg.gems) {
+        save.addGems(msg.gems);
+        extras.push(`+${msg.gems} 💎 Gem${msg.gems > 1 ? 's' : ''}`);
+      }
+      if (msg.crateRank) {
+        const crateDef = CRATE_RANKS.find(c => c.rank === msg.crateRank) || CRATE_RANKS[0];
+        if (save.addItemToInventory({ ...crateDef, isCrate: true, category: 'crate', crateRank: crateDef.rank, value: 0 })) {
+          extras.push(`+${crateDef.name}`);
+        } else {
+          totalGold += crateDef.rank * 420;
+        }
+      }
+      if (msg.treasure) {
+        if (save.addItemToInventory(msg.treasure)) {
+          extras.push(`+${msg.treasure.name}`);
+        } else {
+          totalGold += msg.treasure.value || 350;
+        }
+      }
+      save.addCoins(totalGold);
+      const rewardLine = [`+$${totalGold.toLocaleString()} gold`, ...extras].join(' · ');
+      uiManager.showToast(`🦤 Evan the Bird retrieved ${msg.label || 'a sunken prize'} (${rewardLine})!`);
       soundManager.playCoin();
     }
   }

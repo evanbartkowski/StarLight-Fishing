@@ -7,7 +7,7 @@ import { CompanionBehavior } from '../entities/CompanionBehavior.js';
 import { discoverySVG, drawCompanionAction } from '../rendering/CompanionLifeVFX.js';
 import { playCompanionCue } from '../audio/CompanionAudio.js';
 const escape = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
-const realms = ['Dawnkissed Shores','Luminara Abyss','Astral Shimmerfall','Forgotten Throne of Atlantis','Divine Aether Sea','Hellfire Abyss','Eternal Horizon'];
+const realms = ['Dawnkissed Shores','Stellara Expanse','Astral Shimmerfall','Forgotten Throne of Atlantis','Divine Aether Sea','Hellfire Abyss','Eternal Horizon'];
 export function companionBenefit(state) {
   const v=companionVariant(state?.variantId), pet=v && COMPANION_SPECIES[v.speciesId];
   if(!pet)return '';
@@ -78,7 +78,12 @@ export class CompanionLifeUI {
       if(this.owner)this.owner.observedLevel=this.service.save.data.level;
       if(this.service.save.data.level>previousLevel)this.service.save.onLevelUp?.(this.service.save.data.level);
       playCompanionCue(this.owner.sound,'open');const r=result.collectedReward;
-      this.ui.showToast(`Treasure brought aboard! +${r.coins} gold${r.xp?` +${r.xp} base XP`:''}.`);
+      const parts=[`+${(r.coins||0).toLocaleString()} gold`];
+      if(r.xp)parts.push(`+${r.xp.toLocaleString()} base XP`);
+      if(r.gems)parts.push(`+${r.gems} 💎 Gem${r.gems>1?'s':''}`);
+      if(r.crateRank)parts.push(`+${r.label||'Mystery Crate'}`);
+      if(r.treasure?.name)parts.push(`+${r.treasure.name}`);
+      this.ui.showToast(`✨ ${r.label||'Companion Treasure'} brought aboard! (${parts.join(' · ')})`);
     }catch(error){this.ui.showToast(error.message||'The treasure is safe. Click its marker to try again.');}
     finally{this.collecting=false;this.giftButton.disabled=false;this.ui.socialBusy=false;}
   }

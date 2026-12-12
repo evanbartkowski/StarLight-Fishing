@@ -67,12 +67,95 @@ export function companionStory(species) {
   return { title: row[0], origin: row[1], chapters: row[2], realms: Object.fromEntries(row[3].map((text, i) => [i + 1, text])) };
 }
 
-export function discoveryDelay(serial = 0) { return (8 + (serial * 7 % 9)) * 60000; }
-export function makeDiscovery(outcome, serial, unit) {
+import { UPGRADE_DEFINITIONS } from './UpgradesData.js';
+import { CRATE_RANKS } from './CrateData.js';
+
+export function discoveryDelay(serial = 0, unit = null, now = 0) {
+  const mixed = (((serial + 1) * 2654435761 ^ (Math.floor(now || 0) & 0x7fffffff)) >>> 0) % 10000;
+  const fallback = mixed / 10000;
+  const u = Number.isFinite(unit) && unit >= 0 && unit < 1 ? unit : fallback;
+  // Randomized less-frequent interval between 16 and 30 minutes
+  return (16 + Math.floor(u * 15)) * 60000;
+}
+
+const COMPANION_RARE_TREASURES = Object.freeze([
+  { id: 'companion_starlight_compass', name: 'Sunken Starlight Compass', baseVal: 460 },
+  { id: 'companion_abyssal_pearl', name: 'Luminescent Leviathan Pearl', baseVal: 580 },
+  { id: 'companion_astral_chalice', name: 'Celestial Tide Chalice', baseVal: 720 },
+  { id: 'companion_chronal_astrolabe', name: 'Gilded Horizon Astrolabe', baseVal: 860 },
+]);
+
+export function makeDiscovery(outcome, serial, unit, level = 35, seaId = 1) {
   if (!Number.isFinite(unit) || unit < 0 || unit >= 1) throw new Error('invalid-argument');
-  const kinds = ['tide_purse', 'memory_bottle', 'star_fragment'];
-  const kind = kinds[Math.floor(unit * kinds.length)];
-  return { id: `${outcome}_${serial}`, kind, coins: kind === 'tide_purse' ? 100 + serial % 61 : 40 + serial % 31, xp: kind === 'tide_purse' ? 0 : 45 + serial % 31 };
+  const lvl = Math.max(1, Number.isFinite(level) ? level : 35);
+  const realm = Math.max(1, Math.min(7, Number.isFinite(seaId) ? seaId : 1));
+  const valueScale = (1 + (lvl - 1) * 0.14) * (1 + (realm - 1) * 0.35);
+  const xpScale = 1 + (lvl - 1) * 0.045 + (realm - 1) * 0.18;
+
+  if (unit < 0.14) {
+    const gems = lvl >= 55 ? 3 : lvl >= 38 ? 2 : 1;
+    return {
+      id: `${outcome}_${serial}`,
+      kind: 'gem_cache',
+      label: 'Starlight Gem Cache',
+      coins: Math.round((210 + (serial % 75)) * valueScale * 0.45),
+      xp: Math.round((115 + (serial % 40)) * xpScale),
+      gems,
+    };
+  }
+  if (unit < 0.34) {
+    const crateRank = realm >= 6 ? 4 : realm >= 4 ? 3 : realm >= 2 ? 2 : 1;
+    return {
+      id: `${outcome}_${serial}`,
+      kind: 'loot_crate',
+      label: 'Sealed Mystery Crate',
+      crateRank,
+      coins: Math.round((175 + (serial % 65)) * valueScale * 0.4),
+      xp: Math.round((105 + (serial % 35)) * xpScale),
+    };
+  }
+  if (unit < 0.56) {
+    const t = COMPANION_RARE_TREASURES[serial % COMPANION_RARE_TREASURES.length];
+    return {
+      id: `${outcome}_${serial}`,
+      kind: 'rare_treasure',
+      label: t.name,
+      treasure: {
+        id: t.id,
+        name: t.name,
+        rarity: 'rare',
+        category: 'treasure',
+        value: Math.round(t.baseVal * valueScale * 0.52),
+      },
+      coins: Math.round((150 + (serial % 55)) * valueScale * 0.36),
+      xp: Math.round((95 + (serial % 35)) * xpScale),
+    };
+  }
+  if (unit < 0.72) {
+    return {
+      id: `${outcome}_${serial}`,
+      kind: 'star_fragment',
+      label: 'A Fallen Star Fragment',
+      coins: Math.round((235 + (serial % 80)) * valueScale * 0.46),
+      xp: Math.round((135 + (serial % 45)) * xpScale),
+    };
+  }
+  if (unit < 0.88) {
+    return {
+      id: `${outcome}_${serial}`,
+      kind: 'memory_bottle',
+      label: 'A Message from the Current',
+      coins: Math.round((205 + (serial % 70)) * valueScale * 0.42),
+      xp: Math.round((125 + (serial % 40)) * xpScale),
+    };
+  }
+  return {
+    id: `${outcome}_${serial}`,
+    kind: 'tide_purse',
+    label: 'Tidekeeper’s Gold Purse',
+    coins: Math.round((410 + (serial % 110)) * valueScale * 0.56),
+    xp: 0,
+  };
 }
 
 // The callable applies this to the latest cloud snapshot in the same transaction
@@ -81,9 +164,51 @@ export function settleDiscovery(snapshot, reward, xpBonus = 0) {
   const next = structuredClone(snapshot);
   if (!Number.isSafeInteger(next.coins) || next.coins < 0 || !Number.isSafeInteger(next.xp) || next.xp < 0 || !Number.isSafeInteger(next.level) || next.level < 0) throw new Error('failed-precondition');
   next.stats ||= {}; next.pets ||= {};
-  next.coins += reward.coins;
-  next.stats.totalGoldEarned = (Number.isSafeInteger(next.stats.totalGoldEarned) ? next.stats.totalGoldEarned : 0) + reward.coins;
-  next.xp += Math.round(reward.xp * (1 + xpBonus));
+  let totalCoins = reward.coins || 0;
+  if (Number.isSafeInteger(reward.gems) && reward.gems > 0) {
+    next.gems = (Number.isSafeInteger(next.gems) ? next.gems : 0) + reward.gems;
+  }
+  const capacity = UPGRADE_DEFINITIONS.tackleBox?.tiers?.[next.upgrades?.tackleBox || 0]?.capacity || 15;
+  if (Number.isSafeInteger(reward.crateRank) && reward.crateRank >= 1) {
+    const crate = CRATE_RANKS.find(c => c.rank === reward.crateRank) || CRATE_RANKS[0];
+    if (Array.isArray(next.inventory) && next.inventory.length < capacity) {
+      next.inventory.push({
+        instanceId: `comp_crate_${reward.id || Date.now()}`,
+        id: crate.id,
+        name: crate.name,
+        type: 'trinket',
+        category: 'crate',
+        isCrate: true,
+        crateRank: crate.rank,
+        rarity: crate.rarity,
+        value: 0,
+        unboxed: false,
+        icon: crate.icon,
+        caughtAt: Date.now(),
+      });
+    } else {
+      totalCoins += Math.round((crate.rank || 1) * 450);
+    }
+  }
+  if (reward.treasure && typeof reward.treasure === 'object') {
+    if (Array.isArray(next.inventory) && next.inventory.length < capacity) {
+      next.inventory.push({
+        instanceId: `comp_item_${reward.id || Date.now()}`,
+        id: reward.treasure.id,
+        name: reward.treasure.name,
+        type: 'trinket',
+        category: 'treasure',
+        rarity: reward.treasure.rarity || 'rare',
+        value: reward.treasure.value || 300,
+        caughtAt: Date.now(),
+      });
+    } else {
+      totalCoins += reward.treasure.value || 300;
+    }
+  }
+  next.coins += totalCoins;
+  next.stats.totalGoldEarned = (Number.isSafeInteger(next.stats.totalGoldEarned) ? next.stats.totalGoldEarned : 0) + totalCoins;
+  next.xp += Math.round((reward.xp || 0) * (1 + xpBonus));
   const required = level => Math.floor(60 * Math.max(1, level) ** 1.45 * (1 + Math.max(0, level - 12) * .025));
   while (next.xp >= required(next.level)) {
     next.xp -= required(next.level); next.level++;

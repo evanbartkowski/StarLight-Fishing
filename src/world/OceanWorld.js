@@ -1060,7 +1060,15 @@ export class OceanWorld {
     this.entities.fish.forEach((fish) => fish.update(dt, this.worldWidth, hook, particles, fishEnv));
     this.realmEncounters.update(dt, this, hook, encountersActive,cameraY);
     if (this.saveSystem) keepNellSoundingEmpty(this, this.saveSystem);
-    this.entities.hazards.forEach((hazard) => hazard.update(dt, this.worldWidth, hook));
+    const fallView = {
+      cameraY: Number.isFinite(cameraY) ? cameraY : null,
+      viewportHeight: this.canvas?.clientHeight || this.canvas?.height || 900,
+      maxWorldY: this.surfaceY + (this.maxDepthMeters + 60) * this.pixelsPerMeter,
+    };
+    this.entities.hazards.forEach((hazard) => hazard.update(dt, this.worldWidth, hook, fallView));
+    if (this.entities.hazards.some(h => h.expired)) {
+      this.entities.hazards = this.entities.hazards.filter(h => !h.expired);
+    }
     this.entities.treasures.forEach((treasure) => treasure.update(dt, this.worldWidth, hook));
     this.entities.flora?.forEach((flora) => flora.update(dt));
     this.caverns.update(dt, hook, particles);
@@ -1068,16 +1076,18 @@ export class OceanWorld {
     this.entities.powerups?.forEach((powerup) => powerup.update(dt, this.worldWidth));
 
     // Update vessel companions (only if unlocked)
+    const companionLevel = this.saveSystem?.data?.level || 1;
+    const companionSeas = this.saveSystem?.data?.unlockedSeas || [1];
     if (this.shipsCat && this.saveSystem?.isPetEquipped('cat')) {
       this.shipsCat.update(dt);
       const tod = worldCycle.getTimeOfDay();
       const dayCount = worldCycle._dayCount || 0;
-      this.shipsCat.checkMorningGift(tod, dayCount);
+      this.shipsCat.checkMorningGift(tod, dayCount, companionLevel, companionSeas);
     }
     if (this.pelican && this.saveSystem?.isPetEquipped('pelican')) {
-      const pelicanResult = this.pelican.update(dt);
+      const pelicanResult = this.pelican.update(dt, companionLevel, companionSeas);
       if (pelicanResult && pelicanResult.type === 'retrieve') {
-        this.pendingBottleMessage = { type: 'pelican_retrieve', value: pelicanResult.value };
+        this.pendingBottleMessage = { type: 'pelican_retrieve', ...pelicanResult };
       }
     }
     if (this.shark && this.saveSystem?.isPetEquipped('shark')) this.shark.update(dt, this.boat, this.surfaceY);
@@ -1289,7 +1299,7 @@ export class OceanWorld {
       }
       ctx.restore();
     } else if (sea.id === 2) {
-      // Luminara Abyss: Floating neon plankton spores in twilight air
+      // Stellara Expanse: Floating neon plankton spores in twilight air
       ctx.save();
       for (let i = 0; i < 20; i++) {
         const seed = i * 31.7;
@@ -2797,7 +2807,7 @@ export class OceanWorld {
       this.renderSunlitReefFlora(ctx, cameraY, screenHeight);
     }
 
-    // Sea 2: Luminara Abyss Plankton, Flora & Giant Background Titans (45 - 105m)
+    // Sea 2: Stellara Expanse Plankton, Flora & Giant Background Titans (45 - 105m)
     if (this.currentSeaId === 2) {
       this.renderBioluminescentPlankton(ctx, cameraY, screenHeight);
       this.renderBioluminescentFlora(ctx, cameraY, screenHeight);
@@ -2979,7 +2989,7 @@ export class OceanWorld {
       time:this.causticTimer||0, reducedMotion:!!globalThis.__starlightSettings?.reducedMotion});
   }
 
-  // Sea 2: Luminara Abyss Luminous Flora, Rooted Gorgonian Fans, Wall Bracket Shelves & Shelf-Rooted Tendrils
+  // Sea 2: Stellara Expanse Luminous Flora, Rooted Gorgonian Fans, Wall Bracket Shelves & Shelf-Rooted Tendrils
   renderBioluminescentFlora(ctx, cameraY, screenHeight) {
     ctx.save();
     const time = this.causticTimer || 0;
@@ -3231,7 +3241,7 @@ export class OceanWorld {
     ctx.restore();
   }
 
-  // Sea 2: Luminara Abyss Rare Giant Background Behemoths
+  // Sea 2: Stellara Expanse Rare Giant Background Behemoths
   // Visual-only, uncatchable, scary & cool deep-sea titans that rarely swim across the trench background
   renderBioluminescentTrenchTitans(ctx, cameraY, screenHeight) {
     const time = this.causticTimer || 0;
@@ -3462,7 +3472,7 @@ export class OceanWorld {
           ctx.stroke();
         }
 
-        // 5. Ventral Luminous Photophore Dots (Luminara Abyss Lantern Constellation)
+        // 5. Ventral Luminous Photophore Dots (Stellara Expanse Lantern Constellation)
         for (let vp = 0; vp < 9; vp++) {
           const vpx = 120 - vp * 34;
           const vpy = 18 + Math.sin(time * 1.2 + vp * 0.5) * 4;
@@ -3478,7 +3488,7 @@ export class OceanWorld {
     }
   }
 
-  // Sea 2: Luminara Abyss Plankton & Jellies
+  // Sea 2: Stellara Expanse Plankton & Jellies
   renderBioluminescentPlankton(ctx, cameraY, screenHeight) {
     ctx.save();
     const time = this.causticTimer;

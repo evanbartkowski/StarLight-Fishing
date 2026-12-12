@@ -715,7 +715,7 @@ const ORIGINAL_SPECIES = [
   },
 
   // ==========================================
-  // SEA 2: Luminara Abyss (45 - 105m)
+  // SEA 2: Stellara Expanse (45 - 105m)
   // Neon-Cyan Abyss, Glow Plankton & Jellies
   // ==========================================
   {
@@ -1165,8 +1165,8 @@ const ORIGINAL_SPECIES = [
     secondaryColor: '#f5d0fe',
     finColor: '#d946ef',
     eyeColor: '#fdf4ff',
-    swimSpeed: 1.7,
-    wiggleSpeed: 9,
+    swimSpeed: 0.95,
+    wiggleSpeed: 5.5,
     fantasyTrail: 'aether',
     evasion: { type: 'teleport', cooldown: 2.4, blinkDist: 150, label: 'WISP BLINK!' },
     lore: 'Gathers in playful lilac shoals around floating sky-island root systems.',

@@ -3,7 +3,7 @@
 
 const REALM_LORE_TIES = {
   1: 'Mariners in Dawnkissed Shores say its scales catch the same pale gleam as the midnight Ghost Ship when it drifts across the moonlit swell.',
-  2: 'Explorers of the Luminara Abyss link its lantern glow to Forgotten Throne of Atlantis beacons swallowed centuries ago.',
+  2: 'Explorers of Stellara Expanse link its lantern glow to Forgotten Throne of Atlantis beacons swallowed centuries ago.',
   3: 'Astral stargazers chart its migration beside the Fish Constellation that wakes above Shimmerfall on clear nights.',
   4: 'Old Atlantean Forge tablets depict this creature circling clockwork vaults before the city sank beneath the waves.',
   5: 'Sky-whalers of Divine Aether Sea claim it rides the warm updrafts between the floating cloud palaces at dusk.',

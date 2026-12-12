@@ -1,4 +1,4 @@
-﻿// @ts-check
+// @ts-check
 import { SANCTUARY_BACKGROUNDS, SANCTUARY_DECOR, SANCTUARY_GENES, SANCTUARY_MUSIC } from './SanctuaryCatalog.js';
 /** Restrict public exhibits to display data; never expose private save snapshots.
  * @param {import('../economy-types.js').AquariumSnapshot} snapshot
@@ -40,7 +40,7 @@ export function publicAquarium(snapshot = {}, username) {
       return [item.instanceId,{nickname:String(care.nickname||'').slice(0,24),bornAt:Number(care.bornAt)||null,growthBonus:Math.max(0,Number(care.growthBonus)||0),growthDelay:Math.max(0,Number(care.growthDelay)||0),generation:Math.max(0,Math.floor(care.generation||0)),mutation:care.mutation&&Object.hasOwn(SANCTUARY_GENES,care.mutation)?care.mutation:null,hunger:Math.max(0,Math.min(1,Number(care.hunger)||0)),happiness:Math.max(0,Math.min(1,Number(care.happiness)||0)),parents:(Array.isArray(care.parents)?care.parents:[]).slice(0,2).filter(p=>p&&typeof p==='object').map(p=>({name:String(p.name||'').slice(0,24)}))}];
     })),
     nests: (Array.isArray(rawSanctuary.nests)?rawSanctuary.nests:[]).slice(0,6).filter(n=>n&&typeof n==='object'&&typeof n.id==='string'&&typeof n.speciesId==='string').map(n=>({id:String(n.id).slice(0,100),speciesId:String(n.speciesId).slice(0,100),hatchesAt:Number(n.hatchesAt)||0})),
-    stats: {visitors:Math.max(0,Math.floor(rawSanctuary.stats?.visitors||0)),likes:Math.max(0,Math.floor(rawSanctuary.stats?.likes||0))},
+    stats: {visitors:Math.max(0,Math.floor(rawSanctuary.stats?.visitors||0)),likes:Math.max(0,Math.floor(rawSanctuary.stats?.likes||0)),tips:Math.max(0,Math.floor(rawSanctuary.stats?.tips||snapshot.tipCount||0))},
   } : undefined;
   return { username: String(username || 'Captain').slice(0, 40), theme, decor, items, ...(sanctuary ? {sanctuary} : {}) };
 }

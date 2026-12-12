@@ -238,6 +238,21 @@ export const UPGRADE_DEFINITIONS = {
     ],
   },
 
+  seabedTrapBait: {
+    id: 'seabedTrapBait',
+    name: 'Drift Pot Bait & Rigging',
+    icon: '🦐',
+    description: 'Upgrade your drift pot bait and deep rigging to unlock lobsters, crystals, sunken relics, fossil fragments, Mystery Crates, and rare Starlight Gems.',
+    tiers: [
+      { level: 0, cost: 0, baitTier: 0, reqLevel: 0, label: 'Standard Bait (Crabs, Shells & Fossil Bones)' },
+      { level: 1, cost: 950, baitTier: 1, reqLevel: 4, label: 'Brine & Kelp Lure (+Gilded Lobsters & Abalone Pearls)' },
+      { level: 2, cost: 3400, baitTier: 2, reqLevel: 9, label: 'Luminous Chum Mesh (+Trench Crabs, Star Crystals & Wood Crates)' },
+      { level: 3, cost: 11000, baitTier: 3, reqLevel: 15, label: 'Sunken Relic Hooks (+Amphora Shards, Sapphires & Strongboxes)' },
+      { level: 4, cost: 32000, baitTier: 4, reqLevel: 22, label: 'Celestial Pheromone Cage (+Astral Pearls, Corsair Chests & Gems)' },
+      { level: 5, cost: 85000, baitTier: 5, reqLevel: 30, label: 'Abyssal Sovereign Dredge (+Golden Idols, Abyssal Coffers & Gem Clusters)' },
+    ],
+  },
+
   personalAquarium: {
     id: 'personalAquarium',
     name: 'Personal Marine Aquarium',

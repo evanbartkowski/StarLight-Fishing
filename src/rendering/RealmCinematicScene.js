@@ -108,34 +108,133 @@ export class RealmCinematicScene{
   this.ratio=Math.min(devicePixelRatio||1,this.w<600?1.25:1.5);this.canvas.width=Math.ceil(this.w*this.ratio);this.canvas.height=Math.ceil(this.h*this.ratio);
   const scale=Math.min(1,1280/this.w);this.skyLayer=canvas(this.w*scale,this.horizon*scale);this.backdrop=canvas(this.w*scale,this.horizon*scale);this.reflectionLayer=canvas(this.w*scale,this.horizon*scale);
   const p=this.backdrop.getContext('2d');p.scale(scale,scale);atmosphere(p,this.w,this.horizon,this.config);
-  const rand=random(916+this.config.id);this.stars=Array.from({length:this.w<600?150:320},()=>({x:rand(),y:rand(),r:.3+rand()*.85,phase:rand()*TAU,speed:.35+rand()*.45}));
+  const rand=random(916+this.config.id);
+  this.stars=Array.from({length:this.w<600?180:380},(_,i)=>({
+   x:rand(),
+   y:rand(),
+   r:.3+rand()*.95,
+   phase:rand()*TAU,
+   speed:.35+rand()*.55,
+   drift:(.0016 + (i%3)*.0012)*(rand()<.5?.85:1.15),
+  }));
+  this.skyClouds=Array.from({length:this.w<600?7:12},(_,i)=>({
+   x:rand(),
+   y:.1 + rand()*.55,
+   rx:.13 + rand()*.18,
+   ry:.035 + rand()*.045,
+   speed:.0045 + rand()*.0075,
+   alpha:.04 + rand()*.055,
+   hue:i%2===0?this.config.colors[3]:this.config.colors[2],
+   phase:rand()*TAU,
+  }));
+  this.meteors=Array.from({length:5},(_,i)=>({
+   offset:i*2.3 + rand()*1.6,
+   period:6.2 + rand()*4.4,
+   x:.1 + rand()*.65,
+   y:.08 + rand()*.28,
+   dx:.22 + rand()*.16,
+   dy:.14 + rand()*.12,
+   len:70 + rand()*55,
+   tint:i%2===0?this.config.colors[2]:this.config.colors[3],
+  }));
   this.glints=Array.from({length:72},(_,i)=>({x:rand(),z:(i+rand())/72,span:.007+rand()*.052,phase:rand()*TAU}));
  }
  sky(time){
   const p=this.skyLayer.getContext('2d'),w=this.w,hh=this.horizon,t=this.reduced?0:time,[,mid,gold,light]=this.config.colors,s=this.skyLayer.width/w;
   p.setTransform(1,0,0,1,0,0);p.clearRect(0,0,this.skyLayer.width,this.skyLayer.height);p.drawImage(this.backdrop,0,0);p.setTransform(s,0,0,s,0,0);
   p.save();p.globalCompositeOperation='screen';
-  for(const point of this.stars){const pulse=.5+.5*Math.sin(t*point.speed+point.phase);p.globalAlpha=.1+pulse*pulse*.55;p.fillStyle=point.r>.95?gold:light;p.beginPath();p.arc(point.x*w,point.y*hh,point.r,0,TAU);p.fill();if(point.r>1)star(p,point.x*w,point.y*hh,2.3,light);}
-  p.globalAlpha=1;
-  if(['shimmerfall','aether','chrono'].includes(this.config.scene)){
-   for(let i=0;i<4;i++){const y=hh*(.14+i*.145),phase=t*.17+i*1.4;p.globalAlpha=.045;p.strokeStyle=i%2?gold:light;
-    for(let j=0;j<5;j++){p.lineWidth=j===2?.7:2;p.beginPath();p.moveTo(-w*.1,y+Math.sin(phase)*hh*.05+j*2);p.bezierCurveTo(w*.2,y-hh*.15+Math.sin(phase+1)*hh*.03,w*.47,y+hh*.2,w*.63,y+Math.sin(phase+2)*hh*.05);p.bezierCurveTo(w*.81,y-hh*.15,w*.93,y+hh*.13,w*1.1,y+hh*.02);p.stroke();}}
-  }
-  const falling=this.config.scene==='shimmerfall',embers=this.config.scene==='hellfire';
-  for(let i=0;i<(falling?27:12);i++){
-   const phase=((t*(falling?.065:.017)+i*.173)%1+1)%1,x=((i*.61803)%1)*w,y=(embers?1-phase:phase)*hh;
-   p.globalAlpha=Math.sin(phase*Math.PI)*.4;
-   if(falling){p.strokeStyle=light+'5c';p.lineWidth=.6;p.beginPath();p.moveTo(x,y-24);p.lineTo(x-4,y);p.stroke();star(p,x-4,y,1.8,gold);}
-   else{glow(p,x+Math.sin(t*.2+i)*20,y,2+i%2,embers?'#f0b371':light,.8);}
-  }
-  if(this.config.scene==='chrono'){
-   p.save();p.translate(w*.5,hh*.45);p.rotate(-.28);p.scale(1,.4);p.rotate(t*.018);
-   for(let i=0;i<36;i++){const a=i*TAU/36,r=hh*.39;p.globalAlpha=i%3?.23:.55;p.strokeStyle=i%3?light:gold;p.lineWidth=.8;p.beginPath();p.moveTo(Math.cos(a)*r,Math.sin(a)*r);p.lineTo(Math.cos(a)*(r+ (i%3?5:13)),Math.sin(a)*(r+(i%3?5:13)));p.stroke();}p.restore();
+
+  // Softly drifting translucent celestial cloud layers tinted to the realm
+  for(const cl of this.skyClouds||[]){
+   const cx=((cl.x + t*cl.speed)%1.3 - .15)*w;
+   const cy=cl.y*hh + Math.sin(t*.25 + cl.phase)*hh*.022;
+   const rx=cl.rx*w, ry=cl.ry*hh;
+   p.save();
+   p.translate(cx,cy);
+   p.scale(1, ry/Math.max(1,rx));
+   glow(p,0,0,rx,cl.hue,cl.alpha*(.85+.15*Math.sin(t*.4+cl.phase)));
+   p.restore();
   }
 
-  // Slow celestial pulses and meteors are atmospheric light, never creatures.
-  glow(p,w*.48,hh*.55,w*.4,light,.035+.018*Math.sin(t*.65));
-  for(let i=0;i<2;i++){const phase=((t-1.7-i*3.9)%8+8)%8;if(phase<1.8){const f=phase/1.8,x=w*(.18+i*.35+f*.25),y=hh*(.12+i*.1+f*.22);p.save();p.globalAlpha=Math.sin(f*Math.PI)*.65;const tail=p.createLinearGradient(x-85,y-33,x,y);tail.addColorStop(0,light+'00');tail.addColorStop(1,gold);p.strokeStyle=tail;p.lineWidth=1.3;p.beginPath();p.moveTo(x-85,y-33);p.lineTo(x,y);p.stroke();star(p,x,y,2,gold);p.restore();}}
+  // Slowly drifting parallax starfield with bright starlight flares
+  for(const point of this.stars){
+   const sx=((point.x + t*point.drift)%1)*w;
+   const sy=point.y*hh;
+   const pulse=.5+.5*Math.sin(t*point.speed+point.phase);
+   p.globalAlpha=.14+pulse*pulse*.62;
+   p.fillStyle=point.r>.92?gold:light;
+   p.beginPath();p.arc(sx,sy,point.r,0,TAU);p.fill();
+   if(point.r>.96)star(p,sx,sy,2.4+pulse*.9,light);
+  }
+  p.globalAlpha=1;
+
+  // Realm-tailored live sky phenomenon layers
+  if(this.config.scene==='shoals'){
+   // Radiant dawn sun-ray beams & floating pearl-gold dust
+   for(let i=0;i<5;i++){
+    const bx=w*(.22+i*.15)+Math.sin(t*.2+i)*18;
+    p.save();p.globalAlpha=.045+.025*Math.sin(t*.5+i);
+    const rg=p.createLinearGradient(bx,0,bx+30,hh);
+    rg.addColorStop(0,gold+'88');rg.addColorStop(1,light+'00');
+    p.fillStyle=rg;
+    p.beginPath();p.moveTo(bx-14,0);p.lineTo(bx+26,0);p.lineTo(bx+88,hh);p.lineTo(bx-20,hh);p.closePath();p.fill();
+    p.restore();
+   }
+  } else if(this.config.scene==='bioluminescence'){
+   // Stellara Expanse aurora arches & rising cyan/lavender spores
+   for(let i=0;i<3;i++){
+    const ay=hh*(.22+i*.16)+Math.sin(t*.28+i)*10;
+    p.globalAlpha=.07+.03*Math.sin(t*.6+i);
+    p.strokeStyle=i%2?'#81d7d8':'#b18ef0';p.lineWidth=14-i*3;
+    p.beginPath();p.moveTo(-w*.1,ay);p.bezierCurveTo(w*.28,ay-hh*.18,w*.68,ay+hh*.15,w*1.1,ay-hh*.06);p.stroke();
+   }
+  } else if(['shimmerfall','aether','chrono'].includes(this.config.scene)){
+   for(let i=0;i<4;i++){const y=hh*(.14+i*.145),phase=t*.17+i*1.4;p.globalAlpha=.065+.025*Math.sin(t*.45+i);p.strokeStyle=i%2?gold:light;
+    for(let j=0;j<5;j++){p.lineWidth=j===2?.8:2.2;p.beginPath();p.moveTo(-w*.1,y+Math.sin(phase)*hh*.05+j*2);p.bezierCurveTo(w*.2,y-hh*.15+Math.sin(phase+1)*hh*.03,w*.47,y+hh*.2,w*.63,y+Math.sin(phase+2)*hh*.05);p.bezierCurveTo(w*.81,y-hh*.15,w*.93,y+hh*.13,w*1.1,y+hh*.02);p.stroke();}}
+  } else if(this.config.scene==='atlantis'){
+   // Submerged royal sun-shafts cutting through emerald sky mist
+   for(let i=0;i<4;i++){
+    const sx=w*(.18+i*.21)+Math.sin(t*.18+i)*15;
+    p.globalAlpha=.05+.02*Math.sin(t*.5+i);p.fillStyle=gold+'70';
+    p.beginPath();p.moveTo(sx,0);p.lineTo(sx+28,0);p.lineTo(sx-22,hh);p.lineTo(sx-54,hh);p.closePath();p.fill();
+   }
+  } else if(this.config.scene==='hellfire'){
+   // Swirling ash haze & volcanic horizon flare
+   glow(p,w*.5,hh*.92,w*.48,'#f97316',.08+.04*Math.sin(t*.8));
+  }
+
+  const falling=this.config.scene==='shimmerfall',embers=this.config.scene==='hellfire';
+  for(let i=0;i<(falling?32:18);i++){
+   const phase=((t*(falling?.072:.022)+i*.173)%1+1)%1,x=((i*.61803)%1)*w,y=(embers?1-phase:phase)*hh;
+   p.globalAlpha=Math.sin(phase*Math.PI)*.48;
+   if(falling){p.strokeStyle=light+'6c';p.lineWidth=.7;p.beginPath();p.moveTo(x,y-26);p.lineTo(x-5,y);p.stroke();star(p,x-5,y,2,gold);}
+   else{glow(p,x+Math.sin(t*.25+i)*22,y,2.2+i%2,embers?'#f0b371':light,.85);}
+  }
+  if(this.config.scene==='chrono'){
+   p.save();p.translate(w*.5,hh*.45);p.rotate(-.28);p.scale(1,.4);p.rotate(t*.024);
+   for(let i=0;i<36;i++){const a=i*TAU/36,r=hh*.39;p.globalAlpha=i%3?.28:.62;p.strokeStyle=i%3?light:gold;p.lineWidth=.9;p.beginPath();p.moveTo(Math.cos(a)*r,Math.sin(a)*r);p.lineTo(Math.cos(a)*(r+(i%3?5:14)),Math.sin(a)*(r+(i%3?5:14)));p.stroke();}p.restore();
+  }
+
+  // Slow celestial pulse & varied shooting stars sweeping across the sky
+  glow(p,w*.48,hh*.55,w*.42,light,.045+.025*Math.sin(t*.65));
+  if(!this.reduced){
+   for(const m of this.meteors||[]){
+    const cycle=((t-m.offset)%m.period+m.period)%m.period;
+    if(cycle<1.75){
+     const f=cycle/1.75;
+     const x=w*(m.x+f*m.dx), y=hh*(m.y+f*m.dy);
+     const tx=x-m.len*(m.dx/Math.max(.1,m.dy+m.dx)), ty=y-m.len*(m.dy/Math.max(.1,m.dy+m.dx));
+     p.save();
+     p.globalAlpha=Math.sin(f*Math.PI)*.78;
+     const tail=p.createLinearGradient(tx,ty,x,y);
+     tail.addColorStop(0,light+'00');tail.addColorStop(1,m.tint);
+     p.strokeStyle=tail;p.lineWidth=1.5;
+     p.beginPath();p.moveTo(tx,ty);p.lineTo(x,y);p.stroke();
+     star(p,x,y,2.4,m.tint);
+     p.restore();
+    }
+   }
+  }
   p.restore();
  }
  reflections(time){

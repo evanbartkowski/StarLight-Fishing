@@ -343,6 +343,24 @@ export const SHOP_ART = {
     <path d="M24 10c0-4 4-6 4-8" stroke="#facc15" stroke-width="1.5" stroke-linecap="round" fill="none"/>
   `),
 
+  // Drift Pot Bait & Rigging: Luminous bait jar with deep pearl, shrimp lure & star crystal
+  seabedTrapBait: svgWrap(`
+    <defs>
+      <linearGradient id="baitJar" x1="14" y1="12" x2="34" y2="40" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#22d3ee" stop-opacity="0.85"/>
+        <stop offset="100%" stop-color="#312e81" stop-opacity="0.92"/>
+      </linearGradient>
+    </defs>
+    <rect x="13" y="12" width="22" height="28" rx="6" fill="url(#baitJar)" stroke="#a5f3fc" stroke-width="1.8"/>
+    <rect x="16" y="7" width="16" height="6" rx="2" fill="#d97706" stroke="#78350f" stroke-width="1.2"/>
+    <!-- Curved bait hook & luminous krill lure -->
+    <path d="M24 13v9c0 4 4 6 6 3" fill="none" stroke="#fde68a" stroke-width="1.8" stroke-linecap="round"/>
+    <ellipse cx="22" cy="28" rx="5.5" ry="3.2" transform="rotate(-18 22 28)" fill="#fb7185" stroke="#fecdd3" stroke-width="0.9"/>
+    <!-- Shimmering pearl & crystal star inside bait blend -->
+    <circle cx="29" cy="33" r="3" fill="#e0f2fe" stroke="#38bdf8" stroke-width="1"/>
+    <path d="M18 19l1-2.5 1 2.5 2.5 1-2.5 1-1 2.5-1-2.5-2.5-1z" fill="#fef08a"/>
+  `),
+
   // Personal Aquarium: Curved glass aquatic nano-tank with coral and tropical fish
   personalAquarium: svgWrap(`
     <defs>
@@ -443,155 +461,201 @@ export const SHOP_ART = {
  * 2. SEVEN FANTASY SEAS REALM DESTINATION ART
  */
 export const REALM_ART = {
-  // Sea 1: Dawnkissed Shores — Tropical turquoise atoll, palm island & golden sun
+  // Sea 1: Dawnkissed Shores — Sunlit turquoise cove, coral cay silhouette, swaying palms & golden horizon shimmer
   1: svgWrap(`
     <defs>
-      <linearGradient id="sea1Sky" x1="0" y1="0" x2="0" y2="30" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stop-color="#38bdf8"/>
-        <stop offset="100%" stop-color="#fef08a"/>
+      <linearGradient id="sea1Sky" x1="0" y1="0" x2="0" y2="33" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#0ea5e9"/>
+        <stop offset="55%" stop-color="#38bdf8"/>
+        <stop offset="100%" stop-color="#fde68a"/>
       </linearGradient>
+      <linearGradient id="sea1Water" x1="0" y1="30" x2="0" y2="48" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#22d3ee"/>
+        <stop offset="60%" stop-color="#0284c7"/>
+        <stop offset="100%" stop-color="#0c4a6e"/>
+      </linearGradient>
+      <radialGradient id="sea1Sun" cx="35" cy="13" r="14" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#fef9c3" stop-opacity="0.95"/>
+        <stop offset="45%" stop-color="#facc15" stop-opacity="0.5"/>
+        <stop offset="100%" stop-color="#fde047" stop-opacity="0"/>
+      </radialGradient>
     </defs>
-    <!-- Sky backdrop & radiant sun -->
     <rect width="48" height="48" rx="10" fill="url(#sea1Sky)"/>
-    <circle cx="36" cy="12" r="6" fill="#facc15" stroke="#fef08a" stroke-width="1.5"/>
-    <!-- Distant sandy cay island -->
-    <path d="M4 34c6-4 18-5 28-2 6 2 10 3 12 3v13H4V34z" fill="#fde047"/>
-    <!-- Tropical coconut palms -->
-    <path d="M18 34c1-6 4-13 8-15" stroke="#78350f" stroke-width="2.5" stroke-linecap="round"/>
-    <path d="M26 19c-4-4-10-3-12-1m12 1c1-5 6-7 10-6m-10 7c3 4 8 5 11 3m-11-3c-3 5-7 7-10 6" stroke="#15803d" stroke-width="2" stroke-linecap="round"/>
-    <!-- Turquoise shallow reef waves -->
-    <path d="M0 38c7-2 15 2 24-1s16 2 24-1v12H0V38z" fill="#06b6d4" fill-opacity="0.9"/>
-    <path d="M0 42c8-1 16 1 24 0s16 0 24-1v7H0v-6z" fill="#0284c7"/>
+    <circle cx="35" cy="13" r="14" fill="url(#sea1Sun)"/>
+    <circle cx="35" cy="13" r="5.2" fill="#fef08a" stroke="#fde047" stroke-width="1"/>
+    <path d="M9 14q2.5-2 5 0q2.5-2 5 0" fill="none" stroke="#0c4a6e" stroke-width="1.1" stroke-linecap="round" opacity="0.55"/>
+    <path d="M16 9q1.8-1.4 3.5 0q1.8-1.4 3.5 0" fill="none" stroke="#0c4a6e" stroke-width="0.9" stroke-linecap="round" opacity="0.45"/>
+    <!-- Sandy lagoon island & palms -->
+    <path d="M2 34c7-5 19-6 29-2c5 2 9 2 14 2v14H2V34z" fill="#f6d57a"/>
+    <path d="M4 34c8-3.5 18-3.5 28 0" fill="none" stroke="#fef3c7" stroke-width="1" opacity="0.8"/>
+    <path d="M14 33c1-6 4-12 7.5-15" stroke="#78350f" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+    <path d="M21.5 18c-4.5-3.5-9.5-2-11.5 0m11.5 0c1-4.5 5.5-6 9-4.5m-9 .5c3.5 2.5 7.5 3 9.5 1.5m-9.5-1.5c-3 3.5-6.5 4.5-9 3.5" stroke="#15803d" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+    <path d="M10 33c0.5-3.5 2-7 4-9" stroke="#92400e" stroke-width="1.5" stroke-linecap="round" fill="none"/>
+    <path d="M14 24c-3-2-6-1-7.5 0.5m7.5-.5c1-3 4-4 6.5-2.5" stroke="#16a34a" stroke-width="1.5" stroke-linecap="round" fill="none"/>
+    <!-- Turquoise lagoon water & sun shimmer -->
+    <path d="M0 34c8-2.5 16 2 24-.5s16 2.5 24 0V48H0V34z" fill="url(#sea1Water)"/>
+    <path d="M28 36h13M30 39h9M32 42h6" stroke="#fef9c3" stroke-width="1.2" stroke-linecap="round" opacity="0.7"/>
+    <path d="M0 40c8-1.2 16 1.5 24 0s16 1.5 24-0.5" fill="none" stroke="#67e8f9" stroke-width="1.1" opacity="0.65"/>
   `),
 
-  // Sea 2: Luminara Abyss — Glowing photophore jellyfish & neon corals
+  // Sea 2: Stellara Expanse — Midnight abyssal chasm walls, bioluminescent jellyfish & lantern spore glow
   2: svgWrap(`
     <defs>
       <linearGradient id="sea2Deep" x1="0" y1="0" x2="0" y2="48" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stop-color="#1e1b4b"/>
+        <stop offset="0%" stop-color="#07132b"/>
+        <stop offset="55%" stop-color="#1e1b4b"/>
         <stop offset="100%" stop-color="#3b0764"/>
       </linearGradient>
+      <radialGradient id="sea2Glow" cx="24" cy="20" r="16" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#22d3ee" stop-opacity="0.45"/>
+        <stop offset="60%" stop-color="#a855f7" stop-opacity="0.18"/>
+        <stop offset="100%" stop-color="#1e1b4b" stop-opacity="0"/>
+      </radialGradient>
     </defs>
     <rect width="48" height="48" rx="10" fill="url(#sea2Deep)"/>
-    <!-- Bioluminescent neon canyon walls -->
-    <path d="M0 16l8 12-4 20H0zM48 12l-10 14 6 22h4z" fill="#0e7490" fill-opacity="0.6"/>
-    <!-- Large glowing purple jellyfish -->
-    <ellipse cx="24" cy="18" rx="9" ry="7" fill="#a855f7" fill-opacity="0.85" stroke="#c084fc" stroke-width="1.5"/>
-    <ellipse cx="24" cy="16" rx="5" ry="3" fill="#f3e8ff"/>
-    <!-- Floating neon tentacles -->
-    <path d="M19 23c-2 6 2 12-1 17m3-17c1 7-2 12 1 18m3-18c2 7-1 13 2 18m3-17c2 5-2 11 1 16" stroke="#22d3ee" stroke-width="1.5" stroke-linecap="round" fill="none"/>
-    <!-- Bioluminescent spore particles -->
-    <circle cx="10" cy="24" r="1.5" fill="#22d3ee"/>
-    <circle cx="38" cy="20" r="2" fill="#e879f9"/>
-    <circle cx="34" cy="38" r="1.2" fill="#22d3ee"/>
+    <circle cx="24" cy="20" r="16" fill="url(#sea2Glow)"/>
+    <!-- Framed bioluminescent chasm walls -->
+    <path d="M0 10l9 10-4 14 5 14H0zM48 8l-10 13 5 12-6 15h11z" fill="#0c2840"/>
+    <path d="M0 24c3-2 6-1 8 1M48 22c-3-1.5-6-1-8 1.5" stroke="#22d3ee" stroke-width="1.2" stroke-linecap="round" fill="none" opacity="0.75"/>
+    <!-- Translucent glowing jelly dome & flowing ribbons -->
+    <path d="M15 22c0-7 4-11 9-11s9 4 9 11c-2.5 1.8-6 1.8-9 0c-3 1.8-6.5 1.8-9 0z" fill="#a855f7" fill-opacity="0.78" stroke="#67e8f9" stroke-width="1.2"/>
+    <ellipse cx="24" cy="17.5" rx="4.5" ry="2.6" fill="#e0f2fe" fill-opacity="0.88"/>
+    <path d="M19 23c-2.2 6.5 2 11.5-.8 17.5m3.3-17c1 7-1.8 12 .8 18.5m3.4-18.5c2 6.5-1 12.5 1.5 18m3-17.5c1.8 5.5-1.5 10.5.6 16" stroke="#22d3ee" stroke-width="1.35" stroke-linecap="round" fill="none"/>
+    <!-- Photophore spores & glowing polyps -->
+    <circle cx="6.5" cy="25" r="1.4" fill="#67e8f9"/><circle cx="41.5" cy="23" r="1.4" fill="#f0abfc"/>
+    <circle cx="11" cy="15" r="1.1" fill="#a5f3fc"/><circle cx="37" cy="36" r="1.5" fill="#22d3ee"/>
+    <circle cx="14" cy="39" r="1.1" fill="#e879f9"/>
   `),
 
-  // Sea 3: Astral Shimmerfall — Cosmic constellations, falling meteor & stardust
+  // Sea 3: Astral Shimmerfall — Crescent moon, sweeping meteor & prismatic starlight crystals
   3: svgWrap(`
     <defs>
       <linearGradient id="sea3Night" x1="0" y1="0" x2="0" y2="48" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stop-color="#0f172a"/>
-        <stop offset="100%" stop-color="#1e1b4b"/>
+        <stop offset="0%" stop-color="#060918"/>
+        <stop offset="55%" stop-color="#1e1b4b"/>
+        <stop offset="100%" stop-color="#312e81"/>
+      </linearGradient>
+      <linearGradient id="sea3Meteor" x1="6" y1="9" x2="26" y2="21" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#818cf8" stop-opacity="0"/>
+        <stop offset="100%" stop-color="#fef08a"/>
       </linearGradient>
     </defs>
     <rect width="48" height="48" rx="10" fill="url(#sea3Night)"/>
-    <!-- Shooting star / meteor trail -->
-    <path d="M4 10l20 12" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>
-    <path d="M4 10l12 7" stroke="#818cf8" stroke-width="3.5" stroke-linecap="round" stroke-opacity="0.4"/>
-    <circle cx="24" cy="22" r="3" fill="#ffffff" stroke="#facc15" stroke-width="1"/>
-    <!-- Constellation star cluster -->
-    <circle cx="36" cy="10" r="1.5" fill="#ffffff"/>
-    <circle cx="42" cy="18" r="1.8" fill="#fde047"/>
-    <circle cx="34" cy="26" r="1.5" fill="#ffffff"/>
-    <line x1="36" y1="10" x2="42" y2="18" stroke="#818cf8" stroke-width="0.8" stroke-dasharray="2 1"/>
-    <line x1="42" y1="18" x2="34" y2="26" stroke="#818cf8" stroke-width="0.8" stroke-dasharray="2 1"/>
-    <!-- Reflective starlit ocean tide -->
-    <path d="M0 34c8-3 16 3 24 0s16 3 24 0v14H0V34z" fill="#312e81"/>
-    <path d="M0 40c8-2 16 2 24 0s16 2 24 0v8H0v-8z" fill="#4338ca"/>
+    <!-- Nebula veil -->
+    <path d="M4 26q18-16 40-10" stroke="#a855f7" stroke-width="7" stroke-linecap="round" stroke-opacity="0.18" fill="none"/>
+    <!-- Shooting star trail -->
+    <path d="M6 9l20 12" stroke="url(#sea3Meteor)" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="26" cy="21" r="2.2" fill="#ffffff"/>
+    <!-- Crescent moon & stars -->
+    <circle cx="37" cy="11" r="4.5" fill="#fde68a"/>
+    <circle cx="39" cy="9.8" r="4" fill="#0d112b"/>
+    <path d="M11 19l1-2.6L13 19l2.6 1-2.6 1L12 23.6 11 21l-2.6-1z" fill="#e0e7ff"/>
+    <circle cx="19" cy="9" r="1" fill="#fff"/><circle cx="33" cy="22" r="1.1" fill="#a5b4fc"/>
+    <!-- Starglass crystal spires in dark reflective water -->
+    <path d="M0 35c10-2 20 2 48 0v13H0z" fill="#1e1b4b"/>
+    <path d="M12 44l4-16 4 6 4-10 4 20z" fill="#6366f1" stroke="#c7d2fe" stroke-width="0.9" stroke-linejoin="round"/>
+    <path d="M16 28v16M24 24v20" stroke="#e0e7ff" stroke-width="0.7" opacity="0.65"/>
+    <path d="M0 39c9-1.5 18 1.5 27 0s14 1.5 21 0v9H0z" fill="#312e81" fill-opacity="0.85"/>
   `),
 
-  // Sea 4: Forgotten Throne of Atlantis — Submerged classical marble columns & emerald reef
+  // Sea 4: Forgotten Throne of Atlantis — Emerald sunbeams cutting across marble columns & golden core
   4: svgWrap(`
     <defs>
       <linearGradient id="sea4Atlan" x1="0" y1="0" x2="0" y2="48" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stop-color="#064e3b"/>
+        <stop offset="0%" stop-color="#065f46"/>
+        <stop offset="60%" stop-color="#064e3b"/>
         <stop offset="100%" stop-color="#022c22"/>
       </linearGradient>
     </defs>
     <rect width="48" height="48" rx="10" fill="url(#sea4Atlan)"/>
-    <!-- Classical temple arch pediment -->
-    <path d="M8 18l16-8 16 8v3H8v-3z" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
-    <!-- Fluted marble columns -->
-    <rect x="11" y="21" width="5" height="21" rx="1" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1"/>
-    <rect x="21" y="21" width="6" height="21" rx="1" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1"/>
-    <rect x="32" y="21" width="5" height="21" rx="1" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1"/>
-    <!-- Sunken pedestal foundation -->
-    <rect x="6" y="40" width="36" height="6" rx="2" fill="#e2e8f0" stroke="#64748b" stroke-width="1"/>
-    <!-- Emerald current seafoam & kelp vine -->
-    <path d="M10 42c3-8-2-16 2-22" stroke="#10b981" stroke-width="1.8" stroke-linecap="round" fill="none"/>
-    <circle cx="24" cy="14" r="2" fill="#facc15"/>
+    <!-- Underwater sunbeam shafts -->
+    <polygon points="8,0 18,0 26,48 13,48" fill="#a7f3d0" opacity="0.1"/>
+    <polygon points="24,0 32,0 38,48 29,48" fill="#fde68a" opacity="0.1"/>
+    <!-- Temple pediment & fluted marble colonnade -->
+    <path d="M7 18l17-8 17 8v3H7z" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1"/>
+    <path d="M11 17.5l13-6 13 6" fill="none" stroke="#94a3b8" stroke-width="0.8"/>
+    <rect x="10.5" y="21" width="5" height="20" rx="0.8" fill="#e2e8f0" stroke="#94a3b8" stroke-width="0.8"/>
+    <rect x="21.5" y="21" width="5" height="20" rx="0.8" fill="#f8fafc" stroke="#94a3b8" stroke-width="0.8"/>
+    <rect x="32.5" y="21" width="5" height="20" rx="0.8" fill="#e2e8f0" stroke="#94a3b8" stroke-width="0.8"/>
+    <rect x="6" y="40.5" width="36" height="5.5" rx="1.5" fill="#cbd5e1" stroke="#64748b" stroke-width="0.8"/>
+    <!-- Golden Atlantean seal & drifting kelp -->
+    <circle cx="24" cy="14.5" r="2.2" fill="#facc15" stroke="#ca8a04" stroke-width="0.7"/>
+    <path d="M8 43c2.5-6-1.5-12 2-18M39 43c-2-5 1.5-10-1.5-15" stroke="#34d399" stroke-width="1.5" stroke-linecap="round" fill="none" opacity="0.85"/>
   `),
 
-  // Sea 5: Divine Aether Sea — Floating sky-island clouds & lilac horizon
+  // Sea 5: Divine Aether Sea — Floating aerolith sky-island, cascades & pastel cloudsea
   5: svgWrap(`
     <defs>
       <linearGradient id="sea5Aether" x1="0" y1="0" x2="0" y2="48" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stop-color="#701a75"/>
-        <stop offset="100%" stop-color="#1e1b4b"/>
+        <stop offset="0%" stop-color="#3b0764"/>
+        <stop offset="48%" stop-color="#701a75"/>
+        <stop offset="100%" stop-color="#312e81"/>
       </linearGradient>
     </defs>
     <rect width="48" height="48" rx="10" fill="url(#sea5Aether)"/>
-    <!-- Floating sky-island landmass -->
-    <path d="M12 24c4-3 18-3 24 0l-5 12c-4 4-10 4-14 0l-5-12z" fill="#4c1d95" stroke="#a21caf" stroke-width="1.5"/>
-    <path d="M10 24c3-3 12-4 28 0" stroke="#f472b6" stroke-width="2.5" stroke-linecap="round"/>
-    <!-- Soft ethereal clouds drifting below -->
-    <ellipse cx="14" cy="38" rx="10" ry="5" fill="#f5d0fe" fill-opacity="0.8"/>
-    <ellipse cx="32" cy="36" rx="12" ry="6" fill="#f5d0fe" fill-opacity="0.8"/>
-    <ellipse cx="24" cy="40" rx="14" ry="6" fill="#ffffff" fill-opacity="0.9"/>
-    <!-- Celestial wind chimes / sparkle motes -->
-    <circle cx="20" cy="14" r="1.8" fill="#fdf4ff"/>
-    <circle cx="34" cy="12" r="2" fill="#f472b6"/>
+    <circle cx="11" cy="10" r="1.1" fill="#fdf4ff"/><circle cx="38" cy="13" r="1.4" fill="#f9a8d4"/>
+    <!-- Waterfall light streams from floating island -->
+    <path d="M18 28v13M29 29v12" stroke="#bae6fd" stroke-width="1.8" stroke-linecap="round" opacity="0.6"/>
+    <!-- Floating aerolith island & luminous blossom crest -->
+    <path d="M11 21c5-2.5 21-2.5 26 0l-5.5 11.5c-4.5 3.5-10.5 3.5-15 0L11 21z" fill="#4c1d95" stroke="#c084fc" stroke-width="1.1"/>
+    <path d="M9.5 21c5-3.5 24-3.5 29 0c-3 2-26 2-29 0z" fill="#f5d0fe" stroke="#f472b6" stroke-width="0.9"/>
+    <!-- Celestial clouds below -->
+    <ellipse cx="13" cy="39" rx="10" ry="4.5" fill="#f5d0fe" fill-opacity="0.72"/>
+    <ellipse cx="34" cy="38" rx="11" ry="5" fill="#e9d5ff" fill-opacity="0.78"/>
+    <ellipse cx="24" cy="41.5" rx="14" ry="5" fill="#ffffff" fill-opacity="0.9"/>
+    <path d="M24 7l1.2 2.8 2.8 1.2-2.8 1.2L24 15l-1.2-2.8L20 11l2.8-1.2z" fill="#fef9c3"/>
   `),
 
-  // Sea 6: Hellfire Abyss — Smoldering volcano core, molten vents & basalt
+  // Sea 6: Hellfire Abyss — Obsidian volcanic caldera, molten crater & rising golden embers
   6: svgWrap(`
     <defs>
       <linearGradient id="sea6Magma" x1="0" y1="0" x2="0" y2="48" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stop-color="#7f1d1d"/>
+        <stop offset="0%" stop-color="#450a0a"/>
+        <stop offset="55%" stop-color="#7f1d1d"/>
         <stop offset="100%" stop-color="#180404"/>
       </linearGradient>
+      <radialGradient id="sea6Glow" cx="24" cy="20" r="16" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#facc15" stop-opacity="0.55"/>
+        <stop offset="50%" stop-color="#ea580c" stop-opacity="0.25"/>
+        <stop offset="100%" stop-color="#7f1d1d" stop-opacity="0"/>
+      </radialGradient>
     </defs>
     <rect width="48" height="48" rx="10" fill="url(#sea6Magma)"/>
-    <!-- Obsidian volcanic peak -->
-    <path d="M8 44l12-24h8l12 24H8z" fill="#292524" stroke="#44403c" stroke-width="1.5"/>
-    <!-- Glowing molten crater caldera -->
-    <ellipse cx="24" cy="20" rx="6" ry="2.5" fill="#facc15" stroke="#ea580c" stroke-width="1.5"/>
-    <!-- Cascading molten lava rivers -->
-    <path d="M22 22l-4 12 3 10M26 22l3 9-2 13" stroke="#f97316" stroke-width="2.5" stroke-linecap="round"/>
-    <path d="M22 22l-4 12 3 10M26 22l3 9-2 13" stroke="#fef08a" stroke-width="1" stroke-linecap="round"/>
-    <!-- Superheated volcanic ash & embers -->
-    <circle cx="16" cy="12" r="1.5" fill="#fb923c"/>
-    <circle cx="24" cy="8" r="2" fill="#facc15"/>
-    <circle cx="32" cy="14" r="1.5" fill="#ef4444"/>
+    <circle cx="24" cy="20" r="16" fill="url(#sea6Glow)"/>
+    <!-- Jagged basalt ridges -->
+    <path d="M0 44l10-16 6 6 5-15h6l5 13 6-7 10 19z" fill="#1c1917" stroke="#44403c" stroke-width="1"/>
+    <!-- Molten caldera rim & cascading magma rivers -->
+    <ellipse cx="24" cy="19.5" rx="5" ry="2" fill="#fef08a" stroke="#f97316" stroke-width="1.2"/>
+    <path d="M22 21c-1 6-4 11-2 23M26 21c1 5 4 10 2 23" stroke="#ea580c" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+    <path d="M22 21c-1 6-4 11-2 23M26 21c1 5 4 10 2 23" stroke="#fef08a" stroke-width="0.9" stroke-linecap="round" fill="none"/>
+    <circle cx="15" cy="11" r="1.4" fill="#fb923c"/><circle cx="24" cy="8" r="1.8" fill="#fef08a"/><circle cx="33" cy="13" r="1.3" fill="#ef4444"/><circle cx="19" cy="14" r="1" fill="#fde047"/>
   `),
 
-  // Sea 7: Eternal Horizon — Time dilation vortex & prismatic aurora void
+  // Sea 7: Eternal Horizon — Relativistic black hole accretion disc, lens halo & prismatic void
   7: svgWrap(`
     <defs>
       <linearGradient id="sea7Void" x1="0" y1="0" x2="0" y2="48" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stop-color="#090d16"/>
-        <stop offset="100%" stop-color="#020617"/>
+        <stop offset="0%" stop-color="#050814"/>
+        <stop offset="60%" stop-color="#0f172a"/>
+        <stop offset="100%" stop-color="#1e1b4b"/>
       </linearGradient>
+      <radialGradient id="sea7Lens" cx="24" cy="24" r="18" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#67e8f9" stop-opacity="0.5"/>
+        <stop offset="50%" stop-color="#a855f7" stop-opacity="0.24"/>
+        <stop offset="100%" stop-color="#020617" stop-opacity="0"/>
+      </radialGradient>
     </defs>
     <rect width="48" height="48" rx="10" fill="url(#sea7Void)"/>
-    <!-- Outer time dilation ring -->
-    <circle cx="24" cy="24" r="18" stroke="#38bdf8" stroke-width="1.8" stroke-dasharray="4 2" stroke-opacity="0.8" fill="none"/>
-    <circle cx="24" cy="24" r="12" stroke="#c084fc" stroke-width="1.5" stroke-dasharray="3 3" fill="none"/>
-    <!-- Event horizon black hole core -->
-    <circle cx="24" cy="24" r="7" fill="#030712" stroke="#67e8f9" stroke-width="2"/>
-    <!-- Curved spacetime warp spirals -->
-    <path d="M24 6c10 0 18 8 18 18m-36 0c0 10 8 18 18 18" stroke="#a855f7" stroke-width="2" stroke-linecap="round" fill="none"/>
-    <circle cx="24" cy="24" r="2.5" fill="#ffffff"/>
+    <circle cx="24" cy="24" r="18" fill="url(#sea7Lens)"/>
+    <circle cx="10" cy="11" r="1" fill="#e0f2fe"/><circle cx="39" cy="10" r="1.2" fill="#f0abfc"/><circle cx="12" cy="38" r="1.1" fill="#fde68a"/><circle cx="37" cy="37" r="1" fill="#67e8f9"/>
+    <!-- Tilted relativistic accretion rings -->
+    <ellipse cx="24" cy="24" rx="18" ry="6.2" transform="rotate(-24 24 24)" fill="none" stroke="#c084fc" stroke-width="1.5" opacity="0.82"/>
+    <ellipse cx="24" cy="24" rx="14.5" ry="4.8" transform="rotate(-24 24 24)" fill="none" stroke="#67e8f9" stroke-width="1.2" opacity="0.9"/>
+    <!-- Event horizon core & photon ring -->
+    <circle cx="24" cy="24" r="6.8" fill="#020617" stroke="#f0abfc" stroke-width="1.4"/>
+    <circle cx="24" cy="24" r="5.2" fill="#020617" stroke="#fef08a" stroke-width="0.9" opacity="0.85"/>
+    <!-- Vertical light jet accent -->
+    <path d="M24 10v5M24 33v5" stroke="#67e8f9" stroke-width="1.1" stroke-linecap="round" opacity="0.7"/>
   `),
 };
 

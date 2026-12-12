@@ -23,7 +23,7 @@ const realmRows = [
   // Realm 1 additional exotic + mythical
   ['cave_sun_tetra','Shoals Pearl Tetra','uncommon','tetra','oval',.95,45,.25,[12,22],'#7dd3fc','#fef3c7','#38bdf8','hover',1,false,false,true],
   ['cavern_mythic_1','Opal Sovereign Koi','legendary','mythic_koi','oval',2.2,2400,26,[110,175],'#fb7185','#fef08a','#38bdf8','sine_wave',1,true,true,true],
-  // Realm 2: Luminara Abyss Caverns
+  // Realm 2: Stellara Expanse Caverns
   ['cavern_spore_goby','Sporecap Cave Goby','common','darter','oval',.88,36,.35,[12,22],'#34d399','#a7f3d0','#10b981','hover',2,false,false,true],
   ['cavern_uv_eel','Blacklight Cave Eel','rare','eel','eel',1.25,180,2.4,[45,80],'#818cf8','#22d3ee','#c084fc','sine_wave',2,false,false,true],
   ['cavern_mythic_2','Abyssal Crystal Wyrm','legendary','mythic_wyrm','eel',2.45,4800,48,[160,260],'#22d3ee','#c084fc','#34d399','sine_wave',2,true,true,true,[2],{type:'smoke',smokeColor:'#22d3ee',cooldown:4.2,label:'💎 CRYSTAL MIST VEIL!'}],

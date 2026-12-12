@@ -62,7 +62,7 @@ export function createSanctuary(snapshot = {}, now = Date.now()) {
     restored.ownedMusic ||= ['quiet_current'];restored.musicId ||= 'quiet_current';restored.anchors ||= {};
     restored.fish ||= {}; restored.offspring ||= []; restored.nests ||= []; restored.rewards ||= [];
     retireGoldRewards(restored);
-    restored.stats ||= {}; restored.food ||= { basic: 10 }; restored.discoveredGenes ||= []; restored.pairAttempts ||= {}; restored.events ||= [];
+    restored.stats ||= {}; restored.stats.tips ||= 0; restored.food ||= { basic: 10 }; restored.discoveredGenes ||= []; restored.pairAttempts ||= {}; restored.events ||= [];
     restored.ownedDecor ||= {}; restored.ownedBackgrounds ||= ['shoals_dawn']; restored.placements ||= [];
     restored.comfort ||= legacyComfort(snapshot.aquarium);restored.legacyStyles ||= legacyOwnership(snapshot.aquarium,restored.comfort);
     restored.tier = Math.max(restored.tier || 0, clamp(snapshot.upgrades?.personalAquarium || 0, 0, 6));
@@ -84,7 +84,7 @@ export function createSanctuary(snapshot = {}, now = Date.now()) {
       { id: 'starter-grass-right', catalogId: 'shoals_eelgrass', x: .88, y: .91, scale: 1.3, flip: true, layer: 2 },
       { id: 'starter-coral', catalogId: 'shoals_rose_coral', x: .73, y: .9, scale: .9, flip: false, layer: 1 },
     ], fish: {}, offspring: [], nests: [], food: { basic: 10, premium: 0, growth: 0, breeding: 0 }, rewards: [], discoveredGenes: [], pairAttempts: {},
-    stats: { born: 0, mutations: 0, raised: 0, collectedGold: 0, collectedGems: 0, lastGemAt: 0, visitors: 0, likes: 0 },
+    stats: { born: 0, mutations: 0, raised: 0, collectedGold: 0, collectedGems: 0, lastGemAt: 0, visitors: 0, likes: 0, tips: 0 },
     milestones: [], events: [], nextId: 0, legacyTips: 0 };
   const oldDecor = { coral: 'shoals_rose_coral', ruins: 'palace_ivory_columns', crystals: 'void_black_crystals' };
   const paidDecor = new Set([aq.decor?.decoration, ...(aq.ownedStyles || []).filter(id => id.startsWith('decoration:')).map(id => id.slice(11))]);
@@ -242,16 +242,21 @@ function findBreedingPairs(snapshot, state, now, options) {
 
 export function sanctuaryRewardProfile(item){
  const meta=speciesInfo(item),rarity=meta.archived?'common':meta.rarity;
- const rank=({common:0,uncommon:1,rare:2,epic:3,legendary:4,mythic:5})[rarity]||0;
+ const baseRank=({common:0,uncommon:1,rare:2,epic:3,legendary:4,mythic:5})[rarity]||0;
+ const rank=meta.isGodTier?6:meta.isMythic?Math.max(5,baseRank):baseRank;
  const realm=meta.archived?1:clamp(Math.floor(meta.zone||1),1,7);
- return{rarity,realm,speciesId:meta.id,name:meta.name,gems:1+Math.floor((realm-1)/3),gemChance:.0004*realm*(1+rank*.25)};
+ const gemChance=Math.min(.45,Number((.04*(1+(realm-1)*.35)*(1+Math.max(0,rank-4)*.25)).toFixed(4)));
+ return{rarity,realm,speciesId:meta.id,name:meta.name,gems:1+Math.floor((realm-1)/3),gemChance};
 }
 
 function generateRewards(snapshot, state, now, options) {
   const interval = AQUARIUM_LIMITS.rewardInterval;
   const start = Math.max(state.lastRewardAt || now, now - AQUARIUM_LIMITS.offlineMs);
   const first = Math.floor(start / interval) + 1, last = Math.floor(now / interval);
-  const residents = sanctuaryResidents(snapshot, state).filter(item => isResidentFish(item) && speciesInfo(item).rarity === 'legendary');
+  const residents = sanctuaryResidents(snapshot, state).filter(item => {
+    const meta = speciesInfo(item);
+    return isResidentFish(item) && (meta.rarity === 'legendary' || meta.isMythic || meta.isGodTier);
+  });
   for (let epoch = first; epoch <= last; epoch++) {
     const at = epoch * interval, day = Math.floor(at / 86400000);
     if (state.generationDay?.day !== day) state.generationDay = { day, gems: 0 };
@@ -267,7 +272,7 @@ function generateRewards(snapshot, state, now, options) {
         kind = 'gem'; amount = Math.min(profile.gems,AQUARIUM_LIMITS.dailyGems-state.generationDay.gems); state.stats.lastGemAt = at; state.generationDay.gems+=amount;
       }
       if (kind) state.rewards.push({ id: `r-${epoch}-${String(item.instanceId).replace(/[^\w-]/g, '').slice(0, 70)}`, kind, amount, createdAt: at,sourceId:String(item.instanceId),sourceSpeciesId:profile.speciesId,fishName:care.nickname||profile.name,rarity:profile.rarity,realm:profile.realm,
-        x: .1 + randomAt(state, 'reward-x:' + key, options) * .8, y: .56 + randomAt(state, 'reward-y:' + key, options) * .32 });
+        x: .12 + randomAt(state, 'reward-x:' + key, options) * .76, y: .32 + randomAt(state, 'reward-y:' + key, options) * .42 });
     }
   }
   state.lastRewardAt = Math.max(state.lastRewardAt || now, now);

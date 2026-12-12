@@ -155,7 +155,7 @@ function drawShoalsKelp(ctx, r, motion, seed) {
   defs.forEach((d, idx) => { if (d.front) drawBlade(d, idx); });
 }
 
-// 2. Luminara Abyss — Rooted gorgonian sea fan on a short trunk, reticulated ribs, attached cups & few lit polyps
+// 2. Stellara Expanse — Rooted gorgonian sea fan on a short trunk, reticulated ribs, attached cups & few lit polyps
 function drawTrenchSporeFan(ctx, r, motion, seed) {
   const baseY = r * 0.78;
   drawRootedBase(ctx, {
@@ -528,33 +528,29 @@ function drawAtlantisGraspingCoral(ctx, r, motion, seed) {
 
 // 5. Divine Aether Sea — Translucent siphonophore tubes suspended beneath a buoyant crested top float
 function drawAetherSiphonophore(ctx, r, motion, seed) {
-  const baseY = r * 0.80;
-  // Pale aether-silt anchor pebble keeping the organism grounded
-  drawRootedBase(ctx, {
-    type: 'silt',
-    x: 0,
-    y: baseY,
-    width: r * 1.12,
-    height: r * 0.26,
-    light: '#c4c7df',
-    mid: '#878fb5',
-    dark: '#4b5278',
-    seed,
-  });
-
+  const baseY = r * 0.72;
   const bob = motion.reduced ? 0 : Math.sin(motion.t * 0.9 + seed) * r * 0.08;
   const driftX = motion.reduced ? 0 : motion.sway * r * 0.16;
   const floatX = driftX;
   const floatY = -r * 0.86 + bob;
 
-  // Slender pearlescent anchor filament mooring the float to the silt stone
+  // Slender branched holdfast filaments mooring the colony gently in open aether water (no opaque silt dome)
   ctx.save();
-  ctx.strokeStyle = 'rgba(205, 188, 240, 0.55)';
-  ctx.lineWidth = 1.25;
+  ctx.strokeStyle = 'rgba(205, 188, 240, 0.52)';
+  ctx.lineCap = 'round';
+  ctx.lineWidth = 1.2;
   ctx.beginPath();
-  ctx.moveTo(0, baseY - r * 0.08);
-  ctx.bezierCurveTo(driftX * 0.25 - r * 0.12, baseY - r * 0.55, driftX * 0.75 + r * 0.1, floatY + r * 0.58, floatX, floatY + r * 0.18);
+  ctx.moveTo(0, baseY);
+  ctx.bezierCurveTo(driftX * 0.25 - r * 0.12, baseY - r * 0.45, driftX * 0.75 + r * 0.1, floatY + r * 0.56, floatX, floatY + r * 0.18);
   ctx.stroke();
+  for (const s of [-1, 1]) {
+    ctx.strokeStyle = 'rgba(224, 198, 250, 0.48)';
+    ctx.lineWidth = 1.0;
+    ctx.beginPath();
+    ctx.moveTo(0, baseY);
+    ctx.quadraticCurveTo(s * r * 0.14, baseY + r * 0.1, s * r * 0.28, baseY + r * 0.2);
+    ctx.stroke();
+  }
   ctx.restore();
 
   // Five translucent hollow trailing siphonophore tubes hanging from under the float

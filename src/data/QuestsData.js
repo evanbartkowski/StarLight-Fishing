@@ -28,7 +28,7 @@ export const QUEST_POOL = [
     title: 'Bioluminescent Abyss Explorer',
     category: 'fishing',
     icon: '🌌',
-    description: 'Catch 3 fish from Sea 2: Luminara Abyss.',
+    description: 'Catch 3 fish from Sea 2: Stellara Expanse.',
     target: 3,
     rewardCoins: 180,
     rewardXp: 85,

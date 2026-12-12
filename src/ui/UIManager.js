@@ -83,6 +83,7 @@ import { drawTreasureArtwork, treasureSvg } from '../rendering/TreasureArtwork.j
 import { drawRelicArtifact, relicThumbnail } from '../rendering/RelicArtwork.js';
 import { getFirstCatchLore } from '../data/RareCatchLore.js';
 import { TRAP_LOOT_TABLE } from '../systems/TrapSystem.js';
+import { isDocumentFullscreen, setDocumentFullscreen } from './FullscreenController.js';
 import { drawVesselHull, drawVesselForeground, getVesselLayout, VESSEL_NAMES } from '../rendering/VesselRenderer.js';
 import { renderAquariumFamiliarCaptain } from '../systems/EasterEggs.js';
 
@@ -1028,7 +1029,10 @@ export class UIManager {
       if (this.questSystem) {
         this.questSystem.dispatch({ type: 'harvest_traps', count: result.count });
       }
-      this.showToast(`🪤 Harvested ${result.count} trap catches! (+$${result.gold.toLocaleString()} • +${result.xp} XP${result.skeletonPieces > 0 ? ` • +${result.skeletonPieces} Fossil Bones!` : ''})`);
+      const gemPart = result.gems > 0 ? ` • +${result.gems} 💎 Gems!` : '';
+      const cratePart = result.crates > 0 ? ` • +${result.crates} Mystery Crate${result.crates > 1 ? 's' : ''}!` : '';
+      const goldPart = result.gold > 0 ? `+$${result.gold.toLocaleString()}` : '+0g';
+      this.showToast(`🪤 Harvested ${result.count} trap catches! (${goldPart} • +${result.xp} XP${result.skeletonPieces > 0 ? ` • +${result.skeletonPieces} Fossil Bones!` : ''}${cratePart}${gemPart})`);
     } else {
       this.openJournal('traps');
     }
@@ -3541,6 +3545,8 @@ export class UIManager {
       }
 
       const capacity = this.trapSystem.getStorageCapacity();
+      const baitLvl = this.trapSystem.getBaitLevel ? this.trapSystem.getBaitLevel() : 0;
+      const baitTier = this.trapSystem.getBaitTier ? this.trapSystem.getBaitTier() : null;
       const items = this.trapSystem.getStoredItems();
       const realmMult = this.trapSystem.getRealmMultiplier ? this.trapSystem.getRealmMultiplier() : 1;
 
@@ -3549,8 +3555,8 @@ export class UIManager {
         itemsHtml += `
           <div class="empty-trap-box">
             <span style="font-size: 2.5rem; display:inline-block; width:52px; height:52px; margin-bottom:8px;">${MISC_ART.trapPot}</span>
-            <p>Your seabed pots are actively soaking in coastal waters!</p>
-            <p class="empty-sub">Traps passively catch crabs, oysters, and bone fragments every 5 minutes even while in other tabs.</p>
+            <p>Your seabed pots are actively soaking with <strong>${baitTier?.label?.split(' (')[0] || 'Standard Bait'}</strong>!</p>
+            <p class="empty-sub">Upgrade both your pots and Drift Pot Bait in the Tackle Shop to unlock lobsters, crystals, sunken relics, fossil bones, Mystery Crates, and rare gems.</p>
           </div>
         `;
       } else {
@@ -3558,12 +3564,17 @@ export class UIManager {
           const lootDef = TRAP_LOOT_TABLE.find(entry => entry.id === it.id);
           const baseVal = lootDef ? lootDef.value : (it.value || 0);
           const finalVal = Math.round(baseVal * realmMult);
+          const rewardSummary = it.type === 'gem'
+            ? `+${it.gems || lootDef?.gems || 1} Starlight Gem${(it.gems || 1) > 1 ? 's' : ''} • +${it.xp || 0} XP`
+            : it.type === 'crate'
+              ? `Mystery Crate → Inventory • +${it.xp || 0} XP`
+              : `+$${finalVal.toLocaleString()} • +${it.xp || 10} XP`;
           itemsHtml += `
             <div class="trap-item-pill">
               <span class="trap-item-icon">${it.icon || '🦀'}</span>
               <div class="trap-item-info">
                 <strong>${it.name}</strong>
-                <span>+$${finalVal.toLocaleString()} • +${it.xp || 10} XP</span>
+                <span>${rewardSummary}</span>
               </div>
             </div>
           `;
@@ -3576,7 +3587,7 @@ export class UIManager {
           <div class="museum-intro">
             <p class="eyebrow">QUIET WATERS, HIDDEN FINDS</p>
             <h3>Seabed Drift Pots</h3>
-            <p>Let your pots soak while you explore. Collect shellfish, lost coins, and ancient fragments.</p>
+            <p>Let your pots soak while you explore. Upgrade Drift Pot Bait &amp; Rigging in the Shop for rarer catches, Mystery Crates, and Starlight Gems.</p>
           </div>
           <div class="traps-header-info">
             <div class="stat-box">
@@ -3588,8 +3599,8 @@ export class UIManager {
               <span class="stat-value">${items.length} / ${capacity} Catches</span>
             </div>
             <div class="stat-box">
-              <span class="stat-label">Cycle Speed</span>
-              <span class="stat-value">5.0 mins / soak</span>
+              <span class="stat-label">Bait &amp; Rigging</span>
+              <span class="stat-value" style="color: #67e8f9;">Lv. ${baitLvl} · ${baitTier?.label?.split(' (')[0] || 'Standard Bait'}</span>
             </div>
             ${realmMult > 1 ? `
             <div class="stat-box">
@@ -5791,7 +5802,7 @@ export class UIManager {
     const stats = this.saveSystem.data.stats;
     const settings = this.saveSystem.data.settings;
 
-    const modalBody = settingsView({settings,guest:accountManager.isGuest(),profile:captainCosmeticsMarkup(this.saveSystem,accountManager.getCurrentUser()||'Guest captain'),cloudStatus:accountManager.isGuest()?'Guest progress is saved locally in this browser.':accountManager.cloudStatus,cloudPending:accountManager.needsCloudSync(),cloudSession:accountManager.cloudSession,seenEndgame:this.saveSystem.hasSeenEndgame(),dailyStatus:this.saveSystem.getDailyLoginStatus()});
+    const modalBody = settingsView({settings,guest:accountManager.isGuest(),profile:captainCosmeticsMarkup(this.saveSystem,accountManager.getCurrentUser()||'Guest captain'),cloudStatus:accountManager.isGuest()?'Guest progress is saved locally in this browser.':accountManager.cloudStatus,cloudPending:accountManager.needsCloudSync(),cloudSession:accountManager.cloudSession,seenEndgame:this.saveSystem.hasSeenEndgame(),dailyStatus:this.saveSystem.getDailyLoginStatus(),fullscreenActive:isDocumentFullscreen()});
 
     this.openModal('Settings', modalBody);
     bindSettingsCategories(document.querySelector('.harbor-settings'));
@@ -5801,8 +5812,29 @@ export class UIManager {
       if(button){button.hidden=!accountManager.needsCloudSync();button.textContent=accountManager.cloudSession?'Sync pending progress':'Reconnect cloud save';}
       if(status)status.textContent=accountManager.cloudStatus;
     });
+    const fullscreenCheckbox = document.getElementById('setting-fullscreen');
+    const syncFullscreenToggle = () => {
+      if (fullscreenCheckbox) fullscreenCheckbox.checked = isDocumentFullscreen();
+    };
+    document.addEventListener('fullscreenchange', syncFullscreenToggle);
+    document.addEventListener('webkitfullscreenchange', syncFullscreenToggle);
+    fullscreenCheckbox?.addEventListener('change', async (e) => {
+      const targetChecked = e.currentTarget.checked;
+      try {
+        await setDocumentFullscreen(targetChecked);
+        syncFullscreenToggle();
+      } catch {
+        syncFullscreenToggle();
+        this.showToast('Fullscreen is unavailable in this browser.');
+      }
+    });
     const settingsCleanup=this._activeModalCleanup;
-    this._activeModalCleanup=()=>{unwatchCloud();settingsCleanup?.();};
+    this._activeModalCleanup=()=>{
+      document.removeEventListener('fullscreenchange', syncFullscreenToggle);
+      document.removeEventListener('webkitfullscreenchange', syncFullscreenToggle);
+      unwatchCloud();
+      settingsCleanup?.();
+    };
     document.getElementById('btn-upgrade-guest')?.addEventListener('click',()=>openGuestUpgrade(this));
     document.getElementById('btn-recovery-email')?.addEventListener('click',()=>openRecoveryEmail(this));
 
@@ -5921,61 +5953,65 @@ export class UIManager {
     this.activeModal = 'tutorial';
     const modalBody = `
       <div class="tutorial-wrapper">
-        <div class="tutorial-banner">
-          <p>Welcome to Starlight Fishing! Here is your quick-start handbook to mastering the ocean depths, catching exotic species, and avoiding hazards.</p>
-        </div>
-
-        <div class="tutorial-step">
-          <div class="step-num">1</div>
-          <div class="step-text">
-            <h4>Aiming & Casting Arc</h4>
-            <p>Click, tap, or drag backwards from your vessel to adjust your launch trajectory arc. Release to cast your hook! Aim for <strong>luminous hotspots</strong> and surface ripples for rare fish clusters.</p>
+        <div class="tutorial-banner tutorial-banner-rich">
+          <div class="tutorial-banner-art" aria-hidden="true">${MISC_ART.fieldJournalBook}</div>
+          <div>
+            <strong>Master the Seven Starlight Realms</strong>
+            <p>A concise captain's handbook to casting, secret reefs &amp; caverns, Sanctuary collecting, and your celestial companions.</p>
           </div>
         </div>
 
         <div class="tutorial-step">
-          <div class="step-num">2</div>
+          <div class="step-num step-art" aria-hidden="true">${SHOP_ART.fishingRod}</div>
           <div class="step-text">
-            <h4>Steering & Dodging Hazards</h4>
-            <p>As your hook sinks, steer smoothly left and right using your mouse, touch drag, or arrow keys. Maneuver past jagged rocks and prowling predators. <strong>Pulsing red auras</strong> warn of danger!</p>
+            <h4>1. Aim, Cast &amp; Surface Discoveries</h4>
+            <p>Hold and drag on the water to cast. Aim for shimmering <strong>Hotspots</strong> for rare bites, and click passing <strong>bottles, floating flotsam, the Traveling Merchant</strong>, or night <strong>constellation stars</strong>.</p>
           </div>
         </div>
 
         <div class="tutorial-step">
-          <div class="step-num">3</div>
+          <div class="step-num step-art" aria-hidden="true">${JOURNAL_TAB_ART.caverns}</div>
           <div class="step-text">
-            <h4>Reeling & Armor Shields</h4>
-            <p>Reeling starts automatically when your creel is full or at max line depth. <strong>Armor Shields</strong> absorb impacts. If your shields are depleted, colossal obstacles can knock <strong>1 or 2 fish</strong> off your line!</p>
+            <h4>2. Steer, Coral Reefs &amp; Hidden Caverns</h4>
+            <p>Guide your hook with mouse, touch drag, or <strong>A / D / Arrow keys</strong>. Watch for explorable <strong>Coral Reefs</strong> (1–1,000m in Dawnkissed Shores) and deep <strong>Sea Caverns</strong> (~25% spawn) full of rare fauna, Giant Clams, and Explorer Pages.</p>
           </div>
         </div>
 
         <div class="tutorial-step">
-          <div class="step-num">4</div>
+          <div class="step-num step-art" aria-hidden="true">${SHOP_ART.lineArmor}</div>
           <div class="step-text">
-            <h4>Relaxed Rhythm & Calming Lulls</h4>
-            <p>When hauling in rare and legendary titans, a rhythmic tension wave guides your retrieval. Reeling during the gentle <strong>Lull</strong> retrieves faster and smoother. Hazard hits push your hook sideways; reinforced line reduces that knockback by 5% per tier, up to 40%.</p>
+            <h4>3. Reeling Rhythm, Armor &amp; Hazards</h4>
+            <p>Press <strong>Space</strong> or Reel anytime to surface early. <strong>Armor Shields</strong> deflect hazards (and recharge via clean catch streaks at Tier 4+). Reel during calm <strong>Lull</strong> windows on titans, and watch out for Thief fish when overloading your line!</p>
           </div>
         </div>
 
         <div class="tutorial-step">
-          <div class="step-num">5</div>
+          <div class="step-num step-art" aria-hidden="true">${SHOP_ART.seabedTraps}</div>
           <div class="step-text">
-            <h4>Port Upgrades & Crate Vault</h4>
-            <p>Sell your haul from the catch summary or Inventory, then visit the Shop to upgrade <strong>Line Depth, Hook Capacity, and Reel Speed</strong>. Salvaged mystery crates are stored in your Crate Vault for bonus gems, skins, and loot.</p>
+            <h4>4. Gear, Seabed Pots &amp; Crate Vault</h4>
+            <p>Upgrade your <strong>Line, Capacity, Bait &amp; Hull</strong> in the Shop. Deploy <strong>Seabed Drift Pots</strong> and upgrade their <strong>Bait &amp; Rigging</strong> for lobsters, fossils, Mystery Crates, and occasional Gems while you fish.</p>
           </div>
         </div>
 
         <div class="tutorial-step">
-          <div class="step-num">6</div>
+          <div class="step-num step-art" aria-hidden="true">${SHOP_ART.personalAquarium}</div>
           <div class="step-text">
-            <h4>Realms & Boat Companions</h4>
-            <p>Voyage across <strong>7 distinct fantasy ocean realms</strong> to complete your Field Journal. Equip beloved companions like <strong>Gracie the Dolphin</strong> and <strong>Sylus the Shark</strong> to swim and dive with you!</p>
+            <h4>5. Fossils, Relics &amp; Ocean Sanctuary</h4>
+            <p>Complete realm <strong>Fossil Collections</strong> &amp; restore <strong>Cabin Relics</strong> to unlock Aquarium exhibits and Gems. Display your rarest fish in the <strong>Aquarium</strong>, feed or breed them, and collect visitor tips &amp; legendary Gems.</p>
+          </div>
+        </div>
+
+        <div class="tutorial-step">
+          <div class="step-num step-art" aria-hidden="true">${JOURNAL_TAB_ART.crew}</div>
+          <div class="step-text">
+            <h4>6. Vessel Crew, Fleet Radio &amp; Shortcuts</h4>
+            <p>Sail with deck companions (<strong>Angela, Evan, Gracie &amp; Sylus</strong>) and awaken your permanent <strong>Mystery Bond Companion</strong> (box at Lv. 25, hatches at Lv. 35) for gifts and passives. Press <strong>I</strong> for Inventory and <strong>F</strong> anytime for Fullscreen.</p>
           </div>
         </div>
 
         <div class="tutorial-footer">
           <button class="btn btn-secondary" id="btn-practice-first-cast">Practice a guided cast</button>
-          <button class="btn btn-primary" id="btn-tutorial-ready">Let's Fish! 🎣</button>
+          <button class="btn btn-primary" id="btn-tutorial-ready">Let's Fish! ${simpleIcon('sparkle')}</button>
         </div>
       </div>
     `;

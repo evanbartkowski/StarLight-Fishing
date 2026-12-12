@@ -36,7 +36,7 @@ export const FANTASY_SEAS = [
   },
   {
     id: 2,
-    name: 'Luminara Abyss',
+    name: 'Stellara Expanse',
     subtitle: 'Life Beyond the Last Light',
     icon: '🔮',
     coordinates: "28° 44' N, 64° 19' W",

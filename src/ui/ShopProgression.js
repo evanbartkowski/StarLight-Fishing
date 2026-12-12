@@ -7,7 +7,7 @@ export const EQUIPMENT_GROUPS = [
   { id:'exploration', name:'Explore deeper', ids:['lineLength','abyssalLantern','treasureSonar','fossilRadar','nauticalAstrolabe'] },
   { id:'handling', name:'Steering & protection', ids:['reelPower','hookAgility','highTensionLine','lineArmor'] },
   { id:'hauls', name:'Bigger & better hauls', ids:['hookCapacity','tackleBox','lureLuck'] },
-  { id:'harbor', name:'Boat & harbor', ids:['fishingRod','boatVessel','seabedTraps','personalAquarium','maritimeRadio'] },
+  { id:'harbor', name:'Boat & harbor', ids:['fishingRod','boatVessel','seabedTraps','seabedTrapBait','personalAquarium','maritimeRadio'] },
   { id:'legacies', name:'Legacies of the Seven Seas', ids:Object.values(UPGRADE_DEFINITIONS).filter(u=>u.endgame).map(u=>u.id) },
 ];
 const retiredCaveGear = new Set(['hollowLine','hollowLantern','crystalLure','echoLure','hollowPressure','hollowReel']);

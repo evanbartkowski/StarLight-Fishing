@@ -71,6 +71,7 @@ export class MinimapUI {
                 <stop offset="0%" stop-color="${currentSea.topColor}" stop-opacity="0.35"/>
                 <stop offset="100%" stop-color="${currentSea.bottomColor}" stop-opacity="0"/>
               </radialGradient>
+              <clipPath id="chart-medallion-clip"><circle cx="0" cy="0" r="14.5"/></clipPath>
             </defs>
             <rect width="760" height="380" fill="url(#chart-lines)"/>
             <!-- Contour bathymetric lines -->
@@ -91,9 +92,14 @@ export class MinimapUI {
                 <path d="${marker.path}" transform="translate(${x} ${y})" fill="${marker.shore}" fill-opacity="${unlockedSeas.includes(sea.id) ? .95 : .5}" stroke="${isSelected ? '#f4e6bd' : '#4c5d67'}" stroke-width="2.5"/>
                 <path class="realm-landmass" transform="translate(${x} ${y}) scale(.84)" d="${marker.path}" fill="${fillCol}" fill-opacity="${unlockedSeas.includes(sea.id) ? 1 : .55}" stroke="${marker.contour}" stroke-width="1.4"/>
                 <path d="${marker.detail}" transform="translate(${x} ${y})" fill="none" stroke="${marker.contour}" stroke-width="1.4" stroke-linecap="round" opacity=".8"/>
-                <circle cx="${x}" cy="${y}" r="9" fill="#102a39" fill-opacity=".75" stroke="${marker.shore}" stroke-width="1.4"/>
-                <text x="${x}" y="${y+3.5}" text-anchor="middle" fill="#f3e7c6" font-size="10" font-weight="bold">${sea.id}</text>
-                <text x="${x}" y="${y+53}" text-anchor="middle" fill="#513821" font-size="10">${sea.name.split(',')[0]}</text>
+                <circle cx="${x}" cy="${y}" r="16" fill="#0d1f2d" stroke="${marker.shore}" stroke-width="1.6"/>
+                <g transform="translate(${x} ${y})" opacity="${unlockedSeas.includes(sea.id) ? 1 : .68}">
+                  <g clip-path="url(#chart-medallion-clip)"><svg x="-15" y="-15" width="30" height="30" viewBox="0 0 48 48">${(REALM_ART[sea.id] || '').replace(/^<svg[^>]*>|<\/svg>$/gi, '')}</svg></g>
+                  <circle cx="0" cy="0" r="14.5" fill="none" stroke="${isSelected ? '#fde68a' : '#ffffff44'}" stroke-width="1"/>
+                  <circle cx="-12" cy="-12" r="6.5" fill="#0f2334" stroke="${marker.shore}" stroke-width="1.1"/>
+                  <text x="-12" y="-8.8" text-anchor="middle" fill="#f8eccb" font-size="8.5" font-weight="bold">${sea.id}</text>
+                </g>
+                <text x="${x}" y="${y+53}" text-anchor="middle" fill="#513821" font-size="10" font-weight="600">${sea.name.split(',')[0]}</text>
               </g>`;
             }).join('')}
             <text x="365" y="355" text-anchor="middle" fill="#7e5733" font-family="Georgia,serif" font-size="16" font-style="italic">The Seven Seas of Starlight</text>

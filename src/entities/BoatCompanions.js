@@ -15,6 +15,7 @@ export class ShipsCat {
     this.isPurring = false;
     this.hasMorningGift = false;
     this.lastGiftDay = -1;
+    this.giftDayCooldown = 1;
     this.pendingGift = null;
     this.petCount = 0;
     this.hasTinyRod = false;
@@ -28,7 +29,7 @@ export class ShipsCat {
     return this.swimAdventure;
   }
 
-  update(dt) {
+  update(dt, playerLevel = 1, unlockedSeas = [1]) {
     const sec = dt / 1000;
     this.tailTimer += sec * 2.5;
 
@@ -74,17 +75,25 @@ export class ShipsCat {
     }
   }
 
-  // Once every in-game morning (DAWN), paws up a gift
-  checkMorningGift(timeOfDay, dayCount) {
+  // Less frequent, randomized dawn gifts scaled to player level & realm progression
+  checkMorningGift(timeOfDay, dayCount, playerLevel = 1, unlockedSeas = [1]) {
     if (timeOfDay === 'DAWN' && dayCount !== this.lastGiftDay && !this.hasMorningGift) {
+      if (this.lastGiftDay >= 0 && (dayCount - this.lastGiftDay) < (this.giftDayCooldown || 2)) {
+        return;
+      }
       this.lastGiftDay = dayCount;
+      this.giftDayCooldown = 2 + Math.floor(Math.random() * 3); // Every 2-4 in-game dawns
       this.hasMorningGift = true;
+      const lvl = Math.max(1, Number(playerLevel) || 1);
+      const highestSea = Math.max(1, ...(Array.isArray(unlockedSeas) ? unlockedSeas.map(s => parseInt(s, 10) || 1) : [1]));
+      const baseValue = Math.round((160 + lvl * 44) * (1 + (highestSea - 1) * 0.45));
+      const crateRank = highestSea >= 6 ? 4 : highestSea >= 4 ? 3 : highestSea >= 2 ? 2 : 1;
       const gifts = [
-        { name: 'Drift Shell', icon: '🐚', value: 25 },
-        { name: 'Sea Glass', icon: '💎', value: 35 },
-        { name: 'Lucky Pebble', icon: '🪨', value: 20 },
-        { name: 'Silver Herring Bait', icon: '🐟', value: 40 },
-        { name: 'Golden Scallop', icon: '🦪', value: 50 },
+        { name: 'Golden Scallop Sovereign', icon: '🦪', value: Math.round(baseValue * 1.35) },
+        { name: 'Starlight Sea-Glass Shard', icon: '💎', value: Math.round(baseValue * 0.85), gems: lvl >= 32 ? 3 : lvl >= 14 ? 2 : 1 },
+        { name: 'Sealed Sunken Crate', icon: '📦', value: Math.round(baseValue * 0.65), crateRank },
+        { name: 'Abyssal Pearl Cameo', icon: '✨', value: Math.round(baseValue * 0.9), treasure: { id: 'cat_pearl_cameo', name: 'Abyssal Pearl Cameo', rarity: 'rare', category: 'treasure', value: Math.round(baseValue * 1.1) } },
+        { name: 'Captain’s Satin Purse', icon: '🪙', value: Math.round(baseValue * 1.55) },
       ];
       this.pendingGift = gifts[Math.floor(Math.random() * gifts.length)];
     }
@@ -351,6 +360,7 @@ export class PerchingPelican {
     this.flapTimer = 0;
     this.isFlapping = false;
     this.diveTimer = 0;
+    this.nextDiveDelay = 280 + Math.random() * 260;
     this.isDiving = false;
     // Rare sky-soaring laps above the vessel
     this.skyFlight = null;
@@ -362,7 +372,7 @@ export class PerchingPelican {
     return this.skyFlight;
   }
 
-  update(dt) {
+  update(dt, playerLevel = 1, unlockedSeas = [1]) {
     const sec = dt / 1000;
     this.flapTimer += sec;
     if (this.skyFlight) {
@@ -399,13 +409,53 @@ export class PerchingPelican {
       }
     }
 
-    // At high trust (>= 70), pelican occasionally dives to retrieve a treasure
+    // At high trust (>= 70), pelican occasionally dives on randomized less-frequent intervals to retrieve scaled rewards
     if (this.trust >= 70 && !this.isDiving) {
       this.diveTimer += sec;
-      if (this.diveTimer > 180) { // every ~3 minutes
+      if (this.diveTimer >= (this.nextDiveDelay || 320)) {
         this.diveTimer = 0;
-        if (Math.random() < 0.6) {
-          return { type: 'retrieve', value: 80 + Math.floor(Math.random() * 60) };
+        this.nextDiveDelay = 300 + Math.random() * 270; // 5 to 9.5 minutes randomized
+        if (Math.random() < 0.72) {
+          const lvl = Math.max(1, Number(playerLevel) || 1);
+          const highestSea = Math.max(1, ...(Array.isArray(unlockedSeas) ? unlockedSeas.map(s => parseInt(s, 10) || 1) : [1]));
+          const baseGold = Math.round((210 + lvl * 48) * (1 + (highestSea - 1) * 0.48));
+          const crateRank = highestSea >= 6 ? 4 : highestSea >= 4 ? 3 : highestSea >= 2 ? 2 : 1;
+          const roll = Math.random();
+          if (roll < 0.22) {
+            return {
+              type: 'retrieve',
+              label: 'a radiant Starlight Gem cache',
+              value: Math.round(baseGold * 0.9),
+              gems: lvl >= 32 ? 2 : 1,
+            };
+          }
+          if (roll < 0.48) {
+            return {
+              type: 'retrieve',
+              label: 'a salvaged Mystery Crate',
+              value: Math.round(baseGold * 0.75),
+              crateRank,
+            };
+          }
+          if (roll < 0.72) {
+            return {
+              type: 'retrieve',
+              label: 'a Sunken Corsair Relic',
+              value: Math.round(baseGold * 0.85),
+              treasure: {
+                id: 'pelican_corsair_relic',
+                name: 'Pelican-Salvaged Pearl Brooch',
+                rarity: 'rare',
+                category: 'treasure',
+                value: Math.round(baseGold * 1.15),
+              },
+            };
+          }
+          return {
+            type: 'retrieve',
+            label: 'a gleaming trove of sunken gold',
+            value: Math.round(baseGold * (1.25 + Math.random() * 0.35)),
+          };
         }
       }
     }

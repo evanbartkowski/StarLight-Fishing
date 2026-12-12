@@ -9,7 +9,7 @@ export function fishHitProfile(species) {
   let parts;
   if (id === 'easter_misleading_monster') parts = [[-13, 0, 13, 0, 7]];
   else if (id === 'moonlit_koi') parts = [[-9, 0, 36, 0, 10], [-45, 1, -9, 0, 12]];
-  else if (shape === 'mermaid') parts = [[-55, 13, -32, 12, 13], [-32, 17, 9, 10, 8], [9, 6, 34, -6, 9], [41, -12, 41, -12, 10], [35, -1, 59, 0, 3]];
+  else if (shape === 'mermaid') parts = [[-64, 3, -44, 3, 12], [-44, 3, -6, 4, 9], [-6, 4, 24, 1, 8], [26, -9, 38, -10, 9], [16, 4, 42, 7, 4]];
   else if (id === 'realm_7_deep_1') parts = [[-22, 0, 22, 0, 19]];
   else if (shape === 'seahorse') parts = [[-7, -16, -6, 9, 10], [1, -25, 17, -17, 7], [-5, 14, 7, 27, 6]];
   else if (/world_serpent|void_wyrm|star_ribbon|ribbon|eel|sea_snake|marine_worm/.test(shape)) parts = [[-49, 1, -14, 0, 9], [-14, 0, 29, 0, 11]];

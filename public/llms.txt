@@ -10,7 +10,7 @@
 
 ## Seven Enchanted Ocean Realms
 1. **Dawnkissed Shores**: Peaceful coastal shallows with coral gardens and vibrant starting species.
-2. **Luminara Abyss**: Abyssal midnight depths glowing with bioluminescent fauna and rare jellyfish.
+2. **Stellara Expanse**: Abyssal midnight depths glowing with bioluminescent fauna and rare jellyfish.
 3. **Astral Shimmerfall**: Starlit celestial waters showered with falling meteorites and prism-fin fish.
 4. **Forgotten Throne of Atlantis**: Ancient submerged temples, marble columns, and restorable civilization relics.
 5. **Divine Aether Sea**: Floating cloud islands, aerial currents, and wind-blown mythical catches.

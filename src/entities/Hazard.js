@@ -59,7 +59,8 @@ export class Hazard {
     this._stingSpawnTimer = 0;
   }
 
-  update(dt, worldWidth, hook = null) {
+  update(dt, worldWidth, hook = null, viewContext = null) {
+    if (this.expired) return;
     const deltaSec = dt / 1000;
     this.timer += this.pulseSpeed * deltaSec;
 
@@ -92,23 +93,27 @@ export class Hazard {
     this.smoothFacing += (this.facing - this.smoothFacing) * Math.min(1, turnRate * deltaSec);
     if (updateAttack(this, dt, hook, worldWidth)) return;
     if (this.behavior.motion === 'falling') {
-      // Two-phase natural fall: 0.95s visible tremor/debris telegraph at ceiling anchor, then tumbling plunge.
-      if (this._fallCycle === undefined) {
-        this._fallCycle = (this.timer % 3.6);
+      // Smooth continuous slow fall (always slower than line descent): falls before entering screen
+      // and disappears forever once it passes off-screen below instead of respawning at homeY.
+      const fallSpeed = 46 + (Math.round(Math.abs(this.homeX || 0)) % 14); // 46..59 px/s (< 126+ px/s line descent)
+      const spinDir = ((Math.round(this.homeX || 0) % 2) === 0 ? 1 : -1);
+      this.fallTelegraph = 0;
+      this.fallSpin = (this.fallSpin || 0) + spinDir * 0.62 * deltaSec;
+      this.y += fallSpeed * deltaSec;
+      const camY = viewContext?.cameraY;
+      const vh = viewContext?.viewportHeight || 900;
+      const margin = this.radius * 2 + 48;
+      if (Number.isFinite(camY)) {
+        const screenY = this.y - camY;
+        if (screenY >= -margin && screenY <= vh + margin) {
+          this._hasEnteredScreen = true;
+        }
+        if (this._hasEnteredScreen && screenY > vh + margin + 24) {
+          this.expired = true;
+        }
       }
-      this._fallCycle = (this._fallCycle + deltaSec) % 3.6;
-      const telegraphWindow = 0.95;
-      if (this._fallCycle < telegraphWindow) {
-        this.y = this.homeY;
-        this.fallTelegraph = this._fallCycle / telegraphWindow;
-        this.fallSpin = Math.sin(this._fallCycle * 26) * 0.05;
-      } else {
-        const dropElapsed = this._fallCycle - telegraphWindow;
-        const speed = Math.min(185, 85 + dropElapsed * 95);
-        this.y = this.homeY + Math.min(420, dropElapsed * speed);
-        this.fallTelegraph = 0;
-        const spinDir = ((Math.round(this.homeX) % 2) === 0 ? 1 : -1);
-        this.fallSpin = spinDir * dropElapsed * 0.65;
+      if (Number.isFinite(viewContext?.maxWorldY) && this.y > viewContext.maxWorldY + margin) {
+        this.expired = true;
       }
       return;
     }
@@ -288,6 +293,7 @@ export class Hazard {
   }
 
   intersectsHook(x, y, hookRadius) {
+    if (this.expired) return false;
     const shotIndex = this.shots?.findIndex(shot => Math.hypot(shot.x - x, shot.y - y) < hookRadius + 7) ?? -1;
     if (shotIndex >= 0) { this.shots.splice(shotIndex, 1); return true; }
     if (this.behavior.pulseHazard && this.timer % 6 < 3.5) return false;
@@ -1177,12 +1183,6 @@ export class Hazard {
         ctx.closePath(); ctx.fill(); ctx.stroke();
         // Gilded runic band
         ctx.fillStyle = '#facc15'; ctx.fillRect(-r * 0.26, -r * 0.05, r * 0.52, r * 0.12);
-        // Floating cloud puffs
-        ctx.fillStyle = 'rgba(240, 171, 252, 0.4)';
-        ctx.beginPath();
-        ctx.arc(-r * 0.35, r * 0.2 + Math.sin(this.timer * 2) * 3, r * 0.22, 0, Math.PI * 2);
-        ctx.arc(r * 0.35, r * 0.15 + Math.cos(this.timer * 2) * 3, r * 0.2, 0, Math.PI * 2);
-        ctx.fill();
         ctx.restore();
       }
     } else {
@@ -1393,6 +1393,7 @@ export class Hazard {
   }
 
   render(ctx, cameraY = 0) {
+    if (this.expired) return;
     const drawY = this.y - cameraY;
     ctx.save();
     ctx.translate(this.x, drawY);

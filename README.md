@@ -26,7 +26,7 @@ Fishing lines upgrade from **60 m down to 3,000 m**. Chartering each new realm u
 | Realm | Charter Fee | Base Common Value | XP Multiplier |
 | --- | ---: | ---: | ---: |
 | 1. Dawnkissed Shores | Free | $10 | 1x |
-| 2. Luminara Abyss | $4,000 | $22 | 1.25x |
+| 2. Stellara Expanse | $4,000 | $22 | 1.25x |
 | 3. Astral Shimmerfall | $18,000 | $42 | 1.55x |
 | 4. Forgotten Throne of Atlantis | $55,000 | $68 | 1.9x |
 | 5. Divine Aether Sea | $165,000 | $103 | 2.35x |

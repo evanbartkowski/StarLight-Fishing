@@ -11,12 +11,12 @@ const design = (style, rarity, hairColors, tail, light, fin, bodice, accessory, 
   });
 
 export const MERMAID_DESIGNS = Object.freeze({
-  // Reference 1 inspired: luminous seafoam/cyan hair, yellow blossom clip, sunny gold bandeau, teal scaled tail
+  // Reference 1 inspired: luminous seafoam/cyan hair, yellow blossom clip, sunny gold shells, teal scaled tail
   realm_4_sunken_coral_mermaid: design(
     'lagoon', 'common',
     ['#1fe3c8', '#ff6ca8', '#38bdf8', '#6ee7b7'],
     '#1f8b9b', '#8ce3da', '#45d0d2', '#f5b82e', 'flower', '#ffe5d4',
-    { bodiceType: 'bandeau', bodiceTrim: '#fde047', waistTrim: '#5eead4', eye: '#3b9eff' },
+    { bodiceType: 'shells', bodiceTrim: '#fef08a', waistTrim: '#5eead4', eye: '#3b9eff' },
   ),
   // Reference 2 inspired: flowing golden-amber & hibiscus hair, pink flowers & sparkles, pink shell bodice, green & pastel pink veined fin
   realm_4_atlantean_royal_mermaid: design(

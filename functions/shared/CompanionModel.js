@@ -54,11 +54,11 @@ export function advanceCompanion(current, level, action, random, preferences = {
       if (!preferences.giftId || (state.discovery?.id !== preferences.giftId && state.lastDiscovery?.id !== preferences.giftId)) throw new Error('failed-precondition');
       if (state.discovery?.id === preferences.giftId) {
         state.lastDiscovery = { ...state.discovery }; state.discovery = null;
-        state.nextDiscoveryAt = now + discoveryDelay(state.discoverySerial);
+        state.nextDiscoveryAt = now + discoveryDelay(state.discoverySerial, null, now);
       }
     } else if (now && state.revealed && !state.discovery) {
-      if (!state.nextDiscoveryAt) state.nextDiscoveryAt = now + discoveryDelay(state.discoverySerial);
-      else if (now >= state.nextDiscoveryAt) state.discovery = makeDiscovery(state.outcome, ++state.discoverySerial, random());
+      if (!state.nextDiscoveryAt) state.nextDiscoveryAt = now + discoveryDelay(state.discoverySerial, null, now);
+      else if (now >= state.nextDiscoveryAt) state.discovery = makeDiscovery(state.outcome, ++state.discoverySerial, random(), level, context.seaId || 1);
     }
   } else if (['collect', 'evolution-acknowledge'].includes(action)) throw new Error('failed-precondition');
   return state;
