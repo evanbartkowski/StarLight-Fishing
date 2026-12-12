@@ -14,7 +14,7 @@ import {beginAquariumEditing,finishAquariumEditing,updateLayoutStatus} from './A
 import {FishNameplate,hoveredFish} from './FishNameplate.js';
 import { sanctuaryPreview } from '../rendering/SanctuaryArtwork.js';
 import { SANCTUARY_DECOR as DECOR, SANCTUARY_BACKGROUNDS as BACKGROUNDS, SANCTUARY_FOODS as FOODS, SANCTUARY_MUSIC as MUSIC, SANCTUARY_GENES as GENES, SANCTUARY_TIERS as TIERS, SANCTUARY_REALMS as REALMS } from '../../functions/shared/SanctuaryCatalog.js';
-import { createSanctuary, sanctuaryPrestige, growthFraction, preferredFood, breedingStatus, speciesInfo } from '../../functions/shared/SanctuaryModel.js';
+import { createSanctuary, sanctuaryPrestige, growthFraction, preferredFood, breedingStatus, speciesInfo, liveTipJarSnapshot } from '../../functions/shared/SanctuaryModel.js';
 import { specimenThumbnail } from './SpecimenArtwork.js';
 import { accountManager } from '../systems/AccountManager.js';
 import { aquariumAction } from '../systems/SocialFirebase.js';
@@ -42,7 +42,7 @@ export class SanctuaryPage {
  constructor(ui,options){Object.assign(this,{ui,options,save:ui.saveSystem,visitor:!!options.host,selectedFood:'basic',shopKind:'decor',realmFilter:0,returnFocus:document.activeElement,abort:new AbortController()});this.controller=new SanctuaryController(this.save);}
  async open(){
   this.ui.closeModal();this.oldModal=null;document.getElementById('modal-overlay').className='modal-overlay-hidden';this.ui.aquariumOpen=true;this.ui.activeModal='aquarium';this.ui.sanctuaryPage=this;
-  this.root=document.createElement('section');this.root.id='aquarium-page';this.root.setAttribute('aria-label',this.visitor?'Visiting aquarium':'Your ocean sanctuary');this.root.innerHTML=`<canvas id="aquarium-canvas" tabindex="0" aria-label="Aquarium. Resident and reward controls are also available in the panels."></canvas><header class="aq-header"><div class="aq-stats-group"><div id="aq-wallet" class="aq-wallet" aria-label="Aquarium stats"></div><span id="aq-host-name" hidden></span><p id="aq-subtitle"></p></div><div class="aq-header-actions">${button('Return to sea','id="aq-exit"')}${button(icon('music')+' Music','data-panel="music"')}${button('Fullscreen','id="aq-fullscreen"')}<div class="aq-visit-stack">${button('Visit / share','data-panel="social"')}<button type="button" id="aq-tip-jar" class="aq-tip-jar" aria-label="Gold Tip Jar"></button></div></div></header><div id="aq-status" role="status" aria-live="polite">Opening your sanctuary…</div><div id="aq-visitor-empty" class="aq-empty-visitors" hidden><strong>A quiet aquarium</strong>This captain hasn’t placed any catches on display yet.</div><aside id="aq-panel" class="aq-panel" hidden></aside><nav class="aq-dock" aria-label="Aquarium tools">${(this.visitor?['residents','social','photo']:['residents','pantry','shop','edit','collection','upgrade','photo']).map(id=>button(`${icon(id)}<span>${id[0].toUpperCase()+id.slice(1)}</span>`,`data-panel="${id}"`)).join('')}</nav><div id="aq-feed-indicator" class="aq-feed-indicator" hidden></div><div class="aq-photo-controls" hidden>${button('Back to aquarium','id="aq-photo-back"')}${button('Save photograph','id="aq-download"')}</div>`;
+  this.root=document.createElement('section');this.root.id='aquarium-page';this.root.setAttribute('aria-label',this.visitor?'Visiting aquarium':'Your ocean sanctuary');this.root.innerHTML=`<canvas id="aquarium-canvas" tabindex="0" aria-label="Aquarium. Resident and reward controls are also available in the panels."></canvas><header class="aq-header"><div class="aq-stats-group"><div id="aq-wallet" class="aq-wallet" aria-label="Aquarium stats"></div><span id="aq-host-name" hidden></span><p id="aq-subtitle"></p></div><div class="aq-header-actions">${button('Return to sea','id="aq-exit"')}${button(icon('music')+' Music','data-panel="music"')}${button('Fullscreen','id="aq-fullscreen"')}${button('Visit / share','data-panel="social"')}<button type="button" id="aq-tip-jar" class="aq-tip-jar" aria-label="Gold Tip Jar"></button></div></header><div id="aq-status" role="status" aria-live="polite">Opening your sanctuary…</div><div id="aq-visitor-empty" class="aq-empty-visitors" hidden><strong>A quiet aquarium</strong>This captain hasn’t placed any catches on display yet.</div><aside id="aq-panel" class="aq-panel" hidden></aside><nav class="aq-dock" aria-label="Aquarium tools">${(this.visitor?['residents','social','photo']:['residents','pantry','shop','edit','collection','upgrade','photo']).map(id=>button(`${icon(id)}<span>${id[0].toUpperCase()+id.slice(1)}</span>`,`data-panel="${id}"`)).join('')}</nav><div id="aq-feed-indicator" class="aq-feed-indicator" hidden></div><div class="aq-photo-controls" hidden>${button('Back to aquarium','id="aq-photo-back"')}${button('Save photograph','id="aq-download"')}</div>`;
   document.body.append(this.root);if(!this.visitor)this.lifeNotices=new SanctuaryLifeNotices(this.root,this.controller.key);this.blocked=[];for(const el of document.body.children){if(el!==this.root&&el.id!=='realm-cloud-transition'){this.blocked.push([el,el.inert]);el.inert=true;}}
   this.fullscreen=aquariumFullscreen(this);
   this.root.addEventListener('click',e=>this.click(e));this.root.addEventListener('keydown',e=>this.key(e),{signal:this.abort.signal});
@@ -51,7 +51,7 @@ export class SanctuaryPage {
   for(const b of this.root.querySelectorAll('[data-panel]'))b.disabled=true;
   if(this.visitor){const snapshot={aquarium:{tier:1,slottedItemIds:[]},inventory:[]};this.source={state:createSanctuary(snapshot),items:[],now:()=>Date.now()};}
   else{this.controller.state=createSanctuary(this.save.data);this.source=this.controller;this.refresh();}
-  this.scene=new SanctuaryScene(this.root.querySelector('canvas'),this.source);this.root.querySelector('#aq-exit').focus();
+  this.scene=new SanctuaryScene(this.root.querySelector('canvas'),this.source,{onLayout:()=>this.syncFrameInsets()});this.syncFrameInsets();this.root.querySelector('#aq-exit').focus();
   this.root.querySelector('#aq-status').textContent=this.visitor?'Finding this captain’s aquarium…':'Updating your saved aquarium…';
   try{
    if(this.visitor){
@@ -64,7 +64,7 @@ export class SanctuaryPage {
     try{await this.controller.open();}catch(error){this.offline=true;this.controller.state=createSanctuary(this.save.data);this.message(`Saved view · ${error.message}`);}
     if(!this.root.isConnected){this.controller.close();return;}this.source=this.controller;this.unsubscribe=this.controller.subscribe(()=>{this.refresh();if(this.panelName&&!this.editor&&this.panelName!=='social')this.panel(this.panelName,true);});
    }
-   this.scene.setSource(this.source);this._knownRewards=(this.state?.rewards||[]).length;this.nameplate=new FishNameplate(this.scene.canvas,{container:this.root,id:'aquarium-fish-nameplate'});this.scene.onHoverFrame=()=>{if(!this.hoverPoint||this.drag||this.photoActive){this.nameplate.hide();return;}const fish=hoveredFish([...this.scene.actors.values()].map(a=>a.fish).filter(Boolean),this.hoverPoint.x,this.hoverPoint.y);if(!fish){this.nameplate.hide();return;}const pos=this.scene.pointToScreen(fish.x,fish.y),actor=[...this.scene.actors.values()].find(a=>a.fish===fish);this.nameplate.show({...fish,x:pos.x,y:pos.y,scale:(fish.scale||1)*pos.scale},{width:this.scene.w,height:this.scene.h,name:this.state.fish?.[actor?.id]?.nickname});};this.preparing=false;delete this.root.dataset.loading;for(const b of this.root.querySelectorAll('[data-panel]'))b.disabled=false;this.bindCanvas();this.dragController=new SanctuaryDrag(this);this.refresh();if(!this.offline)this.root.querySelector('#aq-status').textContent='';soundManager.startSanctuaryAmbient?.();soundManager.startSanctuaryMusic(this.state.musicId||'quiet_current');this.root.querySelector('#aq-exit').focus();if(!this.visitor&&!this.state.tier)this.panel('upgrade');else if(!this.visitor&&localStorage.getItem(this.controller.key+'_aquarium_layout_draft'))this.panel('edit');
+   this.scene.setSource(this.source);this._knownRewards=(this.state?.rewards||[]).length;this.nameplate=new FishNameplate(this.scene.canvas,{container:this.root,id:'aquarium-fish-nameplate'});this.scene.onHoverFrame=()=>{if(!this.hoverPoint||this.drag||this.photoActive){this.nameplate.hide();return;}const fish=hoveredFish([...this.scene.actors.values()].map(a=>a.fish).filter(Boolean),this.hoverPoint.x,this.hoverPoint.y);if(!fish){this.nameplate.hide();return;}const pos=this.scene.pointToScreen(fish.x,fish.y),actor=[...this.scene.actors.values()].find(a=>a.fish===fish);this.nameplate.show({...fish,x:pos.x,y:pos.y,scale:(fish.scale||1)*pos.scale},{width:this.scene.w,height:this.scene.h,name:this.state.fish?.[actor?.id]?.nickname});};this.preparing=false;delete this.root.dataset.loading;for(const b of this.root.querySelectorAll('[data-panel]'))b.disabled=false;this.bindCanvas();this.dragController=new SanctuaryDrag(this);this.refresh();this.startTipJarTicker();if(!this.offline)this.root.querySelector('#aq-status').textContent='';soundManager.startSanctuaryAmbient?.();soundManager.startSanctuaryMusic(this.state.musicId||'quiet_current');this.root.querySelector('#aq-exit').focus();if(!this.visitor&&!this.state.tier)this.panel('upgrade');else if(!this.visitor&&localStorage.getItem(this.controller.key+'_aquarium_layout_draft'))this.panel('edit');
   }catch(error){this.message(error.message);const panel=this.root.querySelector('#aq-panel');panel.hidden=false;panel.innerHTML=`<h2>The current is quiet</h2><p>${esc(error.message)}</p>${button('Try again','id="aq-retry"')}`;panel.querySelector('#aq-retry').onclick=()=>openSanctuary(this.ui,this.options);}
   return this;
  }
@@ -85,20 +85,105 @@ export class SanctuaryPage {
   const rewardsCount=(this.state.rewards||[]).length;
   if(!this.preparing&&!this.visitor&&this._knownRewards!==undefined&&rewardsCount>this._knownRewards)this.message('A legendary resident left a Luminous Gem in your tank!','success','Gem Discovered');
   this._knownRewards=rewardsCount;
-  const tips=this.visitor?Math.max(0,Math.floor(this.exhibit?.tipCount??this.state.stats?.tips??0)):Math.max(0,Math.floor(this.state.stats?.tips||0));
+  this.renderTipJar(false);
+  this.syncFrameInsets();
+ }
+ syncFrameInsets(){
+  if(!this.root?.isConnected||!this.scene)return;
+  const box=this.scene.canvas.getBoundingClientRect();
+  if(box.width<=0||box.height<=0)return;
+  const scaleY=this.scene.h/Math.max(1,box.height);
+  const scaleX=this.scene.w/Math.max(1,box.width);
+  const gap=12;
+  let topCss=18,bottomCss=20;
+  if(this.photoActive){
+   const controls=this.root.querySelector('.aq-photo-controls');
+   if(controls&&!controls.hidden){const cr=controls.getBoundingClientRect();if(cr.height>0)bottomCss=Math.max(bottomCss,(box.bottom-cr.top)+gap);}
+  }else{
+   const header=this.root.querySelector('.aq-header');
+   if(header){const hr=header.getBoundingClientRect();if(hr.height>0)topCss=Math.max(topCss,(hr.bottom-box.top)+gap);}
+   const dock=this.root.querySelector('.aq-dock');
+   if(dock){const dr=dock.getBoundingClientRect();if(dr.height>0)bottomCss=Math.max(bottomCss,(box.bottom-dr.top)+gap);}
+  }
+  const sideCss=box.width>=760?28:14;
+  this.scene.setUiInsets({top:topCss*scaleY,bottom:bottomCss*scaleY,left:sideCss*scaleX,right:sideCss*scaleX});
+  this.root.style.setProperty('--aq-ui-top',`${Math.round(topCss)}px`);
+  this.root.style.setProperty('--aq-ui-bottom',`${Math.round(bottomCss)}px`);
+ }
+ tipJarState(){
+  if(this.visitor){
+   const tips=Math.max(0,Math.floor(this.exhibit?.tipCount??this.state?.stats?.tips??0));
+   return {visitor:true,gold:tips,capacity:null,ratePerMin:0};
+  }
+  return {visitor:false,...liveTipJarSnapshot(this.save.data,this.state,this.now(),this.controller.rewardNow())};
+ }
+ renderTipJar(allowAddAnim=true){
   const tipJar=this.root?.querySelector('#aq-tip-jar');
-  if(tipJar){
-   const canTipNow=!!(this.visitor&&this.exhibit?.canTip&&(this.exhibit?.remaining||0)>0);
-   tipJar.classList.toggle('aq-tip-jar-filled',tips>0);
+  if(!tipJar||!this.state)return;
+  const info=this.tipJarState();
+  const prevGold=this._lastTipJarGold;
+  this._lastTipJarGold=info.gold;
+  if(info.visitor){
+   const canTipNow=!!(this.exhibit?.canTip&&(this.exhibit?.remaining||0)>0);
+   tipJar.classList.toggle('aq-tip-jar-filled',info.gold>0);
    tipJar.classList.toggle('aq-tip-jar-ready',canTipNow);
-   tipJar.innerHTML=`<span class="aq-tip-jar-visual">${tipJarMarkup(tips)}</span><span class="aq-tip-jar-copy"><small>${canTipNow?'Tip 1 gold':'Tip Jar'}</small><strong>${tips.toLocaleString()} gold</strong></span>`;
-   tipJar.setAttribute('aria-label',canTipNow?`Tip 1 gold into this aquarium's jar (${tips.toLocaleString()} gold accumulated)`:`Gold Tip Jar: ${tips.toLocaleString()} gold accumulated`);
-   tipJar.title=canTipNow?`Click to tip 1 gold · ${this.exhibit.remaining} daily tips left`:(this.visitor?`${tips.toLocaleString()} gold tipped · Open Visit / share`:`${tips.toLocaleString()} gold contributed by visitors`);
+   tipJar.classList.remove('aq-tip-jar-full');
+   tipJar.innerHTML=`<span class="aq-tip-jar-visual">${tipJarMarkup(info.gold)}</span><span class="aq-tip-jar-copy"><small>${canTipNow?'Tip 1 gold':'Tip Jar'}</small><strong>${info.gold.toLocaleString()} gold</strong></span>`;
+   tipJar.setAttribute('aria-label',canTipNow?`Tip 1 gold into this aquarium's jar (${info.gold.toLocaleString()} gold accumulated)`:`Gold Tip Jar: ${info.gold.toLocaleString()} gold accumulated`);
+   tipJar.title=canTipNow?`Click to tip 1 gold · ${this.exhibit.remaining} daily tips left`:`${info.gold.toLocaleString()} gold tipped · Open Visit / share`;
+   return;
+  }
+  const full=info.capacity>0&&info.gold>=info.capacity;
+  const canCollect=info.gold>0;
+  tipJar.classList.toggle('aq-tip-jar-filled',canCollect);
+  tipJar.classList.toggle('aq-tip-jar-ready',canCollect);
+  tipJar.classList.toggle('aq-tip-jar-full',full);
+  const label=full?'Jar Full · Collect':canCollect?'Collect Gold':'Tip Jar';
+  const rateText=info.ratePerMin>0?`+${info.ratePerMin>=10?Math.round(info.ratePerMin):info.ratePerMin.toFixed(1)}/min from fish`:'Add fish to earn gold';
+  tipJar.innerHTML=`<span class="aq-tip-jar-visual">${tipJarMarkup(info.gold,info.capacity)}</span><span class="aq-tip-jar-copy"><small>${label}</small><strong>${info.gold.toLocaleString()} gold</strong></span>`;
+  tipJar.setAttribute('aria-label',canCollect?`Collect ${info.gold.toLocaleString()} gold from Tip Jar (${rateText})`:`Gold Tip Jar: 0 gold (${rateText})`);
+  tipJar.title=canCollect?`Click to collect ${info.gold.toLocaleString()} / ${info.capacity.toLocaleString()} gold · ${rateText}`:`Accumulates gold naturally from your fish · ${rateText}`;
+  if(allowAddAnim&&prevGold!==undefined&&info.gold>prevGold){
+   this.pulseTipJar('aq-tip-jar-adding',`+${(info.gold-prevGold).toLocaleString()}`);
   }
  }
+ pulseTipJar(className,burstText=''){
+  const tipJar=this.root?.querySelector('#aq-tip-jar');
+  if(!tipJar)return;
+  tipJar.classList.remove('aq-tip-jar-adding','aq-tip-jar-collecting');
+  void tipJar.offsetWidth;
+  tipJar.classList.add(className);
+  if(burstText){
+   const badge=document.createElement('span');
+   badge.className=className==='aq-tip-jar-collecting'?'aq-tip-burst aq-tip-burst-collect':'aq-tip-burst';
+   badge.textContent=burstText;
+   tipJar.append(badge);
+   setTimeout(()=>badge.remove(),950);
+  }
+  clearTimeout(this._tipJarAnimTimer);
+  this._tipJarAnimTimer=setTimeout(()=>tipJar.classList.remove('aq-tip-jar-adding','aq-tip-jar-collecting'),900);
+ }
+ startTipJarTicker(){
+  clearInterval(this.tipJarTimer);
+  if(this.visitor)return;
+  this.tipJarTimer=setInterval(()=>{
+   if(!this.root?.isConnected||document.hidden||this.preparing)return;
+   this.renderTipJar(true);
+  },3000);
+ }
  actionFeedback(input,result,notice){
+  if(input.op==='collectTipJar'){
+   if(result?.collectedGold>0){
+    soundManager.playCoin();
+    this.pulseTipJar('aq-tip-jar-collecting',`+${result.collectedGold.toLocaleString()} gold`);
+    const tank=this.scene?.tankRect();
+    if(tank)this.scene.celebrate(tank.x+tank.w*.82,tank.y+tank.h*.22,`+${result.collectedGold.toLocaleString()} Gold`,'#fce28b');
+    this.message(`Collected ${result.collectedGold.toLocaleString()} gold earned by your aquarium fish.`,'success','Tip Jar Collected');
+   }
+   return;
+  }
   if(input.op==='collect'){
-   if(result?.collected){const r=result.collected;this.scene?.celebrate(r.x*this.scene.w,r.y*this.scene.h,'+'+r.amount.toLocaleString()+' '+(r.amount===1?'Gem':'Gems'),'#bcf0ff');}
+   if(result?.collected){const r=result.collected;const pos=this.scene?.fromTankNorm(r.x,r.y);if(pos)this.scene.celebrate(pos.x,pos.y,'+'+r.amount.toLocaleString()+' '+(r.amount===1?'Gem':'Gems'),'#bcf0ff');}
    return;
   }
   const item=DECOR[input.catalogId]||BACKGROUNDS[input.catalogId]||MUSIC[input.catalogId];let title='Saved',text=notice;
@@ -108,19 +193,25 @@ export class SanctuaryPage {
   else if(input.op==='music'){title='Music selected';text=(item?.name||'Your soundtrack')+' is ready to play.';}
   else if(input.op==='upgrade'){title='Aquarium expanded';text='More room for residents and decorations.';}
 
-  if(text){this.message(text,'success',title);if(this.scene&&['buy','background','upgrade','collect','buyFood','assign','layout'].includes(input.op))this.scene.celebrate(this.scene.w*.33,this.scene.h*.36,title);if(['buy','background','upgrade','buyFood'].includes(input.op))soundManager.playUpgrade();}
+  if(text){this.message(text,'success',title);if(this.scene&&['buy','background','upgrade','collect','buyFood','assign','layout'].includes(input.op)){const tank=this.scene.tankRect();this.scene.celebrate(tank.x+tank.w*.5,tank.y+tank.h*.38,title);}if(['buy','background','upgrade','buyFood'].includes(input.op))soundManager.playUpgrade();}
  }
  async act(input,notice){if(this.visitor||this.preparing)return;try{const result=await this.controller.act(input);this.offline=false;this.actionFeedback(input,result,notice);return result;}catch(error){const details=error.details?.reason==='insufficient-gems'?error.details:error.reason==='insufficient-gems'?error:null;if(details&&this.save.gemShop)this.save.gemShop.insufficient(details.cost,details.balance);else this.message(error.message,'error','Action not completed');return null;}}
  async click(event){const b=event.target.closest('button');if(!b||b.disabled||this.preparing)return;
-  if(b.id==='aq-tip-jar'){if(this.visitor&&this.exhibit?.canTip&&(this.exhibit?.remaining||0)>0){await this.social('tip',b);return;}this.panel('social');return;}
+  if(b.id==='aq-tip-jar'){
+   if(this.visitor){if(this.exhibit?.canTip&&(this.exhibit?.remaining||0)>0){await this.social('tip',b);return;}this.panel('social');return;}
+   const info=this.tipJarState();
+   if(info.gold>0){b.disabled=true;try{await this.act({op:'collectTipJar'});}finally{b.disabled=false;}return;}
+   this.message(info.ratePerMin>0?`Your aquarium fish are steadily filling the Tip Jar (+${info.ratePerMin>=10?Math.round(info.ratePerMin):info.ratePerMin.toFixed(1)} gold/min).`:'Invite fish into your aquarium and they will gently fill the Tip Jar with gold over time.','info','Tip Jar');
+   return;
+  }
   if(b.dataset.panel){b.dataset.panel==='photo'?this.photo(true):this.panel(b.dataset.panel);return;}
   if(b.id==='aq-collapse'){this.panelName=null;this.root.querySelector('#aq-panel').hidden=true;this.updateDock();return;}
-  if(b.dataset.op){b.disabled=true;const result=await this.act({op:b.dataset.op,catalogId:b.dataset.catalog,foodId:b.dataset.food,instanceId:b.dataset.fish,rewardId:b.dataset.reward},b.dataset.op==='buy'?'A new keepsake is waiting in storage.':null);if(result?.collected){soundManager.playCoin();this.scene.flash(result.collected.x*this.scene.w,result.collected.y*this.scene.h);}if(this.panelName&&!this.editor)this.panel(this.panelName,true);b.disabled=false;return;}
+  if(b.dataset.op){b.disabled=true;const result=await this.act({op:b.dataset.op,catalogId:b.dataset.catalog,foodId:b.dataset.food,instanceId:b.dataset.fish,rewardId:b.dataset.reward},b.dataset.op==='buy'?'A new keepsake is waiting in storage.':null);if(result?.collected){soundManager.playCoin();const pos=this.scene.fromTankNorm(result.collected.x,result.collected.y);this.scene.flash(pos.x,pos.y);}if(this.panelName&&!this.editor)this.panel(this.panelName,true);b.disabled=false;return;}
   if(b.dataset.inspect){this.inspect(b.dataset.inspect);return;}
   if(b.dataset.foodSelect){this.selectedFood=b.dataset.foodSelect;this.feeding=true;this.panelName=null;this.root.querySelector('#aq-panel').hidden=true;this.message('Tap the water to scatter food. Open Pantry to stop feeding.');this.root.classList.add('aq-feeding');this.updateFeedIndicator();return;}
   if(b.id==='aq-feed-stop'){this.feeding=false;this.root.classList.remove('aq-feeding');this.updateFeedIndicator();this.panel('pantry',true);return;}
   if(b.dataset.shopKind){this.shopKind=b.dataset.shopKind;this.panel('shop',true);return;}
-  if(b.dataset.place){try{const id=b.dataset.place;if(this.editor.placements.filter(p=>p.catalogId===id).length>=(this.state.ownedDecor[id]||0))throw Error('Every copy is already placed.');if(this.editor.placements.length>=TIERS[this.state.tier].decorLimit)throw Error('Expand your aquarium for more space.');this.editor.add(id);const placed=this.editor.placements.at(-1);this.scene.celebrate(placed.x*this.scene.w,placed.y*this.scene.h-35,'Placed');this.message(DECOR[id].name+' has been placed. Your changes save automatically.','success','Decoration placed');this.syncEditor();this.panel('edit',true);}catch(error){this.message(error.message);}return;}
+  if(b.dataset.place){try{const id=b.dataset.place;if(this.editor.placements.filter(p=>p.catalogId===id).length>=(this.state.ownedDecor[id]||0))throw Error('Every copy is already placed.');if(this.editor.placements.length>=TIERS[this.state.tier].decorLimit)throw Error('Expand your aquarium for more space.');this.editor.add(id);const placed=this.editor.placements.at(-1);const pos=this.scene.fromTankNorm(placed.x,placed.y);this.scene.celebrate(pos.x,pos.y-35,'Placed');this.message(DECOR[id].name+' has been placed. Your changes save automatically.','success','Decoration placed');this.syncEditor();this.panel('edit',true);}catch(error){this.message(error.message);}return;}
   if(b.dataset.selectDecor){this.editor.selected=b.dataset.selectDecor;this.syncEditor();this.panel('edit',true);return;}
   if(b.dataset.editor){const op=b.dataset.editor;if(op==='done'||op==='save'){await finishAquariumEditing(this);return;}if(op==='retry'){await this.layoutSaver.flush();return;}if(['undo','redo'].includes(op))this.editor[op]();if(op==='store')this.editor.remove(this.editor.selected);if(op==='flip'){const p=this.editor.placements.find(p=>p.id===this.editor.selected);if(p)this.editor.change(p.id,{flip:!p.flip});}this.syncEditor();this.panel('edit',true);return;}
   if(b.id==='aq-rename'){await this.act({op:'rename',instanceId:b.dataset.id,name:this.root.querySelector('#aq-fish-name').value},'Name saved.');this.inspect(b.dataset.id);return;}
@@ -150,7 +241,7 @@ export class SanctuaryPage {
  async dropIntoWater(info,point){if(this.visitor)return;if(info.kind==='decor'){if(!this.editor)this.panel('edit',true);const used=this.editor.placements.filter(p=>p.catalogId===info.id).length;if(used>=(this.state.ownedDecor[info.id]||0)){this.message('Every copy is already in your garden.');return;}if(this.editor.placements.length>=TIERS[this.state.tier].decorLimit){this.message('Expand your sanctuary for more garden space.');return;}this.editor.add(info.id,point);this.syncEditor();this.panel('edit',true);return;}if(info.kind==='resident'){const item=this.save.getInventory().find(i=>String(i.instanceId)===info.id),living=this.items.some(i=>String(i.instanceId)===info.id);if(living){if(!this.editor)this.panel('edit',true);this.editor.moveResident(info.id,point);this.syncEditor();this.panel('edit',true);}else if(item){const result=await this.act({op:'assign',instanceId:info.id,position:point},'A new resident, right where you imagined.');if(result){this.scene.sync();this.scene.reposition(info.id,point.x,point.y);this.panel('residents',true);}}}}
 
  legacyPanel(body){if(!this.state.comfort||!this.state.legacyStyles?.some(s=>!['substrate:sand','lighting:daylight','bubbles:normal'].includes(s)))return;body.insertAdjacentHTML('beforeend','<details class="aq-legacy"><summary>Your original aquarium looks</summary><p class="aq-note">Your earlier lighting and floor purchases remain yours.</p>'+Object.entries(this.state.comfort).map(([key,current])=>'<label for="aq-legacy-'+key+'">'+key[0].toUpperCase()+key.slice(1)+'</label><select id="aq-legacy-'+key+'" data-legacy-style="'+key+'">'+this.state.legacyStyles.filter(s=>s.startsWith(key+':')).map(s=>{const value=s.split(':')[1];return '<option value="'+value+'" '+(value===current?'selected':'')+'>'+value[0].toUpperCase()+value.slice(1)+'</option>';}).join('')+'</select>').join('')+'</details>');body.querySelectorAll('[data-legacy-style]').forEach(select=>select.onchange=()=>this.act({op:'legacyStyle',key:select.dataset.legacyStyle,value:select.value},'Your original aquarium look is restored.'));}
- upgradePanel(body){const current=TIERS[this.state.tier],next=TIERS[this.state.tier+1];body.innerHTML=`<div class="aq-tier-art">${icon('upgrade')}<span>${this.state.tier} / 6</span></div><h3>${esc(current.name)}</h3><p>${current.capacity} resident places · ${current.decorLimit} decoration spaces</p>${next?`<h3>Next: ${esc(next.name)}</h3><p>${next.capacity} resident places · ${next.decorLimit} decoration spaces<br>New architectural details, richer borders and deeper scenery. Every resident and keepsake stays in place.</p><p class="aq-note">Angler level ${next.reqLevel} · ${next.cost.toLocaleString()} gold</p>${button(this.state.tier?'Expand your sanctuary':'Build your first refuge',`data-op="upgrade" ${(this.save.data.level||0)<next.reqLevel?'disabled':''}`,'aq-primary')}`:'<p>Your aquarium is fully expanded.</p>'}`;}
+ upgradePanel(body){const current=TIERS[this.state.tier],next=TIERS[this.state.tier+1];body.innerHTML=`<div class="aq-tier-art">${icon('upgrade')}<span>${this.state.tier} / 6</span></div><h3>${esc(current.name)}</h3><p>${current.capacity} resident places · ${current.decorLimit} decoration spaces</p>${next?`<h3>Next: ${esc(next.name)}</h3><p>${next.capacity} resident places · ${next.decorLimit} decoration spaces<br>Physically expands your tank size, raises your Tip Jar capacity, and enriches borders and scenery. Every resident and keepsake adapts seamlessly.</p><p class="aq-note">Angler level ${next.reqLevel} · ${next.cost.toLocaleString()} gold</p>${button(this.state.tier?'Expand your sanctuary':'Build your first refuge',`data-op="upgrade" ${(this.save.data.level||0)<next.reqLevel?'disabled':''}`,'aq-primary')}`:'<p>Your aquarium is fully expanded to its grandest size.</p>'}`;}
  socialPanel(body){const e=this.exhibit,tips=this.visitor?(e?.tipCount??this.state.stats?.tips??0):(this.state.stats?.tips||0);body.innerHTML=`${this.visitor?profilePreviewMarkup(e.premiumAppearance?.profile,e.premiumAppearance?.title,e.username,{},null,e.premiumAppearance?.borderStyle):captainCosmeticsMarkup(this.save,accountManager.getCurrentUser()||'Guest captain')}${this.visitor?`<p>${esc(e.username)} · ${e.visitors??this.state.stats.visitors??0} visits · ${e.likes??this.state.stats.likes??0} likes · ${tips} gold tipped</p><div class="aq-actions">${button(e.liked?'Liked':'Leave a like',`data-social="like" ${!e.signedIn||e.isOwn||e.liked?'disabled':''}`)}${button('Offer a little food',`data-social="visitorFeed" ${!e.signedIn||e.isOwn||e.canFeed===false?'disabled':''}`)}${button(`Tip 1 gold · Gift 1 Gem (${e.remaining||0} left)`,`data-social="tip" ${!e.canTip||!e.remaining?'disabled':''}`)}</div><p class="aq-note">Food: once per host and three hosts per UTC day. Tips: three total per UTC day. Sign in to leave a like, food or tip.</p>${button('Refresh this aquarium','data-social="refresh"')}`:`<p class="aq-note">Visitors see your saved garden, residents and growing families.</p><p class="aq-note">Tip Jar: <strong>${tips.toLocaleString()} gold</strong> contributed by visitors.</p>${button('Create aquarium link',`data-social="share" ${accountManager.isGuest()?'disabled':''}`)}${accountManager.isGuest()?'<p class="aq-note">Sign in to share across devices.</p>':''}<div id="aq-link-box"></div>`}<h3>Follow another current</h3><label for="aq-host-input">Captain username or aquarium link</label>${captainPickerMarkup()}<div class="aq-actions">${button('Visit aquarium','id="aq-visit-go"')}${this.visitor?button('My aquarium','data-social="home"'):''}</div>`;}
  async social(action,b){b.disabled=true;try{
   if(action==='refresh'){openSanctuary(this.ui,{host:this.host});return;}if(action==='home'){openSanctuary(this.ui);return;}
@@ -158,20 +249,20 @@ export class SanctuaryPage {
   else if(action==='tip'){
    this.save.save();await accountManager.syncCloudSave();const session=accountManager.cloudSession;if(!session||session.busy||session.snapshot!==localStorage.getItem(this.save.getActiveStorageKey()))throw Error('Finish syncing your captain before tipping.');session.busy=true;
    const key=`${this.save.getActiveStorageKey()}_sanctuary_tip_${this.host}`;try{let pending=JSON.parse(localStorage.getItem(key)||'null');pending ||= {host:this.host,requestId:crypto.randomUUID()};localStorage.setItem(key,JSON.stringify(pending));const result=await aquariumAction({action:'tip',...pending});acceptServerSave(this.save,session,result);this.exhibit.remaining=result.remaining;if(Number.isFinite(result.tipCount))this.exhibit.tipCount=result.tipCount;else if(!result.duplicate)this.exhibit.tipCount=(this.exhibit.tipCount||0)+1;localStorage.removeItem(key);this.message('The host received 1 Gem. Thank you for visiting.','success','Gift sent');this.refresh();if(this.panelName==='social')this.panel('social',true);}catch(error){if(['functions/failed-precondition','functions/resource-exhausted','functions/not-found','functions/invalid-argument'].includes(error.code))localStorage.removeItem(key);throw error;}finally{session.busy=false;}
-  }else{const result=await aquariumAction({action,host:this.host});Object.assign(this.exhibit,result);Object.assign(this.state.stats,{visitors:result.visitors,likes:result.likes});if(action==='like')this.message('Your like has been added to this aquarium.','success','Like sent');if(action==='visitorFeed'){this.scene.releaseFood(this.scene.w*.5,this.scene.h*.3);this.message('A little kindness for this captain’s fish.','success','Fish fed');}if(this.panelName==='social')this.panel('social',true);this.refresh();}
+  }else{const result=await aquariumAction({action,host:this.host});Object.assign(this.exhibit,result);Object.assign(this.state.stats,{visitors:result.visitors,likes:result.likes});if(action==='like')this.message('Your like has been added to this aquarium.','success','Like sent');if(action==='visitorFeed'){const tank=this.scene.tankRect();this.scene.releaseFood(tank.x+tank.w*.5,tank.y+tank.h*.3);this.message('A little kindness for this captain’s fish.','success','Fish fed');}if(this.panelName==='social')this.panel('social',true);this.refresh();}
  }catch(error){this.message(error.message);}finally{b.disabled=false;}}
  bindCanvas(){const canvas=this.scene.canvas;canvas.addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;this.hoverPoint=this.scene.point(e);},{signal:this.abort.signal});canvas.addEventListener('pointerleave',()=>{this.hoverPoint=null;this.nameplate.hide();},{signal:this.abort.signal});
-  canvas.addEventListener('pointerdown',e=>{if(this.photoActive||this.leaving||e.button>0)return;const p=this.scene.point(e);if(!this.visitor&&!this.editor)this.scene.water.splash(p.x,p.y);
-   if(this.editor){const hit=[...this.editor.placements].sort((a,b)=>b.layer-a.layer).find(d=>{const item=DECOR[d.catalogId],s=d.scale*Math.min(1.4,Math.max(.9,this.scene.w/1000));return Math.abs(p.x-d.x*this.scene.w)<item.width*s*.5&&p.y>=d.y*this.scene.h-item.height*s&&p.y<=d.y*this.scene.h+10;});
+  canvas.addEventListener('pointerdown',e=>{if(this.photoActive||this.leaving||e.button>0)return;const p=this.scene.point(e),tank=this.scene.tankRect();if(!this.visitor&&!this.editor&&this.scene.isPointInTank(p))this.scene.water.splash(p.x-tank.x,p.y-tank.y);
+   if(this.editor){const hit=this.scene.decorAt(p,this.editor.placements);
     if(hit){this.editor.selected=hit.id;this.editor.selectedResident=null;this.drag={kind:'decor',id:hit.id,start:p,before:this.editor.snapshot(),x:hit.x,y:hit.y};}
-    else{const resident=this.scene.residentAt(p);if(resident){this.editor.selectedResident=resident.id;this.editor.selected=null;this.drag={kind:'resident',id:resident.id,start:p,before:this.editor.snapshot(),x:resident.x/this.scene.w,y:resident.y/this.scene.h};}}
+    else{const resident=this.scene.residentAt(p);if(resident){const norm=this.scene.toTankNorm(resident.x,resident.y);this.editor.selectedResident=resident.id;this.editor.selected=null;this.drag={kind:'resident',id:resident.id,start:p,before:this.editor.snapshot(),x:norm.x,y:norm.y};}}
     if(this.drag){canvas.setPointerCapture(e.pointerId);this.syncEditor();this.panel('edit',true);}return;
    }
    if(!this.visitor){const reward=this.scene.rewardAt(p);if(reward){this.act({op:'collect',rewardId:reward.id},'A little gift from your fish.').then(r=>{if(r?.collected){this.scene.flash(p.x,p.y);soundManager.playCoin();}});return;}
     if(this.feeding){if(!this.controller.availableFood(this.selectedFood)){this.message('Your pantry is empty. Choose another food or buy more rations.');return;}const fishIds=this.scene.nearest(p,6).map(a=>a.id);if(!fishIds.length){this.message('Invite a fish before scattering food.');return;}const meal=this.controller.queueFeed(this.selectedFood,fishIds);this.scene.releaseFood(p.x,p.y,this.selectedFood);this.updateFeedIndicator();if(performance.now()-(this._lastScatterSound||0)>110){soundManager.playButtonClick();this._lastScatterSound=performance.now();}meal.catch(error=>this.message(error.message)).finally(()=>this.updateFeedIndicator());return;}}
    const resident=this.scene.residentAt(p);if(resident)this.inspect(resident.id);else{const d=this.scene.interact(p);if(d)this.message(d.name);}
   });
-  canvas.addEventListener('pointermove',e=>{if(!this.drag)return;const p=this.scene.point(e),d=this.drag,x=Math.max(.04,Math.min(.96,d.x+(p.x-d.start.x)/this.scene.w)),y=Math.max(.16,Math.min(.94,d.y+(p.y-d.start.y)/this.scene.h));if(d.kind==='resident')this.editor.anchors={...this.editor.anchors,[d.id]:{x,y}};else this.editor.placements=this.editor.placements.map(item=>item.id===d.id?{...item,x,y}:item);this.syncEditor();});
+  canvas.addEventListener('pointermove',e=>{if(!this.drag)return;const p=this.scene.point(e),d=this.drag,tank=this.scene.tankRect(),x=Math.max(.04,Math.min(.96,d.x+(p.x-d.start.x)/Math.max(1,tank.w))),y=Math.max(.16,Math.min(.94,d.y+(p.y-d.start.y)/Math.max(1,tank.h)));if(d.kind==='resident')this.editor.anchors={...this.editor.anchors,[d.id]:{x,y}};else this.editor.placements=this.editor.placements.map(item=>item.id===d.id?{...item,x,y}:item);this.syncEditor();});
   const finish=()=>{if(!this.drag)return;const next=this.editor.snapshot();this.editor.restore(this.drag.before);this.editor.commit(next.placements,next.anchors);this.drag=null;this.syncEditor();this.panel('edit',true);};canvas.addEventListener('pointerup',finish);canvas.addEventListener('pointercancel',finish);
  }
 
@@ -179,8 +270,8 @@ export class SanctuaryPage {
   if(this.editor&&this.editor.selected&&!['INPUT','SELECT'].includes(e.target.tagName)){const p=this.editor.placements.find(p=>p.id===this.editor.selected),steps={ArrowLeft:[-.01,0],ArrowRight:[.01,0],ArrowUp:[0,-.01],ArrowDown:[0,.01]};if(p&&steps[e.key]){e.preventDefault();const [x,y]=steps[e.key];this.editor.change(p.id,{x:Math.max(.02,Math.min(.98,p.x+x)),y:Math.max(.12,Math.min(.97,p.y+y))});this.syncEditor();}}
   if(e.key==='Tab'){const nodes=[...this.root.querySelectorAll('button:not(:disabled),input,select,canvas[tabindex]')].filter(n=>n.tabIndex>=0&&n.getClientRects().length);if(e.shiftKey&&document.activeElement===nodes[0]){e.preventDefault();nodes.at(-1).focus();}else if(!e.shiftKey&&document.activeElement===nodes.at(-1)){e.preventDefault();nodes[0].focus();}}
  }
- photo(active){if(this.editor){void finishAquariumEditing(this).then(ok=>{if(ok)this.photo(active);});return;}this.photoActive=active;this.root.classList.toggle('aq-photo-mode',active);this.root.querySelector('.aq-photo-controls').hidden=!active;if(active)this.root.querySelector('#aq-photo-back').focus();}
+ photo(active){if(this.editor){void finishAquariumEditing(this).then(ok=>{if(ok)this.photo(active);});return;}this.photoActive=active;this.root.classList.toggle('aq-photo-mode',active);this.root.querySelector('.aq-photo-controls').hidden=!active;this.syncFrameInsets();if(active)this.root.querySelector('#aq-photo-back').focus();}
  download(){this.scene.draw(performance.now()/1000);this.scene.canvas.toBlob(blob=>{if(!blob){this.message('The photograph could not be saved.');return;}const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='starlight-sanctuary.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);},'image/png');}
  async close(force=false,keepAudio=false){if(this.editor&&!force&&!await finishAquariumEditing(this))return;if(force){this.dispose(keepAudio);return;}if(this.leaving)return;this.leaving=true;await this.fullscreen.exit();this.root.classList.add('aq-leaving');this.message('Saving your quiet corner…');if(!this.preparing)await this.controller.settled();if(!this.root.isConnected)return;playSeaTransition(this.save.data.currentSea||1,()=>this.dispose());}
- dispose(keepAudio=false){this.lifeNotices?.destroy();if(!this.root.isConnected)return;void this.fullscreen?.exit();this.abort.abort();clearTimeout(this.messageTimer);this.unsubscribe?.();this.dragController?.destroy();void this.layoutSaver?.flush();this.nameplate?.destroy();this.controller.close();this.scene?.destroy();soundManager.stopSanctuaryAmbient?.();if(!keepAudio)soundManager.stopSanctuaryMusic?.();this.root.remove();for(const[el,inert]of this.blocked)el.inert=inert;if(this.ui.sanctuaryPage===this){this.ui.aquariumEntering=false;this.ui.aquariumOpen=false;this.ui.activeModal=this.oldModal||null;this.ui.sanctuaryPage=null;if(this.ui.sanctuaryNavigation===this.navigationJob)this.ui.sanctuaryNavigation=null;if(this.oldModal)document.getElementById('modal-overlay').className='modal-overlay-visible';if(this.returnFocus?.isConnected)this.returnFocus.focus();}}
+ dispose(keepAudio=false){this.lifeNotices?.destroy();if(!this.root.isConnected)return;void this.fullscreen?.exit();this.abort.abort();clearTimeout(this.messageTimer);clearInterval(this.tipJarTimer);clearTimeout(this._tipJarAnimTimer);this.unsubscribe?.();this.dragController?.destroy();void this.layoutSaver?.flush();this.nameplate?.destroy();this.controller.close();this.scene?.destroy();soundManager.stopSanctuaryAmbient?.();if(!keepAudio)soundManager.stopSanctuaryMusic?.();this.root.remove();for(const[el,inert]of this.blocked)el.inert=inert;if(this.ui.sanctuaryPage===this){this.ui.aquariumEntering=false;this.ui.aquariumOpen=false;this.ui.activeModal=this.oldModal||null;this.ui.sanctuaryPage=null;if(this.ui.sanctuaryNavigation===this.navigationJob)this.ui.sanctuaryNavigation=null;if(this.oldModal)document.getElementById('modal-overlay').className='modal-overlay-visible';if(this.returnFocus?.isConnected)this.returnFocus.focus();}}
 }

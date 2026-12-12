@@ -2,6 +2,7 @@ import { SANCTUARY_TIERS, SANCTUARY_DECOR, SANCTUARY_BACKGROUNDS, SANCTUARY_FOOD
 import { AQUARIUM_SPECIES } from './AquariumSpecies.js';
 
 export const HOUR = 3600000;
+export const TIP_JAR_CAPACITIES = Object.freeze([250, 250, 600, 1400, 3000, 6500, 14000]);
 const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
 const own = (object, key) => Object.hasOwn(object || {}, String(key));
 export const LEGACY_COMFORT = {substrate:['sand','pebbles','obsidian','pearl'],lighting:['daylight','moonlight','sunset','rose'],bubbles:['off','gentle','normal']};
@@ -28,6 +29,84 @@ export function breedingRules(item) {
   return ruleCache.get(meta.id);
 }
 export const sanctuaryTier = state => SANCTUARY_TIERS[clamp(Math.floor(state?.tier || 0), 0, 6)];
+
+export function tipJarCapacity(stateOrTier) {
+  const tier = typeof stateOrTier === 'number' ? stateOrTier : (stateOrTier?.tier || 0);
+  return TIP_JAR_CAPACITIES[clamp(Math.floor(tier), 0, TIP_JAR_CAPACITIES.length - 1)] || 250;
+}
+
+export function fishGoldPerMinute(item, care, now = Date.now()) {
+  if (!isResidentFish(item)) return 0;
+  const meta = speciesInfo(item);
+  const rarityRates = { common: 1.5, uncommon: 3, rare: 6, epic: 11, legendary: 20, mythic: 28 };
+  const base = meta.isGodTier ? 40 : meta.isMythic ? 28 : (rarityRates[meta.rarity] || 1.5);
+  const realm = meta.archived ? 1 : clamp(Math.floor(meta.zone || 1), 1, 7);
+  const realmMult = 1 + (realm - 1) * 0.22;
+  const growth = growthFraction(item, care, now);
+  const growthMult = 0.5 + 0.5 * growth;
+  const happiness = clamp(Number.isFinite(care?.happiness) ? care.happiness : 0.74, 0.2, 1);
+  const careMult = 0.45 + 0.55 * happiness;
+  return base * realmMult * growthMult * careMult;
+}
+
+export function aquariumGoldPerMinute(snapshot, state, now = Date.now()) {
+  if (!state) return 0;
+  let total = 0;
+  for (const item of sanctuaryResidents(snapshot, state)) {
+    if (!isResidentFish(item)) continue;
+    total += fishGoldPerMinute(item, state.fish?.[String(item.instanceId)], now);
+  }
+  return total;
+}
+
+function ensureTipJar(state, now) {
+  if (!state.tipJar || typeof state.tipJar !== 'object') {
+    state.tipJar = { gold: 0, remainder: 0, lastAt: now, totalCollected: 0 };
+  }
+  state.tipJar.gold = Math.max(0, Math.floor(Number(state.tipJar.gold) || 0));
+  state.tipJar.remainder = clamp(Number(state.tipJar.remainder) || 0, 0, 0.999999);
+  state.tipJar.lastAt = Number.isFinite(state.tipJar.lastAt) ? state.tipJar.lastAt : now;
+  state.tipJar.totalCollected = Math.max(0, Math.floor(Number(state.tipJar.totalCollected) || 0));
+  return state.tipJar;
+}
+
+function accrueTipJar(snapshot, state, now, options = {}) {
+  const effectiveNow = Number.isFinite(options.rewardNow) ? options.rewardNow : now;
+  const jar = ensureTipJar(state, effectiveNow);
+  const cap = tipJarCapacity(state);
+  const elapsed = Math.min(AQUARIUM_LIMITS.offlineMs, Math.max(0, effectiveNow - jar.lastAt));
+  if (elapsed > 0 && jar.gold < cap) {
+    const rate = aquariumGoldPerMinute(snapshot, state, now);
+    if (rate > 0) {
+      const gained = (rate * elapsed) / 60000 + jar.remainder;
+      const whole = Math.floor(gained);
+      jar.gold = Math.min(cap, jar.gold + whole);
+      jar.remainder = jar.gold >= cap ? 0 : Math.max(0, gained - whole);
+    }
+  } else if (jar.gold >= cap) {
+    jar.gold = cap;
+    jar.remainder = 0;
+  }
+  jar.lastAt = Math.max(jar.lastAt, effectiveNow);
+  return jar;
+}
+
+export function liveTipJarSnapshot(snapshot, state, now = Date.now(), rewardNow = now) {
+  const cap = tipJarCapacity(state);
+  const jar = state?.tipJar;
+  const baseGold = Math.max(0, Math.floor(Number(jar?.gold) || 0));
+  const baseRem = clamp(Number(jar?.remainder) || 0, 0, 0.999999);
+  const lastAt = Number.isFinite(jar?.lastAt) ? jar.lastAt : rewardNow;
+  const rate = aquariumGoldPerMinute(snapshot, state, now);
+  const elapsed = Math.min(AQUARIUM_LIMITS.offlineMs, Math.max(0, rewardNow - lastAt));
+  const projected = rate > 0 ? Math.min(cap, baseGold + Math.floor(baseRem + (rate * elapsed) / 60000)) : Math.min(cap, baseGold);
+  return {
+    gold: projected,
+    capacity: cap,
+    ratePerMin: rate,
+    totalCollected: Math.max(0, Math.floor(Number(jar?.totalCollected) || 0)),
+  };
+}
 
 export function sanctuaryResidents(snapshot, state) {
   const selected = new Set((snapshot.aquarium?.slottedItemIds || []).map(String));
@@ -63,6 +142,7 @@ export function createSanctuary(snapshot = {}, now = Date.now()) {
     restored.fish ||= {}; restored.offspring ||= []; restored.nests ||= []; restored.rewards ||= [];
     retireGoldRewards(restored);
     restored.stats ||= {}; restored.stats.tips ||= 0; restored.food ||= { basic: 10 }; restored.discoveredGenes ||= []; restored.pairAttempts ||= {}; restored.events ||= [];
+    ensureTipJar(restored, Math.max(now, restored.lastAt || now));
     restored.ownedDecor ||= {}; restored.ownedBackgrounds ||= ['shoals_dawn']; restored.placements ||= [];
     restored.comfort ||= legacyComfort(snapshot.aquarium);restored.legacyStyles ||= legacyOwnership(snapshot.aquarium,restored.comfort);
     restored.tier = Math.max(restored.tier || 0, clamp(snapshot.upgrades?.personalAquarium || 0, 0, 6));
@@ -85,6 +165,7 @@ export function createSanctuary(snapshot = {}, now = Date.now()) {
       { id: 'starter-coral', catalogId: 'shoals_rose_coral', x: .73, y: .9, scale: .9, flip: false, layer: 1 },
     ], fish: {}, offspring: [], nests: [], food: { basic: 10, premium: 0, growth: 0, breeding: 0 }, rewards: [], discoveredGenes: [], pairAttempts: {},
     stats: { born: 0, mutations: 0, raised: 0, collectedGold: 0, collectedGems: 0, lastGemAt: 0, visitors: 0, likes: 0, tips: 0 },
+    tipJar: { gold: 0, remainder: 0, lastAt: now, totalCollected: 0 },
     milestones: [], events: [], nextId: 0, legacyTips: 0 };
   const oldDecor = { coral: 'shoals_rose_coral', ruins: 'palace_ivory_columns', crystals: 'void_black_crystals' };
   const paidDecor = new Set([aq.decor?.decoration, ...(aq.ownedStyles || []).filter(id => id.startsWith('decoration:')).map(id => id.slice(11))]);
@@ -146,6 +227,7 @@ export function advanceSanctuary(snapshot, state, now, options = {}) {
     if (!care.matured && growthFraction(item, care, safeNow) >= 1) { care.matured = true; state.stats.raised++; recordLifeEvent(state,'adult',item,care,safeNow); }
   }
   findBreedingPairs(snapshot, state, safeNow, options);
+  accrueTipJar(snapshot, state, safeNow, options);
   generateRewards(snapshot, state, Number.isFinite(options.rewardNow) ? options.rewardNow : safeNow, options);
   unlockSanctuaryMilestones(snapshot, state);
   state.lastAt = safeNow;
@@ -399,6 +481,17 @@ export function applySanctuaryAction(snapshot, state, input, now, options = {}) 
     if (growthFraction(item, care, now) < 1) throw new Error('Let this baby reach adulthood before rehoming.');
     snapshot.coins = (snapshot.coins || 0) + Math.max(2, Math.min(250, Math.floor(speciesInfo(item).baseValue * .005)));
     state.offspring.splice(index, 1); delete state.fish[item.instanceId];
+  } else if (op === 'collectTipJar') {
+    const jar = ensureTipJar(state, now);
+    const cap = tipJarCapacity(state);
+    const amount = clamp(Math.floor(jar.gold || 0), 0, cap);
+    if (amount <= 0) return { changed: false, collectedGold: 0 };
+    snapshot.coins = (snapshot.coins || 0) + amount;
+    state.stats.collectedGold = (state.stats.collectedGold || 0) + amount;
+    jar.totalCollected = (jar.totalCollected || 0) + amount;
+    jar.gold = 0;
+    jar.remainder = 0;
+    return { changed: true, collectedGold: amount };
   } else if (op === 'collect') {
     retireGoldRewards(state);
     const index = state.rewards.findIndex(item => item.id === input.rewardId);

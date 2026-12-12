@@ -1,38 +1,391 @@
 const realmTints = ['#5eead4', '#c084fc', '#93c5fd', '#2dd4bf', '#e0e7ff', '#fb7185', '#a78bfa'];
-const motion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
-export function drawEventAtmosphere(ctx, event, time, width, height, surfaceY, cameraY, realm = 1) {
-  if (!event.active) return;
-  const t = motion?.matches ? 0 : time;
-  const tint = realmTints[realm - 1] || realmTints[0];
-  ctx.save();
-  ctx.fillStyle = event.id === 'blood_moon' ? '#9f1239' : event.id === 'abyssal_storm' ? '#4338ca' : '#047857';
-  ctx.globalAlpha = .09; ctx.fillRect(0, 0, width, height);
-  ctx.globalAlpha = .2;
-  if (event.id === 'aurora_borealis') {
-    ctx.strokeStyle = tint; ctx.lineWidth = 20;
-    for (let band = 0; band < 3; band++) {
-      ctx.beginPath();
-      for (let x = 0; x <= width + 30; x += 30) {
-        const y = 50 + band * 65 + Math.sin(x / 140 + t * .2 + band) * 38;
-        if (!x) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-      }
-      ctx.stroke();
-    }
-  } else if (event.id === 'blood_moon') {
-    const moonY = surfaceY - cameraY - 110;
-    if (moonY > -70) {
-      ctx.fillStyle = '#fb7185'; ctx.beginPath(); ctx.arc(width * .78, moonY, 42, 0, Math.PI * 2); ctx.fill();
-    }
-    ctx.fillStyle = '#fda4af'; ctx.globalAlpha = .35;
-    for (let i = 0; i < 18; i++) {
-      ctx.beginPath(); ctx.arc((i * 137 + Math.sin(t * .3 + i) * 15) % width, (i * 83 + t * 9) % height, 2 + i % 3, 0, Math.PI * 2); ctx.fill();
-    }
-  } else {
-    ctx.strokeStyle = tint; ctx.lineWidth = 2;
-    for (let i = 0; i < 8; i++) {
-      const y = (i * 91 + t * 25) % height;
-      ctx.beginPath(); ctx.moveTo(0, y); ctx.bezierCurveTo(width * .3, y - 40, width * .6, y + 40, width, y - 20); ctx.stroke();
-    }
+
+function isReducedMotion() {
+  return Boolean(
+    globalThis.__starlightSettings?.reducedMotion
+    || globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
+  );
+}
+
+function drawLightningBolt(ctx, x0, y0, x1, y1, seed, alpha, width = 2.2) {
+  if (alpha <= 0.02) return;
+  const segments = 7;
+  const pts = [{ x: x0, y: y0 }];
+  for (let i = 1; i < segments; i++) {
+    const f = i / segments;
+    const jitter = Math.sin(seed * 19.7 + i * 7.3) * (1 - Math.abs(f - 0.5) * 1.4) * 34;
+    pts.push({ x: x0 + (x1 - x0) * f + jitter, y: y0 + (y1 - y0) * f });
   }
+  pts.push({ x: x1, y: y1 });
+
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  // Outer electric violet-cyan atmospheric bloom (no shadowBlur)
+  ctx.strokeStyle = `rgba(125, 211, 252, ${(alpha * 0.34).toFixed(3)})`;
+  ctx.lineWidth = width * 4.2;
+  ctx.beginPath();
+  pts.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+  ctx.stroke();
+
+  // Mid electric arc
+  ctx.strokeStyle = `rgba(196, 181, 253, ${(alpha * 0.72).toFixed(3)})`;
+  ctx.lineWidth = width * 1.9;
+  ctx.stroke();
+
+  // Crisp incandescent core
+  ctx.strokeStyle = `rgba(248, 250, 252, ${Math.min(1, alpha * 0.96).toFixed(3)})`;
+  ctx.lineWidth = Math.max(1.1, width * 0.85);
+  ctx.stroke();
+
+  // Secondary fork splitting off mid-bolt
+  const forkStart = pts[3];
+  const forkMid = { x: forkStart.x + (seed % 2 ? 22 : -22), y: forkStart.y + (y1 - y0) * 0.16 };
+  const forkEnd = { x: forkMid.x + (seed % 2 ? 16 : -18), y: forkMid.y + (y1 - y0) * 0.18 };
+  ctx.strokeStyle = `rgba(186, 230, 253, ${(alpha * 0.65).toFixed(3)})`;
+  ctx.lineWidth = Math.max(0.9, width * 0.65);
+  ctx.beginPath();
+  ctx.moveTo(forkStart.x, forkStart.y);
+  ctx.lineTo(forkMid.x, forkMid.y);
+  ctx.lineTo(forkEnd.x, forkEnd.y);
+  ctx.stroke();
   ctx.restore();
+}
+
+export function drawEventAtmosphere(ctx, event, time, width, height, surfaceY, cameraY, realm = 1) {
+  if (!event || !event.active) return;
+  const reduced = isReducedMotion();
+  const t = reduced ? 0 : (Number.isFinite(time) ? time : 0);
+  const tint = realmTints[realm - 1] || realmTints[0];
+  const drawSurfaceY = surfaceY - cameraY;
+  const skyVisible = drawSurfaceY > -40;
+  const skyBottom = Math.max(0, Math.min(height, drawSurfaceY));
+
+  ctx.save();
+  try {
+    if (event.id === 'aurora_borealis') {
+      // Subtle atmospheric emerald-violet ambient wash
+      const wash = ctx.createLinearGradient(0, 0, 0, height);
+      wash.addColorStop(0, 'rgba(4, 120, 87, 0.14)');
+      wash.addColorStop(0.5, 'rgba(56, 189, 248, 0.08)');
+      wash.addColorStop(1, 'rgba(15, 23, 42, 0.04)');
+      ctx.fillStyle = wash;
+      ctx.fillRect(0, 0, width, height);
+
+      const curtainColors = [
+        ['rgba(52, 211, 153, 0)', 'rgba(52, 211, 153, 0.34)', 'rgba(56, 189, 248, 0.18)', 'rgba(167, 139, 250, 0)'],
+        ['rgba(167, 139, 250, 0)', 'rgba(167, 139, 250, 0.28)', 'rgba(244, 114, 182, 0.16)', 'rgba(52, 211, 153, 0)'],
+        ['rgba(94, 234, 212, 0)', 'rgba(94, 234, 212, 0.30)', 'rgba(125, 211, 252, 0.14)', 'rgba(99, 102, 241, 0)'],
+      ];
+
+      const ceiling = skyVisible ? Math.max(height * 0.45, skyBottom) : height * 0.7;
+      for (let band = 0; band < 3; band++) {
+        const baseY = Math.min(ceiling * (0.28 + band * 0.22), Math.max(46, skyBottom - 26 - band * 18));
+        const ribbonH = Math.max(48, Math.min(115, ceiling * 0.45));
+        const cols = curtainColors[band];
+        const grad = ctx.createLinearGradient(0, baseY - ribbonH * 0.65, 0, baseY + ribbonH * 0.5);
+        grad.addColorStop(0, cols[0]);
+        grad.addColorStop(0.38, cols[1]);
+        grad.addColorStop(0.72, cols[2]);
+        grad.addColorStop(1, cols[3]);
+
+        // Flowing vertical drapery folds
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        const step = Math.max(16, Math.round(width / 36));
+        for (let x = 0; x <= width + step; x += step) {
+          const wave = Math.sin(x * 0.008 + t * (0.35 + band * 0.1) + band * 1.9) * 22
+            + Math.cos(x * 0.017 - t * 0.22 + band) * 9;
+          const topY = baseY - ribbonH * 0.62 + wave;
+          if (x === 0) ctx.moveTo(x, topY);
+          else ctx.lineTo(x, topY);
+        }
+        for (let x = width + step; x >= 0; x -= step) {
+          const wave = Math.sin(x * 0.008 + t * (0.35 + band * 0.1) + band * 1.9) * 26
+            + Math.cos(x * 0.014 + t * 0.18 + band) * 10;
+          ctx.lineTo(x, baseY + ribbonH * 0.42 + wave);
+        }
+        ctx.closePath();
+        ctx.fill();
+
+        // Vertical shimmering aurora light rays rising softly inside each curtain
+        const rayStep = Math.max(24, Math.round(width / 22));
+        for (let rx = 12; rx < width; rx += rayStep) {
+          const wave = Math.sin(rx * 0.008 + t * (0.35 + band * 0.1) + band * 1.9) * 22;
+          const shimmer = 0.08 + 0.14 * (0.5 + 0.5 * Math.sin(t * 1.6 + rx * 0.03 + band));
+          const rayTop = Math.max(0, baseY - ribbonH * 0.82 + wave);
+          const rayBot = baseY + ribbonH * 0.24 + wave;
+          const rg = ctx.createLinearGradient(rx, rayTop, rx, rayBot);
+          rg.addColorStop(0, 'rgba(167, 243, 208, 0)');
+          rg.addColorStop(0.55, band === 1 ? `rgba(216, 180, 254, ${shimmer.toFixed(3)})` : `rgba(110, 231, 183, ${shimmer.toFixed(3)})`);
+          rg.addColorStop(1, 'rgba(56, 189, 248, 0)');
+          ctx.strokeStyle = rg;
+          ctx.lineWidth = 4.5 + (rx % 3) * 2;
+          ctx.beginPath();
+          ctx.moveTo(rx, rayTop);
+          ctx.lineTo(rx - 4, rayBot);
+          ctx.stroke();
+        }
+
+        // Crisp luminous lower aurora edge filament
+        ctx.strokeStyle = band === 1 ? 'rgba(244, 180, 224, 0.34)' : 'rgba(167, 243, 208, 0.42)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        for (let x = 0; x <= width + step; x += step) {
+          const wave = Math.sin(x * 0.008 + t * (0.35 + band * 0.1) + band * 1.9) * 24
+            + Math.cos(x * 0.014 + t * 0.18 + band) * 9;
+          const ly = baseY + ribbonH * 0.16 + wave;
+          if (x === 0) ctx.moveTo(x, ly);
+          else ctx.lineTo(x, ly);
+        }
+        ctx.stroke();
+      }
+
+      // Shimmering aurora reflection streaks mirrored across the water surface
+      if (drawSurfaceY > -40 && drawSurfaceY < height + 20) {
+        for (let i = 0; i < 16; i++) {
+          const rx = ((i * 97 + Math.sin(t * 0.55 + i) * 24) % width + width) % width;
+          const ry = drawSurfaceY + 5 + (i % 5) * 7.5;
+          const rw = 22 + (i % 4) * 14;
+          const a = (1 - (i % 5) * 0.16) * (0.22 + 0.1 * Math.sin(t * 1.4 + i));
+          ctx.fillStyle = i % 3 === 0
+            ? `rgba(52, 211, 153, ${a.toFixed(3)})`
+            : i % 3 === 1
+              ? `rgba(167, 139, 250, ${a.toFixed(3)})`
+              : `rgba(56, 189, 248, ${a.toFixed(3)})`;
+          ctx.beginPath();
+          ctx.ellipse(rx, ry, rw, 2.2, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Drifting celestial star-motes in the aurora sky
+      for (let i = 0; i < 20; i++) {
+        const sx = ((i * 151 + Math.sin(t * 0.25 + i) * 18) % width + width) % width;
+        const sy = ((i * 67 + t * 4) % Math.max(80, skyBottom || height));
+        const twinkle = 0.28 + 0.48 * (0.5 + 0.5 * Math.sin(t * 2.2 + i * 1.7));
+        ctx.fillStyle = i % 2 ? `rgba(167, 243, 208, ${twinkle.toFixed(3)})` : `rgba(221, 214, 254, ${twinkle.toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(sx, sy, 1.3 + (i % 2) * 0.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (event.id === 'blood_moon') {
+      // Deep crimson lunar veil across sky and upper water
+      const wash = ctx.createLinearGradient(0, 0, 0, height);
+      wash.addColorStop(0, 'rgba(127, 29, 29, 0.20)');
+      wash.addColorStop(0.55, 'rgba(159, 18, 57, 0.13)');
+      wash.addColorStop(1, 'rgba(69, 10, 10, 0.06)');
+      ctx.fillStyle = wash;
+      ctx.fillRect(0, 0, width, height);
+
+      const moonX = width * 0.76;
+      const moonY = Math.max(46, Math.min(height * 0.42, drawSurfaceY - 102));
+      const moonR = Math.min(44, Math.max(26, width * 0.038));
+
+      if (drawSurfaceY > -60) {
+        // Multi-ring scarlet lunar corona
+        const halo = ctx.createRadialGradient(moonX, moonY, moonR * 0.7, moonX, moonY, moonR * 3.1);
+        halo.addColorStop(0, 'rgba(248, 113, 113, 0.44)');
+        halo.addColorStop(0.42, 'rgba(225, 29, 72, 0.18)');
+        halo.addColorStop(1, 'rgba(159, 18, 57, 0)');
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(moonX, moonY, moonR * 3.1, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Sculpted crimson moon body with soft gradient & lunar maria
+        const disc = ctx.createRadialGradient(moonX - moonR * 0.28, moonY - moonR * 0.28, moonR * 0.15, moonX, moonY, moonR);
+        disc.addColorStop(0, '#fecdd3');
+        disc.addColorStop(0.32, '#fb7185');
+        disc.addColorStop(0.76, '#be123c');
+        disc.addColorStop(1, '#7f1d1d');
+        ctx.fillStyle = disc;
+        ctx.beginPath();
+        ctx.arc(moonX, moonY, moonR, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Subtle dark crimson lunar seas / craters clipped inside moon disc
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(moonX, moonY, moonR, 0, Math.PI * 2);
+        ctx.clip();
+        ctx.fillStyle = 'rgba(127, 29, 29, 0.34)';
+        for (const [ox, oy, rx, ry] of [[-0.25, -0.18, 0.28, 0.22], [0.22, 0.12, 0.34, 0.25], [-0.08, 0.34, 0.22, 0.16], [0.32, -0.32, 0.16, 0.14]]) {
+          ctx.beginPath();
+          ctx.ellipse(moonX + moonR * ox, moonY + moonR * oy, moonR * rx, moonR * ry, 0.3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        // Drifting blood-mist cloud ribbon passing partially across the lower moon
+        const cloudDrift = Math.sin(t * 0.18) * moonR * 0.45;
+        ctx.fillStyle = 'rgba(69, 10, 10, 0.32)';
+        ctx.beginPath();
+        ctx.ellipse(moonX + cloudDrift, moonY + moonR * 0.45, moonR * 1.25, moonR * 0.24, -0.08, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Rim highlight arc along lit limb
+        ctx.strokeStyle = 'rgba(255, 228, 230, 0.58)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(moonX, moonY, moonR - 0.8, -Math.PI * 0.88, -Math.PI * 0.16);
+        ctx.stroke();
+
+        // Crimson Blood Moon reflection shimmer column rippling on the water surface
+        if (drawSurfaceY > -20 && drawSurfaceY < height + 20) {
+          const reflCol = ctx.createLinearGradient(moonX, drawSurfaceY, moonX, drawSurfaceY + 62);
+          reflCol.addColorStop(0, 'rgba(251, 113, 133, 0.38)');
+          reflCol.addColorStop(0.55, 'rgba(190, 18, 60, 0.18)');
+          reflCol.addColorStop(1, 'rgba(127, 29, 29, 0)');
+          ctx.fillStyle = reflCol;
+          ctx.beginPath();
+          ctx.moveTo(moonX - moonR * 0.9, drawSurfaceY + 2);
+          ctx.lineTo(moonX + moonR * 0.9, drawSurfaceY + 2);
+          ctx.lineTo(moonX + moonR * 2.1, drawSurfaceY + 62);
+          ctx.lineTo(moonX - moonR * 2.1, drawSurfaceY + 62);
+          ctx.closePath();
+          ctx.fill();
+
+          for (let r = 0; r < 11; r++) {
+            const frac = r / 10;
+            const ry = drawSurfaceY + 4 + frac * 50;
+            const rw = moonR * (0.95 - frac * 0.42) + Math.sin(t * 2.2 + r * 1.3) * 8;
+            const rx = moonX + Math.sin(t * 1.4 + r * 1.9) * (6 + frac * 14);
+            ctx.fillStyle = `rgba(254, 205, 211, ${(0.52 * (1 - frac * 0.72)).toFixed(3)})`;
+            ctx.beginPath();
+            ctx.ellipse(rx, ry, Math.max(6, rw), 1.9, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+
+      // Rising crimson stardust & blood-moon embers
+      for (let i = 0; i < 22; i++) {
+        const ex = ((i * 137 + Math.sin(t * 0.35 + i) * 18) % width + width) % width;
+        const ey = ((height - ((i * 83 + t * 14) % height)) % height);
+        const alpha = 0.25 + 0.35 * (0.5 + 0.5 * Math.sin(t * 2.4 + i));
+        ctx.fillStyle = i % 3 === 0
+          ? `rgba(254, 205, 211, ${alpha.toFixed(3)})`
+          : `rgba(251, 113, 133, ${alpha.toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(ex, ey, 1.5 + (i % 3) * 0.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else {
+      // Abyssal Storm: dramatic rolling tempest cloud canopy, periodic forked lightning + horizon glow,
+      // wind-driven luminous rain sheets, storm surface spray, and electric water-crest glints.
+      const stormPhase = (t * 0.34) % 1;
+      // Smooth periodic lightning strike windows (peaks cleanly twice per ~3s cycle without harsh strobing)
+      const flashA = reduced ? 0.62 : Math.max(0, 1 - Math.abs(stormPhase - 0.22) * 11);
+      const flashB = reduced ? 0 : Math.max(0, 1 - Math.abs(stormPhase - 0.68) * 12);
+      const flash = Math.max(flashA, flashB * 0.88);
+
+      const wash = ctx.createLinearGradient(0, 0, 0, height);
+      wash.addColorStop(0, `rgba(15, 23, 58, ${(0.28 - flash * 0.08).toFixed(3)})`);
+      wash.addColorStop(0.5, `rgba(49, 46, 129, ${(0.18 + flash * 0.06).toFixed(3)})`);
+      wash.addColorStop(1, 'rgba(14, 116, 144, 0.08)');
+      ctx.fillStyle = wash;
+      ctx.fillRect(0, 0, width, height);
+
+      if (skyVisible) {
+        const horizonY = Math.min(height, Math.max(48, drawSurfaceY));
+
+        // 1. Brooding multi-tier storm anvil clouds rolling across the upper sky
+        const cloudY = Math.min(horizonY * 0.34, 68);
+        const cloudCount = Math.max(4, Math.ceil(width / 200) + 1);
+        for (let c = 0; c < cloudCount; c++) {
+          const cx = (((c * 215 - t * (16 + (c % 2) * 7)) % (width + 260)) + (width + 260)) % (width + 260) - 130;
+          const cy = cloudY + (c % 2) * 14;
+          const rx = 110 + (c % 3) * 28;
+          const ry = 26 + (c % 2) * 10;
+
+          const cg = ctx.createRadialGradient(cx, cy - ry * 0.3, 8, cx, cy, rx);
+          cg.addColorStop(0, flash > 0.25 && c % 2 === 0 ? 'rgba(129, 140, 248, 0.52)' : 'rgba(30, 27, 75, 0.72)');
+          cg.addColorStop(0.6, 'rgba(15, 23, 42, 0.58)');
+          cg.addColorStop(1, 'rgba(15, 23, 42, 0)');
+          ctx.fillStyle = cg;
+          ctx.beginPath();
+          ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // 2. Electric cloud-to-horizon lightning bolts & sheet illumination on the water
+        if (flashA > 0.05) {
+          const boltX = width * (0.24 + 0.14 * Math.sin(Math.floor(t * 0.28) * 3.7));
+          const boltGlow = ctx.createRadialGradient(boltX, cloudY + 10, 6, boltX, cloudY + 20, 150);
+          boltGlow.addColorStop(0, `rgba(196, 181, 253, ${(flashA * 0.45).toFixed(3)})`);
+          boltGlow.addColorStop(0.5, `rgba(56, 189, 248, ${(flashA * 0.22).toFixed(3)})`);
+          boltGlow.addColorStop(1, 'rgba(56, 189, 248, 0)');
+          ctx.fillStyle = boltGlow;
+          ctx.fillRect(boltX - 150, 0, 300, horizonY);
+
+          drawLightningBolt(ctx, boltX, Math.max(8, cloudY - 4), boltX + 18, horizonY - 2, Math.floor(t * 0.28) + 1, flashA, 2.1);
+
+          // Electric cyan-violet reflection shimmer on the stormy water right under the bolt
+          if (drawSurfaceY > -20 && drawSurfaceY < height + 20) {
+            const refl = ctx.createRadialGradient(boltX + 18, drawSurfaceY + 8, 4, boltX + 18, drawSurfaceY + 14, 95);
+            refl.addColorStop(0, `rgba(224, 242, 254, ${(flashA * 0.62).toFixed(3)})`);
+            refl.addColorStop(0.45, `rgba(129, 140, 248, ${(flashA * 0.32).toFixed(3)})`);
+            refl.addColorStop(1, 'rgba(56, 189, 248, 0)');
+            ctx.fillStyle = refl;
+            ctx.beginPath();
+            ctx.ellipse(boltX + 18, drawSurfaceY + 12, 95, 24, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        if (flashB > 0.05) {
+          const boltX2 = width * (0.76 + 0.09 * Math.cos(Math.floor(t * 0.28) * 2.1));
+          drawLightningBolt(ctx, boltX2, Math.max(8, cloudY), boltX2 - 22, horizonY - 2, Math.floor(t * 0.28) + 5, flashB, 1.8);
+        }
+
+        // 3. Sweeping wind-driven tempest squall streaks & luminous mist along the waterline
+        ctx.strokeStyle = 'rgba(186, 230, 253, 0.26)';
+        ctx.lineWidth = 1.15;
+        ctx.beginPath();
+        const streakCount = Math.min(44, Math.max(18, Math.floor(width / 28)));
+        for (let i = 0; i < streakCount; i++) {
+          const sx = (((i * 89 - t * 210) % (width + 80)) + (width + 80)) % (width + 80) - 40;
+          const sy = ((i * 53 + t * 380) % Math.max(40, horizonY));
+          const len = Math.min(22 + (i % 3) * 8, Math.max(4, horizonY - sy));
+          ctx.moveTo(sx, sy);
+          ctx.lineTo(sx - len * 0.34, sy + len);
+        }
+        ctx.stroke();
+
+        // Churning storm spray & glowing tempest haze hugging the wave crests
+        if (drawSurfaceY > -24 && drawSurfaceY < height + 24) {
+          const mistGrad = ctx.createLinearGradient(0, drawSurfaceY - 26, 0, drawSurfaceY + 18);
+          mistGrad.addColorStop(0, 'rgba(56, 189, 248, 0)');
+          mistGrad.addColorStop(0.55, `rgba(129, 140, 248, ${(0.20 + flash * 0.14).toFixed(3)})`);
+          mistGrad.addColorStop(1, 'rgba(15, 23, 42, 0)');
+          ctx.fillStyle = mistGrad;
+          ctx.fillRect(0, drawSurfaceY - 26, width, 44);
+
+          // Wind-whipped foam spray arcs skimming above the surface
+          for (let i = 0; i < 12; i++) {
+            const px = (((i * 119 - t * 62) % (width + 100)) + (width + 100)) % (width + 100) - 50;
+            const py = drawSurfaceY - 3 - (i % 3) * 4 + Math.sin(t * 3.4 + i) * 3;
+            ctx.fillStyle = i % 3 === 0 ? 'rgba(224, 242, 254, 0.42)' : 'rgba(165, 180, 252, 0.32)';
+            ctx.beginPath();
+            ctx.ellipse(px, py, 14 + (i % 3) * 7, 1.8, -0.14, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+
+      // Subtle underwater electric currents rippling below surface
+      ctx.strokeStyle = tint;
+      ctx.globalAlpha = 0.16;
+      ctx.lineWidth = 1.6;
+      for (let i = 0; i < 6; i++) {
+        const y = ((i * 115 + t * 22) % height);
+        if (y < drawSurfaceY + 10) continue;
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.bezierCurveTo(width * 0.3, y - 34, width * 0.65, y + 34, width, y - 16);
+        ctx.stroke();
+      }
+    }
+  } finally {
+    ctx.restore();
+  }
 }

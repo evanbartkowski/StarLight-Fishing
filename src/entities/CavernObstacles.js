@@ -118,7 +118,8 @@ export class CavernLivingObstacle {
       this.crabAmbushTimer = Math.max(0, (this.crabAmbushTimer || 0) - sec);
       if (this.crabAmbushPhase === 'crouch') {
         this.alert = Math.max(0, this.alert - sec * 2.5);
-        this.x += (this.homeX + dir * 2 - this.x) * Math.min(1, sec * 4);
+        const patrolX = this.homeX + dir * (3.5 + Math.sin(this.timer * 1.45) * 3.8);
+        this.x += (patrolX - this.x) * Math.min(1, sec * 4);
         if (active && this.cooldown <= 0 && dist < 96) {
           this.crabAmbushPhase = 'telegraph';
           this.crabAmbushTimer = 0.28;
@@ -268,8 +269,9 @@ export class CavernLivingObstacle {
         this.x += (this.homeX + dir * 16 - this.x) * Math.min(1, sec * 5.5);
       } else {
         this.alert = Math.max(0, this.alert - sec * 2.2);
-        this.wormExtend = Math.max(0.26, (this.wormExtend || 0.28) - sec * 1.9);
-        this.x += (this.homeX + dir * 3 - this.x) * Math.min(1, sec * 3.0);
+        const idleExt = 0.28 + Math.sin(this.timer * 1.65) * 0.06;
+        this.wormExtend += (idleExt - (this.wormExtend || 0.28)) * Math.min(1, sec * 3.0);
+        this.x += (this.homeX + dir * (3 + Math.sin(this.timer * 1.65) * 2.5) - this.x) * Math.min(1, sec * 3.0);
       }
     } else if (this.kind === 'clam') {
       if (this.snapLockTimer > 0) {

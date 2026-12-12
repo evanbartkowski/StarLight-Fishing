@@ -416,12 +416,87 @@ export function drawCavernFish(c, s, time = 0, item = {}) {
       c.restore();
       return;
     }
-    for (const side of [-1, 1]) {
-      line(c, edge, 2.6, () => { c.moveTo(0, side * 8); c.lineTo(10, side * 20 + Math.sin(t * 6) * 3); c.lineTo(20, side * 13); });
+    if (shape === 'mimic_crab') {
+      const scuttle = Math.sin(t * 4.2);
+      // Articulated scuttling crab legs
+      for (let i = 0; i < 3; i++) {
+        const lift = (i % 2 === 0 ? 1 : -1) * scuttle * 2.4;
+        for (const side of [-1, 1]) {
+          line(c, edge, 2.2, () => {
+            c.moveTo(-6 + i * 6, side * 9);
+            c.lineTo(-4 + i * 6, side * (16 + lift));
+            c.lineTo(-9 + i * 6, side * (21 + lift * 0.8));
+          });
+        }
+      }
+      // Snapping jeweled front pincers
+      const snap = Math.max(0, Math.sin(t * 3.4)) * 0.25;
+      for (const side of [-1, 1]) {
+        c.save();
+        c.translate(14, side * 8);
+        c.rotate(side * (0.28 + snap));
+        oval(c, 7, 0, 7.5, 4.2, primary);
+        line(c, '#fef08a', 1.1, () => { c.moveTo(9, 0); c.lineTo(14.5, side * -1.8); });
+        c.restore();
+      }
+      // Armored shell crowned with its golden mimic disguise
+      oval(c, 0, 0, 17, 13, body);
+      c.fillStyle = '#fde047';
+      c.strokeStyle = '#b45309';
+      c.lineWidth = 1.0;
+      c.beginPath();
+      c.moveTo(-10, -4); c.lineTo(-8, -14); c.lineTo(-3, -8); c.lineTo(1, -16); c.lineTo(5, -8); c.lineTo(10, -14); c.lineTo(11, -4); c.closePath();
+      c.fill();
+      c.stroke();
+      drawCuteEye(c, 12, -5.5, 2.5, '#0f172a', '#fef08a');
+      drawCuteEye(c, 12, 5.5, 2.5, '#0f172a', '#fef08a');
+      c.restore();
+      return;
     }
-    oval(c, 0, 0, 22, 14, body);
-    drawCuteEye(c, 11, -5, 2.8, '#0f172a', '#fef08a');
-    drawCuteEye(c, 11, 5, 2.8, '#0f172a', '#fef08a');
+    if (shape === 'mimic_angler') {
+      const wag = Math.sin(t * 3.4) * 3.6;
+      fin(c, -21, wag * 0.25, 1.0, 1.1, edge, light, t * 1.2);
+      for (const side of [-1, 1]) fin(c, -4, side * 11, 0.75, -side * 0.85, edge, light, t + side);
+      // Glowing dangling gemstone lure arcing over the brow
+      const lureX = 24 + Math.sin(t * 2.6) * 2.2;
+      const lureY = -14 + Math.cos(t * 3.1) * 2.4;
+      line(c, '#fef08a', 1.35, () => { c.moveTo(6, -12); c.quadraticCurveTo(16, -24, lureX, lureY); });
+      oval(c, lureX, lureY, 7, 7, `${light}44`);
+      diamondStar(c, lureX, lureY, 4.2, '#fef08a');
+      // Sculpted cavern anglerfish body & open toothy jaw
+      oval(c, 0, 0, 21, 13.5, body);
+      c.fillStyle = '#0f172a';
+      c.beginPath();
+      c.moveTo(10, 2); c.quadraticCurveTo(21, 3, 21, 7.5); c.quadraticCurveTo(14, 11, 9, 7); c.closePath();
+      c.fill();
+      // Gleaming fang teeth
+      c.fillStyle = '#f8fafc';
+      for (const tx of [12, 15.5, 19]) {
+        c.beginPath(); c.moveTo(tx - 1, 3.2); c.lineTo(tx, 6.2); c.lineTo(tx + 1, 3.2); c.closePath(); c.fill();
+      }
+      drawCuteEye(c, 12, -4.5, 2.7, '#0f172a', '#fef08a');
+      c.restore();
+      return;
+    }
+    // mimic_octopus (chalice-mantle ambush octopus with 6 flowing tentacles)
+    for (let i = 0; i < 6; i++) {
+      const spread = (i - 2.5) * 4.4;
+      const wave = Math.sin(t * 3.1 + i * 0.9) * 5.2;
+      line(c, i % 2 ? light : edge, 2.5, () => {
+        c.moveTo(-4, spread * 0.65);
+        c.bezierCurveTo(-15, spread * 1.1 + wave, -25, spread * 0.9 - wave, -34, spread * 0.8 + wave * 0.6);
+      });
+    }
+    // Ornate chalice-crested octopus mantle
+    oval(c, 7, 0, 17, 13, body);
+    oval(c, 10, -2, 11, 7.5, `${light}55`);
+    c.strokeStyle = '#fef08a';
+    c.lineWidth = 1.2;
+    c.beginPath();
+    c.arc(9, 0, 10, -0.7, 0.7);
+    c.stroke();
+    drawCuteEye(c, 15, -4.8, 2.6, '#0f172a', '#fef08a');
+    drawCuteEye(c, 15, 4.8, 2.6, '#0f172a', '#fef08a');
     c.restore();
     return;
   }

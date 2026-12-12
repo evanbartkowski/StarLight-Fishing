@@ -62,10 +62,11 @@ export function populateLivingObstacleFormations(world, {
   const maxBandDepth = Math.min(activeMaxDepth - 12, 2850);
   if (maxBandDepth - minBandDepth < 12) return [];
 
-  const targetCount = activeMaxDepth < 95 ? 1
+  const baseCount = activeMaxDepth < 95 ? 1
     : activeMaxDepth < 260 ? 2
     : activeMaxDepth < 900 ? 3
     : 4;
+  const targetCount = seaId === 1 ? Math.min(2, baseCount) : baseCount;
 
   const created = [];
   const step = (maxBandDepth - minBandDepth) / targetCount;
@@ -106,7 +107,7 @@ export function populateLivingObstacleFormations(world, {
       }
 
       if (plantCfg) {
-        const hazardCount = worldW >= 620 ? 3 : 2;
+        const hazardCount = seaId === 1 ? (worldW >= 620 ? 2 : 1) : (worldW >= 620 ? 3 : 2);
         for (let h = 0; h < hazardCount; h++) {
           const hx = clampHazardX(clusterX + (h - (hazardCount - 1) / 2) * 52 + randRange(-12, 12, rng));
           const hy = centerY + (h % 2 === 0 ? -18 : 22) + randRange(-10, 10, rng);
@@ -117,8 +118,8 @@ export function populateLivingObstacleFormations(world, {
         }
       }
     } else if (kind === 'logjam') {
-      // Tangled pile of 4-6 stacked logs bobbing together with mossy flora poking between trunks
-      const logCount = worldW >= 620 ? 4 + Math.floor(rng() * 3) : 3;
+      // Tangled pile of 3-5 stacked logs bobbing together with mossy flora poking between trunks
+      const logCount = seaId === 1 ? (worldW >= 620 ? 3 + Math.floor(rng() * 2) : 3) : (worldW >= 620 ? 4 + Math.floor(rng() * 2) : 3);
       const baseCfg = logCfg || hazardPool.find(h => h.id === 'driftwood') || plantCfg;
       if (baseCfg) {
         for (let l = 0; l < logCount; l++) {
@@ -219,8 +220,8 @@ export function populateLivingObstacleFormations(world, {
       }
     }
 
-    // Tuck 1 inviting treasure near larger formations (kelp thicket / wreck shoal) so players want to explore near them
-    if ((kind === 'plant_thicket' || kind === 'wreck_shoal') && treasurePool.length && rng() < 0.85) {
+    // Tuck 1 inviting treasure near deeper formations (kelp thicket / wreck shoal) so deeper dives stay more rewarding
+    if ((kind === 'plant_thicket' || kind === 'wreck_shoal') && depthM >= activeMaxDepth * 0.5 && treasurePool.length && rng() < 0.75) {
       const trCandidates = treasurePool.filter(item => item.category !== 'fossil' && !item.isCrate
         && ['common', 'uncommon', 'rare'].includes(item.rarity)
         && item.minDepth <= activeMaxDepth);

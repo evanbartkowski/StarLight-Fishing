@@ -3,6 +3,7 @@
 // zero shadowBlur overhead, and geometry aligned to actual collision radii.
 
 import { floraMotionPhase, drawRootedBase, drawTaperedBlade } from '../rendering/FloraHelpers.js';
+import { drawWreckVariant, drawBoulderVariant, drawLogVariant, drawPlantVariant } from './NaturalHazardVariants.js';
 
 const TAU = Math.PI * 2;
 
@@ -411,6 +412,7 @@ export function drawStarglassCluster(ctx, r, time = 0, variant = 0, seaId = 3, s
 
 export function drawNaturalHazard(ctx, kind, r, time, variant = 0, seaId = 1, state = null) {
   const theme = getRealmHazardTheme(seaId);
+  const styleSeed = Math.abs(Math.floor(Number(state?.artVariant ?? variant) || 0));
   ctx.save();
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
@@ -1009,6 +1011,11 @@ export function drawNaturalHazard(ctx, kind, r, time, variant = 0, seaId = 1, st
     ctx.lineTo(-r * 1.15, Math.sin(propAngle) * r * 0.38);
     ctx.stroke();
   } else if (kind === 'plant') {
+    if (styleSeed % 3 !== 0) {
+      drawPlantVariant(ctx, r, time, styleSeed % 3, theme, seaId);
+      ctx.restore();
+      return;
+    }
     // Razor Kelp / Swaying Kelp Bed: large, dense cluster of jagged serrated blades with sharp thorn spurs,
     // whipping barbed creeper tendrils, darker abyssal coloration, and heavy clasping holdfast claws.
     const motion = floraMotionPhase(time, { phase: (Number(variant) || 0) * 1.73, speed: 1.6 });
@@ -1173,6 +1180,11 @@ export function drawNaturalHazard(ctx, kind, r, time, variant = 0, seaId = 1, st
     // Foreground thorny razor blades overlapping the front of the holdfast crown
     stems.forEach((st, idx) => { if (st.front) renderRazorBlade(st, idx); });
   } else if (kind === 'boulder') {
+    if (styleSeed % 4 !== 0) {
+      drawBoulderVariant(ctx, r, styleSeed % 4, theme, seaId);
+      ctx.restore();
+      return;
+    }
     // Organic Craggy Eroded Stone Boulder with chiseled rock bevel planes, stepped ledges,
     // erosion pits, geometry-following fractures, and realm-native moss/minerals.
     const v = Number(variant) || 0;
@@ -1310,6 +1322,11 @@ export function drawNaturalHazard(ctx, kind, r, time, variant = 0, seaId = 1, st
       ctx.fill();
     }
   } else if (kind === 'log') {
+    if (styleSeed % 3 !== 0) {
+      drawLogVariant(ctx, r, time, styleSeed % 3, theme);
+      ctx.restore();
+      return;
+    }
     // Cylindrical Waterlogged Log: gentle underwater sway/rotation, cylindrical depth gradient,
     // exposed concentric growth rings on cut face, splintered opposite end, wrapping curved bark,
     // broken stubby branches, and draping underwater moss.
@@ -1429,6 +1446,11 @@ export function drawNaturalHazard(ctx, kind, r, time, variant = 0, seaId = 1, st
       ctx.stroke();
     }
   } else {
+    if (styleSeed % 4 !== 0) {
+      drawWreckVariant(ctx, r, time, styleSeed % 4, theme, seaId);
+      ctx.restore();
+      return;
+    }
     // Broken Coastal Wreck: multi-plank curved timber galleon hull with shadowed breach revealing curved ribs,
     // broken mast + yardarm + ratline rigging, fluttering tattered sails, iron strapping, dangling anchor & kelp.
     const motion = floraMotionPhase(time, { phase: (Number(variant) || 0) * 1.4, speed: 1.15 });

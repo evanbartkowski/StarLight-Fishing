@@ -263,6 +263,13 @@ export class CavernSystem {
       mimicFish.minY = Math.max(this.region.topY + 32, m.y - 80);
       mimicFish.maxY = Math.min(this.region.bottomY - 32, m.y + 80);
       mimicFish.y = clamp(m.y, mimicFish.minY, mimicFish.maxY);
+      const mb0 = cavernBounds(this.region, mimicFish.y);
+      const mpad0 = Math.min(44, (mimicFish.radius || 16) + 10);
+      mimicFish.cavernLeft = mb0.left + mpad0;
+      mimicFish.cavernRight = mb0.right - mpad0;
+      if (mimicFish.cavernRight > mimicFish.cavernLeft) {
+        mimicFish.x = clamp(mimicFish.x, mimicFish.cavernLeft, mimicFish.cavernRight);
+      }
       w.entities.fish.push(mimicFish);
     }
 
@@ -336,6 +343,11 @@ export class CavernSystem {
         const hdx = hook.x - fish.x, hdy = hook.y - fish.y;
         if (hdx * hdx + hdy * hdy < 7396) {
           fish.disguised = false;
+          fish.direction = hdx >= 0 ? 1 : -1;
+          fish.facingScale = fish.direction;
+          fish.isDashing = true;
+          fish.dashTimer = 0.65;
+          fish.speed = (fish.baseSpeed || 0.85) * 1.65;
           soundManager.playRareChime?.();
           soundManager.playCaveEchoDrop?.();
           particles?.emitSparkles?.(fish.x, fish.y, 18, '#fde047');
@@ -345,39 +357,54 @@ export class CavernSystem {
           }
         }
       }
-      if (fish.cavernResident) {
+      const { left, right } = cavernBounds(region, clamp(fish.y, region.topY, region.bottomY));
+      const padding = Math.min(48, (fish.radius || 14) + 12);
+      const innerLeft = left + padding;
+      const innerRight = right - padding;
+      if (innerRight <= innerLeft) {
+        fish.x = (left + right) * 0.5;
+        fish.cavernLeft = fish.x;
+        fish.cavernRight = fish.x;
+        continue;
+      }
+      if (fish.cavernResident && !fish.disguised) {
+        // Gently attract cave fish to an interior water point beside glowing flowers/crystals (never pulling them into rock walls)
+        const safeL = innerLeft + 18;
+        const safeR = innerRight - 18;
         let flower = null;
         for (let i = 0; i < flowers.length; i++) {
           const p = flowers[i];
           const dx = p.x - fish.x, dy = p.y - fish.y;
           if (dx * dx + dy * dy < 22500) { flower = p; break; }
         }
-        if (flower) {
-          fish.x += (flower.x - fish.x) * stepMul;
-          fish.y += (flower.y - fish.y) * stepMul;
-        } else if (crystals.length) {
+        if (flower && safeR > safeL) {
+          const targetX = clamp(flower.x + (flower.side === 'right' ? -52 : 52), safeL, safeR);
+          const dtx = targetX - fish.x;
+          if (Math.abs(dtx) > 16) fish.x += dtx * stepMul * 0.6;
+          fish.y += (flower.y - fish.y) * stepMul * 0.6;
+        } else if (crystals.length && safeR > safeL) {
           for (let i = 0; i < crystals.length; i++) {
             const cr = crystals[i];
             const dx = cr.x - fish.x, dy = cr.y - fish.y;
             const d2 = dx * dx + dy * dy;
             const r = cr.radius || 145;
-            if (d2 < r * r && d2 > 1764) {
-              fish.x += dx * crystalMul;
-              fish.y += dy * crystalMul;
+            if (d2 < r * r && d2 > 2800) {
+              const targetX = clamp(cr.x + (cr.side === 'right' ? -56 : 56), safeL, safeR);
+              const dtx = targetX - fish.x;
+              if (Math.abs(dtx) > 18) fish.x += dtx * crystalMul * 0.65;
+              fish.y += dy * crystalMul * 0.65;
               break;
             }
           }
         }
         fish.y = clamp(fish.y, fish.minY, fish.maxY);
       }
-      const { left, right } = cavernBounds(region, clamp(fish.y, region.topY, region.bottomY));
-      const padding = Math.min(48, (fish.radius || 14) + 12);
-      const innerLeft = left + padding;
-      const innerRight = right - padding;
       fish.cavernLeft = innerLeft;
       fish.cavernRight = innerRight;
-      if (fish.x <= innerLeft + 14 && fish.direction < 0) fish.direction = 1;
-      else if (fish.x >= innerRight - 14 && fish.direction > 0) fish.direction = -1;
+      if (!fish.disguised) {
+        if (fish.x <= innerLeft + 16 && fish.direction < 0) fish.direction = 1;
+        else if (fish.x >= innerRight - 16 && fish.direction > 0) fish.direction = -1;
+      }
       fish.x = clamp(fish.x, innerLeft, innerRight);
     }
 

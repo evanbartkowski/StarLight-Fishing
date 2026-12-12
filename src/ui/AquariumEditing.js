@@ -6,7 +6,8 @@ export function updateLayoutStatus(page){
  if(saver?.status==='error'){const b=document.createElement('button');b.type='button';b.className='aq-button';b.dataset.editor='retry';b.textContent='Retry';node.appendChild(b);}
 }
 export function beginAquariumEditing(page){
- const anchors=Object.fromEntries([...page.scene.actors.values()].map(a=>[a.id,{x:Math.max(.04,Math.min(.96,a.x/page.scene.w)),y:Math.max(.16,Math.min(.94,a.y/page.scene.h))}]));
+ const tank=page.scene.tankRect();
+ const anchors=Object.fromEntries([...page.scene.actors.values()].map(a=>{const n=page.scene.toTankNorm(a.x,a.y,tank);return[a.id,{x:Math.max(.04,Math.min(.96,n.x)),y:Math.max(.16,Math.min(.94,n.y))}];}));
  const key=page.controller.key+'_aquarium_layout_draft';
  page.layoutSaver=new SanctuaryLayoutAutosave(snapshot=>page.controller.act({op:'layout',...snapshot}),{key,onStatus:()=>{if(page.root.isConnected)updateLayoutStatus(page);}});
  page.editor=new SanctuaryEditor({...page.state,anchors},snapshot=>{page.layoutSaver.queue(snapshot);for(const op of ['undo','redo']){const b=page.root.querySelector('[data-editor="'+op+'"]');if(b)b.disabled=!(op==='undo'?page.editor.past:page.editor.future).length;}});

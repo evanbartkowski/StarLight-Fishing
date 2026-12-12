@@ -390,6 +390,15 @@ export class Fish {
     }
 
     if (this.state === 'SWIMMING') {
+      // Disguised cavern treasure mimics sit quietly glinting on their ledge until uncovered by the hook
+      if (this.disguised) {
+        const baseY = Number.isFinite(this.cavernHomeY) ? this.cavernHomeY : this.y;
+        this.y = baseY + Math.sin(this.auraTime * 2.2) * 1.4;
+        this.swimAngle = 0;
+        this.turnTilt = 0;
+        this.facingScale = this.direction || 1;
+        return;
+      }
       let vx = 0;
       let vy = 0;
 
@@ -417,15 +426,32 @@ export class Fish {
 
       // Jet-Propelled Bursts: Squids and octopuses moving with sudden horizontal/diagonal impulses followed by gentle decelerations
       if(this.species.shape==='seahorse'){
-        this.glideTimer+=deltaSec*.65;
-        vx=this.direction*this.speed*13*deltaSec;
-        vy=Math.sin(this.glideTimer)*8*deltaSec;
-        this.swimAngle=Math.sin(this.glideTimer*.8)*.065;
+        const isRealm1 = this.species.zone === 1 || this.species.id === 'golden_seahorse' || this.species.id === 'realm_1_crested_seahorse';
+        const realmBoost = isRealm1 ? 1.42 : 1.14;
+        this.glideTimer += deltaSec * (isRealm1 ? 1.55 : 1.18);
+        const surge = 0.68 + 0.52 * Math.sin(this.glideTimer * 1.45);
+        vx = this.direction * Math.max(0.55, this.speed) * 28 * realmBoost * surge * deltaSec;
+        vy = (Math.sin(this.glideTimer * 1.35) * 26 + Math.cos(this.glideTimer * 0.62) * 11) * realmBoost * deltaSec;
+        this.swimAngle = Math.sin(this.glideTimer * 1.1) * 0.11;
       }else if(this.species.shape==='mermaid'){
-        this.glideTimer+=deltaSec*.7;
-        vx=this.direction*this.speed*(35+Math.sin(this.glideTimer)*3)*deltaSec;
-        vy=Math.cos(this.glideTimer)*9*deltaSec;
-        this.swimAngle=Math.cos(this.glideTimer)*.085;
+        // Organic horizontal swimming with smooth behavioral changes (graceful cruise, sweeping arch glide, serene hover)
+        this._mermaidMode = this._mermaidMode || 'cruise';
+        this._mermaidStateTimer = (this._mermaidStateTimer ?? (3.0 + Math.random() * 3.5)) - deltaSec;
+        if (this._mermaidStateTimer <= 0) {
+          const modes = ['cruise', 'arch_glide', 'serene_drift'].filter(m => m !== this._mermaidMode);
+          this._mermaidMode = modes[Math.floor(Math.random() * modes.length)];
+          this._mermaidStateTimer = this._mermaidMode === 'serene_drift' ? (2.2 + Math.random() * 1.8) : (3.6 + Math.random() * 3.8);
+        }
+        const mode = this._mermaidMode || 'cruise';
+        const targetEffort = mode === 'arch_glide' ? 1.26 : mode === 'serene_drift' ? 0.58 : 1.0;
+        this._mermaidEffort = (this._mermaidEffort ?? 1) + (targetEffort - (this._mermaidEffort ?? 1)) * Math.min(1, deltaSec * 2.2);
+        this.glideTimer += deltaSec * (0.78 * this._mermaidEffort);
+        const kickSurge = 1 + Math.sin(this.glideTimer * 1.45) * 0.16;
+        const speedPx = Math.min(68, Math.max(18, this.speed * 38)) * this._mermaidEffort * kickSurge;
+        vx = this.direction * speedPx * deltaSec;
+        const vertAmp = mode === 'arch_glide' ? 18 : mode === 'serene_drift' ? 7 : 12;
+        vy = (Math.cos(this.glideTimer) * vertAmp + Math.sin(this.glideTimer * 0.45) * 3.5) * deltaSec;
+        this.swimAngle = Math.max(-0.135, Math.min(0.135, Math.atan2(vy, Math.max(0.01, Math.abs(vx))) * 0.44 + Math.cos(this.glideTimer) * 0.04));
       }else if (this.isCephalopod || this.movementType === 'jet_burst') {
         this.jetTimer = (this.jetTimer || (Math.random() * 2.2)) + deltaSec;
         const cycle = 2.2;
@@ -470,9 +496,26 @@ export class Fish {
             break;
           }
           case 'lunge': {
-            const pursuing = hook && Math.hypot(hook.x - this.x, hook.y - this.y) < 180;
-            vx = (pursuing ? Math.sign(hook.x - this.x) * 120 : this.direction * 25) * deltaSec;
-            vy = pursuing ? Math.sign(hook.y - this.y) * 60 * deltaSec : Math.sin(this.wiggleTimer) * 8 * deltaSec;
+            const pursuing = hook && ['DESCENDING', 'REELING'].includes(hook.state) && Math.hypot(hook.x - this.x, hook.y - this.y) < 185;
+            if (pursuing) {
+              const ldx = hook.x - this.x;
+              const ldy = hook.y - this.y;
+              if (Math.abs(ldx) > 6) this.direction = Math.sign(ldx);
+              vx = Math.sign(ldx || this.direction) * 115 * deltaSec;
+              vy = Math.sign(ldy) * 58 * deltaSec;
+              this.swimAngle = Math.max(-0.35, Math.min(0.35, Math.atan2(ldy, Math.abs(ldx) || 1) * 0.45));
+            } else {
+              vx = this.direction * Math.max(26, this.speed * 42) * deltaSec;
+              vy = Math.sin(this.wiggleTimer * 0.9) * 12 * deltaSec;
+              this.swimAngle = Math.sin(this.wiggleTimer * 0.9) * 0.1;
+            }
+            break;
+          }
+          case 'bottom_feeder': {
+            this.glideTimer += deltaSec * 0.95;
+            vx = this.direction * Math.max(20, this.speed * 44) * deltaSec;
+            vy = Math.sin(this.glideTimer * 1.35) * 16 * deltaSec;
+            this.swimAngle = Math.sin(this.glideTimer * 1.35) * 0.12;
             break;
           }
           case 'hover': {
@@ -567,8 +610,8 @@ export class Fish {
           case 'horizontal':
           default: {
             vx = this.direction * this.speed * 55 * deltaSec;
-            vy = Math.sin(this.wiggleTimer * 0.7) * 0.35;
-            this.swimAngle = Math.sin(this.wiggleTimer * 0.7) * 0.04;
+            vy = Math.sin(this.wiggleTimer * 0.7) * 20 * deltaSec;
+            this.swimAngle = Math.sin(this.wiggleTimer * 0.7) * 0.06;
             break;
           }
         }
@@ -655,23 +698,25 @@ export class Fish {
         }
       }
 
-      // Day / Night / Dawn Transitions
+      // Day / Night / Dawn Transitions (subterranean cavern & sheltered reef residents stay active around the clock)
       const tod = environment?.timeOfDay;
-      if (tod === 'NIGHT') {
-        if (this.isNocturnal) {
-          // Nocturnal predators rise to shallow waters at night to hunt
-          vy -= 14 * deltaSec;
-          vx *= 1.25;
-        } else if (!this.isAbyssalPredator) {
-          // Daytime schools retreat or settle into reef pockets / seabed
-          vy += 10 * deltaSec;
-          vx *= 0.38;
-        }
-      } else if (tod === 'DAY') {
-        if (this.isNocturnal) {
-          // Nocturnal predators retreat to deep crevices or bottom shadows during daylight
-          vy += 12 * deltaSec;
-          vx *= 0.65;
+      if (!this.cavernResident && !this.species.caveExclusive && !this.reefResident) {
+        if (tod === 'NIGHT') {
+          if (this.isNocturnal) {
+            // Nocturnal predators rise to shallow waters at night to hunt
+            vy -= 14 * deltaSec;
+            vx *= 1.25;
+          } else if (!this.isAbyssalPredator) {
+            // Daytime schools retreat or settle into reef pockets / seabed
+            vy += 10 * deltaSec;
+            vx *= 0.38;
+          }
+        } else if (tod === 'DAY') {
+          if (this.isNocturnal) {
+            // Nocturnal predators retreat to deep crevices or bottom shadows during daylight
+            vy += 12 * deltaSec;
+            vx *= 0.65;
+          }
         }
       }
 
@@ -993,12 +1038,28 @@ export class Fish {
     const s = this.species;
     if (!s) return;
     if(s.cavernShape){
-      ctx.save();ctx.translate(posX,drawY);ctx.scale(this.scale*(this.facingScale||this.direction||1),this.scale);
-      drawCavernFish(ctx,s,this.wiggleTimer||0,this);if(this.rareTrait)drawRareTraitOverlay(ctx,this,this.wiggleTimer||0);ctx.restore();return;
+      const rawFace = Number.isFinite(this.facingScale) ? this.facingScale : (this.direction || 1);
+      const safeFace = Math.abs(rawFace) < 0.08 ? (this.direction || 1) * 0.08 : rawFace;
+      ctx.save();
+      ctx.translate(posX,drawY);
+      if (!this.disguised) ctx.rotate((this.swimAngle || 0) * Math.sign(safeFace) + (this.turnTilt || 0));
+      ctx.scale(this.scale * safeFace, this.scale);
+      drawCavernFish(ctx,s,this.wiggleTimer||0,this);
+      if(this.rareTrait)drawRareTraitOverlay(ctx,this,this.wiggleTimer||0);
+      ctx.restore();
+      return;
     }
     if(String(s.id).startsWith('hollow_')){
-      ctx.save();ctx.translate(posX,drawY);ctx.scale(this.scale*(this.facingScale||this.direction||1),this.scale);
-      drawHollowFish(ctx,s,this.wiggleTimer||0,this);if(this.rareTrait)drawRareTraitOverlay(ctx,this,this.wiggleTimer||0);ctx.restore();return;
+      const rawFace = Number.isFinite(this.facingScale) ? this.facingScale : (this.direction || 1);
+      const safeFace = Math.abs(rawFace) < 0.08 ? (this.direction || 1) * 0.08 : rawFace;
+      ctx.save();
+      ctx.translate(posX,drawY);
+      ctx.rotate((this.swimAngle || 0) * Math.sign(safeFace) + (this.turnTilt || 0));
+      ctx.scale(this.scale * safeFace, this.scale);
+      drawHollowFish(ctx,s,this.wiggleTimer||0,this);
+      if(this.rareTrait)drawRareTraitOverlay(ctx,this,this.wiggleTimer||0);
+      ctx.restore();
+      return;
     }
 
     // Render expanding kinetic forcefield ripple when repelling

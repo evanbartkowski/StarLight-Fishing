@@ -3,7 +3,13 @@ import {treasureSvg} from '../rendering/TreasureArtwork.js';
 import {isSalvageSpecies} from '../data/RealmContent.js';
 import { hasCloudkissedAppearance } from '../systems/Cloudkissed.js';
 import {hasCelestialAppearance} from '../systems/CelestialFish.js';
+import { isMermaidAssetReady, onMermaidAssetLoaded, preloadMermaidAssets } from '../rendering/MermaidAssetRenderer.js';
 const cache = new Map();
+onMermaidAssetLoaded(() => {
+  for (const k of [...cache.keys()]) {
+    if (/mermaid|roseveil/i.test(k)) cache.delete(k);
+  }
+});
 const escape = value => String(value || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 /** One static render per appearance; list cards never start animation loops. */
@@ -27,7 +33,13 @@ export function specimenThumbnail(item) {
       const width=right-left+9,height=bottom-top+9,scale=Math.min(136/width,88/height);
       thumb.getContext('2d').drawImage(canvas,left-4,top-4,width,height,(144-width*scale)/2,(96-height*scale)/2,width*scale,height*scale);
     }
-    cache.set(key,thumb.toDataURL());
+    const dataUrl = thumb.toDataURL();
+    const isMermaid = fish.species?.shape === 'mermaid';
+    if (isMermaid && !isMermaidAssetReady(fish.species.id)) {
+      preloadMermaidAssets([fish.species.id]);
+      return `<img class="specimen-thumbnail" src="${dataUrl}" width="144" height="96" alt="${escape(item.name || item.species?.name || 'Fish specimen')}" decoding="async">`;
+    }
+    cache.set(key, dataUrl);
     if(cache.size>192)cache.delete(cache.keys().next().value);
   }
   return `<img class="specimen-thumbnail" src="${cache.get(key)}" width="144" height="96" alt="${escape(item.name || item.species?.name || 'Fish specimen')}" decoding="async">`;

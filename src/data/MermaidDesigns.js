@@ -46,6 +46,13 @@ export const MERMAID_DESIGNS = Object.freeze({
     '#2f97c4', '#bae6fd', '#f472b6', '#ec4899', 'pearls', '#ffe4dc',
     { bodiceType: 'shells', bodiceTrim: '#fce7f3', waistTrim: '#c084fc', eye: '#38bdf8' },
   ),
+  // Celestial Nebula: midnight-indigo-to-teal-and-gold galaxy hair, star halo diadem, opalescent sapphire shells, nebula constellation tail
+  realm_7_celestial_nebula_mermaid: design(
+    'nebula', 'epic',
+    ['#1e293b', '#38bdf8', '#c084fc', '#fde047'],
+    '#3b4ca8', '#bae6fd', '#a5b4fc', '#f8fafc', 'star_tiara', '#ffe8df',
+    { bodiceType: 'shells', bodiceTrim: '#fde68a', waistTrim: '#38bdf8', eye: '#60a5fa' },
+  ),
   // Chrono Void Legendary: iridescent aurora prism hair, starlight halo tiara, sapphire-orchid tail
   chrono_void_mermaid: design(
     'chrono', 'legendary',

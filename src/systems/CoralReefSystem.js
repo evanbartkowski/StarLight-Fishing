@@ -127,8 +127,12 @@ export class CoralReefSystem {
       const pad = Math.min(44, (fish.radius || 14) + 12);
       const innerL = b.left + pad;
       const innerR = b.right - pad;
-      if (fish.x <= innerL + 10 && fish.direction < 0) fish.direction = 1;
-      else if (fish.x >= innerR - 10 && fish.direction > 0) fish.direction = -1;
+      if (innerR <= innerL) {
+        fish.x = (b.left + b.right) * 0.5;
+        continue;
+      }
+      if (fish.x <= innerL + 14 && fish.direction < 0) fish.direction = 1;
+      else if (fish.x >= innerR - 14 && fish.direction > 0) fish.direction = -1;
       fish.x = clamp(fish.x, innerL, innerR);
       fish.y = clamp(fish.y, fish.minY, fish.maxY);
     }

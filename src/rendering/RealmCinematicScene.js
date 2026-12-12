@@ -8,6 +8,39 @@ const clamp=n=>Math.max(0,Math.min(1,n));
 const ease=n=>{n=clamp(n);return n*n*(3-2*n);};
 const random=seed=>()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
 const canvas=(w,h)=>{const c=document.createElement('canvas');c.width=Math.ceil(w);c.height=Math.ceil(h);return c;};
+export function createCutsceneMeteors(rand, colors) {
+  const [, , gold, light] = colors;
+  const templates = [
+    // 1. Long graceful left-to-right sky skimmer with gentle gravity arc
+    { x: 0.08 + rand() * 0.16, y: 0.09 + rand() * 0.12, dx: 0.34 + rand() * 0.14, dy: 0.16 + rand() * 0.09, curve: 0.042, duration: 1.38, period: 6.8 + rand() * 1.6, offset: 0.9 + rand() * 0.9, tailSpan: 0.32, width: 1.8, tint: gold, core: '#fffdf2', sparks: 4, style: 'skimmer' },
+    // 2. Brisk right-to-left high-altitude silver-blue flash
+    { x: 0.88 - rand() * 0.14, y: 0.06 + rand() * 0.11, dx: -(0.28 + rand() * 0.14), dy: 0.17 + rand() * 0.08, curve: -0.028, duration: 0.92, period: 7.9 + rand() * 1.8, offset: 2.8 + rand() * 1.1, tailSpan: 0.36, width: 1.5, tint: light, core: '#f4fbff', sparks: 3, style: 'flash' },
+    // 3. Serene mid-sky arcing celestial drifter (left-to-right, subtle lift then droop)
+    { x: 0.18 + rand() * 0.22, y: 0.22 + rand() * 0.14, dx: 0.29 + rand() * 0.13, dy: 0.12 + rand() * 0.08, curve: 0.052, duration: 1.56, period: 9.4 + rand() * 2.0, offset: 4.5 + rand() * 1.2, tailSpan: 0.28, width: 1.6, tint: '#f6e7c8', core: '#ffffff', sparks: 5, style: 'drifter' },
+    // 4. Steep wish-star plunge (right-to-left) with bright flare peak
+    { x: 0.72 + rand() * 0.18, y: 0.05 + rand() * 0.09, dx: -(0.18 + rand() * 0.11), dy: 0.30 + rand() * 0.12, curve: 0.032, duration: 0.88, period: 8.6 + rand() * 2.1, offset: 6.1 + rand() * 1.3, tailSpan: 0.34, width: 1.7, tint: gold, core: '#fff9e6', sparks: 4, style: 'plunge' },
+    // 5. Delicate upper counter-sweep (right-to-left, wide shallow curve)
+    { x: 0.94 - rand() * 0.12, y: 0.16 + rand() * 0.14, dx: -(0.36 + rand() * 0.14), dy: 0.10 + rand() * 0.07, curve: -0.044, duration: 1.24, period: 10.6 + rand() * 2.2, offset: 1.9 + rand() * 1.4, tailSpan: 0.30, width: 1.35, tint: light, core: '#f7fdff', sparks: 3, style: 'sweep' },
+    // 6. Distant low-altitude horizon grazer (soft reflection in the water)
+    { x: 0.12 + rand() * 0.24, y: 0.42 + rand() * 0.15, dx: 0.26 + rand() * 0.14, dy: 0.07 + rand() * 0.06, curve: 0.022, duration: 1.42, period: 11.4 + rand() * 2.4, offset: 7.4 + rand() * 1.4, tailSpan: 0.26, width: 1.2, tint: light, core: '#fffdf7', sparks: 2, style: 'grazer' },
+  ];
+  return templates;
+}
+export function sampleShootingStarPath(m, u, w, hh) {
+  const c = clamp(u);
+  // Smooth ease-out kinematic progression: bright brisk entry, graceful deceleration across the sky
+  const e = 1 - Math.pow(1 - c, 1.55);
+  const bx = (m.x + m.dx * e) * w;
+  const by = (m.y + m.dy * e) * hh;
+  const vx = m.dx * w;
+  const vy = m.dy * hh;
+  const len = Math.max(1, Math.hypot(vx, vy));
+  // Perpendicular normal for smooth natural arc curvature in true pixel space
+  const nx = -vy / len;
+  const ny = vx / len;
+  const arch = Math.sin(e * Math.PI) * m.curve * Math.min(w, hh * 1.8);
+  return { x: bx + nx * arch, y: by + ny * arch };
+}
 function glow(p,x,y,r,color,alpha=1){
  const g=p.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,color+'ae');g.addColorStop(.25,color+'45');g.addColorStop(1,color+'00');
  p.save();p.globalAlpha*=alpha;p.fillStyle=g;p.fillRect(x-r,y-r,r*2,r*2);p.restore();
@@ -127,16 +160,7 @@ export class RealmCinematicScene{
    hue:i%2===0?this.config.colors[3]:this.config.colors[2],
    phase:rand()*TAU,
   }));
-  this.meteors=Array.from({length:5},(_,i)=>({
-   offset:i*2.3 + rand()*1.6,
-   period:6.2 + rand()*4.4,
-   x:.1 + rand()*.65,
-   y:.08 + rand()*.28,
-   dx:.22 + rand()*.16,
-   dy:.14 + rand()*.12,
-   len:70 + rand()*55,
-   tint:i%2===0?this.config.colors[2]:this.config.colors[3],
-  }));
+  this.meteors=createCutsceneMeteors(rand,this.config.colors);
   this.glints=Array.from({length:72},(_,i)=>({x:rand(),z:(i+rand())/72,span:.007+rand()*.052,phase:rand()*TAU}));
  }
  sky(time){
@@ -211,28 +235,129 @@ export class RealmCinematicScene{
    else{glow(p,x+Math.sin(t*.25+i)*22,y,2.2+i%2,embers?'#f0b371':light,.85);}
   }
   if(this.config.scene==='chrono'){
-   p.save();p.translate(w*.5,hh*.45);p.rotate(-.28);p.scale(1,.4);p.rotate(t*.024);
-   for(let i=0;i<36;i++){const a=i*TAU/36,r=hh*.39;p.globalAlpha=i%3?.28:.62;p.strokeStyle=i%3?light:gold;p.lineWidth=.9;p.beginPath();p.moveTo(Math.cos(a)*r,Math.sin(a)*r);p.lineTo(Math.cos(a)*(r+(i%3?5:14)),Math.sin(a)*(r+(i%3?5:14)));p.stroke();}p.restore();
+   // Slowly spinning void eclipse ring with lowkey flowing celestial wisps
+   p.save();
+   p.translate(w*.5,hh*.45);
+   const ringR=hh*.37;
+   const tilt=-.28 + Math.sin(t*.12)*.018;
+   p.rotate(tilt);
+
+   // Subtle counter-rotating gossamer cosmic wisps curling around the void ring
+   for(let wIdx=0;wIdx<6;wIdx++){
+    const baseAng=wIdx*(TAU/6) + t*(wIdx%2===0?.095:-.062);
+    const arcSpan=.55 + (wIdx%3)*.18;
+    const rad=ringR*(.93 + (wIdx%3)*.085);
+    const col=wIdx%3===0?light:wIdx%3===1?'#c4b5fd':gold;
+    p.save();
+    p.lineCap='round';
+    p.beginPath();
+    const steps=16;
+    for(let s=0;s<=steps;s++){
+     const frac=s/steps;
+     const a=baseAng + frac*arcSpan;
+     const flutter=Math.sin(frac*Math.PI)*(Math.sin(t*.7 + wIdx*1.7 + frac*4)*hh*.016);
+     const rx=(rad + flutter)*Math.cos(a);
+     const ry=(rad*.4 + flutter*.55)*Math.sin(a) - Math.sin(frac*Math.PI)*hh*.012;
+     if(s===0)p.moveTo(rx,ry);else p.lineTo(rx,ry);
+    }
+    p.strokeStyle=col;
+    p.globalAlpha=.11 + .07*Math.sin(t*.5 + wIdx);
+    p.lineWidth=4.2 - (wIdx%2)*1.2;
+    p.stroke();
+    p.globalAlpha=.24 + .09*Math.sin(t*.5 + wIdx);
+    p.lineWidth=1.15;
+    p.stroke();
+    p.restore();
+   }
+
+   // Slowly rotating fine astronomical ring markings in tilted perspective
+   p.save();
+   p.scale(1,.4);
+   p.rotate(t*.075);
+   for(let i=0;i<36;i++){
+    const a=i*TAU/36,r=hh*.39;
+    p.globalAlpha=i%3?.22:.52;
+    p.strokeStyle=i%3?light:gold;
+    p.lineWidth=.9;
+    p.beginPath();
+    p.moveTo(Math.cos(a)*r,Math.sin(a)*r);
+    p.lineTo(Math.cos(a)*(r+(i%3?5:13)),Math.sin(a)*(r+(i%3?5:13)));
+    p.stroke();
+   }
+   p.restore();
+   p.restore();
   }
 
-  // Slow celestial pulse & varied shooting stars sweeping across the sky
+  // Slow celestial pulse & varied, true-tangent curved shooting stars sweeping across the sky
   glow(p,w*.48,hh*.55,w*.42,light,.045+.025*Math.sin(t*.65));
   if(!this.reduced){
-   for(const m of this.meteors||[]){
+   for(let mi=0;mi<(this.meteors||[]).length;mi++){
+    const m=this.meteors[mi];
     const cycle=((t-m.offset)%m.period+m.period)%m.period;
-    if(cycle<1.75){
-     const f=cycle/1.75;
-     const x=w*(m.x+f*m.dx), y=hh*(m.y+f*m.dy);
-     const tx=x-m.len*(m.dx/Math.max(.1,m.dy+m.dx)), ty=y-m.len*(m.dy/Math.max(.1,m.dy+m.dx));
-     p.save();
-     p.globalAlpha=Math.sin(f*Math.PI)*.78;
-     const tail=p.createLinearGradient(tx,ty,x,y);
-     tail.addColorStop(0,light+'00');tail.addColorStop(1,m.tint);
-     p.strokeStyle=tail;p.lineWidth=1.5;
-     p.beginPath();p.moveTo(tx,ty);p.lineTo(x,y);p.stroke();
-     star(p,x,y,2.4,m.tint);
-     p.restore();
+    if(cycle>=m.duration)continue;
+    const f=cycle/m.duration;
+    // Asymmetric brightness curve: swift luminous ignition peaking around f=0.35, silky fade out
+    const env=Math.pow(Math.sin(f*Math.PI),.78)*(1-f*.28);
+    const tailLen=Math.min(f*.92,m.tailSpan*(.55+.45*Math.sin(f*Math.PI)));
+    const uStart=Math.max(0,f-tailLen);
+    const head=sampleShootingStarPath(m,f,w,hh);
+    const tailEnd=sampleShootingStarPath(m,uStart,w,hh);
+    if(Math.hypot(head.x-tailEnd.x,head.y-tailEnd.y)<1.5)continue;
+
+    // Sample exact points along the curved trajectory so the wake always aligns with flight direction
+    const segs=8;
+    const pts=[];
+    for(let s=0;s<=segs;s++)pts.push(sampleShootingStarPath(m,uStart+(f-uStart)*(s/segs),w,hh));
+
+    p.save();
+    p.lineCap='round';
+    p.lineJoin='round';
+
+    // Outer soft atmospheric bloom wake
+    const outerGrad=p.createLinearGradient(tailEnd.x,tailEnd.y,head.x,head.y);
+    outerGrad.addColorStop(0,m.tint+'00');
+    outerGrad.addColorStop(.55,m.tint+'44');
+    outerGrad.addColorStop(1,m.tint+'bb');
+    p.globalAlpha=env*.58;
+    p.strokeStyle=outerGrad;
+    p.lineWidth=m.width*3.2;
+    p.beginPath();
+    pts.forEach((pt,idx)=>idx?p.lineTo(pt.x,pt.y):p.moveTo(pt.x,pt.y));
+    p.stroke();
+
+    // Inner razor-crisp hot needle core along the exact curved path
+    const coreGrad=p.createLinearGradient(tailEnd.x,tailEnd.y,head.x,head.y);
+    coreGrad.addColorStop(0,m.tint+'00');
+    coreGrad.addColorStop(.35,m.tint+'99');
+    coreGrad.addColorStop(.82,m.core+'ee');
+    coreGrad.addColorStop(1,'#ffffff');
+    p.globalAlpha=env*.94;
+    p.strokeStyle=coreGrad;
+    p.lineWidth=m.width;
+    p.beginPath();
+    pts.forEach((pt,idx)=>idx?p.lineTo(pt.x,pt.y):p.moveTo(pt.x,pt.y));
+    p.stroke();
+
+    // Soft glowing head flare + delicate 4-point star glint
+    glow(p,head.x,head.y,6.5+m.width*2.6,m.tint,env*.75);
+    p.globalAlpha=env*.96;
+    star(p,head.x,head.y,2.2+m.width*.95,m.core);
+
+    // Subtle lingering spark dust along the true trajectory
+    for(let k=1;k<=m.sparks;k++){
+     const su=f - tailLen*(k/(m.sparks+1.2));
+     if(su<=0.02)continue;
+     const sp=sampleShootingStarPath(m,su,w,hh);
+     const driftX=Math.sin(t*5+mi*3+k*2.1)*(1.8+k*.6);
+     const driftY=Math.cos(t*4+mi*2+k*1.7)*(1.5+k*.5)+k*.8;
+     const sAlpha=env*(1-k/(m.sparks+1.4))*.72;
+     p.globalAlpha=sAlpha;
+     p.fillStyle=k%2?m.core:m.tint;
+     p.beginPath();
+     p.arc(sp.x+driftX,sp.y+driftY,.75+(m.sparks-k)*.18,0,TAU);
+     p.fill();
     }
+    p.restore();
    }
   }
   p.restore();

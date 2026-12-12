@@ -1,0 +1,595 @@
+// Asset-based Mermaid Character Rendering Engine.
+// Supports transparent PNG/WebP illustrations with 2D skeletal mesh strip animation (tail spine + independent flowing hair),
+// multi-layer bone-rigged character packs (`mode: 'layered'`), and multi-frame sprite sheets (`mode: 'spritesheet'`).
+import { getMermaidAssetConfig, listMermaidAssetIds } from '../data/MermaidAssetManifest.js';
+import { getMermaidDesign } from '../data/MermaidDesigns.js';
+
+const TAU = Math.PI * 2;
+
+const imageCache = new Map(); // src -> { status: 'loading'|'ready'|'error', img, promise }
+const tintedCache = new Map(); // `${src}|${hairColor}|${isShiny}` -> HTMLCanvasElement
+const readyListeners = new Set();
+
+function isBrowserImageSupported() {
+  return typeof Image === 'function' && typeof document !== 'undefined';
+}
+
+function notifyLoaded(src) {
+  for (const fn of readyListeners) {
+    try { fn(src); } catch { /* ignore listener error */ }
+  }
+}
+
+export function onMermaidAssetLoaded(listener) {
+  if (typeof listener !== 'function') return () => {};
+  readyListeners.add(listener);
+  return () => readyListeners.delete(listener);
+}
+
+/**
+ * Registers an already-decoded HTMLImageElement / HTMLCanvasElement / ImageBitmap for a given src
+ * (useful for custom preloaders, mods, or automated tests).
+ */
+export function setMermaidAssetImage(src, drawable) {
+  if (!src || !drawable) return;
+  imageCache.set(src, { status: 'ready', img: drawable, promise: Promise.resolve(drawable) });
+  notifyLoaded(src);
+}
+
+export function loadMermaidImage(src) {
+  if (!src) return null;
+  const existing = imageCache.get(src);
+  if (existing) return existing;
+  if (!isBrowserImageSupported()) return null;
+
+  const img = new Image();
+  img.decoding = 'async';
+  img.crossOrigin = 'anonymous';
+  const entry = { status: 'loading', img, promise: null };
+  entry.promise = new Promise((resolve) => {
+    const finishReady = () => {
+      entry.status = 'ready';
+      notifyLoaded(src);
+      resolve(img);
+    };
+    img.onload = () => {
+      if (typeof img.decode === 'function') {
+        img.decode().then(finishReady, finishReady);
+      } else {
+        finishReady();
+      }
+    };
+    img.onerror = () => {
+      entry.status = 'error';
+      resolve(null);
+    };
+  });
+  img.src = src;
+  imageCache.set(src, entry);
+  return entry;
+}
+
+export function preloadMermaidAssets(speciesIds = listMermaidAssetIds()) {
+  if (!isBrowserImageSupported()) return Promise.resolve([]);
+  const promises = [];
+  for (const id of speciesIds) {
+    const cfg = getMermaidAssetConfig(id);
+    if (!cfg) continue;
+    if (cfg.mode === 'layered' && cfg.layers) {
+      for (const layer of Object.values(cfg.layers)) {
+        if (layer?.src) {
+          const e = loadMermaidImage(layer.src);
+          if (e?.promise) promises.push(e.promise);
+        }
+      }
+    } else if (cfg.mode === 'spritesheet' && cfg.spritesheet?.src) {
+      const e = loadMermaidImage(cfg.spritesheet.src);
+      if (e?.promise) promises.push(e.promise);
+    } else if (cfg.src) {
+      const e = loadMermaidImage(cfg.src);
+      if (e?.promise) promises.push(e.promise);
+    }
+  }
+  return Promise.all(promises);
+}
+
+export function isMermaidAssetReady(speciesId) {
+  const cfg = getMermaidAssetConfig(speciesId);
+  if (!cfg) return false;
+  if (cfg.mode === 'layered' && cfg.layers) {
+    const srcs = Object.values(cfg.layers).map(l => l?.src).filter(Boolean);
+    return srcs.length > 0 && srcs.every(src => imageCache.get(src)?.status === 'ready');
+  }
+  if (cfg.mode === 'spritesheet' && cfg.spritesheet?.src) {
+    return imageCache.get(cfg.spritesheet.src)?.status === 'ready';
+  }
+  return Boolean(cfg.src && imageCache.get(cfg.src)?.status === 'ready');
+}
+
+export function mermaidPose(t = 0, effort = 1) {
+  const time = Number.isFinite(t) ? t : 0;
+  const e = Number.isFinite(effort) ? Math.max(0.45, Math.min(1.5, effort)) : 1;
+  return {
+    tail: Math.sin(time * 0.92 * e) * 3.8,
+    fluke: Math.sin(time * 0.92 * e - 0.95) * 4.8,
+    hair: Math.sin(time * 0.68 - 0.7) * 3.1,
+    hairSec: Math.cos(time * 0.62 - 0.35) * 2.4,
+    arm: Math.sin(time * 0.58 + 0.7) * 1.9,
+    head: Math.sin(time * 0.52) * 0.55,
+    bob: Math.sin(time * 0.68) * 1.15,
+    effort: e,
+    t: time,
+  };
+}
+
+function rgbToHsl(r, g, b) {
+  const rn = r / 255;
+  const gn = g / 255;
+  const bn = b / 255;
+  const max = Math.max(rn, gn, bn);
+  const min = Math.min(rn, gn, bn);
+  const l = (max + min) * 0.5;
+  if (max === min) return [0, 0, l];
+  const d = max - min;
+  const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+  let h = 0;
+  if (max === rn) h = ((gn - bn) / d + (gn < bn ? 6 : 0)) / 6;
+  else if (max === gn) h = ((bn - rn) / d + 2) / 6;
+  else h = ((rn - gn) / d + 4) / 6;
+  return [h, s, l];
+}
+
+function hslToRgb(h, s, l) {
+  if (s <= 0) {
+    const v = Math.round(l * 255);
+    return [v, v, v];
+  }
+  const hue2rgb = (p, q, t) => {
+    let tt = t;
+    if (tt < 0) tt += 1;
+    if (tt > 1) tt -= 1;
+    if (tt < 1 / 6) return p + (q - p) * 6 * tt;
+    if (tt < 1 / 2) return q;
+    if (tt < 2 / 3) return p + (q - p) * (2 / 3 - tt) * 6;
+    return p;
+  };
+  const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+  const p = 2 * l - q;
+  return [
+    Math.round(hue2rgb(p, q, h + 1 / 3) * 255),
+    Math.round(hue2rgb(p, q, h) * 255),
+    Math.round(hue2rgb(p, q, h - 1 / 3) * 255),
+  ];
+}
+
+function hexToRgb(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+function isWarmSkinPixel(r, g, b, h, s, l) {
+  const deg = h * 360;
+  const warmHue = deg <= 40 || deg >= 346;
+  // Fair/porcelain/peach/tan human skin tones: warm hue, gentle saturation, mid-high luminance
+  return warmHue && r >= 145 && r >= g + 4 && g >= b - 8 && (r - b) <= 112 && s <= 0.50 && l >= 0.44 && l <= 0.96;
+}
+
+function getProcessedSprite(img, cfg, hairColor, isShiny) {
+  const normalizeHex = (h) => (typeof h === 'string' ? h.trim().toLowerCase() : '');
+  const customHair = normalizeHex(hairColor);
+  const baseHair = normalizeHex(cfg.baseHairHex);
+  const needsHairAccent = Boolean(customHair && baseHair && customHair !== baseHair && /^#[0-9a-f]{6}$/.test(customHair));
+  if (!needsHairAccent && !isShiny) return img;
+  if (typeof document === 'undefined') return img;
+
+  const key = `${cfg.src}|${needsHairAccent ? customHair : ''}|${isShiny ? '1' : '0'}`;
+  if (tintedCache.has(key)) return tintedCache.get(key);
+
+  const w = img.naturalWidth || img.width || cfg.width || 640;
+  const h = img.naturalHeight || img.height || cfg.height || 384;
+  if (!w || !h) return img;
+
+  const off = document.createElement('canvas');
+  off.width = w;
+  off.height = h;
+  const octx = off.getContext('2d', { willReadFrequently: true });
+  octx.drawImage(img, 0, 0, w, h);
+
+  // Skin-safe, luminance-preserving HSL hair harmonization scoped strictly to flowing hair strands
+  if (needsHairAccent || isShiny) {
+    try {
+      const imgData = octx.getImageData(0, 0, w, h);
+      const data = imgData.data;
+      const hr = cfg.rig?.hairRegion || { u0: 0.30, u1: 0.74, vSplit: 0.44 };
+      const [tr, tg, tb] = needsHairAccent ? hexToRgb(customHair) : [0, 0, 0];
+      const [targetH, targetS] = needsHairAccent ? rgbToHsl(tr, tg, tb) : [0, 0];
+      const uMin = Math.max(0.18, hr.u0 - 0.12);
+      const uMax = 0.86;
+      const vMax = Math.min(0.47, hr.vSplit + 0.04);
+
+      for (let y = 0; y < h; y++) {
+        const v = y / h;
+        const rowOff = y * w;
+        for (let x = 0; x < w; x++) {
+          const idx = (rowOff + x) * 4;
+          const a = data[idx + 3];
+          if (a < 28) continue;
+
+          const u = x / w;
+          let r = data[idx];
+          let g = data[idx + 1];
+          let b = data[idx + 2];
+          const [ph, ps, pl] = rgbToHsl(r, g, b);
+          const skin = isWarmSkinPixel(r, g, b, ph, ps, pl);
+
+          // Protective face/neck/bust exclusion ovals so facial features & skin never pick up tint
+          const fdx = (u - 0.745) / 0.068;
+          const fdy = (v - 0.245) / 0.115;
+          const inFace = fdx * fdx + fdy * fdy < 1.0;
+          const cdx = (u - 0.695) / 0.115;
+          const cdy = (v - 0.405) / 0.115;
+          const inChest = cdx * cdx + cdy * cdy < 1.0;
+
+          if (needsHairAccent && u >= uMin && u <= uMax && v <= vMax && !skin && !inFace && !inChest) {
+            // Preserve crisp dark outlines/eyes and bright white speculars
+            if (pl > 0.16 && pl < 0.92 && ps > 0.08) {
+              // Smooth spatial mask feathering near edges
+              const edgeU = Math.min(1, (u - uMin) / 0.06, (uMax - u) / 0.08);
+              const edgeV = Math.min(1, (vMax - v) / 0.08);
+              const headFade = u > 0.66 ? Math.max(0, 1 - (u - 0.66) / 0.16) : 1;
+              const mask = Math.max(0, Math.min(1, edgeU * edgeV * (0.45 + 0.55 * headFade)));
+              if (mask > 0.02) {
+                const newS = Math.min(0.88, ps * 0.42 + Math.max(0.28, targetS) * 0.58);
+                const [nr, ng, nb] = hslToRgb(targetH, newS, pl);
+                const mix = 0.56 * mask;
+                r = Math.round(r * (1 - mix) + nr * mix);
+                g = Math.round(g * (1 - mix) + ng * mix);
+                b = Math.round(b * (1 - mix) + nb * mix);
+              }
+            }
+          }
+
+          // Subtle opalescent pearl sheen strictly on scales/fins/hair (never on face/skin)
+          if (isShiny && !skin && !inFace && pl > 0.18) {
+            const diag = (u * 0.72 + v * 0.48) % 1;
+            const iridH = (0.52 + diag * 0.38) % 1;
+            const [sr, sg, sb] = hslToRgb(iridH, 0.75, Math.min(0.95, pl + 0.18));
+            const sMix = 0.16;
+            r = Math.min(255, Math.round(r * (1 - sMix) + sr * sMix));
+            g = Math.min(255, Math.round(g * (1 - sMix) + sg * sMix));
+            b = Math.min(255, Math.round(b * (1 - sMix) + sb * sMix));
+          }
+
+          data[idx] = r;
+          data[idx + 1] = g;
+          data[idx + 2] = b;
+        }
+      }
+      octx.putImageData(imgData, 0, 0);
+    } catch {
+      // Cross-origin tainted canvas fallback: keep original illustration cleanly untinted
+      return img;
+    }
+  }
+
+  if (tintedCache.size > 48) {
+    tintedCache.delete(tintedCache.keys().next().value);
+  }
+  tintedCache.set(key, off);
+  return off;
+}
+
+/**
+ * 2D Skeletal Mesh Strip Deformation renderer for full-body horizontal fantasy RPG illustrations.
+ * - Rear tail & fluke slices follow a smooth traveling dolphin-kick wave with tangent rotation.
+ * - Upper flowing hair zone ripples independently on a secondary slower phase.
+ * - Face, eyes, bust/seashell top, and torso remain unwarped and crisp.
+ */
+function drawMeshAnimatedMermaid(ctx, sprite, cfg, t, reduced, effort = 1) {
+  const rig = cfg.rig;
+  const dw = cfg.drawWidth || 134;
+  const dh = cfg.drawHeight || 80;
+  const sw = sprite.naturalWidth || sprite.width || cfg.width || 640;
+  const sh = sprite.naturalHeight || sprite.height || cfg.height || 384;
+  if (!sw || !sh) return;
+
+  const slices = Math.max(12, Math.min(32, rig.slices || 22));
+  const tailEndU = rig.tailEndU ?? 0.54;
+  const hr = rig.hairRegion || { u0: 0.32, u1: 0.72, vSplit: 0.43 };
+  const phase = reduced ? 0 : t * (rig.waveSpeed || 1.5) * effort;
+  const hairPhase = reduced ? 0 : t * (rig.hairSpeed || 1.1) * (0.85 + 0.15 * effort);
+
+  const bob = reduced ? 0 : Math.sin(phase * 0.72) * (rig.torsoBob || 1.0);
+  const torsoPitch = reduced ? 0 : Math.cos(phase * 0.72) * (rig.torsoPitch || 0.026);
+  const halfW = dw * 0.5;
+  const halfH = dh * 0.5;
+  const ox = cfg.offsetX || 0;
+  const oy = (cfg.offsetY || 0) + bob;
+
+  const tailOffset = (u) => {
+    if (reduced || u >= tailEndU) return 0;
+    const norm = (tailEndU - u) / Math.max(0.01, tailEndU); // 0 at hips -> 1 at fluke tips
+    const env = Math.pow(norm, 1.45);
+    const amp = (rig.tailAmp || 4.8) + (rig.flukeAmp - rig.tailAmp || 1.6) * norm;
+    return Math.sin(phase - norm * 3.4) * amp * env;
+  };
+
+  const hairOffset = (u) => {
+    if (reduced || u >= hr.u1) return { dx: 0, dy: 0 };
+    const span = Math.max(0.05, hr.u1 - hr.u0);
+    const norm = Math.max(0, Math.min(1, (hr.u1 - u) / span));
+    const env = Math.pow(norm, 1.25);
+    const amp = rig.hairAmp || 3.2;
+    return {
+      dx: Math.cos(hairPhase - norm * 2.5) * amp * 0.38 * env,
+      dy: (Math.sin(hairPhase - norm * 3.0) * amp + Math.cos(hairPhase * 0.65 + norm * 1.4) * amp * 0.35) * env,
+    };
+  };
+
+  ctx.save();
+  ctx.translate(ox, oy);
+  ctx.rotate(torsoPitch);
+  ctx.imageSmoothingEnabled = true;
+  if ('imageSmoothingQuality' in ctx) ctx.imageSmoothingQuality = 'high';
+
+  const overlapSrc = 1.4;
+  const overlapDst = 0.55;
+
+  for (let i = 0; i < slices; i++) {
+    const u0 = i / slices;
+    const u1 = (i + 1) / slices;
+    const uMid = (u0 + u1) * 0.5;
+
+    const sx = Math.max(0, u0 * sw - (i > 0 ? overlapSrc : 0));
+    const sxEnd = Math.min(sw, u1 * sw + (i < slices - 1 ? overlapSrc : 0));
+    const sWidth = Math.max(1, sxEnd - sx);
+
+    const dx = -halfW + u0 * dw - (i > 0 ? overlapDst : 0);
+    const dxEnd = -halfW + u1 * dw + (i < slices - 1 ? overlapDst : 0);
+    const dWidth = Math.max(0.5, dxEnd - dx);
+
+    const inHairZone = !reduced && uMid >= hr.u0 && uMid < hr.u1;
+
+    if (inHairZone) {
+      // Split vertically so flowing hair billows independently above the torso/tail seam
+      const vSplit = hr.vSplit || 0.43;
+      const splitSrcY = Math.round(vSplit * sh);
+      const splitDstY = -halfH + vSplit * dh;
+
+      // 1) Upper trailing hair sub-slice
+      const hOff = hairOffset(uMid);
+      const hPrev = hairOffset(Math.max(hr.u0, u0));
+      const hNext = hairOffset(Math.min(hr.u1, u1));
+      const hTilt = Math.atan2(hNext.dy - hPrev.dy, Math.max(2, dWidth)) * 0.32;
+      ctx.save();
+      ctx.translate(dx + dWidth * 0.5 + hOff.dx, (-halfH + splitDstY) * 0.5 + hOff.dy);
+      ctx.rotate(hTilt);
+      ctx.drawImage(
+        sprite,
+        sx, 0, sWidth, splitSrcY + 2,
+        -dWidth * 0.5, -(splitDstY + halfH) * 0.5, dWidth, (splitDstY + halfH) + 0.5,
+      );
+      ctx.restore();
+
+      // 2) Lower tail/body sub-slice
+      const dy = tailOffset(uMid);
+      const dy0 = tailOffset(u0);
+      const dy1 = tailOffset(u1);
+      const tilt = Math.atan2(dy1 - dy0, Math.max(2, dWidth)) * 0.36;
+      const lowerH = halfH - splitDstY;
+      ctx.save();
+      ctx.translate(dx + dWidth * 0.5, splitDstY + lowerH * 0.5 + dy);
+      ctx.rotate(tilt);
+      ctx.drawImage(
+        sprite,
+        sx, Math.max(0, splitSrcY - 1), sWidth, sh - Math.max(0, splitSrcY - 1),
+        -dWidth * 0.5, -lowerH * 0.5, dWidth, lowerH + 0.5,
+      );
+      ctx.restore();
+    } else {
+      // Unified vertical slice (either pure tail/fluke left of hair, or crisp head/face/arms right of hair)
+      const dy = tailOffset(uMid);
+      const dy0 = tailOffset(u0);
+      const dy1 = tailOffset(u1);
+      const tilt = uMid < tailEndU ? Math.atan2(dy1 - dy0, Math.max(2, dWidth)) * 0.38 : 0;
+      ctx.save();
+      ctx.translate(dx + dWidth * 0.5, dy);
+      if (tilt) ctx.rotate(tilt);
+      ctx.drawImage(
+        sprite,
+        sx, 0, sWidth, sh,
+        -dWidth * 0.5, -halfH, dWidth, dh,
+      );
+      ctx.restore();
+    }
+  }
+
+  ctx.restore();
+}
+
+/**
+ * Multi-Layer Skeletal Bone Rig renderer (`mode: 'layered'`).
+ * Supports drop-in external character packs split into hairBack, tail, body, arms, hairFront, accessory.
+ */
+function drawLayeredMermaid(ctx, cfg, t, reduced, effort = 1) {
+  const layers = cfg.layers || {};
+  const dw = cfg.drawWidth || 134;
+  const dh = cfg.drawHeight || 80;
+  const phase = reduced ? 0 : t * (cfg.rig?.waveSpeed || 1.5) * effort;
+  const bob = reduced ? 0 : Math.sin(phase * 0.72) * (cfg.rig?.torsoBob || 1.0);
+  const order = ['hairBack', 'tail', 'body', 'arms', 'hairFront', 'accessory'];
+
+  ctx.save();
+  ctx.translate(cfg.offsetX || 0, (cfg.offsetY || 0) + bob);
+  for (const key of order) {
+    const layer = layers[key];
+    if (!layer?.src) continue;
+    const entry = loadMermaidImage(layer.src);
+    if (!entry || entry.status !== 'ready' || !entry.img) continue;
+    const img = entry.img;
+    const lw = layer.drawWidth || dw;
+    const lh = layer.drawHeight || dh;
+    const px = (layer.pivotX ?? 0.5) * lw - lw * 0.5;
+    const py = (layer.pivotY ?? 0.5) * lh - lh * 0.5;
+    let rot = 0;
+    if (!reduced) {
+      if (key === 'hairBack' || key === 'hairFront') rot = Math.sin(phase * 0.78 - 0.6) * 0.085;
+      else if (key === 'tail') rot = Math.sin(phase) * 0.11;
+      else if (key === 'arms') rot = Math.sin(phase * 0.65 + 0.5) * 0.06;
+      else if (key === 'body' || key === 'accessory') rot = Math.cos(phase * 0.72) * 0.025;
+    }
+    ctx.save();
+    ctx.translate(px + (layer.offsetX || 0), py + (layer.offsetY || 0));
+    ctx.rotate(rot);
+    ctx.drawImage(img, -px - lw * 0.5, -py - lh * 0.5, lw, lh);
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+/**
+ * Multi-Frame Sprite-Sheet renderer (`mode: 'spritesheet'`).
+ */
+function drawSpritesheetMermaid(ctx, cfg, t, reduced, effort = 1) {
+  const ss = cfg.spritesheet;
+  if (!ss?.src) return false;
+  const entry = loadMermaidImage(ss.src);
+  if (!entry || entry.status !== 'ready' || !entry.img) return false;
+  const img = entry.img;
+  const frames = Math.max(1, ss.frames || 1);
+  const cols = Math.max(1, ss.cols || frames);
+  const rows = Math.max(1, ss.rows || Math.ceil(frames / cols));
+  const fw = ss.frameWidth || Math.floor((img.naturalWidth || img.width) / cols);
+  const fh = ss.frameHeight || Math.floor((img.naturalHeight || img.height) / rows);
+  const fps = ss.fps || 8;
+  const idx = reduced ? 0 : Math.floor(Math.max(0, t) * fps * effort) % frames;
+  const col = idx % cols;
+  const row = Math.floor(idx / cols);
+  const dw = cfg.drawWidth || 134;
+  const dh = cfg.drawHeight || 80;
+  const bob = reduced ? 0 : Math.sin(t * 1.1) * 1.1;
+
+  ctx.save();
+  ctx.translate(cfg.offsetX || 0, (cfg.offsetY || 0) + bob);
+  ctx.drawImage(img, col * fw, row * fh, fw, fh, -dw * 0.5, -dh * 0.5, dw, dh);
+  ctx.restore();
+  return true;
+}
+
+/**
+ * Minimal graceful silhouette fallback used ONLY during the first few milliseconds before external WebP/PNG
+ * assets finish decoding (or in headless Node.js unit tests without a browser DOM Image loader).
+ */
+function drawPreloadFallback(ctx, species, t, reduced, fish) {
+  const d = getMermaidDesign(species);
+  const hair = fish?.hairColor || d.hairColors[0];
+  const tail = fish?.isShiny && fish?.shinyColors?.[0] ? fish.shinyColors[0] : d.tail;
+  const fin = fish?.isShiny && fish?.shinyColors?.[2] ? fish.shinyColors[2] : d.fin;
+  const p = mermaidPose(reduced ? 0.9 : t, fish?._mermaidEffort || 1);
+
+  ctx.save();
+  ctx.translate(0, p.bob);
+  // Horizontal graceful silhouette strictly inside 148x92 bounds (width > height * 1.4)
+  ctx.fillStyle = fin;
+  ctx.beginPath();
+  ctx.moveTo(-42, 4 + p.tail);
+  ctx.quadraticCurveTo(-58, -14 + p.fluke, -66, -12 + p.fluke);
+  ctx.quadraticCurveTo(-56, 3 + p.tail, -66, 20 + p.fluke);
+  ctx.quadraticCurveTo(-52, 16 + p.tail, -42, 6 + p.tail);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = tail;
+  ctx.beginPath();
+  ctx.moveTo(8, -2);
+  ctx.bezierCurveTo(-12, -5, -28, 1 + p.tail * 0.5, -44, 4 + p.tail);
+  ctx.bezierCurveTo(-28, 13 + p.tail * 0.4, -8, 14, 10, 6);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = hair;
+  ctx.beginPath();
+  ctx.moveTo(38, -16);
+  ctx.bezierCurveTo(22, -28, -4, -22 + p.hair * 0.5, -36, -14 + p.hair);
+  ctx.bezierCurveTo(-12, -4 + p.hair * 0.5, 18, -2, 34, -8);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = d.skin || '#ffe6d8';
+  ctx.beginPath();
+  ctx.ellipse(24, 1, 16, 7, -0.18, 0, TAU);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(36, -10, 8.5, 0, TAU);
+  ctx.fill();
+
+  // Decorative seashell top covering bust
+  ctx.fillStyle = d.bodice || '#f472b6';
+  ctx.beginPath();
+  ctx.arc(28, 0, 4.2, 0, TAU);
+  ctx.arc(34, 1, 3.8, 0, TAU);
+  ctx.fill();
+  ctx.restore();
+}
+
+export function drawAssetMermaid(ctx, species, time = 0, fish = null) {
+  if (!species || species.shape !== 'mermaid') return false;
+  const reduced = Boolean(fish?.options?.reducedMotion || globalThis.__starlightSettings?.reducedMotion);
+  const t = reduced ? 0.9 : (Number.isFinite(time) ? time : 0);
+  const effort = Number.isFinite(fish?._mermaidEffort) ? fish._mermaidEffort : 1;
+  const cfg = getMermaidAssetConfig(species.id);
+
+  ctx.save();
+  try {
+    let drewAsset = false;
+
+    if (cfg?.mode === 'layered' && cfg.layers) {
+      const ready = isMermaidAssetReady(species.id);
+      if (!ready) preloadMermaidAssets([species.id]);
+      else {
+        drawLayeredMermaid(ctx, cfg, t, reduced, effort);
+        drewAsset = true;
+      }
+    } else if (cfg?.mode === 'spritesheet' && cfg.spritesheet?.src) {
+      drewAsset = drawSpritesheetMermaid(ctx, cfg, t, reduced, effort);
+    } else if (cfg?.src) {
+      const entry = loadMermaidImage(cfg.src);
+      if (entry?.status === 'ready' && entry.img) {
+        const sprite = getProcessedSprite(entry.img, cfg, fish?.hairColor, Boolean(fish?.isShiny));
+        drawMeshAnimatedMermaid(ctx, sprite, cfg, t, reduced, effort);
+        drewAsset = true;
+      }
+    }
+
+    if (!drewAsset) {
+      drawPreloadFallback(ctx, species, t, reduced, fish);
+    }
+
+    // Subtle delicate starlight glints strictly inside the character footprint for celestial / legendary mermaids
+    if (!reduced && (species.zone === 7 || species.rarity === 'legendary' || fish?.isShiny)) {
+      const tint = cfg?.auraTint || '#e0f2fe';
+      ctx.fillStyle = tint;
+      for (let i = 0; i < 3; i++) {
+        const sx = -26 + i * 24 + Math.sin(t * 1.2 + i * 2.1) * 4;
+        const sy = -10 + (i % 2 ? 14 : -8) + Math.cos(t * 1.4 + i) * 3;
+        const sr = 1.1 + 0.7 * (0.5 + 0.5 * Math.sin(t * 2.8 + i * 1.9));
+        ctx.globalAlpha = 0.35 + 0.45 * (0.5 + 0.5 * Math.sin(t * 2.8 + i * 1.9));
+        ctx.beginPath();
+        ctx.moveTo(sx, sy - sr * 2.2);
+        ctx.lineTo(sx + sr * 0.55, sy - sr * 0.55);
+        ctx.lineTo(sx + sr * 2.2, sy);
+        ctx.lineTo(sx + sr * 0.55, sy + sr * 0.55);
+        ctx.lineTo(sx, sy + sr * 2.2);
+        ctx.lineTo(sx - sr * 0.55, sy + sr * 0.55);
+        ctx.lineTo(sx - sr * 2.2, sy);
+        ctx.lineTo(sx - sr * 0.55, sy - sr * 0.55);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+    return true;
+  } finally {
+    ctx.restore();
+  }
+}

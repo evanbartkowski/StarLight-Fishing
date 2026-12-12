@@ -1,67 +1,239 @@
-const hash=text=>{let n=2166136261;for(const c of String(text))n=Math.imul(n^c.charCodeAt(0),16777619);return n>>>0;};
-const profiles={
- seahorse:{family:'seahorse',kinds:['rest','inspect','hover'],speed:18,school:0},
- jelly:{family:'jelly',kinds:['pulse','hover','rise'],speed:19,school:.35},
- hunter:{family:'hunter',kinds:['explore','burst','glide'],speed:55,school:.15},
- leviathan:{family:'leviathan',kinds:['glide','explore','glide'],speed:28,school:.1},
- enchanted:{family:'enchanted',kinds:['glide','explore','inspect','play'],speed:32,school:0},
- ray:{family:'ray',kinds:['glide','rest','explore'],speed:33,school:.2},
- bottom:{family:'bottom',kinds:['forage','inspect','rest'],speed:22,school:0},
- turtle:{family:'turtle',kinds:['glide','inspect','rest'],speed:25,school:0},
- octopus:{family:'octopus',kinds:['inspect','forage','rest','explore'],speed:24,school:0},
- school:{family:'school',kinds:['school-pass','play','explore','burst'],speed:39,school:1},
+const hash = text => {
+  let n = 2166136261;
+  for (const c of String(text)) n = Math.imul(n ^ c.charCodeAt(0), 16777619);
+  return n >>> 0;
 };
-export function fishBehaviorProfile(actor){
- if(actor.movementProfile)return actor.movementProfile;
- const identity=[actor.item?.speciesId,actor.fish?.species?.shape,actor.fish?.species?.id].join(' ').toLowerCase();
- const family=/seahorse|sea_horse/.test(identity)?'seahorse':/jelly|medusa/.test(identity)?'jelly':/octopus|squid|cuttle/.test(identity)?'octopus':/ray|manta|skate/.test(identity)?'ray':/turtle|tortoise/.test(identity)?'turtle':/mermaid|siren|nymph|unicorn|phoenix|dragon|kirin/.test(identity)?'enchanted':/whale|leviathan/.test(identity)?'leviathan':/crab|lobster|snail|clam|flounder|sole|goby|catfish|eel/.test(identity)?'bottom':/tuna|shark|marlin|swordfish|barracuda|dolphin/.test(identity)?'hunter':'school';
- return actor.movementProfile=profiles[family];
+
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+const profiles = {
+  seahorse: { family: 'seahorse', kinds: ['inspect', 'explore', 'hover', 'rest'], speed: 28, school: 0 },
+  jelly: { family: 'jelly', kinds: ['pulse', 'hover', 'rise'], speed: 21, school: 0.35 },
+  hunter: { family: 'hunter', kinds: ['explore', 'burst', 'glide'], speed: 56, school: 0.15 },
+  leviathan: { family: 'leviathan', kinds: ['glide', 'explore', 'glide'], speed: 30, school: 0.1 },
+  enchanted: { family: 'enchanted', kinds: ['glide', 'explore', 'inspect', 'play'], speed: 34, school: 0 },
+  ray: { family: 'ray', kinds: ['glide', 'rest', 'explore'], speed: 34, school: 0.2 },
+  bottom: { family: 'bottom', kinds: ['forage', 'inspect', 'rest'], speed: 25, school: 0 },
+  turtle: { family: 'turtle', kinds: ['glide', 'inspect', 'rest'], speed: 27, school: 0 },
+  octopus: { family: 'octopus', kinds: ['inspect', 'forage', 'rest', 'explore'], speed: 26, school: 0 },
+  school: { family: 'school', kinds: ['school-pass', 'play', 'explore', 'burst'], speed: 40, school: 1 },
+};
+
+export function fishBehaviorProfile(actor) {
+  if (actor.movementProfile) return actor.movementProfile;
+  const identity = [actor.item?.speciesId, actor.fish?.species?.shape, actor.fish?.species?.id].join(' ').toLowerCase();
+  const family = /seahorse|sea_horse/.test(identity) ? 'seahorse'
+    : /jelly|medusa/.test(identity) ? 'jelly'
+    : /octopus|squid|cuttle/.test(identity) ? 'octopus'
+    : /ray|manta|skate/.test(identity) ? 'ray'
+    : /turtle|tortoise/.test(identity) ? 'turtle'
+    : /mermaid|siren|nymph|unicorn|phoenix|dragon|kirin/.test(identity) ? 'enchanted'
+    : /whale|leviathan/.test(identity) ? 'leviathan'
+    : /crab|lobster|snail|clam|flounder|sole|goby|catfish|eel/.test(identity) ? 'bottom'
+    : /tuna|shark|marlin|swordfish|barracuda|dolphin/.test(identity) ? 'hunter'
+    : 'school';
+  return (actor.movementProfile = profiles[family]);
 }
-export function fishBehavior(actor,actors,t,w,h,{reduced=false,feeding=false,editing=false,placements=[],night=0}={}){
- const profile=fishBehaviorProfile(actor),seed=hash(actor.id);
- const isMermaid=actor.fish?.species?.shape==='mermaid';
- const swimDir=Math.abs(actor.vx)>=1?Math.sign(actor.vx):(actor.fish?.direction||(seed%2?1:-1));
- // Maintain continuous, natural cruising between periodic behaviors so calm fish never freeze or stall after waking from rest.
- const targetBandY=isMermaid?h*(.34+(seed%26)/100):h*(.26+(seed%44)/100);
- const calmAx=swimDir*(isMermaid?16:12),calmAy=(targetBandY-actor.y)*.28+Math.sin(t*.45+seed)*2.2;
- const calm={ax:calmAx,ay:calmAy,speedScale:feeding?1.15:1+night*(profile.family==='jelly'?.12:-.14),maxSpeed:profile.speed,resting:false};
- if(!Number.isFinite(actor.nextBehaviorAt)||actor.nextBehaviorAt-t>60||actor.nextBehaviorAt<t-60)actor.nextBehaviorAt=t+4+seed%16;
- if(reduced||feeding||editing){actor.behavior=null;actor.nextBehaviorAt=t+8+seed%17;return calm;}
- if(actor.behavior&&(t>=actor.behavior.until||!Number.isFinite(actor.behavior.until)||actor.behavior.until-t>60)){actor.behavior=null;actor.nextBehaviorAt=t+10+hash(seed+':'+actor.behaviorCount)%22;}
- if(!actor.behavior&&t>=actor.nextBehaviorAt){
-  const count=actors.filter(a=>a.behavior).length,limit=Math.min(5,Math.max(2,Math.ceil(actors.length/5)));
-  if(count>=limit){actor.nextBehaviorAt=t+3+seed%5;return calm;}
-  const n=hash(seed+':'+(actor.behaviorCount=(actor.behaviorCount||0)+1)),partner=actors.find(a=>a!==actor&&a.fish&&a.item.speciesId===actor.item.speciesId),kind=profile.kinds[n%profile.kinds.length];
-  const decor=placements.length?placements[n%placements.length]:null;
-  actor.behavior={kind,start:t,until:t+(kind==='burst'?2.5:kind==='rest'?8+n%6:5+n%5),seed:n,partner:partner?.id,decorId:decor?.id,decorX:decor?.x,decorY:decor?.y,lapEdge:actor.x>w*.5?.18:.82};
- }
- const b=actor.behavior;if(!b)return calm;
- const span=Math.max(.1,b.until-b.start);
- const phase=Math.max(0,Math.min(1,(t-b.start)/span)),edge=b.seed%2?.78:.22;
- let x=isMermaid?w*(b.lapEdge??edge):w*edge,y=isMermaid?h*(.35+(b.seed%26)/100):h*(.32+(b.seed%32)/100),force=17,speedScale=1;
- if(isMermaid){
-  // Mermaids glide horizontally back and forth across wide sinusoidal arcs rather than rising vertically.
-  const lapX=w*(b.lapEdge??edge);
-  if(b.kind==='play'){
-   const p=actors.find(a=>a.id===b.partner);
-   x=(p?.x||lapX)+Math.cos(phase*Math.PI*2)*w*.14;
-   y=Math.max(h*.26,Math.min(h*.72,(p?.y||h*.46)+Math.sin(phase*Math.PI*2)*16));
-   force=20;speedScale=.95;
-  }else{
-   x=lapX;
-   y=h*(.34+(b.seed%28)/100)+Math.sin(phase*Math.PI*2)*18;
-   force=22;speedScale=.95;
+
+export function fishSwimBounds(actor, tank) {
+  const tx = tank?.x || 0;
+  const ty = tank?.y || 0;
+  const tw = Math.max(120, tank?.w || 640);
+  const th = Math.max(100, tank?.h || 400);
+  const radius = Math.max(12, actor?.radius || 20);
+  const padX = Math.min(tw * 0.22, Math.max(20, radius * 0.8 + 10));
+  const padTop = Math.min(th * 0.26, Math.max(th * 0.19, radius * 0.65 + 10));
+  const padBottom = Math.min(th * 0.24, Math.max(th * 0.16, radius * 0.65 + 10));
+  const minX = tx + padX;
+  const maxX = Math.max(minX + 12, tx + tw - padX);
+  const minY = ty + padTop;
+  const maxY = Math.max(minY + 12, ty + th - padBottom);
+  return { tx, ty, tw, th, minX, maxX, minY, maxY, safeW: maxX - minX, safeH: maxY - minY };
+}
+
+export function fishBehavior(actor, actors, t, w, h, { reduced = false, feeding = false, editing = false, placements = [], night = 0, tank = null } = {}) {
+  const profile = fishBehaviorProfile(actor);
+  const seed = hash(actor.id);
+  const isMermaid = actor.fish?.species?.shape === 'mermaid';
+  const bounds = fishSwimBounds(actor, tank || { x: 0, y: 0, w, h });
+  const { tx, ty, tw, th, minX, maxX, minY, maxY, safeW, safeH } = bounds;
+
+  // Maintain a stable cruise direction that turns decisively well before the glass walls.
+  if (actor.cruiseDir !== 1 && actor.cruiseDir !== -1) {
+    actor.cruiseDir = Math.abs(actor.vx) >= 2 ? Math.sign(actor.vx) : (actor.fish?.direction || (seed % 2 ? 1 : -1));
   }
- }else if(b.kind==='rest'){x=Number.isFinite(b.decorX)?b.decorX*w:actor.x;y=profile.family==='seahorse'?h*.63:h*.77;force=5;speedScale=.18;}
- else if(b.kind==='hover'){x=actor.x+Math.sin(t*.25+b.seed)*8;y=actor.y+Math.cos(t*.4+b.seed)*5;force=3;speedScale=.24;}
- else if(b.kind==='pulse'||b.kind==='rise'){x=actor.x+Math.sin(t*.3+b.seed)*25;y=h*(.58-phase*.22);force=10+Math.max(0,Math.sin(phase*Math.PI*5))*14;speedScale=.65;}
- else if(b.kind==='forage'){x=Number.isFinite(b.decorX)?b.decorX*w:w*(.2+(b.seed%61)/100);y=h*.77;force=12;speedScale=.65;}
- else if(b.kind==='inspect'){x=Number.isFinite(b.decorX)?b.decorX*w+Math.cos(phase*Math.PI)*35:w*edge;y=Number.isFinite(b.decorY)?Math.max(h*.25,Math.min(h*.73,b.decorY*h-65)):h*.56;force=13;speedScale=.6;}
- else if(b.kind==='glide'){x=w*(1-edge);y=h*(.4+Math.sin(phase*Math.PI)*.18);force=18;speedScale=.85;}
- else if(b.kind==='burst'){x=w*(1-edge);force=22+Math.sin(phase*Math.PI)*36;speedScale=1+Math.sin(phase*Math.PI)*.45;}
- else if(b.kind==='school-pass'){const p=actors.find(a=>a.id===b.partner);if(p){x=p.x-50;y=p.y+Math.sin(t*.35+b.seed)*18;}force=13;}
- else if(b.kind==='play'){const p=actors.find(a=>a.id===b.partner);x=(p?.x||w*.5)+Math.cos(phase*Math.PI*2)*50;y=(p?.y||h*.5)+Math.sin(phase*Math.PI*2)*24;force=21;}
- else if(b.kind==='explore'&&profile.family==='octopus'){x=w*.5+Math.sin(phase*Math.PI*2)*w*.22;y=h*.55+Math.sin(phase*Math.PI*4)*h*.13;}
- const dx=x-actor.x,dy=y-actor.y,d=Math.max(50,Math.hypot(dx,dy));
- return{ax:dx/d*force,ay:dy/d*force,speedScale,maxSpeed:profile.speed,resting:!isMermaid&&(b.kind==='rest'||b.kind==='hover'),decorId:b.decorId,nearDecor:!!b.decorId&&d<90};
+  const edgeTurnMargin = Math.min(safeW * 0.18, Math.max(18, (actor.radius || 20) * 0.9));
+  if (actor.x <= minX + edgeTurnMargin) actor.cruiseDir = 1;
+  else if (actor.x >= maxX - edgeTurnMargin) actor.cruiseDir = -1;
+
+  const targetBandY = isMermaid
+    ? clamp(ty + th * (0.34 + (seed % 26) / 100), minY + 6, maxY - 6)
+    : clamp(ty + th * (0.26 + (seed % 44) / 100), minY + 6, maxY - 6);
+  const calmAx = actor.cruiseDir * (isMermaid ? 18 : 15);
+  const calmAy = (targetBandY - actor.y) * 0.34 + Math.sin(t * 0.55 + seed) * (isMermaid ? 2.2 : 3.2);
+  const calm = {
+    ax: calmAx,
+    ay: calmAy,
+    speedScale: feeding ? 1.15 : 1 + night * (profile.family === 'jelly' ? 0.12 : -0.1),
+    maxSpeed: profile.speed,
+    resting: false,
+  };
+
+  if (!Number.isFinite(actor.nextBehaviorAt) || actor.nextBehaviorAt - t > 60 || actor.nextBehaviorAt < t - 60) {
+    actor.nextBehaviorAt = t + 3 + (seed % 12);
+  }
+  if (reduced || feeding || editing) {
+    actor.behavior = null;
+    actor.nextBehaviorAt = t + 6 + (seed % 14);
+    return calm;
+  }
+  if (actor.behavior && (t >= actor.behavior.until || !Number.isFinite(actor.behavior.until) || actor.behavior.until - t > 60)) {
+    actor.behavior = null;
+    actor.nextBehaviorAt = t + 7 + (hash(seed + ':' + (actor.behaviorCount || 0)) % 16);
+  }
+  if (!actor.behavior && t >= actor.nextBehaviorAt) {
+    const count = actors.filter(a => a.behavior).length;
+    const limit = Math.min(6, Math.max(2, Math.ceil(actors.length / 4)));
+    if (count >= limit) {
+      actor.nextBehaviorAt = t + 2.5 + (seed % 4);
+      return calm;
+    }
+    const n = hash(seed + ':' + (actor.behaviorCount = (actor.behaviorCount || 0) + 1));
+    const partner = actors.find(a => a !== actor && a.fish && a.item.speciesId === actor.item.speciesId);
+    const kind = profile.kinds[n % profile.kinds.length];
+    const decor = placements.length ? placements[n % placements.length] : null;
+    const towardRight = actor.x < tx + tw * 0.5;
+    actor.behavior = {
+      kind,
+      start: t,
+      until: t + (kind === 'burst' ? 2.6 : kind === 'rest' ? 6 + (n % 4) : 5 + (n % 5)),
+      seed: n,
+      partner: partner?.id,
+      decorId: decor?.id,
+      decorX: decor?.x,
+      decorY: decor?.y,
+      lapEdge: towardRight ? 0.78 : 0.22,
+    };
+  }
+
+  const b = actor.behavior;
+  if (!b) return calm;
+
+  const span = Math.max(0.1, b.until - b.start);
+  const phase = clamp((t - b.start) / span, 0, 1);
+  // Flip lap direction smoothly if the fish reaches its destination early so it never parks at the edge
+  const targetEdgeX = tx + tw * (b.lapEdge ?? 0.5);
+  if (['glide', 'burst', 'explore'].includes(b.kind) && Math.abs(actor.x - targetEdgeX) < Math.max(28, safeW * 0.1)) {
+    b.lapEdge = b.lapEdge > 0.5 ? 0.2 : 0.8;
+  }
+
+  const edge = b.lapEdge ?? (b.seed % 2 ? 0.78 : 0.22);
+  let x = tx + tw * edge;
+  let y = ty + th * (isMermaid ? (0.35 + (b.seed % 26) / 100) : (0.30 + (b.seed % 34) / 100));
+  let force = 19;
+  let speedScale = 1;
+
+  const decorWorldX = Number.isFinite(b.decorX) ? clamp(tx + b.decorX * tw, minX + 12, maxX - 12) : null;
+  const decorWorldY = Number.isFinite(b.decorY) ? clamp(ty + b.decorY * th - Math.min(54, th * 0.14), minY + 10, maxY - 10) : null;
+
+  if (isMermaid) {
+    // Mermaids glide horizontally back and forth across wide graceful arcs inside the tank.
+    const lapX = tx + tw * (b.lapEdge ?? edge);
+    if (b.kind === 'play') {
+      const p = actors.find(a => a.id === b.partner);
+      x = (p?.x || lapX) + Math.cos(phase * Math.PI * 2) * safeW * 0.18;
+      y = (p?.y || (ty + th * 0.46)) + Math.sin(phase * Math.PI * 2) * Math.min(18, safeH * 0.12);
+      force = 21;
+      speedScale = 0.96;
+    } else {
+      x = lapX;
+      y = ty + th * (0.34 + (b.seed % 26) / 100) + Math.sin(phase * Math.PI * 2) * Math.min(18, safeH * 0.12);
+      force = 23;
+      speedScale = 0.96;
+    }
+  } else if (b.kind === 'rest') {
+    // Gentle lazy drift near a decoration or mid-tank instead of stalling to a dead stop.
+    const anchorX = decorWorldX ?? clamp(tx + tw * (0.28 + (b.seed % 45) / 100), minX + 20, maxX - 20);
+    const anchorY = profile.family === 'seahorse' ? ty + th * 0.62 : ty + th * 0.72;
+    const sweep = Math.min(safeW * 0.16, 46);
+    x = anchorX + Math.sin(t * 0.75 + b.seed) * sweep;
+    y = anchorY + Math.cos(t * 0.55 + b.seed) * Math.min(safeH * 0.08, 14);
+    force = 11;
+    speedScale = 0.28;
+  } else if (b.kind === 'hover') {
+    const centerX = clamp(actor.x + actor.cruiseDir * Math.min(48, safeW * 0.12), minX + 16, maxX - 16);
+    x = centerX + Math.sin(t * 0.8 + b.seed) * Math.min(34, safeW * 0.1);
+    y = clamp(actor.y + Math.cos(t * 0.65 + b.seed) * 14, minY + 10, maxY - 10);
+    force = 13;
+    speedScale = 0.52;
+  } else if (b.kind === 'pulse' || b.kind === 'rise') {
+    x = clamp(actor.x + actor.cruiseDir * 36 + Math.sin(t * 0.45 + b.seed) * 28, minX + 14, maxX - 14);
+    y = ty + th * (0.64 - phase * 0.26);
+    force = 13 + Math.max(0, Math.sin(phase * Math.PI * 5)) * 14;
+    speedScale = 0.72;
+  } else if (b.kind === 'forage') {
+    x = (decorWorldX ?? (tx + tw * (0.24 + (b.seed % 52) / 100))) + Math.sin(phase * Math.PI * 2) * Math.min(32, safeW * 0.12);
+    y = ty + th * 0.74;
+    force = 15;
+    speedScale = 0.72;
+  } else if (b.kind === 'inspect') {
+    x = (decorWorldX ?? (tx + tw * edge)) + Math.cos(phase * Math.PI * 2) * Math.min(42, safeW * 0.14);
+    y = decorWorldY ?? (ty + th * 0.54);
+    force = 16;
+    speedScale = 0.72;
+  } else if (b.kind === 'glide') {
+    x = tx + tw * edge;
+    y = ty + th * (0.38 + Math.sin(phase * Math.PI) * 0.18);
+    force = 20;
+    speedScale = 0.9;
+  } else if (b.kind === 'burst') {
+    x = tx + tw * edge;
+    force = 24 + Math.sin(phase * Math.PI) * 34;
+    speedScale = 1 + Math.sin(phase * Math.PI) * 0.42;
+  } else if (b.kind === 'school-pass') {
+    const p = actors.find(a => a.id === b.partner);
+    if (p) {
+      x = p.x - Math.sign(p.vx || 1) * Math.min(48, safeW * 0.14);
+      y = p.y + Math.sin(t * 0.45 + b.seed) * 16;
+    }
+    force = 16;
+  } else if (b.kind === 'play') {
+    const p = actors.find(a => a.id === b.partner);
+    x = (p?.x || (tx + tw * 0.5)) + Math.cos(phase * Math.PI * 2) * Math.min(54, safeW * 0.18);
+    y = (p?.y || (ty + th * 0.5)) + Math.sin(phase * Math.PI * 2) * Math.min(26, safeH * 0.16);
+    force = 22;
+  } else if (b.kind === 'explore' && profile.family === 'octopus') {
+    x = tx + tw * 0.5 + Math.sin(phase * Math.PI * 2) * safeW * 0.34;
+    y = ty + th * 0.54 + Math.sin(phase * Math.PI * 4) * safeH * 0.22;
+  }
+
+  // Strictly clamp every target waypoint inside the interior safe swimming box so behaviors never pull fish into walls.
+  x = clamp(x, minX + 6, maxX - 6);
+  y = clamp(y, minY + 6, maxY - 6);
+
+  const dx = x - actor.x;
+  const dy = y - actor.y;
+  const d = Math.hypot(dx, dy);
+  if (d < 18) {
+    // Reached waypoint — cruise smoothly forward in current direction rather than stalling at zero vector
+    return {
+      ax: actor.cruiseDir * Math.max(12, force * 0.72),
+      ay: Math.sin(t * 0.7 + b.seed) * 4,
+      speedScale: Math.max(0.55, speedScale),
+      maxSpeed: profile.speed,
+      resting: false,
+      decorId: b.decorId,
+      nearDecor: !!b.decorId && d < 90,
+    };
+  }
+  const norm = Math.max(36, d);
+  return {
+    ax: (dx / norm) * force,
+    ay: (dy / norm) * force,
+    speedScale,
+    maxSpeed: profile.speed,
+    resting: false,
+    decorId: b.decorId,
+    nearDecor: !!b.decorId && d < 90,
+  };
 }

@@ -1,6 +1,7 @@
 // InteractiveFlora.js — Realm-specific reactive plant life.
 // 'slow' flora (kelp/vines/webs) cuts reel speed; 'slip' flora (spores/coral/vent weed) can shake a hooked fish loose.
 import { TAU, floraMotionPhase, drawRootedBase, drawTaperedBlade } from '../rendering/FloraHelpers.js';
+import { drawFloraVariant } from './FloraVariants.js';
 
 export const FLORA_TYPES = {
   1: { id: 'tangled_kelp', name: 'Tangled Canopy Kelp', kind: 'kelp', color: '#5f7d32', stalkColor: '#37481c', tipColor: '#d0d98f', effect: 'slow', slowFactor: 0.45, minDepth: 35, maxDepth: 3000, radius: 36 },
@@ -906,6 +907,9 @@ export class InteractiveFlora {
     });
     this.phase = Math.random() * TAU;
     this.seed = Math.abs(Math.sin((x || 1) * 0.031 + (y || 1) * 0.017) * 9.7) + 0.15;
+    this.floraVariant = config.floraVariant !== undefined
+      ? Math.abs(Math.floor(config.floraVariant)) % 3
+      : Math.floor(Math.abs(Math.sin((x || 1) * 0.137 + (y || 1) * 0.089) * 43758.5453)) % 3;
     this.timer = this.phase;
     this.swaySpeed = 0.85 + Math.random() * 0.65;
     this.cooldown = 0;
@@ -958,6 +962,11 @@ export class InteractiveFlora {
     const motion = floraMotionPhase(this.timer, { phase: 0, speed: 1 });
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
+
+    if (drawFloraVariant(ctx, this.id, this.floraVariant || 0, r, motion, this.seed)) {
+      ctx.restore();
+      return;
+    }
 
     switch (this.id) {
       case 'tangled_kelp':

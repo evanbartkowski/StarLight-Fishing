@@ -46,6 +46,7 @@ export const BESPOKE_SPECIES_IDS = new Set([
   'realm_6_caldera_crownfish',  // Caldera Crownfish
   'chrono_whale',               // Chrono-Tide Whale
   'realm_7_eternity_sail_emperor', // Eternity Sail Emperor
+  'realm_7_unwritten_starfish', // Unwritten Starfish
 ]);
 
 export function isBespokeSpecies(species) {
@@ -839,54 +840,118 @@ export function drawBespokeSpecies(ctx, species, primary, secondary, finColor, t
       return true;
     }
 
-    // 12. Eternity Sail Emperor (Unique yet cute royal cosmic sailfish with flowing stardust hourglass sail & floating gold crown)
+    // 12. Eternity Sail Emperor (Regal cosmic sailfish with anatomically anchored scalloped dorsal sail, fin rays & floating brow halo)
     if (id === 'realm_7_eternity_sail_emperor') {
-      // Sweeping starry crescent tail
-      ctx.fillStyle = '#a855f7';
-      ctx.strokeStyle = '#fde047';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(-20, -2);
-      ctx.lineTo(-34, -12 + wave * 0.6);
-      ctx.quadraticCurveTo(-26, wave * 0.2, -34, 12 + wave * 0.6);
-      ctx.lineTo(-20, 2);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
+      const reduced = Boolean(globalThis.__starlightSettings?.reducedMotion);
+      const t = reduced ? 0 : time;
+      const wTail = reduced ? 0 : wave;
 
-      // Floating mini royal halo crown above brow
-      const hBob = Math.sin(time * 2.5) * 1.4;
-      ctx.strokeStyle = '#fde047';
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      ctx.ellipse(12, -16 + hBob, 6, 2.1, -0.1, 0, TAU);
-      ctx.stroke();
-
-      // Towering rippling Eternity Stardust Sail
-      let eSailG = '#f43f5e';
+      // Sweeping starry crescent tail with dual lobe taper
+      let tailG = '#a855f7';
       try {
-        eSailG = ctx.createLinearGradient(-14, -26, 8, -4);
-        eSailG.addColorStop(0, '#38bdf8');
-        eSailG.addColorStop(0.5, '#f472b6');
-        eSailG.addColorStop(1, '#fde047');
+        tailG = ctx.createLinearGradient(-20, -12, -35, 12);
+        tailG.addColorStop(0, '#6d28d9');
+        tailG.addColorStop(0.5, '#ec4899');
+        tailG.addColorStop(1, '#fde047');
       } catch { /* fallback */ }
-      ctx.fillStyle = eSailG;
-      ctx.strokeStyle = '#f8fafc';
+      ctx.fillStyle = tailG;
+      ctx.strokeStyle = '#fef08a';
       ctx.lineWidth = 0.9;
       ctx.beginPath();
-      ctx.moveTo(-15, -7);
-      ctx.bezierCurveTo(-17, -23 + wave * 0.5, -4, -27 + wave * 0.4, 9, -11);
-      ctx.quadraticCurveTo(-2, -6, -15, -7);
+      ctx.moveTo(-19, -2.4);
+      ctx.quadraticCurveTo(-26, -9 + wTail * 0.4, -35, -13 + wTail * 0.55);
+      ctx.quadraticCurveTo(-26, wTail * 0.15, -24, 0);
+      ctx.quadraticCurveTo(-26, wTail * 0.15, -35, 13 + wTail * 0.55);
+      ctx.quadraticCurveTo(-26, 9 + wTail * 0.4, -19, 2.4);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
 
-      // Plump cute emperor swordfish body & petite jewel rostrum
+      // Sleek ventral pelvic ribbon fin under belly for sailfish balance
+      ctx.fillStyle = 'rgba(168, 85, 247, 0.78)';
+      ctx.strokeStyle = '#f5d0fe';
+      ctx.lineWidth = 0.75;
+      ctx.beginPath();
+      ctx.moveTo(4, 7.5);
+      ctx.quadraticCurveTo(-3, 13.5 + wTail * 0.2, -13, 12.5 + wTail * 0.35);
+      ctx.quadraticCurveTo(-5, 9, -2, 6.2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Anatomically anchored towering Eternity Sail dorsal fin (sweeps smoothly from nape to caudal ridge with scalloped crests & bone rays)
+      const sailPeaks = [
+        { rx: 10.5, ry: -6.8, px: 9.2,  py: -21.5 + Math.sin(t * 2.4) * 0.9 },
+        { rx: 6.2,  ry: -8.6, px: 3.4,  py: -27.2 + Math.sin(t * 2.4 - 0.5) * 1.1 },
+        { rx: 1.5,  ry: -9.4, px: -2.4, py: -27.8 + Math.sin(t * 2.4 - 1.0) * 1.2 },
+        { rx: -3.5, ry: -9.0, px: -8.2, py: -24.6 + Math.sin(t * 2.4 - 1.5) * 1.2 },
+        { rx: -8.8, ry: -7.5, px: -13.6, py: -19.2 + Math.sin(t * 2.4 - 2.0) * 1.1 },
+        { rx: -13.6, ry: -5.2, px: -18.2, py: -12.8 + Math.sin(t * 2.4 - 2.5) * 0.9 },
+      ];
+      let eSailG = '#7c3aed';
+      try {
+        eSailG = ctx.createLinearGradient(0, -28, 0, -5);
+        eSailG.addColorStop(0, '#fef08a');
+        eSailG.addColorStop(0.22, '#38bdf8');
+        eSailG.addColorStop(0.58, '#ec4899');
+        eSailG.addColorStop(1, '#3b0764');
+      } catch { /* fallback */ }
+      ctx.fillStyle = eSailG;
+      ctx.strokeStyle = 'rgba(254, 240, 138, 0.85)';
+      ctx.lineWidth = 0.85;
+      ctx.beginPath();
+      ctx.moveTo(11.8, -5.8);
+      ctx.quadraticCurveTo(12.2, -14.5, sailPeaks[0].px, sailPeaks[0].py);
+      for (let i = 0; i < sailPeaks.length - 1; i++) {
+        const cur = sailPeaks[i];
+        const nxt = sailPeaks[i + 1];
+        const midX = (cur.px + nxt.px) * 0.5;
+        const midY = (cur.py + nxt.py) * 0.5 + 2.3; // Graceful scalloped sailfish dip between spines
+        ctx.quadraticCurveTo(midX, midY, nxt.px, nxt.py);
+      }
+      ctx.quadraticCurveTo(-19.5, -7.2, -18.5, -1.6);
+      // Root tucked cleanly inside the dorsal body ridge
+      ctx.lineTo(11.8, -5.8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Luminous golden dorsal fin spines radiating smoothly from the dorsal ridge up into each crest peak
+      ctx.strokeStyle = 'rgba(254, 249, 195, 0.78)';
+      ctx.lineWidth = 0.8;
+      ctx.lineCap = 'round';
+      for (const p of sailPeaks) {
+        ctx.beginPath();
+        ctx.moveTo(p.rx, p.ry + 1.2);
+        ctx.quadraticCurveTo((p.rx + p.px) * 0.5 + 1.1, (p.ry + p.py) * 0.5, p.px, p.py + 0.5);
+        ctx.stroke();
+      }
+      // Delicate stardust constellation specks & sheen inside the cosmic sail membrane
+      ctx.fillStyle = '#ffffff';
+      for (const [sx, sy, sr] of [[5.5, -17.5, 0.9], [0.2, -21.2, 1.1], [-5.2, -18.0, 0.85], [-10.5, -13.6, 0.8], [2.4, -14.2, 0.75]]) {
+        ctx.beginPath();
+        ctx.arc(sx, sy, sr, 0, TAU);
+        ctx.fill();
+      }
+
+      // Floating mini royal halo crown positioned cleanly above brow (clear of the dorsal sail)
+      const hBob = reduced ? 0 : Math.sin(t * 2.5) * 1.1;
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 1.25;
+      ctx.beginPath();
+      ctx.ellipse(16.8, -12.6 + hBob, 4.8, 1.65, 0.14, 0, TAU);
+      ctx.stroke();
+      ctx.fillStyle = '#fef9c3';
+      ctx.beginPath();
+      ctx.arc(16.8, -14.6 + hBob, 1.1, 0, TAU);
+      ctx.fill();
+
+      // Plump royal emperor sailfish body & sleek crystal-tipped rostrum
       let eBodyG = '#f43f5e';
       try {
         eBodyG = ctx.createLinearGradient(-20, -9, 26, 9);
-        eBodyG.addColorStop(0, '#7c3aed');
-        eBodyG.addColorStop(0.55, '#ec4899');
+        eBodyG.addColorStop(0, '#5b21b6');
+        eBodyG.addColorStop(0.5, '#ec4899');
         eBodyG.addColorStop(1, '#fef3c7');
       } catch { /* fallback */ }
       ctx.fillStyle = eBodyG;
@@ -894,12 +959,20 @@ export function drawBespokeSpecies(ctx, species, primary, secondary, finColor, t
       ctx.lineWidth = 1.1;
       ctx.beginPath();
       ctx.moveTo(-21, 0);
-      ctx.bezierCurveTo(-14, -10.5, 4, -11, 18, -5.5);
-      ctx.lineTo(31, -1); // Cute modest crystal-tipped rostrum
-      ctx.lineTo(18, 4.5);
-      ctx.bezierCurveTo(6, 10, -13, 8.5, -21, 0);
+      ctx.bezierCurveTo(-14, -10.2, 4, -10.8, 18, -5.2);
+      ctx.lineTo(31, -1); // Sleek crystal-tipped rostrum
+      ctx.lineTo(18, 4.4);
+      ctx.bezierCurveTo(6, 9.8, -13, 8.4, -21, 0);
       ctx.closePath();
       ctx.fill();
+      ctx.stroke();
+
+      // Subtle dorsal crest ridge highlight seating the sail into the spine
+      ctx.strokeStyle = 'rgba(254, 240, 138, 0.45)';
+      ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      ctx.moveTo(-17, -2.5);
+      ctx.quadraticCurveTo(-2, -9.8, 12, -6.5);
       ctx.stroke();
 
       // Glowing miniature eternity/infinity emblem & rosy cheek
@@ -918,6 +991,174 @@ export function drawBespokeSpecies(ctx, species, primary, secondary, finColor, t
       ctx.fill();
 
       drawEye(ctx, 13.5, -2.5, 2.8, '#38bdf8', true);
+      return true;
+    }
+
+    // 13. Unwritten Starfish (Celestial astral seastar with nebula-glass arms, constellation filigree, astrolabe ring & radiant star heart)
+    if (id === 'realm_7_unwritten_starfish') {
+      const reduced = Boolean(globalThis.__starlightSettings?.reducedMotion);
+      const t = reduced ? 0 : time;
+
+      // Soft translucent cosmic nebula halo behind star arms
+      try {
+        const aura = ctx.createRadialGradient(0, 0, 3, 0, 0, 29);
+        aura.addColorStop(0, 'rgba(224, 231, 255, 0.45)');
+        aura.addColorStop(0.45, 'rgba(139, 92, 246, 0.24)');
+        aura.addColorStop(0.8, 'rgba(56, 189, 248, 0.10)');
+        aura.addColorStop(1, 'rgba(15, 23, 42, 0)');
+        ctx.fillStyle = aura;
+        ctx.beginPath();
+        ctx.arc(0, 0, 29, 0, TAU);
+        ctx.fill();
+      } catch { /* fallback */ }
+
+      // Rotating fine celestial astrolabe ring & subtle degree ticks orbiting the starfish
+      ctx.save();
+      ctx.rotate(t * 0.22);
+      ctx.strokeStyle = 'rgba(254, 240, 138, 0.48)';
+      ctx.lineWidth = 0.85;
+      ctx.beginPath();
+      ctx.arc(0, 0, 24.5, 0, TAU);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(186, 230, 253, 0.32)';
+      ctx.lineWidth = 0.65;
+      ctx.beginPath();
+      ctx.arc(0, 0, 20.5, 0.4, Math.PI * 1.65);
+      ctx.stroke();
+      for (let tick = 0; tick < 12; tick++) {
+        const a = (tick / 12) * TAU;
+        ctx.strokeStyle = tick % 3 === 0 ? 'rgba(254, 240, 138, 0.68)' : 'rgba(224, 231, 255, 0.32)';
+        ctx.lineWidth = tick % 3 === 0 ? 1.0 : 0.6;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * 23.1, Math.sin(a) * 23.1);
+        ctx.lineTo(Math.cos(a) * 25.8, Math.sin(a) * 25.8);
+        ctx.stroke();
+      }
+      // Three delicate orbiting golden starlets
+      for (let m = 0; m < 3; m++) {
+        const ma = m * (TAU / 3) + 0.5;
+        const mx = Math.cos(ma) * 24.5;
+        const my = Math.sin(ma) * 24.5;
+        ctx.fillStyle = m === 0 ? '#fef08a' : '#bae6fd';
+        ctx.beginPath();
+        ctx.moveTo(mx, my - 2.6);
+        ctx.lineTo(mx + 0.8, my - 0.8);
+        ctx.lineTo(mx + 2.6, my);
+        ctx.lineTo(mx + 0.8, my + 0.8);
+        ctx.lineTo(mx, my + 2.6);
+        ctx.lineTo(mx - 0.8, my + 0.8);
+        ctx.lineTo(mx - 2.6, my);
+        ctx.lineTo(mx - 0.8, my - 0.8);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // Five sculpted, gently undulating cosmic nebula-glass starfish arms
+      const armTips = [];
+      const armCount = 5;
+      let starGrad = '#6366f1';
+      try {
+        starGrad = ctx.createRadialGradient(-2, -2, 2, 0, 0, 23);
+        starGrad.addColorStop(0, '#f5f3ff');
+        starGrad.addColorStop(0.28, '#818cf8');
+        starGrad.addColorStop(0.65, '#3b0764');
+        starGrad.addColorStop(1, '#38bdf8');
+      } catch { /* fallback */ }
+
+      ctx.fillStyle = starGrad;
+      ctx.strokeStyle = '#e0e7ff';
+      ctx.lineWidth = 1.05;
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      for (let i = 0; i < armCount; i++) {
+        const baseA = -Math.PI / 2 + (i * TAU) / armCount;
+        const swayA = Math.sin(t * 1.85 + i * 1.3) * 0.085;
+        const tipA = baseA + swayA;
+        const tipR = 22.8 + Math.sin(t * 2.1 + i) * 0.8;
+        const tx = Math.cos(tipA) * tipR;
+        const ty = Math.sin(tipA) * tipR;
+        armTips.push({ x: tx, y: ty, angle: tipA, r: tipR });
+
+        const prevMidA = baseA - TAU / (armCount * 2);
+        const nextMidA = baseA + TAU / (armCount * 2);
+        const innerR = 7.8;
+        const pMidX = Math.cos(prevMidA) * innerR;
+        const pMidY = Math.sin(prevMidA) * innerR;
+        const nMidX = Math.cos(nextMidA) * innerR;
+        const nMidY = Math.sin(nextMidA) * innerR;
+        const c1x = Math.cos(baseA - 0.24) * 14.2;
+        const c1y = Math.sin(baseA - 0.24) * 14.2;
+        const c2x = Math.cos(baseA + 0.24) * 14.2;
+        const c2y = Math.sin(baseA + 0.24) * 14.2;
+
+        if (i === 0) ctx.moveTo(pMidX, pMidY);
+        ctx.quadraticCurveTo(c1x, c1y, tx, ty);
+        ctx.quadraticCurveTo(c2x, c2y, nMidX, nMidY);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Constellation starlight ridges, glowing celestial nodes & fine star-chart lines along all 5 arms
+      ctx.lineCap = 'round';
+      for (let i = 0; i < armCount; i++) {
+        const tip = armTips[i];
+        const midX = tip.x * 0.54;
+        const midY = tip.y * 0.54;
+        const nearTipX = tip.x * 0.84;
+        const nearTipY = tip.y * 0.84;
+
+        // Luminous ridge spine
+        ctx.strokeStyle = 'rgba(254, 240, 138, 0.72)';
+        ctx.lineWidth = 0.95;
+        ctx.beginPath();
+        ctx.moveTo(tip.x * 0.2, tip.y * 0.2);
+        ctx.lineTo(nearTipX, nearTipY);
+        ctx.stroke();
+
+        // Delicate constellation connector linking mid-arm to neighboring arm
+        const nextTip = armTips[(i + 1) % armCount];
+        ctx.strokeStyle = 'rgba(186, 230, 253, 0.35)';
+        ctx.lineWidth = 0.65;
+        ctx.beginPath();
+        ctx.moveTo(midX, midY);
+        ctx.lineTo(nextTip.x * 0.54, nextTip.y * 0.54);
+        ctx.stroke();
+
+        // Glowing constellation nodes & starlight arm tip
+        ctx.fillStyle = '#fef9c3';
+        ctx.beginPath();
+        ctx.arc(midX, midY, 1.35, 0, TAU);
+        ctx.fill();
+        ctx.fillStyle = '#e0f2fe';
+        ctx.beginPath();
+        ctx.arc(nearTipX, nearTipY, 1.5, 0, TAU);
+        ctx.fill();
+      }
+
+      // Radiant 5-pointed celestial compass heart in center disc
+      ctx.fillStyle = '#fde68a';
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 0.7;
+      ctx.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const a = -Math.PI / 2 + (i * Math.PI) / 5;
+        const rad = i % 2 === 0 ? 6.6 : 2.9;
+        const px = Math.cos(a) * rad;
+        const py = Math.sin(a) * rad;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Luminous opalescent core pearl + subtle crescent reflection
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(0, 0, 2.5, 0, TAU);
+      ctx.fill();
       return true;
     }
   } finally {

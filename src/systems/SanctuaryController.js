@@ -13,6 +13,7 @@ async function serialized(key, callback) {
 export class SanctuaryController {
  constructor(save){this.save=save;this.state=null;this.busy=false;this.listeners=new Set();this.actions=Promise.resolve();this.feedBatch=[];this.reservedFood={};this.anchor=Date.now();this.clock=performance.now();this.key=save.getActiveStorageKey();}
  now(){return this.anchor+performance.now()-this.clock;}
+ rewardNow(){if(!accountManager.isGuest()||this.trustedClock)return this.now();if(this.rewardOrigin===undefined)return this.now();return this.rewardOrigin+performance.now()-this.rewardTick;}
  get residents(){return sanctuaryResidents(this.save.data,this.state);}
  get tier(){return sanctuaryTier(this.state);}
  subscribe(fn){this.listeners.add(fn);return()=>this.listeners.delete(fn);}

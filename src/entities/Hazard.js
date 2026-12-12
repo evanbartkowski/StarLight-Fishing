@@ -22,6 +22,9 @@ export class Hazard {
     this.realmStyle = typeConfig.realmStyle;
     this.naturalKind = typeConfig.naturalKind || (typeConfig.realmStyle === 'reef' ? ['plant', 'boulder', 'log', 'wreck'][typeConfig.variant || 0] : typeConfig.id === 'driftwood' ? 'log' : null);
     this.variant = typeConfig.variant || 0;
+    this.artVariant = typeConfig.artVariant !== undefined
+      ? Math.abs(Math.floor(typeConfig.artVariant))
+      : Math.floor(Math.abs(Math.sin((x || 1) * 19.13 + (y || 1) * 41.77 + (this.variant + 1) * 7.31) * 43758.5453)) % 12;
     this.zone = typeConfig.zone;
     this.name = typeConfig.name;
     this.damage = typeConfig.damage;
@@ -1426,6 +1429,7 @@ export class Hazard {
             telegraph: this.fallTelegraph || 0,
             fallSpin: this.fallSpin || 0,
             beamSweep: this.beamSweep,
+            artVariant: this.artVariant,
           }
         );
         ctx.restore();

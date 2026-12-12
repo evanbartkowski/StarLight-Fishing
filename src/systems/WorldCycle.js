@@ -165,32 +165,39 @@ export class WorldCycle {
       }
     }
 
-    // Update Rain particles if raining
-    if (this.weather === 'RAIN') {
-      const targetCount = 90;
+    // Update Rain particles if raining or during an Abyssal Storm
+    const activeEvent = this.getGlobalEvent();
+    const isAbyssalStorm = activeEvent.active && activeEvent.id === 'abyssal_storm';
+    if (this.weather === 'RAIN' || isAbyssalStorm) {
+      const targetCount = isAbyssalStorm ? 145 : 105;
       while (this.rainDrops.length < targetCount) {
         this.rainDrops.push({
-          x: Math.random() * worldWidth,
-          y: -20 - Math.random() * 100,
-          speed: 480 + Math.random() * 140,
-          len: 12 + Math.random() * 14,
+          x: Math.random() * (worldWidth + 140) - 40,
+          y: -20 - Math.random() * 140,
+          speed: (isAbyssalStorm ? 560 : 460) + Math.random() * 180,
+          len: (isAbyssalStorm ? 16 : 11) + Math.random() * 14,
+          far: Math.random() < 0.42,
         });
       }
 
+      const windX = isAbyssalStorm ? 135 : 48;
       for (let i = this.rainDrops.length - 1; i >= 0; i--) {
         const drop = this.rainDrops[i];
-        drop.y += drop.speed * deltaSec;
-        drop.x -= 40 * deltaSec; // gentle wind slant
+        const depthMult = drop.far ? 0.72 : 1;
+        drop.y += drop.speed * depthMult * deltaSec;
+        drop.x -= windX * depthMult * deltaSec;
 
         if (drop.y >= surfaceY) {
           // Splash ripple on water surface
-          if (this.surfaceRipples.length < 50) {
+          if (this.surfaceRipples.length < (isAbyssalStorm ? 68 : 54)) {
             this.surfaceRipples.push({
               x: drop.x,
-              y: surfaceY + (Math.random() * 6 - 3),
+              y: surfaceY + (Math.random() * 8 - 3),
               radius: 2,
-              maxRadius: 10 + Math.random() * 8,
-              alpha: 0.6,
+              maxRadius: (isAbyssalStorm ? 13 : 10) + Math.random() * 9,
+              alpha: isAbyssalStorm ? 0.78 : 0.62,
+              splashH: drop.far ? 0 : (isAbyssalStorm ? 7.5 : 4.5) + Math.random() * 4,
+              storm: isAbyssalStorm,
             });
           }
           this.rainDrops.splice(i, 1);
@@ -381,18 +388,50 @@ export class WorldCycle {
       renderFishConstellation(ctx, this.constellationState, screenWidth, surfaceY, cameraY, this.timer);
     }
 
-    // 2. Gentle Rain
-    if (this.weather === 'RAIN' && this.rainDrops.length > 0 && cameraY < surfaceY) {
+    // 2. Layered Rain & Abyssal Storm Downpour
+    const activeEvent = this.getGlobalEvent();
+    const isAbyssalStorm = activeEvent.active && activeEvent.id === 'abyssal_storm';
+    if ((this.weather === 'RAIN' || isAbyssalStorm) && this.rainDrops.length > 0 && cameraY < surfaceY) {
       ctx.save();
-      ctx.strokeStyle = 'rgba(186, 230, 253, 0.45)';
-      ctx.lineWidth = 1.3;
+      const slant = isAbyssalStorm ? 7.2 : 3.2;
+      // Soft atmospheric horizon rain haze above the waterline
+      const hazeY = surfaceY - cameraY;
+      if (hazeY > 0 && hazeY < screenHeight + 80 && typeof ctx.createLinearGradient === 'function') {
+        const rainHaze = ctx.createLinearGradient(0, Math.max(0, hazeY - 70), 0, hazeY + 8);
+        if (rainHaze && typeof rainHaze.addColorStop === 'function') {
+          rainHaze.addColorStop(0, isAbyssalStorm ? 'rgba(99, 102, 241, 0)' : 'rgba(148, 163, 184, 0)');
+          rainHaze.addColorStop(1, isAbyssalStorm ? 'rgba(129, 140, 248, 0.24)' : 'rgba(186, 230, 253, 0.16)');
+          ctx.fillStyle = rainHaze;
+          ctx.fillRect(0, Math.max(0, hazeY - 70), screenWidth, 78);
+        }
+      }
+
+      // Distant mist-rain sheet
+      ctx.strokeStyle = isAbyssalStorm ? 'rgba(165, 180, 252, 0.34)' : 'rgba(186, 230, 253, 0.28)';
+      ctx.lineWidth = 0.9;
       ctx.beginPath();
       this.rainDrops.forEach((drop) => {
+        if (!drop.far) return;
+        const dy = drop.y - cameraY;
+        if (dy > -30 && dy < Math.min(screenHeight + 20, surfaceY - cameraY)) {
+          const visibleLength = Math.min(drop.len * 0.78, surfaceY - drop.y);
+          ctx.moveTo(drop.x, dy);
+          ctx.lineTo(drop.x - slant * 0.8 * visibleLength / drop.len, dy + visibleLength);
+        }
+      });
+      ctx.stroke();
+
+      // Foreground crisp raindrops
+      ctx.strokeStyle = isAbyssalStorm ? 'rgba(224, 242, 254, 0.62)' : 'rgba(203, 238, 255, 0.52)';
+      ctx.lineWidth = isAbyssalStorm ? 1.55 : 1.3;
+      ctx.beginPath();
+      this.rainDrops.forEach((drop) => {
+        if (drop.far) return;
         const dy = drop.y - cameraY;
         if (dy > -30 && dy < Math.min(screenHeight + 20, surfaceY - cameraY)) {
           const visibleLength = Math.min(drop.len, surfaceY - drop.y);
           ctx.moveTo(drop.x, dy);
-          ctx.lineTo(drop.x - 3 * visibleLength / drop.len, dy + visibleLength);
+          ctx.lineTo(drop.x - slant * visibleLength / drop.len, dy + visibleLength);
         }
       });
       ctx.stroke();
@@ -400,35 +439,59 @@ export class WorldCycle {
       ctx.restore();
     }
 
-    // Landed drops may finish their short surface ripple after the rain stops.
-    if (this.surfaceRipples.length && Math.abs(surfaceY-cameraY)<screenHeight+20) {
+    // Landed drops finish their surface ripple and crisp splash crown after impact.
+    if (this.surfaceRipples.length && Math.abs(surfaceY - cameraY) < screenHeight + 20) {
       ctx.save();
       this.surfaceRipples.forEach((rip) => {
         const ry = rip.y - cameraY;
         if (ry > -20 && ry < screenHeight + 20) {
-          ctx.strokeStyle = `rgba(224, 242, 254, ${rip.alpha * 0.7})`;
-          ctx.lineWidth = 1.2;
+          ctx.strokeStyle = rip.storm
+            ? `rgba(199, 210, 254, ${(rip.alpha * 0.85).toFixed(3)})`
+            : `rgba(224, 242, 254, ${(rip.alpha * 0.76).toFixed(3)})`;
+          ctx.lineWidth = rip.storm ? 1.45 : 1.2;
           ctx.beginPath();
-          ctx.ellipse(rip.x, ry, rip.radius, rip.radius * 0.35, 0, 0, Math.PI * 2);
+          ctx.ellipse(rip.x, ry, rip.radius, rip.radius * 0.34, 0, 0, Math.PI * 2);
           ctx.stroke();
+          if (rip.splashH && rip.radius < 6.5) {
+            const lift = rip.splashH * (1 - rip.radius / 6.5);
+            ctx.fillStyle = `rgba(240, 249, 255, ${(rip.alpha * 0.8).toFixed(3)})`;
+            ctx.beginPath();
+            ctx.arc(rip.x - 2.4, ry - lift, 1.15, 0, Math.PI * 2);
+            ctx.arc(rip.x + 2.4, ry - lift * 0.88, 1.05, 0, Math.PI * 2);
+            ctx.fill();
+          }
         }
       });
       ctx.restore();
     }
 
-    // 3. Fog / Sea Mist
-    if (this.weather === 'FOG' && cameraY < surfaceY + 150) {
+    // 3. Layered Sea Mist / Rolling Coastal Fog clinging to the waterline
+    if (this.weather === 'FOG' && cameraY < surfaceY + 180) {
       ctx.save();
-      this.fogBanks.forEach((fog) => {
-        const fy = fog.y - cameraY;
-        if (fy > -50 && fy < screenHeight + 50) {
+      const mistY = surfaceY - cameraY;
+      // Soft horizontal luminous mist veil across the horizon
+      if (mistY > -60 && mistY < screenHeight + 80 && typeof ctx.createLinearGradient === 'function') {
+        const band = ctx.createLinearGradient(0, mistY - 68, 0, mistY + 38);
+        if (band && typeof band.addColorStop === 'function') {
+          band.addColorStop(0, 'rgba(226, 232, 240, 0)');
+          band.addColorStop(0.55, 'rgba(226, 232, 240, 0.28)');
+          band.addColorStop(0.78, 'rgba(241, 245, 249, 0.22)');
+          band.addColorStop(1, 'rgba(226, 232, 240, 0)');
+          ctx.fillStyle = band;
+          ctx.fillRect(0, mistY - 68, screenWidth, 106);
+        }
+      }
+      this.fogBanks.forEach((fog, idx) => {
+        const fy = fog.y - cameraY + Math.sin(this.timer * 0.4 + idx) * 4;
+        if (fy > -70 && fy < screenHeight + 70) {
           try {
-            const fogGrad = ctx.createRadialGradient(fog.x, fy, 10, fog.x, fy, fog.radiusX);
-            fogGrad.addColorStop(0, `rgba(241, 245, 249, ${fog.alpha * 0.5})`);
+            const fogGrad = ctx.createRadialGradient(fog.x, fy, 12, fog.x, fy, fog.radiusX * 1.25);
+            fogGrad.addColorStop(0, `rgba(241, 245, 249, ${(fog.alpha * 0.72).toFixed(3)})`);
+            fogGrad.addColorStop(0.55, `rgba(226, 232, 240, ${(fog.alpha * 0.34).toFixed(3)})`);
             fogGrad.addColorStop(1, 'rgba(241, 245, 249, 0)');
             ctx.fillStyle = fogGrad;
             ctx.beginPath();
-            ctx.ellipse(fog.x, fy, fog.radiusX, fog.radiusY, 0, 0, Math.PI * 2);
+            ctx.ellipse(fog.x, fy, fog.radiusX * 1.25, fog.radiusY * 1.15, 0, 0, Math.PI * 2);
             ctx.fill();
           } catch (e) {}
         }

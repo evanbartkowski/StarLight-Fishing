@@ -20,10 +20,10 @@ const PALETTES = {
 export function seahorsePose(time = 0, reducedMotion = false) {
   const t = reducedMotion ? .9 : Number.isFinite(time) ? time : 0;
   return {
-    head: Math.sin(t * .6) * .035,
-    curl: Math.sin(t * .55) * 2.1,
-    flutter: Math.sin(t * 5.5),
-    frond: Math.sin(t * 1.2 + .7) * 1.25,
+    head: Math.sin(t * 1.05) * .054,
+    curl: Math.sin(t * .68) * 2.3,
+    flutter: Math.sin(t * 8.4),
+    frond: Math.sin(t * 1.85 + .7) * 1.8,
   };
 }
 

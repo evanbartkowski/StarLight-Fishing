@@ -7,7 +7,7 @@ export function opticalState({timer=60,cycleDuration=600,weather='CLEAR',event=n
  const phase=((timer/cycleDuration)%1+1)%1;
  const night=clamp(-Math.cos((phase-.37)*TAU)/.8);
  const dawn=Math.exp(-Math.pow((phase-.1)/.08,2)),dusk=Math.exp(-Math.pow((phase-.675)/.09,2));
- return{night,warm:clamp(dawn+dusk),storm:event==='abyssal_storm'||weather==='STORM'?1:weather==='RAIN'?.48:0,blood:event==='blood_moon'?1:0,aurora:event==='aurora_borealis'?1:0};
+ return{night,warm:clamp(dawn+dusk),storm:event==='abyssal_storm'||weather==='STORM'?1:weather==='RAIN'?.48:0,abyssal:event==='abyssal_storm'?1:0,rain:weather==='RAIN'?1:0,fog:weather==='FOG'?1:0,blood:event==='blood_moon'?1:0,aurora:event==='aurora_borealis'?1:0};
 }
 export function depthOptics(depth,realm=1){
  const d=Math.max(0,Number.isFinite(depth)?depth:0),zones=getRealmDepthZones(realm),pressure=clamp(d/2800),trench=clamp((d-zones[1].minDepth)/Math.max(1,zones[3].minDepth-zones[1].minDepth));
@@ -21,6 +21,7 @@ function contour(c,w,y,t,wave,offset=0){c.beginPath();for(let x=0;x<=w+12;x+=12)
 export class OceanOptics{
  constructor(){this.state=opticalState();this.time=0;this.bursts=[];this.previous=null;this.realm=0;this.storm=0;}
  get dramaticWater(){return this.state.storm>=.75;}
+ get enhancedSurface(){return this.dramaticWater||this.state.storm>=.45||this.state.blood>=.5||this.state.aurora>=.5||this.state.fog>=.5;}
  update(world,dt,hook,cycle){
   const step=clamp(dt/1000,0,.05),event=cycle.getGlobalEvent?.();this.time+=step;
   this.state=opticalState({timer:cycle.timer,cycleDuration:cycle.cycleDuration,weather:cycle.weather,event:event?.active?event.id:null});this.storm+=(this.state.storm-this.storm)*Math.min(1,step*1.8);
@@ -38,13 +39,26 @@ export class OceanOptics{
   const y=world.surfaceY-cameraY,w=world.worldWidth,t=globalThis.__starlightSettings?.reducedMotion?0:world.waveTimer,s=this.state,[light,deep,foam,gold]=palettes[world.currentSeaId]||palettes[1],wave=(x,time)=>world.getWaveHeight(x,time),thickness=15+this.storm*8;
   c.save();
   // A dark submerged lip and a translucent, sky-lit upper layer have separate contours.
-  const g=c.createLinearGradient(0,y-6,0,y+thickness+15);g.addColorStop(0,s.blood?'#eb8390':light);g.addColorStop(.22,s.night>.6?light+'a0':light+'d0');g.addColorStop(.55,deep+'d0');g.addColorStop(1,deep+'00');
+  const topTint=s.blood?'#f47286':s.abyssal?'#818cf8':s.aurora?'#6ee7b7':s.fog?'#cbd5e1':light;
+  const crestTint=s.blood?'#fecdd3':s.abyssal?'#bae6fd':s.aurora?'#a7f3d0':s.fog?'#f1f5f9':foam;
+  const g=c.createLinearGradient(0,y-6,0,y+thickness+18);g.addColorStop(0,topTint);g.addColorStop(.24,s.night>.6?topTint+'a8':topTint+'d6');g.addColorStop(.58,deep+'d4');g.addColorStop(1,deep+'00');
   contour(c,w,y,t,wave,0);for(let x=w+12;x>=0;x-=12)c.lineTo(x,y+wave(x,t)*.65+thickness);c.closePath();c.fillStyle=g;c.fill();
   contour(c,w,y,t,wave,thickness*.7);c.strokeStyle=deep+'9c';c.lineWidth=3.5;c.stroke();
-  contour(c,w,y,t,wave,-.6);c.strokeStyle=s.blood?'#ffc5c8':foam;c.lineWidth=1.9+this.storm;c.stroke();
-  contour(c,w,y,t,wave,2.8);c.strokeStyle=light+'77';c.lineWidth=.8;c.stroke();
-  const reflected=s.blood?'#ec637b':s.warm>.2?gold:light;
-  for(let i=0;i<15;i++){const spread=12+i*4,x=w*.2+Math.sin(t*.5+i*.6)*spread*.35,yy=y+12+i*3.7;c.globalAlpha=(1-i/16)*(.15+s.warm*.17);c.strokeStyle=reflected;c.lineWidth=i%4===0?1.8:.8;c.beginPath();c.moveTo(x-spread,yy);c.quadraticCurveTo(x,yy+Math.sin(t+i)*1.5,x+spread,yy);c.stroke();}c.globalAlpha=1;
+  contour(c,w,y,t,wave,-.6);c.strokeStyle=crestTint;c.lineWidth=2.1+this.storm*1.35;c.stroke();
+  contour(c,w,y,t,wave,2.8);c.strokeStyle=topTint+'80';c.lineWidth=.95;c.stroke();
+  if(this.storm>.35){
+   const capCount=Math.max(8,Math.floor(w/95));
+   for(let i=0;i<capCount;i++){
+    const cx=(((i*131+t*(28+this.storm*24))%(w+80))+(w+80))%(w+80)-40;
+    const wy=y+wave(cx,t);
+    c.globalAlpha=.28+this.storm*.34;
+    c.fillStyle=s.abyssal&&i%3===0?'#c4b5fd':crestTint;
+    c.beginPath();c.ellipse(cx,wy-.5,11+this.storm*11,2.2+this.storm*1.2,0,0,TAU);c.fill();
+   }
+   c.globalAlpha=1;
+  }
+  const reflected=s.blood?'#fb7185':s.abyssal?'#a5b4fc':s.aurora?'#5eead4':s.warm>.2?gold:light;
+  for(let i=0;i<15;i++){const spread=12+i*4,x=w*.2+Math.sin(t*.5+i*.6)*spread*.35,yy=y+12+i*3.7;c.globalAlpha=(1-i/16)*(.16+s.warm*.17+s.aurora*.14+s.blood*.14+s.abyssal*.15);c.strokeStyle=reflected;c.lineWidth=i%4===0?1.9:.85;c.beginPath();c.moveTo(x-spread,yy);c.quadraticCurveTo(x,yy+Math.sin(t+i)*1.5,x+spread,yy);c.stroke();}c.globalAlpha=1;
   const b=world.boat;if(b){
    const hw=b.opticHalfWidth||b.width*(.5+(b.vesselLevel||0)*.045),bx=b.x;
    c.fillStyle='#081a2b';c.globalAlpha=.19+s.night*.1;c.beginPath();c.ellipse(bx,y+12,hw*.98,8+this.storm*2,0,0,TAU);c.fill();c.globalAlpha=1;
@@ -90,10 +104,127 @@ export class OceanOptics{
   }c.restore();
  }
  drawAstralRing(c,world,cameraY){
-  if(world.currentSeaId!==7)return;const y=world.surfaceY-cameraY;if(y<25)return;const w=world.worldWidth,t=globalThis.__starlightSettings?.reducedMotion?0:this.time;
-  c.save();c.beginPath();c.rect(0,0,w,y-2);c.clip();const x=w*.74,cy=y*.52,r=Math.min(76,w*.105,y*.31);waterLight(c,x,cy,r*1.7,'#b7a7ea',.075,.46);
-  c.translate(x,cy);c.rotate(-.21);c.strokeStyle='#b6b1e64d';c.lineWidth=.7;c.beginPath();c.ellipse(0,0,r*1.55,r*.34,0,0,TAU);c.stroke();c.strokeStyle='#ead5b666';c.lineWidth=.5;c.beginPath();c.ellipse(0,0,r*1.7,r*.39,0,.05,Math.PI+.5);c.stroke();
-  c.strokeStyle='#e5d5ee99';c.lineWidth=.9;c.beginPath();c.ellipse(0,0,r*1.55,r*.34,0,.14,Math.PI*.84);c.stroke();c.strokeStyle='#a7bde333';c.lineWidth=.4;c.beginPath();c.ellipse(0,0,r*1.39,r*.29,0,.1,Math.PI*1.2);c.stroke();
-  for(let i=0;i<9;i++){const a=i*2.4+t*.025;c.globalAlpha=.3+Math.sin(a*3)*.12;c.fillStyle=i%3?'#b6c5ec':'#f1dfb7';c.beginPath();c.arc(Math.cos(a)*r*1.65,Math.sin(a)*r*.38,i===0?1.15:.55,0,TAU);c.fill();}c.restore();
+  if(world.currentSeaId!==7)return;
+  const y=world.surfaceY-cameraY;
+  if(y<25)return;
+  const w=world.worldWidth,reduced=!!globalThis.__starlightSettings?.reducedMotion,t=reduced?0:this.time;
+  const x=w*.74,cy=y*.50,r=Math.min(80,w*.11,y*.32);
+  const tilt=-.22 + (reduced?0:Math.sin(t*.11)*.024);
+  const spin=t*.12;
+  const counterSpin=-t*.072;
+
+  c.save();
+  c.beginPath();c.rect(0,0,w,y-2);c.clip();
+
+  // Lowkey ambient violet-indigo celestial aura behind the void ring
+  waterLight(c,x,cy,r*2.05,'#a79ae8',.085,.48);
+  waterLight(c,x,cy,r*1.25,'#c8d8f8',.045,.42);
+
+  c.translate(x,cy);
+  c.rotate(tilt);
+
+  // Subtle dark hollow void heart (gives depth to the front/back spinning ring passes)
+  const coreR=r*.48;
+  const coreGrad=c.createRadialGradient(0,0,coreR*.15,0,0,coreR);
+  coreGrad.addColorStop(0,'rgba(5, 6, 20, 0.42)');
+  coreGrad.addColorStop(.68,'rgba(12, 14, 38, 0.24)');
+  coreGrad.addColorStop(1,'rgba(12, 14, 38, 0)');
+  c.fillStyle=coreGrad;
+  c.beginPath();c.arc(0,0,coreR,0,TAU);c.fill();
+
+  // Helper to draw a gently tapered spinning elliptical arc in 3D tilted perspective
+  const drawSpinArc=(rx,ry,startAng,span,color,alpha,width,wispWave=0)=>{
+   const steps=14;
+   const x0=Math.cos(startAng)*rx,y0=Math.sin(startAng)*ry;
+   const x1=Math.cos(startAng+span)*rx,y1=Math.sin(startAng+span)*ry;
+   const grad=c.createLinearGradient(x0,y0,x1,y1);
+   grad.addColorStop(0,color+'00');
+   grad.addColorStop(.45,color);
+   grad.addColorStop(.78,color);
+   grad.addColorStop(1,color+'00');
+   c.save();
+   c.globalAlpha=alpha;
+   c.strokeStyle=grad;
+   c.lineWidth=width;
+   c.lineCap='round';
+   c.beginPath();
+   for(let s=0;s<=steps;s++){
+    const f=s/steps;
+    const a=startAng+f*span;
+    const wave=wispWave?Math.sin(f*Math.PI)*Math.sin(t*.75+a*2.2)*wispWave:0;
+    const px=Math.cos(a)*(rx+wave);
+    const py=Math.sin(a)*(ry+wave*.55) - (wispWave?Math.sin(f*Math.PI)*wispWave*.45:0);
+    if(s===0)c.moveTo(px,py);else c.lineTo(px,py);
+   }
+   c.stroke();
+   c.restore();
+  };
+
+  // Faint continuous orbital tracks
+  c.strokeStyle='#b6b1e638';c.lineWidth=.75;c.beginPath();c.ellipse(0,0,r*1.56,r*.35,0,0,TAU);c.stroke();
+  c.strokeStyle='#a7bde328';c.lineWidth=.5;c.beginPath();c.ellipse(0,0,r*1.36,r*.29,0,0,TAU);c.stroke();
+  c.strokeStyle='#ead5b62e';c.lineWidth=.55;c.beginPath();c.ellipse(0,0,r*1.74,r*.41,0,0,TAU);c.stroke();
+
+  // Slowly spinning luminous ring segments (front arcs brighter, back arcs softer)
+  for(let i=0;i<3;i++){
+   const a=spin + i*(TAU/3);
+   const front=Math.sin(a+.55)>0;
+   drawSpinArc(r*1.56,r*.35,a,1.28,i===1?'#f0ddb8':'#dfd3f8',front?.58:.26,front?1.35:.8);
+  }
+  for(let i=0;i<2;i++){
+   const a=counterSpin + i*Math.PI;
+   const front=Math.sin(a+.6)>0;
+   drawSpinArc(r*1.74,r*.41,a,1.15,'#c7d9f7',front?.38:.18,front?.95:.55);
+  }
+
+  // Lowkey flowing celestial wisps drifting smoothly along and off the spinning ring
+  c.save();
+  c.globalCompositeOperation='screen';
+  const wispColors=['#c4b5fd','#a5c8f5','#f2dfbb','#a5e3f0','#d8b4fe','#b4c6fc'];
+  for(let i=0;i<6;i++){
+   const a=spin*(i%2===0?1:-.68) + i*(TAU/6);
+   const radScale=1.24 + (i%3)*.25;
+   const rx=r*radScale,ry=r*(.26 + (i%3)*.075);
+   const span=.78 + (i%3)*.24;
+   const pulse=.74 + .26*Math.sin(t*.55 + i*1.4);
+   // Soft ethereal silk mist ribbon
+   drawSpinArc(rx,ry,a,span,wispColors[i],.22*pulse,5.2,3.8);
+   // Fine luminous silk core thread inside each wisp
+   drawSpinArc(rx,ry,a+.08,span*.84,wispColors[i],.42*pulse,1.15,2.4);
+
+   // Graceful trailing cosmic wisp curling softly outward from the spinning ring
+   const tailAng=a+span*.86;
+   const tx=Math.cos(tailAng)*rx,ty=Math.sin(tailAng)*ry;
+   const tangX=-Math.sin(tailAng)*r*(i%2===0?.44:.34),tangY=Math.cos(tailAng)*r*(i%2===0?.16:.13);
+   const ex=tx+tangX+Math.cos(tailAng)*r*.18,ey=ty+tangY-r*.10+Math.sin(t*.6+i)*3.5;
+   const wg=c.createLinearGradient(tx,ty,ex,ey);
+   wg.addColorStop(0,wispColors[i]+'6e');
+   wg.addColorStop(.55,wispColors[i]+'2c');
+   wg.addColorStop(1,wispColors[i]+'00');
+   c.strokeStyle=wg;
+   c.lineWidth=i%2===0?2.6:1.7;
+   c.globalAlpha=.68*pulse;
+   c.beginPath();
+   c.moveTo(tx,ty);
+   c.quadraticCurveTo((tx+ex)*.5+Math.sin(t*.5+i)*5,(ty+ey)*.5-5,ex,ey);
+   c.stroke();
+  }
+
+  // Quiet drifting stardust motes orbiting along the spinning void ring
+  for(let i=0;i<14;i++){
+   const a=spin*(i%3===0?1.35:i%3===1?.82:-.58) + i*(TAU/14);
+   const orbitR=r*(1.32 + (i%4)*.15);
+   const orbitY=r*(.28 + (i%4)*.045);
+   const depthBright=Math.sin(a)>0?1:.45;
+   const mx=Math.cos(a)*orbitR;
+   const my=Math.sin(a)*orbitY + Math.sin(t*.7+i*1.9)*1.4;
+   c.globalAlpha=(.22 + .24*Math.sin(t*.9+i*2.1))*depthBright;
+   c.fillStyle=i%3===0?'#f4e3bd':i%3===1?'#d9ccff':'#c4e6ff';
+   c.beginPath();
+   c.arc(mx,my,i%5===0?1.3:.7,0,TAU);
+   c.fill();
+  }
+  c.restore();
+  c.restore();
  }
 }
