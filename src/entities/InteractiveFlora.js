@@ -63,21 +63,9 @@ function drawCupSpore(ctx, cupX, cupY, t, seed, reduced, color, rise = 16) {
   ctx.restore();
 }
 
-// 1. Dawnkissed Shores — Warm olive canopy kelp with holdfast on a low rock, 5 ruffled tapered blades, pale midribs & foreground overlap
+// 1. Dawnkissed Shores — Warm olive canopy kelp anchored directly by organic branched holdfasts (no stone rock base)
 function drawShoalsKelp(ctx, r, motion, seed) {
-  const baseY = r * 0.74;
-  drawRootedBase(ctx, {
-    type: 'rock',
-    x: 0,
-    y: baseY,
-    width: r * 1.48,
-    height: r * 0.36,
-    light: '#889486',
-    mid: '#5a685c',
-    dark: '#2c3832',
-    seed,
-  });
-
+  const baseY = r * 0.72;
   const bladeCount = 5 + (Math.floor(seed * 7) % 2); // 5 or 6 blades
   const defs = [
     { bx: -r * 0.30, h: r * 1.18, w: r * 0.19, lean: -0.44, phase: 0.4, front: false, shade: 0 },
@@ -137,19 +125,36 @@ function drawShoalsKelp(ctx, r, motion, seed) {
   // Back blades
   defs.forEach((d, idx) => { if (!d.front) drawBlade(d, idx); });
 
-  // Gnarled holdfast crown clasping over the rock between back & front blades
-  drawRootedBase(ctx, {
-    type: 'silt',
-    x: 0,
-    y: baseY - r * 0.04,
-    width: r * 0.72,
-    height: r * 0.14,
-    light: '#4d6129',
-    mid: '#35451b',
-    dark: '#222d11',
-    holdfast: { count: 5, dark: '#293714', light: '#5c732e', width: 2.3 },
-    seed,
-  });
+  // Branched organic holdfast root fibers clasping directly beneath the stipe bundle (no stone base)
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  const roots = [
+    [[-r * 0.08, baseY - r * 0.14], [-r * 0.34, baseY - r * 0.03], [-r * 0.56, baseY + r * 0.09]],
+    [[-r * 0.05, baseY - r * 0.13], [-r * 0.22, baseY + r * 0.02], [-r * 0.31, baseY + r * 0.16]],
+    [[0,         baseY - r * 0.12], [-r * 0.02, baseY + r * 0.04], [r * 0.04,  baseY + r * 0.18]],
+    [[r * 0.06,  baseY - r * 0.13], [r * 0.23,  baseY + r * 0.02], [r * 0.33,  baseY + r * 0.15]],
+    [[r * 0.09,  baseY - r * 0.14], [r * 0.36,  baseY - r * 0.02], [r * 0.54,  baseY + r * 0.08]],
+  ];
+  for (const [p0, p1, p2] of roots) {
+    ctx.strokeStyle = '#243111';
+    ctx.lineWidth = Math.max(2.2, r * 0.078);
+    ctx.beginPath();
+    ctx.moveTo(p0[0], p0[1]);
+    ctx.quadraticCurveTo(p1[0], p1[1], p2[0], p2[1]);
+    ctx.stroke();
+    ctx.strokeStyle = '#627c2e';
+    ctx.lineWidth = Math.max(0.9, r * 0.03);
+    ctx.stroke();
+  }
+  ctx.fillStyle = '#334419';
+  ctx.strokeStyle = '#1f2b0e';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.ellipse(0, baseY - r * 0.14, r * 0.24, r * 0.08, 0, 0, TAU);
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
 
   // Prominent warm-olive foreground blade(s) overlapping across the center
   defs.forEach((d, idx) => { if (d.front) drawBlade(d, idx); });

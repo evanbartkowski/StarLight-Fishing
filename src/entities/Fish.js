@@ -1313,7 +1313,7 @@ export class Fish {
       }
       ctx.restore();
     }
-    const suppressTrailingDots = s.shape === 'puffin' || s.id === 'realm_1_atlantic_puffin' || s.shape === 'eel' || s.shape === 'ribbon_eel' || s.shape === 'star_ribbon' || /\beel\b/i.test(s.name || '');
+    const suppressTrailingDots = s.shape === 'puffin' || s.id === 'realm_1_atlantic_puffin' || s.shape === 'eel' || s.shape === 'ribbon_eel' || s.shape === 'star_ribbon' || /\beel\b/i.test(s.name || '') || s.shape === 'nautilus' || /nautilus/i.test(s.name || '');
     // Trailing rainbow stars reserved for legendary/rainbow; only a select few other fish show subtle dots
     if (!hideRainbow && !isHooked && (isRainbow || isLegendary)) {
       ctx.save();

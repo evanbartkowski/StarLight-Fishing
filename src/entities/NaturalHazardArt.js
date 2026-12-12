@@ -1009,41 +1009,45 @@ export function drawNaturalHazard(ctx, kind, r, time, variant = 0, seaId = 1, st
     ctx.lineTo(-r * 1.15, Math.sin(propAngle) * r * 0.38);
     ctx.stroke();
   } else if (kind === 'plant') {
-    // Razor Kelp hazard: prominently serrated sawtooth blades with sharp pale cutting edges
-    // and gnarled branching holdfast haptera physically clasping and wrapping around the anchor rock.
-    const motion = floraMotionPhase(time, { phase: (Number(variant) || 0) * 1.73, speed: 1.45 });
-    const baseY = r * 0.56;
+    // Razor Kelp / Swaying Kelp Bed: large, dense cluster of jagged serrated blades with sharp thorn spurs,
+    // whipping barbed creeper tendrils, darker abyssal coloration, and heavy clasping holdfast claws.
+    const motion = floraMotionPhase(time, { phase: (Number(variant) || 0) * 1.73, speed: 1.6 });
+    const baseY = r * 0.54;
 
-    // Anchor stone beneath the kelp cluster
+    // Jagged craggy reef stone beneath the dense kelp bed
     drawRootedBase(ctx, {
       type: 'rock',
       x: 0,
-      y: r * 0.66,
-      width: r * 1.56,
-      height: r * 0.44,
+      y: r * 0.68,
+      width: r * 1.72,
+      height: r * 0.46,
       light: theme.rockLight,
       mid: theme.rockMid,
       dark: theme.rockDeep,
       seed: Number(variant) || 1,
     });
 
-    // Five tapered razor-toothed kelp blades swaying from the holdfast (4 behind, 1 in front for overlap)
+    // Seven tall, menacing razor-toothed blades (5 rear + 2 overlapping front) with spiked midribs & lateral thorns
     const stems = [
-      { bx: -r * 0.36, tilt: -0.46, h: r * 1.16, w: r * 0.19, phase: 0.2, teeth: 6, front: false },
-      { bx: r * 0.34,  tilt: 0.44,  h: r * 1.12, w: r * 0.18, phase: 1.5, teeth: 6, front: false },
-      { bx: -r * 0.16, tilt: -0.22, h: r * 1.42, w: r * 0.21, phase: 2.4, teeth: 7, front: false },
-      { bx: r * 0.16,  tilt: 0.23,  h: r * 1.36, w: r * 0.20, phase: 3.5, teeth: 7, front: false },
-      { bx: 0.0,       tilt: 0.02,  h: r * 1.56, w: r * 0.23, phase: 0.9, teeth: 8, front: true  },
+      { bx: -r * 0.48, tilt: -0.52, h: r * 1.26, w: r * 0.21, phase: 0.1, teeth: 7, front: false, thorns: true },
+      { bx: r * 0.46,  tilt: 0.50,  h: r * 1.22, w: r * 0.20, phase: 1.6, teeth: 7, front: false, thorns: true },
+      { bx: -r * 0.30, tilt: -0.34, h: r * 1.54, w: r * 0.23, phase: 2.3, teeth: 8, front: false, thorns: true },
+      { bx: r * 0.28,  tilt: 0.32,  h: r * 1.50, w: r * 0.22, phase: 3.6, teeth: 8, front: false, thorns: true },
+      { bx: 0.0,       tilt: -0.04, h: r * 1.84, w: r * 0.26, phase: 0.9, teeth: 9, front: false, thorns: true },
+      { bx: -r * 0.14, tilt: -0.18, h: r * 1.66, w: r * 0.24, phase: 2.9, teeth: 9, front: true,  thorns: true },
+      { bx: r * 0.13,  tilt: 0.16,  h: r * 1.60, w: r * 0.23, phase: 4.1, teeth: 8, front: true,  thorns: true },
     ];
 
+    const thornAccent = seaId === 1 ? '#dc2626' : seaId === 6 ? '#f97316' : '#f43f5e';
     const renderRazorBlade = (st, idx) => {
-      const sway = motion.reduced ? 0 : Math.sin(motion.t + st.phase) * r * 0.17;
-      const sway2 = motion.reduced ? 0 : Math.cos(motion.t * 1.4 + st.phase) * r * 0.07;
+      const sway = motion.reduced ? 0 : Math.sin(motion.t + st.phase) * r * 0.20;
+      const sway2 = motion.reduced ? 0 : Math.cos(motion.t * 1.45 + st.phase) * r * 0.08;
       const tipX = st.bx + st.tilt * st.h + sway;
       const tipY = baseY - st.h;
       const bladeGrad = ctx.createLinearGradient(st.bx, baseY, tipX, tipY);
-      bladeGrad.addColorStop(0, theme.kelpDark);
-      bladeGrad.addColorStop(0.52, theme.kelpMid);
+      bladeGrad.addColorStop(0, '#09150d');
+      bladeGrad.addColorStop(0.45, theme.kelpDark);
+      bladeGrad.addColorStop(0.84, theme.kelpMid);
       bladeGrad.addColorStop(1, theme.kelpLight);
 
       const sample = drawTaperedBlade(ctx, {
@@ -1055,79 +1059,118 @@ export function drawNaturalHazard(ctx, kind, r, time, variant = 0, seaId = 1, st
         sway,
         sway2,
         segments: st.teeth * 2 + 2,
-        serration: 0.48,
+        serration: 0.64,
         fillStyle: bladeGrad,
-        strokeStyle: theme.rockDeep,
-        lineWidth: Math.max(1.1, r * 0.038),
-        midribColor: `${theme.kelpLight}99`,
-        midribWidth: Math.max(0.95, r * 0.034),
-        serrationHighlight: `${theme.mineral}cc`,
+        strokeStyle: '#08100c',
+        lineWidth: Math.max(1.2, r * 0.042),
+        midribColor: `${theme.kelpLight}aa`,
+        midribWidth: Math.max(1.0, r * 0.036),
+        serrationHighlight: `${theme.mineral}dd`,
       });
 
-      // Small attached pneumatocyst bladder near the base of alternating blades
-      if (idx === 0 || idx === 3) {
-        const fork = sample(0.26);
-        const dir = idx === 0 ? -1 : 1;
-        ctx.fillStyle = theme.kelpLight;
-        ctx.strokeStyle = theme.kelpDark;
-        ctx.lineWidth = 0.95;
-        ctx.beginPath();
-        ctx.ellipse(fork.x + dir * st.w * 0.62, fork.y, r * 0.065, r * 0.09, dir * 0.35, 0, TAU);
-        ctx.fill();
-        ctx.stroke();
+      // Sharp protruding barbed thorns along the serrated edges
+      if (st.thorns) {
+        ctx.save();
+        ctx.fillStyle = st.front ? thornAccent : theme.mineral;
+        ctx.strokeStyle = '#09100d';
+        ctx.lineWidth = Math.max(0.8, r * 0.024);
+        for (const u of [0.36, 0.60, 0.80]) {
+          const pt = sample(u);
+          const side = (u === 0.60 ? -1 : 1) * (idx % 2 === 0 ? 1 : -1);
+          const span = st.w * (1 - u * 0.55) * 0.9;
+          ctx.beginPath();
+          ctx.moveTo(pt.x + side * span * 0.35, pt.y + r * 0.055);
+          ctx.lineTo(pt.x + side * (span + r * 0.14), pt.y - r * 0.065);
+          ctx.lineTo(pt.x + side * span * 0.28, pt.y - r * 0.015);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        }
+        ctx.restore();
       }
     };
 
-    // Draw rear razor blades first
+    // Rear razor blades
     stems.forEach((st, idx) => { if (!st.front) renderRazorBlade(st, idx); });
+
+    // Coiling barbed thorny whip-tendrils lashing out to the left & right flanks
+    for (const side of [-1, 1]) {
+      const lash = motion.reduced ? 0 : Math.sin(motion.t * 1.9 + side) * r * 0.16;
+      ctx.save();
+      ctx.strokeStyle = '#09110d';
+      ctx.lineWidth = Math.max(2.6, r * 0.088);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(side * r * 0.20, baseY - r * 0.06);
+      ctx.bezierCurveTo(
+        side * r * 0.66, baseY - r * 0.54 + lash * 0.4,
+        side * r * 1.06, baseY - r * 0.30 - lash * 0.5,
+        side * r * 0.94, baseY - r * 0.96 + lash
+      );
+      ctx.stroke();
+      ctx.strokeStyle = theme.kelpMid;
+      ctx.lineWidth = Math.max(1.3, r * 0.044);
+      ctx.stroke();
+      // Wicked curved tip barb
+      const tipX = side * r * 0.94;
+      const tipY = baseY - r * 0.96 + lash;
+      ctx.fillStyle = thornAccent;
+      ctx.beginPath();
+      ctx.moveTo(tipX, tipY);
+      ctx.lineTo(tipX + side * r * 0.14, tipY - r * 0.18);
+      ctx.lineTo(tipX - side * r * 0.05, tipY - r * 0.08);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
 
     // Gnarled branching holdfast haptera physically wrapping over the top, front, and side flanks of the rock
     const holdfastArms = [
       // Outer left wrap hugging the left shoulder and curling under the lower edge
-      [[-r * 0.16, r * 0.48], [-r * 0.62, r * 0.46], [-r * 0.78, r * 0.66], [-r * 0.64, r * 0.86]],
+      [[-r * 0.16, r * 0.48], [-r * 0.68, r * 0.46], [-r * 0.84, r * 0.66], [-r * 0.68, r * 0.88]],
       // Inner left clasping root + forked side rootlet
-      [[-r * 0.12, r * 0.50], [-r * 0.34, r * 0.64], [-r * 0.44, r * 0.86], [-r * 0.30, r * 0.90]],
+      [[-r * 0.12, r * 0.50], [-r * 0.36, r * 0.64], [-r * 0.46, r * 0.88], [-r * 0.32, r * 0.92]],
       // Central gripping claw down the rock face
       [[0,         r * 0.49], [r * 0.06,  r * 0.68], [-r * 0.04, r * 0.88], [r * 0.08,  r * 0.91]],
       // Inner right root clasping across the stone bevel
-      [[r * 0.14,  r * 0.50], [r * 0.38,  r * 0.62], [r * 0.42,  r * 0.85], [r * 0.28,  r * 0.89]],
+      [[r * 0.14,  r * 0.50], [r * 0.40,  r * 0.62], [r * 0.45,  r * 0.86], [r * 0.30,  r * 0.90]],
       // Outer right wrap curving tightly around the right edge of the rock
-      [[r * 0.20,  r * 0.48], [r * 0.64,  r * 0.48], [r * 0.77,  r * 0.68], [r * 0.60,  r * 0.86]],
+      [[r * 0.20,  r * 0.48], [r * 0.70,  r * 0.48], [r * 0.83,  r * 0.68], [r * 0.64,  r * 0.88]],
     ];
     ctx.save();
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     for (const [p0, p1, p2, p3] of holdfastArms) {
       // Contact shadow on the stone surface beneath the gripping root
-      ctx.strokeStyle = 'rgba(4, 10, 16, 0.42)';
-      ctx.lineWidth = Math.max(3.2, r * 0.115);
+      ctx.strokeStyle = 'rgba(4, 10, 16, 0.46)';
+      ctx.lineWidth = Math.max(3.4, r * 0.12);
       ctx.beginPath();
       ctx.moveTo(p0[0], p0[1] + 1.5);
       ctx.bezierCurveTo(p1[0], p1[1] + 1.8, p2[0], p2[1] + 1.8, p3[0], p3[1] + 1.2);
       ctx.stroke();
       // Main woody dark holdfast root
       ctx.strokeStyle = theme.kelpDark;
-      ctx.lineWidth = Math.max(2.6, r * 0.095);
+      ctx.lineWidth = Math.max(2.7, r * 0.098);
       ctx.beginPath();
       ctx.moveTo(p0[0], p0[1]);
       ctx.bezierCurveTo(p1[0], p1[1], p2[0], p2[1], p3[0], p3[1]);
       ctx.stroke();
       // Lit upper ridge along the root tendril
       ctx.strokeStyle = theme.kelpMid;
-      ctx.lineWidth = Math.max(1.05, r * 0.038);
+      ctx.lineWidth = Math.max(1.1, r * 0.04);
       ctx.stroke();
     }
     // Holdfast knot collar binding the blade stipes cleanly to the rock crown
     ctx.fillStyle = theme.kelpDark;
-    ctx.strokeStyle = theme.rockDeep;
-    ctx.lineWidth = 1.0;
+    ctx.strokeStyle = '#09100d';
+    ctx.lineWidth = 1.1;
     ctx.beginPath();
-    ctx.ellipse(0, r * 0.50, r * 0.34, r * 0.11, 0, 0, TAU);
+    ctx.ellipse(0, r * 0.48, r * 0.40, r * 0.12, 0, 0, TAU);
     ctx.fill();
     ctx.stroke();
     ctx.restore();
 
-    // Foreground razor blade overlapping the front of the holdfast crown
+    // Foreground thorny razor blades overlapping the front of the holdfast crown
     stems.forEach((st, idx) => { if (st.front) renderRazorBlade(st, idx); });
   } else if (kind === 'boulder') {
     // Organic Craggy Eroded Stone Boulder with chiseled rock bevel planes, stepped ledges,
@@ -1386,72 +1429,246 @@ export function drawNaturalHazard(ctx, kind, r, time, variant = 0, seaId = 1, st
       ctx.stroke();
     }
   } else {
-    // Broken Coastal Wreck with shattered timber ribs, brass portholes, broken mast & fluttering tattered sail
-    ctx.rotate(0.12);
-    const hull = ctx.createLinearGradient(0, -r * 0.25, 0, r * 0.65);
-    hull.addColorStop(0, theme.woodLight);
-    hull.addColorStop(0.5, theme.woodMid);
-    hull.addColorStop(1, '#1c1917');
-    ctx.fillStyle = hull;
-    ctx.strokeStyle = '#1c1917';
-    ctx.lineWidth = 2.2;
+    // Broken Coastal Wreck: multi-plank curved timber galleon hull with shadowed breach revealing curved ribs,
+    // broken mast + yardarm + ratline rigging, fluttering tattered sails, iron strapping, dangling anchor & kelp.
+    const motion = floraMotionPhase(time, { phase: (Number(variant) || 0) * 1.4, speed: 1.15 });
+    const sway = motion.reduced ? 0 : Math.sin(motion.t * 1.6) * r * 0.065;
+    ctx.rotate(0.11 + (motion.reduced ? 0 : Math.sin(motion.t * 0.6) * 0.022));
 
+    // 1. Dark interior stern & rear mast stays behind the hull
+    ctx.strokeStyle = '#181411';
+    ctx.lineWidth = Math.max(1.0, r * 0.025);
     ctx.beginPath();
-    ctx.moveTo(-r * 0.96, -r * 0.15);
-    ctx.lineTo(-r * 0.45, -r * 0.24);
-    ctx.lineTo(-r * 0.15, 0.02 * r);
-    ctx.lineTo(r * 0.14, -r * 0.2);
-    ctx.lineTo(r * 0.94, -r * 0.32);
-    ctx.quadraticCurveTo(r * 0.82, r * 0.54, r * 0.3, r * 0.62);
-    ctx.lineTo(-r * 0.58, r * 0.48);
-    ctx.closePath();
-    ctx.fill();
+    ctx.moveTo(r * 0.14, -r * 0.84);
+    ctx.quadraticCurveTo(-r * 0.38, -r * 0.42, -r * 0.86, -r * 0.12);
+    ctx.moveTo(r * 0.14, -r * 0.80);
+    ctx.quadraticCurveTo(r * 0.54, -r * 0.52, r * 0.84, -r * 0.24);
     ctx.stroke();
 
-    ctx.strokeStyle = `${theme.woodCut}66`;
-    ctx.lineWidth = 1.8;
-    for (let i = 0; i < 4; i++) {
+    // Ratline horizontal shroud rungs along left stay
+    ctx.strokeStyle = 'rgba(203, 213, 225, 0.34)';
+    ctx.lineWidth = Math.max(0.8, r * 0.018);
+    for (let s = 1; s <= 4; s++) {
+      const f = s / 5;
       ctx.beginPath();
-      ctx.moveTo(-r * 0.7 + i * r * 0.38, r * (0.05 + i * 0.08));
-      ctx.lineTo(-r * 0.5 + i * r * 0.38, r * 0.45);
+      ctx.moveTo(r * (0.14 - f * 0.48), -r * (0.82 - f * 0.58));
+      ctx.lineTo(r * (0.06 - f * 0.24), -r * (0.64 - f * 0.52));
       ctx.stroke();
     }
 
+    // 2. Shadowed interior hull cavity behind the jagged midship breach
+    ctx.fillStyle = '#0b0e14';
     ctx.strokeStyle = theme.woodDark;
-    ctx.lineWidth = Math.max(2.4, r * 0.095);
+    ctx.lineWidth = Math.max(1.4, r * 0.042);
     ctx.beginPath();
-    ctx.moveTo(r * 0.16, 0);
-    ctx.lineTo(r * 0.06, -r * 0.88);
-    ctx.moveTo(-r * 0.32, -r * 0.48);
-    ctx.lineTo(r * 0.48, -r * 0.54);
-    ctx.stroke();
-
-    const flutter = Math.sin(time * 2.8) * r * 0.08;
-    ctx.fillStyle = 'rgba(241, 245, 249, 0.78)';
-    ctx.beginPath();
-    ctx.moveTo(r * 0.08, -r * 0.82);
-    ctx.quadraticCurveTo(r * 0.35 + flutter, -r * 0.65, r * 0.52, -r * 0.58);
-    ctx.lineTo(r * 0.28, -r * 0.38);
-    ctx.lineTo(r * 0.12, -r * 0.46);
+    ctx.moveTo(-r * 0.52, -r * 0.22);
+    ctx.lineTo(-r * 0.36, -r * 0.02);
+    ctx.lineTo(-r * 0.22, -r * 0.14);
+    ctx.lineTo(-r * 0.05, r * 0.08);
+    ctx.lineTo(r * 0.12, -r * 0.08);
+    ctx.lineTo(r * 0.26, -r * 0.22);
+    ctx.lineTo(r * 0.32, r * 0.28);
+    ctx.lineTo(-r * 0.44, r * 0.24);
     ctx.closePath();
     ctx.fill();
 
-    ctx.fillStyle = '#e2e8f0';
-    for (let b = 0; b < 6; b++) {
+    // Exposed dark oak structural hull ribs inside the breach
+    ctx.strokeStyle = theme.woodMid;
+    ctx.lineWidth = Math.max(1.8, r * 0.055);
+    ctx.lineCap = 'round';
+    for (const rx of [-0.32, -0.14, 0.05, 0.20]) {
       ctx.beginPath();
-      ctx.arc(-r * 0.5 + b * r * 0.22, r * 0.42 + (b % 2) * 2, 2.3, 0, TAU);
-      ctx.fill();
+      ctx.moveTo(r * rx, -r * 0.22);
+      ctx.quadraticCurveTo(r * (rx + 0.04), r * 0.04, r * rx, r * 0.24);
+      ctx.stroke();
     }
 
-    for (let i = 0; i < 3; i++) {
+    // 3. Multi-plank curved sunken outer hull with carved stern castle & broken splintered prow
+    const hullGrad = ctx.createLinearGradient(0, -r * 0.34, 0, r * 0.62);
+    hullGrad.addColorStop(0, theme.woodLight);
+    hullGrad.addColorStop(0.45, theme.woodMid);
+    hullGrad.addColorStop(0.84, theme.woodDark);
+    hullGrad.addColorStop(1, '#120d0a');
+    ctx.fillStyle = hullGrad;
+    ctx.strokeStyle = '#120d0a';
+    ctx.lineWidth = Math.max(1.8, r * 0.052);
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.98, -r * 0.10);
+    // Splintered bowsprit beak
+    ctx.lineTo(-r * 0.72, -r * 0.19);
+    ctx.lineTo(-r * 0.56, -r * 0.22);
+    // Midship jagged rupture downward then back up to aft deck
+    ctx.lineTo(-r * 0.40, -r * 0.04);
+    ctx.lineTo(-r * 0.24, -r * 0.14);
+    ctx.lineTo(-r * 0.06, r * 0.06);
+    ctx.lineTo(r * 0.14, -r * 0.10);
+    ctx.lineTo(r * 0.26, -r * 0.23);
+    // Raised aft poop deck & carved stern taffrail
+    ctx.lineTo(r * 0.56, -r * 0.26);
+    ctx.lineTo(r * 0.94, -r * 0.36);
+    ctx.lineTo(r * 0.88, -r * 0.06);
+    ctx.quadraticCurveTo(r * 0.80, r * 0.50, r * 0.32, r * 0.60);
+    ctx.quadraticCurveTo(-r * 0.16, r * 0.64, -r * 0.58, r * 0.46);
+    ctx.quadraticCurveTo(-r * 0.84, r * 0.28, -r * 0.98, -r * 0.10);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Horizontal longitudinal curved plank strakes & vertical iron strapping
+    ctx.save();
+    ctx.clip();
+    ctx.strokeStyle = 'rgba(18, 12, 8, 0.58)';
+    ctx.lineWidth = Math.max(1.0, r * 0.028);
+    for (const py of [0.02, 0.17, 0.32, 0.46]) {
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.96, r * py);
+      ctx.quadraticCurveTo(0, r * (py + 0.14), r * 0.94, r * (py - 0.10));
+      ctx.stroke();
+    }
+    // Warm top-edge deck highlight & dark keel shadow band
+    ctx.strokeStyle = `${theme.woodCut}66`;
+    ctx.lineWidth = Math.max(1.2, r * 0.032);
+    ctx.beginPath();
+    ctx.moveTo(r * 0.26, -r * 0.21);
+    ctx.lineTo(r * 0.93, -r * 0.34);
+    ctx.stroke();
+
+    // Wrought-iron stern reinforcement strap & bronze rivets
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(r * 0.54, -r * 0.28, r * 0.09, r * 0.82);
+    ctx.fillStyle = '#94a3b8';
+    for (const ry of [-0.14, 0.06, 0.26, 0.42]) {
+      ctx.beginPath();
+      ctx.arc(r * 0.585, r * ry, Math.max(1.0, r * 0.022), 0, TAU);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // 4. Splintered mainmast, slanted yardarm, and snapped forward bowsprit spar
+    ctx.save();
+    ctx.strokeStyle = theme.woodDark;
+    ctx.lineCap = 'round';
+    ctx.lineWidth = Math.max(2.6, r * 0.088);
+    ctx.beginPath();
+    ctx.moveTo(r * 0.16, r * 0.08);
+    ctx.lineTo(r * 0.14, -r * 0.88);
+    // Cracked cross-yardarm
+    ctx.moveTo(-r * 0.34, -r * 0.46);
+    ctx.lineTo(r * 0.58, -r * 0.62);
+    // Snapped bowsprit spar poking out of prow
+    ctx.moveTo(-r * 0.72, -r * 0.12);
+    ctx.lineTo(-r * 1.12, -r * 0.36);
+    ctx.stroke();
+
+    // Inner lit wood-grain highlight along the mast
+    ctx.strokeStyle = theme.woodLight;
+    ctx.lineWidth = Math.max(1.0, r * 0.032);
+    ctx.beginPath();
+    ctx.moveTo(r * 0.145, r * 0.02);
+    ctx.lineTo(r * 0.13, -r * 0.84);
+    ctx.stroke();
+
+    // Splintered wood grain tip at top of snapped mast & bowsprit
+    ctx.fillStyle = theme.woodCut;
+    ctx.beginPath();
+    ctx.moveTo(r * 0.10, -r * 0.86);
+    ctx.lineTo(r * 0.14, -r * 1.00);
+    ctx.lineTo(r * 0.18, -r * 0.86);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    // 5. Layered tattered billowing sails with frayed strips
+    const sailGrad = ctx.createLinearGradient(0, -r * 0.86, r * 0.56, -r * 0.36);
+    sailGrad.addColorStop(0, 'rgba(241, 245, 249, 0.82)');
+    sailGrad.addColorStop(1, 'rgba(148, 163, 184, 0.58)');
+    ctx.fillStyle = sailGrad;
+    ctx.strokeStyle = 'rgba(203, 213, 225, 0.55)';
+    ctx.lineWidth = 1.0;
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.24, -r * 0.48);
+    ctx.lineTo(r * 0.14, -r * 0.84);
+    ctx.lineTo(r * 0.54, -r * 0.61);
+    ctx.quadraticCurveTo(r * 0.56 + sway, -r * 0.44, r * 0.44 + sway, -r * 0.33);
+    ctx.lineTo(r * 0.30 + sway * 0.6, -r * 0.42);
+    ctx.lineTo(r * 0.22 + sway * 0.8, -r * 0.28);
+    ctx.lineTo(r * 0.02 + sway * 0.5, -r * 0.38);
+    ctx.lineTo(-r * 0.14 + sway * 0.7, -r * 0.26);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Frayed trailing cloth ribbon & dark canvas patch stitches
+    ctx.strokeStyle = 'rgba(100, 116, 139, 0.55)';
+    ctx.lineWidth = 1.0;
+    ctx.beginPath();
+    ctx.moveTo(r * 0.04, -r * 0.64);
+    ctx.quadraticCurveTo(r * 0.24 + sway * 0.4, -r * 0.52, r * 0.38, -r * 0.55);
+    ctx.stroke();
+
+    // 6. Recessed oxidized bronze portholes with glass highlight arcs & tiny rivet ticks
+    for (const [px, py, pr] of [[-r * 0.38, r * 0.26, r * 0.082], [-r * 0.02, r * 0.32, r * 0.088], [r * 0.34, r * 0.16, r * 0.085], [r * 0.72, -r * 0.04, r * 0.072]]) {
+      ctx.fillStyle = '#b45309';
+      ctx.beginPath();
+      ctx.arc(px, py, pr * 1.24, 0, TAU);
+      ctx.fill();
       ctx.fillStyle = '#0f172a';
       ctx.beginPath();
-      ctx.arc((i - 1) * r * 0.35, r * 0.16, r * 0.085, 0, TAU);
+      ctx.arc(px, py, pr * 0.88, 0, TAU);
       ctx.fill();
-      ctx.strokeStyle = '#ca8a04';
-      ctx.lineWidth = 1.4;
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(186, 230, 253, 0.48)';
+      ctx.lineWidth = 1.0;
+      ctx.beginPath();
+      ctx.arc(px, py, pr * 0.56, -Math.PI * 0.82, -Math.PI * 0.25);
       ctx.stroke();
     }
+
+    // 7. Trailing kelp fronds & faceted barnacle crust on hull & dangling corroded bow anchor
+    ctx.save();
+    ctx.strokeStyle = '#78716c';
+    ctx.lineWidth = Math.max(1.2, r * 0.035);
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.74, r * 0.16);
+    ctx.lineTo(-r * 0.78, r * 0.46 + sway * 0.4);
+    ctx.moveTo(-r * 0.86, r * 0.48 + sway * 0.4);
+    ctx.quadraticCurveTo(-r * 0.78, r * 0.62 + sway * 0.4, -r * 0.70, r * 0.48 + sway * 0.4);
+    ctx.stroke();
+
+    // Trailing weathered olive/kelp ribbons draping organically off the breach & keel
+    ctx.strokeStyle = seaId === 1 ? 'rgba(77, 124, 15, 0.78)' : theme.mossLight;
+    ctx.lineCap = 'round';
+    for (const [kx, ky, kh, lw] of [
+      [-r * 0.44, r * 0.42, 0.16, 0.036],
+      [-r * 0.36, -r * 0.04, 0.15, 0.032],
+      [r * 0.24, r * 0.56, 0.18, 0.038],
+      [r * 0.72, r * 0.28, 0.14, 0.032],
+    ]) {
+      ctx.lineWidth = Math.max(1.2, r * lw);
+      ctx.beginPath();
+      ctx.moveTo(kx, ky);
+      ctx.bezierCurveTo(kx + sway * 0.5, ky + r * kh * 0.35, kx - sway * 0.4, ky + r * kh * 0.7, kx + sway * 1.1, ky + r * kh);
+      ctx.stroke();
+    }
+
+    // Subdued weathered stone-grey barnacle encrustation hugging the shaded lower planks
+    ctx.fillStyle = seaId === 1 ? '#94a3b8' : `${theme.mineral}99`;
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 0.75;
+    for (const [bx, by, bw, bh] of [[-r * 0.48, r * 0.36, 0.07, 0.038], [-r * 0.34, r * 0.43, 0.055, 0.032], [r * 0.24, r * 0.46, 0.065, 0.035], [r * 0.62, r * 0.26, 0.06, 0.032]]) {
+      ctx.beginPath();
+      ctx.moveTo(bx - r * bw, by + r * bh * 0.4);
+      ctx.lineTo(bx - r * bw * 0.3, by - r * bh);
+      ctx.lineTo(bx + r * bw * 0.4, by - r * bh * 0.7);
+      ctx.lineTo(bx + r * bw, by + r * bh * 0.4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.restore();
   }
   ctx.restore();
 }

@@ -48,6 +48,7 @@ import { MYTHICAL_RARE_CREATURES } from '../data/RareCreaturesData.js';
 import { Fish, drawRainbowStarSparkle } from '../entities/Fish.js';
 import { drawEventAtmosphere } from '../rendering/EventAtmosphere.js';
 import { Hazard } from '../entities/Hazard.js';
+import { populateLivingObstacleFormations } from './LivingObstacleFormations.js';
 import { Treasure } from '../entities/Treasure.js';
 import { UPGRADE_DEFINITIONS } from '../data/UpgradesData.js';
 import { worldCycle } from '../systems/WorldCycle.js';
@@ -817,6 +818,14 @@ export class OceanWorld {
       subHazard.facing = Math.random() < 0.5 ? 1 : -1;
       this.entities.hazards.push(subHazard);
     }
+
+    populateLivingObstacleFormations(this, {
+      activeMaxDepth,
+      hazardPool: HAZARD_TYPES.filter(hazard => !hazard.marineKind && !hazard.expedition && belongsToRealm(hazard, this.currentSeaId)),
+      fishPool,
+      treasurePool: TREASURE_ITEMS.filter(item => item.category !== 'fossil' && belongsToRealm(item, this.currentSeaId)),
+      fishOptions,
+    });
 
     // Guarantee navigable steering corridors: no horizontal depth slice may be sealed off by overlapping static/falling hazards,
     // and the immediate drop zone directly below the boat stays clear for fair reaction time.

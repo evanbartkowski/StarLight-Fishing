@@ -668,11 +668,11 @@ export const ROD_SKINS = {
 };
 
 export const PLAYER_TITLES = {
-  none: { id: 'none', label: 'Voyager', desc: 'Open-sea title carried by every Starlight angler.', badge: '' },
-  tide_angler: { id: 'tide_angler', label: 'Tideborne Angler', desc: 'Awarded to seasoned explorers of the outer reefs.', badge: '🌊' },
-  cave_spelunker: { id: 'cave_spelunker', label: 'Cavern Spelunker', desc: 'Unlocked after discovering your first submerged sea cave.', badge: '🪨', caveUnlocked: true },
-  crystal_seeker: { id: 'crystal_seeker', label: 'Crystal Chronicler', desc: 'Unlocked by recovering Forgotten Explorer Journal chapters.', badge: '💎', caveUnlocked: true },
-  cave_sovereign: { id: 'cave_sovereign', label: 'Sovereign of the Deep Caves', desc: 'Exclusive Cave Mastery title bestowed upon masters of every subterranean cavern.', badge: '🦇', caveUnlocked: true },
+  none: { id: 'none', label: 'Voyager', desc: 'Open-sea title carried by every Starlight angler.', badge: '', motif: 'voyager-default' },
+  tide_angler: { id: 'tide_angler', label: 'Tideborne Angler', desc: 'Awarded to seasoned explorers of the outer reefs.', badge: '', motif: 'wave', colors: ['#67e8f9', '#0e4c6b', '#e0f2fe'] },
+  cave_spelunker: { id: 'cave_spelunker', label: 'Cavern Spelunker', desc: 'Unlocked after discovering your first submerged sea cave.', badge: '', motif: 'spelunker', colors: ['#7dd3fc', '#1e3a5f', '#d2f4ff'], caveUnlocked: true },
+  crystal_seeker: { id: 'crystal_seeker', label: 'Crystal Chronicler', desc: 'Unlocked by recovering Forgotten Explorer Journal chapters.', badge: '', motif: 'crystal', colors: ['#d8b4fe', '#3b246b', '#fef08a'], caveUnlocked: true },
+  cave_sovereign: { id: 'cave_sovereign', label: 'Sovereign of the Deep Caves', desc: 'Exclusive Cave Mastery title bestowed upon masters of every subterranean cavern.', badge: '', motif: 'crown', colors: ['#5eead4', '#0f3d3e', '#fde68a'], caveUnlocked: true },
 };
 
 export function drawFishingRod(ctx, rig, rodSkinId = 'classic', options = {}) {

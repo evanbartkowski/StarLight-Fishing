@@ -124,18 +124,15 @@ html, body {
 
 .brand-logo-img {
   display: block;
-  width: 76px;
-  height: 76px;
-  border-radius: 18px;
-  border: 2px solid rgba(56, 189, 248, 0.55);
-  box-shadow: 0 8px 24px rgba(2, 6, 23, 0.65), 0 0 20px rgba(56, 189, 248, 0.35);
+  width: 100%;
+  height: 100%;
   object-fit: cover;
+  transform: scale(1.22);
 }
 
 .brand-logo-lg {
-  width: 84px;
-  height: 84px;
-  border-radius: 20px;
+  width: 100%;
+  height: 100%;
 }
 
 @keyframes float-bob {
@@ -342,6 +339,14 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: center;
+  width: 78px;
+  height: 78px;
+  margin: 0 auto;
+  border-radius: 20px;
+  overflow: hidden;
+  background: #070d2e;
+  border: 2px solid rgba(56, 189, 248, 0.55);
+  box-shadow: 0 8px 24px rgba(2, 6, 23, 0.65), 0 0 22px rgba(56, 189, 248, 0.35);
 }
 
 .welcome-stats-preview {
@@ -799,6 +804,32 @@ html, body {
   padding: 2px 7px;
   border-radius: 999px;
   letter-spacing: 0.5px;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.level-badge.is-titled {
+  background: var(--title-dark, #13283d);
+  color: #f8fafc;
+  padding: 3px 11px;
+  border: 1px solid color-mix(in srgb, var(--title-gold, #f5d996) 55%, transparent);
+  box-shadow: inset 0 1px color-mix(in srgb, var(--title-light, #a5e8f5) 28%, transparent), 0 0 10px color-mix(in srgb, var(--title-light, #a5e8f5) 24%, transparent);
+  text-shadow: 0 1px 3px rgba(2, 6, 23, 0.96), 0 0 8px rgba(2, 6, 23, 0.72);
+}
+
+.level-badge-flow {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.level-badge-label {
+  position: relative;
+  z-index: 1;
 }
 
 .xp-container {

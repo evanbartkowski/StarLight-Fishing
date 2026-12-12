@@ -1,6 +1,7 @@
 import { CREW_PORTRAITS } from './CrewArtwork.js';
 import { treasureSvg } from '../rendering/TreasureArtwork.js';
 import { skeletonAssemblySVG } from './FossilArtwork.js';
+import { simpleIcon } from './SimpleIcons.js';
 // CustomVectorArt.js — Detailed, bespoke vector illustrations for shop items, realm destinations, radio stations, and journal exhibits
 
 /**
@@ -1526,8 +1527,8 @@ export const BOAT_UI_ART = {
   tabHulls: svgWrap(`<path d="M6 30h36l-4 9H10l-4-9z" fill="#78350f" stroke="#fbbf24" stroke-width="1.8"/><path d="M24 8v22" stroke="#f8fafc" stroke-width="2.2"/><path d="M24 9l15 16H24V9z" fill="#ef4444" stroke="#f8fafc" stroke-width="1.2"/><path d="M12 13l12 12H14L12 13z" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2"/>`),
   tabTrinkets: svgWrap(`<path d="M24 8l3 9h9l-7 5 3 9-8-5-8 5 3-9-7-5h9l3-9z" fill="#fbbf24" stroke="#b45309" stroke-width="1.5"/><circle cx="24" cy="24" r="4" fill="#fef08a"/>`),
   tabSkins: svgWrap(`<path d="M10 30c6-12 14-16 28-14-3 10-12 18-24 20l-4-6z" fill="#c084fc" stroke="#e9d5ff" stroke-width="1.6"/><path d="M35 8l1.8 4.2L41 14l-4.2 1.8L35 20l-1.8-4.2L29 14l4.2-1.8L35 8z" fill="#fde047"/><circle cx="14" cy="14" r="2.2" fill="#38bdf8"/>`),
-  gemIcon: svgWrap(`<polygon points="24,6 38,16 32,40 16,40 10,16" fill="#38bdf8" stroke="#bae6fd" stroke-width="2"/><polygon points="24,6 31,16 24,40 17,16" fill="#7dd3fc" fill-opacity="0.5"/><line x1="10" y1="16" x2="38" y2="16" stroke="#e0f2fe" stroke-width="1.5"/>`),
-  coinIcon: svgWrap(`<circle cx="24" cy="24" r="16" fill="#facc15" stroke="#b45309" stroke-width="2.5"/><circle cx="24" cy="24" r="11" fill="none" stroke="#fef08a" stroke-width="1.5"/><text x="24" y="29" text-anchor="middle" font-size="14" font-weight="900" fill="#78350f">$</text>`),
+  gemIcon: simpleIcon('gem'),
+  coinIcon: simpleIcon('coin'),
   anglerIcon: svgWrap(`<circle cx="24" cy="17" r="7" fill="#fed7aa" stroke="#78350f" stroke-width="1.5"/><path d="M13 15c3-5 19-5 22 0H13z" fill="#eab308" stroke="#78350f" stroke-width="1.4"/><path d="M12 40c1-9 23-9 24 0H12z" fill="#0284c7" stroke="#bae6fd" stroke-width="1.5"/>`),
 };
 

@@ -36,7 +36,7 @@ export class Hazard {
     const calderaScale = isVolcanoObstacle ? 2.85 : (isCaldera ? 1.65 : 1.0);
     const isRealm1 = this.zone === 1 || typeConfig.zone === 1 || this.realmStyle === 'reef' || (this.type && String(this.type).includes('realm_1_'));
     const realm1Scale = isRealm1
-      ? (this.naturalKind === 'wreck' || this.naturalKind === 'boulder' ? 1.38 : this.naturalKind === 'log' ? 1.24 : 1.0)
+      ? (this.naturalKind === 'plant' ? 1.88 : (this.naturalKind === 'wreck' || this.naturalKind === 'boulder') ? 1.38 : this.naturalKind === 'log' ? 1.24 : 1.0)
       : 1.0;
     // Choose a permanent size per giant so its artwork and collision bounds agree.
     this.sizeScale = (typeConfig.sizeScale || (this.isColossal ? [1.4, 1.85, 2.4][Math.floor(Math.random() * 3)] : obstacleScaleAt(x, y))) * calderaScale * realm1Scale;

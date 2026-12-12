@@ -1,4 +1,5 @@
 import {openHarborNotices} from './HarborNoticeboard.js';
+import { applyHudTitleBadge } from './TitleArtwork.js';
 import {settingsView,bindSettingsCategories} from './SettingsView.js';
 import {showSaleNotice} from './SaleNotice.js';
 import {updateDailyHud,animateDailyClaim} from './DailyHud.js';
@@ -1171,7 +1172,11 @@ export class UIManager {
     const xpReq = this.saveSystem.getXpRequired(lvl);
     const titleId = this.saveSystem.getPlayerTitle?.() || 'none';
     const titleMeta = premiumTitleMeta(this.saveSystem) || (titleId !== 'none' ? PLAYER_TITLES[titleId] : null);
-    this._setText('level-badge-num', titleMeta ? `Lv. ${lvl} · ${titleMeta.badge} ${titleMeta.label}` : `Lv. ${lvl}`);
+    const titleBadgeKey = `${lvl}|${titleMeta?.id || 'none'}|${titleMeta?.label || ''}`;
+    if (this._lastHudTitleBadgeKey !== titleBadgeKey) {
+      this._lastHudTitleBadgeKey = titleBadgeKey;
+      applyHudTitleBadge(document.getElementById('level-badge-num'), lvl, titleMeta);
+    }
     this._setText('hud-xp-text', `${currentXp} / ${xpReq} XP`);
     const xpPct = Math.min(100, (currentXp / xpReq) * 100);
     this._setWidth('hud-xp-fill', `${xpPct}%`);
@@ -5084,7 +5089,7 @@ export class UIManager {
     this.openModal('Your Angler', `<div class="appearance-studio">
       <div class="appearance-preview-panel"><canvas id="angler-preview" width="340" height="300" aria-label="Live preview of your angler"></canvas><h3>Ready for the next cast</h3><p id="appearance-status" role="status">Choose your look, unlocked hats, and fishing rod skins—exclusives are sold by the Traveling Merchant.</p><div class="appearance-presets"><button class="btn btn-secondary btn-sm" data-outfit="classic">Classic</button><button class="btn btn-secondary btn-sm" data-outfit="coastal">Coastal</button><button class="btn btn-secondary btn-sm" data-outfit="sunset">Sunset</button></div></div>
       <div class="appearance-controls">${controls}${rodControls}${titleControls}<div class="appearance-actions"><button class="btn btn-secondary" id="appearance-random">Shuffle outfit</button><button class="btn btn-outline" id="appearance-reset">Reset look</button></div></div>
-      <div class="appearance-footer"><span id="appearance-price"></span><button class="btn btn-secondary" id="appearance-goto-boat">Vessel studio</button><button class="btn btn-primary" id="appearance-buy">Wear this look</button><button class="btn btn-secondary" id="appearance-back">Back to profile</button></div></div>`);
+      <div class="appearance-footer"><span id="appearance-price"></span><button class="btn btn-primary" id="appearance-buy">Equip</button></div></div>`);
     const preview = document.getElementById('angler-preview');
     const ctx = preview.getContext('2d');
     const redraw = () => {
@@ -5092,7 +5097,7 @@ export class UIManager {
       const cost = this.saveSystem.getAppearanceCost(draft);
       document.getElementById('appearance-price').textContent = `💎 ${this.saveSystem.getGemBalance()} gems available · Owned looks are free to reuse`;
       const buy = document.getElementById('appearance-buy');
-      buy.textContent = cost ? `Buy & wear · 💎 ${cost}` : 'Wear owned look';
+      buy.textContent = cost ? `Buy & equip · 💎 ${cost}` : 'Equip';
       buy.disabled = false;
       ctx.clearRect(0, 0, 340, 300);
       const sky = ctx.createLinearGradient(0, 0, 0, 300);
@@ -5124,7 +5129,7 @@ export class UIManager {
     const apply = changes => {
       draft = normalizeCustomization(ANGLER_OPTIONS, { ...draft, ...changes });
       redraw();
-      document.getElementById('appearance-status').textContent = 'Preview only. Buy and wear when you are ready.';
+      document.getElementById('appearance-status').textContent = 'Preview only. Buy or equip when you are ready.';
     };
     document.querySelectorAll('[data-look-key]').forEach(button => button.addEventListener('click', () => {
       if (button.disabled) {
@@ -5176,8 +5181,6 @@ export class UIManager {
       redraw();
       document.getElementById('appearance-status').textContent = 'Look saved! These styles are now yours to reuse.';
     });
-    document.getElementById('appearance-goto-boat')?.addEventListener('click', () => this.openBoatCustomization());
-    document.getElementById('appearance-back').addEventListener('click', () => this.openCaptainProfile());
     redraw();
     mountAnglerCategories(this,category);
     decorateCustomization(this);
@@ -5375,9 +5378,7 @@ export class UIManager {
               <span id="boat-cost-indicator" class="boat-cost-indicator">Free multi-part paint customization</span>
             </div>
             <div class="boat-footer-actions">
-              <button class="btn btn-secondary" id="btn-boat-goto-angler"><span class="inline-svg-sm">${BOAT_UI_ART.anglerIcon}</span> Angler Look</button>
               <button class="btn btn-primary" id="btn-boat-apply">Save Boat Paint</button>
-              <button class="btn btn-outline" id="btn-boat-done">Back to profile</button>
             </div>
           </div>
         </div>
@@ -5731,15 +5732,6 @@ export class UIManager {
       });
     }
 
-    document.getElementById('btn-boat-done')?.addEventListener('click', () => {
-      if (animFrame) cancelAnimationFrame(animFrame);
-      this.openCaptainProfile();
-    });
-
-    document.getElementById('btn-boat-goto-angler')?.addEventListener('click', () => {
-      if (animFrame) cancelAnimationFrame(animFrame);
-      this.openAppearance();
-    });
     decorateCustomization(this);
   }
 

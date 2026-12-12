@@ -1266,12 +1266,12 @@ test('Realm 1 obstacle scaling, cute Memorial/Cameo art, large bespoke Legendari
 
   const { ctx } = finiteMockCtx();
 
-  // 1. Realm 1 boulders & wrecks are scaled noticeably larger than swaying kelp plants
+  // 1. Realm 1 swaying kelp beds, boulders & wrecks are scaled substantially
   const kelp = new Hazard({ id: 'realm_1_haz_0', name: 'Swaying Kelp Bed', zone: 1, realmStyle: 'reef', variant: 0, naturalKind: 'plant' }, 200, 400);
   const boulder = new Hazard({ id: 'realm_1_haz_1', name: 'Mossy Coastal Boulder', zone: 1, realmStyle: 'reef', variant: 1, naturalKind: 'boulder' }, 200, 400);
-  const wreck = new Hazard({ id: 'realm_1_haz_3', name: 'Broken Coastal Wreck', zone: 1, realmStyle: 'reef', variant: 3, naturalKind: 'wreck' }, 200, 400);
-  assert.ok(boulder.sizeScale > kelp.sizeScale * 1.3);
-  assert.ok(wreck.sizeScale > kelp.sizeScale * 1.3);
+  const wreck = new Hazard({ id: 'realm_1_haz_3', name: 'Broken Coastal Wreck', zone: 1, realmStyle: 'reef', variant: 3, naturalKind: 'wreck', radius: 48, isColossal: true }, 200, 400);
+  assert.ok(kelp.sizeScale >= 1.25 && boulder.sizeScale >= 1.25 && wreck.sizeScale >= 1.5);
+  assert.ok(wreck.radius > kelp.radius);
 
   // 2. Pearl Diver Memorial & Rose Coral Cameo draw cleanly
   drawRealmRelic(ctx, 'memorial', '#f59e0b', 0.5);

@@ -6,7 +6,7 @@ import {premiumLook} from '../rendering/GemShopArt.js';
 import {PLAYER_TITLES} from '../data/CustomizationData.js';
 import {anglerPortrait,profileScenery,profileFrame,profileMeta} from './ProfileArtwork.js';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
-export function premiumTitleMeta(save){const c=COSMETICS[premiumLook(save,'title')];return c?{label:c.name,badge:'',color:c.colors[2]}:null;}
+export function premiumTitleMeta(save){const c=COSMETICS[premiumLook(save,'title')];return c?{id:c.id,label:c.name,name:c.name,motif:c.motif||c.theme,colors:c.colors,rarity:cosmeticRarity(c),badge:'',color:c.colors[2]}:null;}
 export function profileSelection(save){
  const d=save?.data||{},p=d.profileCustomization||{},owned=d.profileCosmetics||[];
  return{background:premiumLook(save,'profile')||(owned.includes(p.background)?p.background:null),border:['matching','none'].includes(p.border)?p.border:owned.includes(p.border)?p.border:'matching',title:premiumLook(save,'title'),legacyTitle:PLAYER_TITLES[d.playerTitle]?.label};

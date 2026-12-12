@@ -120,7 +120,7 @@ function fairy(v,body){
  line('M69 48q4-2 7 0m9 0q4-2 7 0',hair,.7)+line('M80 56l-1 3 2 1',shade(skin,.78),.65)+
  line('M76 64q4 3 8 0','#b77c91',1.1)+e(68,60,3,1.5,'#e7a1b4','stroke="none" opacity=".5"')+e(92,60,3,1.5,'#e7a1b4','stroke="none" opacity=".5"')+
  marking(v,80,94,6)+(/solstice/.test(v.id)?petals(80,30,9,'#f5cc59','#735c47'):marking(v,81,30,6))+
- line('M111 98L130 61',d,2)+star(132,57,8,a)+star(132,57,3,l);
+ e(132,54,11,11,a,'stroke="none" opacity=".24"')+line('M111 98Q120 79 130 60',d,2.2)+line('M112 97Q120 79 129 61',l,.9,'opacity=".65"')+p('M127 63q3-4 6 0l-2 4Z',a)+p('M132 41L135 49L144 51L137 57L139 66L132 61L125 66L127 57L120 51L129 49Z',a,`stroke="${l}" stroke-width=".9"`)+p('M132 41L132 54L129 49Z M120 51L132 54L127 57Z M139 66L132 54L132 61Z',l,'stroke="none" opacity=".7"')+star(132,54,5.4,'#fff7d6')+star(121,44,2.4,l)+e(142,45,1.4,1.4,'#fff7d6','stroke="none"');
 }
 
 export function referenceCompanion(v,body){
