@@ -1,5 +1,6 @@
 {
   "indexes": [
+    {"collectionGroup":"gemShopOrders","queryScope":"COLLECTION","fields":[{"fieldPath":"uid","order":"ASCENDING"},{"fieldPath":"createdAt","order":"DESCENDING"}]},
     {
       "collectionGroup": "leaderboard",
       "queryScope": "COLLECTION",

@@ -87,6 +87,24 @@ test('verified pass receipts identify the blessing purchase for its dedicated we
  assert.equal((await readShop(db,uid,{sessionId:'cs_pass'},now)).receipt.isMonthlyPass,true);
 });
 
+test('every catalog product can be quoted, paid and delivered exactly once at an eligible time',async()=>{
+ const {PRODUCTS}=await import('../shared/GemShopCatalog.js'),targets=new Set([...PRODUCTS.map(p=>p.id),'monthly_gem_pass']),available=new Map(),profile={level:100,unlockedSeas:[1,2,3,4,5,6,7],coins:100,gems:5};
+ const born=new Date(Date.UTC(2025,0,1)).toISOString();
+ for(let day=0;day<366&&available.size<targets.size;day++){const at=Date.UTC(2026,0,1,12)+day*86400000;for(const offer of shopOffers(profile,at,{createdAt:born}))if(offer.eligible&&!offer.owned&&offer.amount>0&&!available.has(offer.productId))available.set(offer.productId,{offer,at});}
+ assert.equal(available.size,targets.size,'all regular, milestone, seasonal, anniversary, supporter, collection, piece and pass products are covered');
+ for(const id of targets){
+  const {offer,at}=available.get(id),db=database(profile),stripe=stripeMock();
+  const quote=(await readShop(db,uid,{catalogVersion:6},at,born)).offers.find(o=>o.offerId===offer.offerId);
+  await createShopCheckout(db,stripe,uid,{offerId:offer.offerId,quoteId:quote.quoteId,requestId:'catalog_case',amount:1,gems:999999},managedEnv,fields,at,born);
+  const paid=managedPaid(db,stripe),before=db.records.get('players/captain').gems;
+  assert.equal(await fulfillShopCheckout(db,stripe,paid,'evt_catalog',fields,at),'credited',id);
+  assert.equal(db.records.get('players/captain').gems,before+offer.rewards.gems,id+' gems');
+  assert.equal(await fulfillShopCheckout(db,stripe,paid,'evt_catalog_repeat',fields,at),'duplicate',id+' replay');
+  const receipt=db.records.get('stripeReceipts/cs_test_1');assert.deepEqual(receipt.rewards.cosmetics.filter(c=>offer.rewards.cosmetics.includes(c)),offer.rewards.cosmetics,id+' cosmetics');
+  if(!offer.repeatable){await claimShopRewards(db,uid,{sessionId:'cs_test_1',revision:1},fields);assert.equal(JSON.parse(db.records.get('captainSaves/captain').snapshot).coins,100+offer.rewards.gold,id+' gold');}
+ }
+});
+
 test('a lost Product response recovers the known resource without listing or creating a second Product',async()=>{
  const db=database(),stripe=stripeMock(),create=stripe.products.create;let lost=true;
  stripe.products.create=async(...args)=>{const value=await create(...args);if(lost){lost=false;throw Error('Product response lost');}return value;};
@@ -365,6 +383,8 @@ function webhookFixture(db, stripe) {
 
 test('signed ordinary refunds and disputes record durable follow-up events without mutating a wallet',async()=>{
  const db=database(),stripe=stripeMock(),webhook=webhookFixture(db,stripe);
+ stripe.disputes={retrieve:async()=>({id:'dp_manual',charge:'ch_manual',status:'needs_response'})};
+ stripe.charges={retrieve:async()=>({id:'ch_manual',payment_intent:null})};
  stripe.refunds.retrieve=async()=>({id:'re_manual',status:'succeeded',metadata:{},amount:199,currency:'usd'});
  const refund=await webhook.send({id:'evt_manual_refund',type:'refund.created',data:{object:{id:'re_manual'}}});
  assert.equal(refund.code,200);assert.equal(db.records.get('stripeEvents/evt_manual_refund')?.result,'unmanaged-refund');

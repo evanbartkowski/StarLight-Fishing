@@ -28,6 +28,8 @@ export function offlineBuild() {
         // Keep old release URLs available to open tabs without downloading
         // superseded scores into either of the current offline packs.
         if(relative.startsWith('audio/realm-mastery/')&&/\.mp3$/.test(relative)&&!Object.values(REALM_SCORE_ASSETS).includes(url))continue;
+        // Checkout artwork is loaded by Stripe, not by offline gameplay.
+        if(relative.startsWith('checkout/'))continue;
         if ((relative.startsWith('audio/first-voyage-') || relative.startsWith('audio/voyage-sea-bed-') || relative.startsWith('audio/realm-mastery/')) && /\.mp3$/.test(relative)) {
           // Narration, its sea bed and the compact milestone scores are playable offline.
           core.push(url); hash.update(relative); hash.update(await readFile(file));

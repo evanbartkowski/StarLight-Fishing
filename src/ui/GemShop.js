@@ -11,6 +11,7 @@ import { COSMETICS, PRODUCTS, shopOffers, normalizePremium } from '../../functio
 import { monthlyGemPassStatus } from '../../functions/shared/MonthlyGemPass.js';
 import { EMPORIUM_CRATE_BY_ID, resolveEmporiumCrateRoll } from '../../functions/shared/EmporiumCrates.js';
 import { gemArtwork, startShopScene } from '../rendering/GemShopArt.js';
+import {openPaymentHistory} from './PaymentHistory.js';
 
 const escape = text => String(text ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[c]);
 const money = cents => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(cents / 100);
@@ -36,7 +37,7 @@ export class GemShop {
     this.rawGemPass=wallet?.gemPass||null;
     this.gemPass=monthlyGemPassStatus(this.rawGemPass||{},this.serverTime());
     this.pending=wallet?.pendingBundles||[]; this.appliedTo=null; this.syncOwnership();
-    if(changed){this.authoritative=false;this.offers=null;this.dailyGift=null;this.firstPurchaseEligible=null;}
+    if(changed){this.stopReturnRetry();this.returnRetryAttempts=0;this.authoritative=false;this.offers=null;this.dailyGift=null;this.firstPurchaseEligible=null;}
     if(this.matchesUser()&&typeof wallet?.firstPurchaseBonused==='boolean')this.firstPurchaseEligible=!wallet.firstPurchaseBonused;
     const el=globalThis.document?.getElementById('gem-wallet-total');if(el)el.textContent=count(this.save.getGemBalance());
     if(this.returnSession&&this.matchesUser()&&this.ready)this.verifyReturn();
@@ -120,6 +121,8 @@ export class GemShop {
     return `<article class="gem-card ${o.owned?'is-owned':''} ${!o.eligible?'is-locked':''}" data-theme="${theme}"><div class="gem-card-illustration">${gemArtwork(theme,o.productId)}<span class="gem-card-tag">${o.owned?'In your collection':!o.eligible?'Milestone collection':o.discount?`${o.discount}% offer savings`:o.repeatable?'Gem treasury':'Bundle exclusive'}</span></div><div class="gem-card-body"><h3>${escape(o.name)}</h3><p class="gem-card-description">${escape(o.description)}</p><div class="gem-card-rewards"><span><b>◈ ${count(o.rewards.gems)}</b> gems</span>${o.rewards.gold?`<span><b>✦ ${count(o.rewards.gold)}</b> gold</span>`:''}</div>${o.rewards.cosmetics.length?`<p class="gem-inclusions">${o.rewards.cosmetics.map(id=>escape(COSMETICS[id].name)).join(' · ')}</p>`:'<p class="gem-inclusions">Spend on the styles and rewards you choose.</p>'}${o.endsAt?`<p class="gem-countdown" data-until="${o.endsAt}">Offer refreshes soon</p>`:'<p class="gem-card-limit">'+(o.repeatable?'One-time payment · repeatable pack':'One purchase per captain · permanent cosmetics')+'</p>'}${!o.eligible?`<p class="gem-requirement">✧ Unlock at ${escape(o.requirement)}</p>`:''}<div class="gem-card-footer"><div class="gem-price">${o.discount?`<s>${money(o.regularAmount)}</s>`:''}<strong>${money(o.amount)}</strong><small>USD</small></div><button class="gem-preview-button" data-preview="${o.offerId}" aria-label="Preview ${escape(o.name)}">Preview <span aria-hidden="true">↗</span></button></div><button class="gem-buy" data-buy="${o.offerId}" ${available?'':'disabled'}>${o.owned?'Collected':!o.eligible?'Continue your voyage':expired?'Offer ended':!this.authoritative?'Checking availability…':!this.checkoutAvailable?'Purchases unavailable':!this.matchesUser()?'Sign in to purchase':'Purchase bundle'}</button></div></article>`;
   }
   render(){return renderEmporium(this);}
+  openPaymentHistory(){return openPaymentHistory(this);}
+  tryPendingReturnView(){if(!this.pendingReturnView||this.ui.activeModal||this.ui.introPlaying)return false;const state=this.pendingReturnView;this.pendingReturnView=null;this.open('gems');if(state==='cancelled')this.setReturnMessage('Checkout was canceled. You can resume shopping when ready.');return true;}
   sceneOptions(){return{vessel:this.save.getUpgradeLevel('boatVessel'),hullStyle:this.save.getBoatHull?.()||'standard'};}
   equip(id,{render=true}={}){const c=COSMETICS[id];normalizePremium(this.save.data);if(!c||!this.save.data.ownedPremiumCosmetics.includes(id))return;this.save.data.premiumLoadout[c.slot]=this.save.data.premiumLoadout[c.slot]===id?null:id;this.save.save();accountManager.syncCloudSave().catch(()=>{});soundManager.playButtonClick();if(render)this.render();}
   previewCosmetic(id){return previewCosmetic(this,id);}
@@ -139,8 +142,8 @@ export class GemShop {
   async claim(sessionId){
     if(this.busy||!this.matchesUser())return;this.busy=true;let session;const uid=this.uid;
     try{this.save.save();await accountManager.syncCloudSave();session=accountManager.cloudSession;if(!session||session.busy||!this.matchesUser(uid)||session.snapshot!==localStorage.getItem(this.save.getActiveStorageKey()))throw Error('Sync your captain progress and try again.');session.busy=true;
-      const result=await(await this.backend).shopCall('claimGemShopRewards',{sessionId,revision:session.revision});if(!this.matchesUser(uid))return;acceptServerSave(this.save,session,result);this.balance=result.gems;this.pending=(this.pending||[]).filter(id=>id!==sessionId);this.reveal({sessionId,name:'Your celestial treasures',rewards:result.rewards,firstPurchaseBonus:result.firstPurchaseBonus});
-    }catch(e){this.ui.showToast(e.message||'Your treasures are safe. Reconnect to reveal them.');}finally{if(session)session.busy=false;this.busy=false;}
+      const result=await(await this.backend).shopCall('claimGemShopRewards',{sessionId,revision:session.revision});if(!this.matchesUser(uid))return false;acceptServerSave(this.save,session,result);this.balance=result.gems;this.pending=(this.pending||[]).filter(id=>id!==sessionId);this.reveal({sessionId,name:'Your celestial treasures',rewards:result.rewards,firstPurchaseBonus:result.firstPurchaseBonus,isMonthlyPass:!!result.isMonthlyPass});return true;
+    }catch(e){this.ui.showToast(e.message||'Your treasures are safe. Reconnect to reveal them.');return false;}finally{if(session)session.busy=false;this.busy=false;}
   }
   async claimGift(){
     if(this.busy||!this.authoritative||!this.matchesUser()||ITCH_BUILD)return false;
@@ -226,27 +229,39 @@ export class GemShop {
       return null;
     }finally{if(session)session.busy=false;this.busy=false;}
   }
+  setReturnMessage(message){this.returnMessage=message;const el=globalThis.document?.getElementById('gem-return-status');if(el){el.hidden=false;el.textContent=message;}}
+  stopReturnRetry(){if(this.returnRetryTimer)clearTimeout(this.returnRetryTimer);this.returnRetryTimer=null;}
+  scheduleReturnRetry(){
+    if(this.returnRetryTimer||!this.returnSession||!this.matchesUser())return;
+    const attempts=this.returnRetryAttempts||0;if(attempts>=8){this.setReturnMessage('Payment confirmation is taking longer. Your purchase reference is saved. Use Purchase history to check delivery.');return;}
+    this.returnRetryAttempts=attempts+1;this.returnRetryTimer=setTimeout(()=>{this.returnRetryTimer=null;this.verifyReturn();},Math.min(15000,1000*2**attempts));this.returnRetryTimer.unref?.();
+  }
+  clearReturn(){this.stopReturnRetry();this.returnSession=null;this.returnRetryAttempts=0;sessionStorage.removeItem('starlight_checkout_return');localStorage.removeItem(`${this.save.getActiveStorageKey()}_shop_checkout`);}
   async verifyReturn(){
     if(this.verifying||!this.returnSession||!this.matchesUser())return;
     this.verifying=true;const id=this.returnSession,uid=this.uid;
     try{
-      const data=await(await this.backend).shopCall('gemShopOffers',{sessionId:id,catalogVersion:6});
+      const data=await(await this.backend).shopCall('paymentAccount',{op:'status',sessionId:id});
       if(!this.matchesUser(uid))return;
       if(data.gemPass)this.gemPass=data.gemPass;
-      const receipt=data.receipt;if(!receipt)return;
+      const receipt=data.receipt;if(!receipt){
+        if(['expired','failed'].includes(data.checkout?.status)){this.setReturnMessage(data.checkout.status==='expired'?'This Checkout expired without a confirmed payment. Choose a current offer to try again.':'This payment failed. Your balance was not credited. Choose a current offer to try again.');this.clearReturn();return;}
+        this.setReturnMessage('Confirming your payment. Rewards arrive after server verification. You can keep playing.');this.scheduleReturnRetry();return;
+      }
       if(receipt.deliveryBlocked&&!receipt.refunded&&(!receipt.refundPending||receipt.refundStatus==='requires_action')){
         if(this.refundNoticeStatus!=='attention'){this.refundNoticeStatus='attention';this.ui.showToast('Your refund needs attention. Please contact support with your checkout reference: '+id+'. No extra rewards were delivered.');}
         return;
       }
       if(receipt.refundPending){
         if(this.refundNoticeStatus!=='pending'){this.refundNoticeStatus='pending';this.ui.showToast('A refund is being processed; no extra rewards were delivered.');}
+        this.scheduleReturnRetry();
         return;
       }
-      this.returnSession=null;sessionStorage.removeItem('starlight_checkout_return');localStorage.removeItem(`${this.save.getActiveStorageKey()}_shop_checkout`);
-      if(receipt.refunded){this.ui.showToast(receipt.refundReason==='ownership-changed'?'Your ownership changed during checkout. Payment refunded; the shop now credits your owned pieces.':'Duplicate bundle payment refunded.');if(this.ui.activeModal==='gem-shop')this.refresh();return;}
-      if(!receipt.claimed)await this.claim(id);else this.reveal(receipt);
+      if(receipt.refunded){this.clearReturn();this.setReturnMessage('This payment was refunded. See Purchase history for its status.');if(this.ui.activeModal==='gem-shop')this.refresh();return;}
+      if(!receipt.claimed){const claimed=await this.claim(id);if(!claimed){this.scheduleReturnRetry();return;}}else this.reveal(receipt);
+      this.clearReturn();this.setReturnMessage('Purchase verified. Your treasures have arrived.');
       if(this.ui.activeModal==='gem-shop')this.refresh();
-    }catch(error){if(error.code==='functions/not-found'&&!this.pendingReturnNotified){this.pendingReturnNotified=true;this.ui.showToast('Payment confirmation is arriving. Your treasures will appear in the Gem Shop.');}}
+    }catch(error){if(error.code==='functions/permission-denied'){this.setReturnMessage('Sign in to the captain account used for this purchase.');this.stopReturnRetry();}else{this.setReturnMessage('Waiting for payment confirmation. Your reference is saved; reconnect or check Purchase history.');this.scheduleReturnRetry();}}
     finally{this.verifying=false;}
   }
   reveal(receipt){if(receipt.isMonthlyPass)return openGemPassPopup(this,{purchased:true});return revealEmporium(this,receipt);}

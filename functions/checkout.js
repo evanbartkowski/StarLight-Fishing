@@ -1,5 +1,6 @@
 import { fulfillShopCheckout, reconcileShopRefund } from './gemShop.js';
 import {readStripeEvent,markStripeEvent} from './stripeEvents.js';
+import {reconcilePaymentSession,recordChargeState} from './paymentOperations.js';
 
 export const checkoutAvailable = env => env.GEM_SHOP_CHECKOUT_ENABLED === 'true'
   && /^txcd_[0-9]+$/.test(env.STRIPE_TAX_CODE || '') && ['exclusive', 'inclusive'].includes(env.STRIPE_TAX_BEHAVIOR)
@@ -62,33 +63,28 @@ export function createStripeWebhookHandler({ getDb, getStripe, getWebhookSecret,
     } catch { res.status(400).send('Invalid Stripe signature'); return; }
     try {
       let result = 'ignored';
-      if (['checkout.session.completed', 'checkout.session.async_payment_succeeded'].includes(event.type)) {
+      if (['checkout.session.completed', 'checkout.session.async_payment_succeeded','checkout.session.async_payment_failed','checkout.session.expired'].includes(event.type)) {
         const id = event.data.object.id;
         if (!/^cs_[\w]+$/.test(id || '')) throw Error('Invalid session');
-        const session = await stripe.checkout.sessions.retrieve(id,{expand:['line_items.data.price']});
-        if (session.id !== id) throw Error('Session does not match event');
-        result = session.metadata?.shopVersion === '1'
-          ? await fulfillShopCheckout(getDb(), stripe, session, event.id, fields)
-          : await fulfillCheckout(getDb(), session, event.id, fields);
+        const reconciled=await reconcilePaymentSession(getDb(),stripe,id,event.id,fields);
+        result=reconciled.legacy?await fulfillCheckout(getDb(),reconciled.session,event.id,fields):reconciled.result;
       } else if (['refund.created', 'refund.updated', 'refund.failed'].includes(event.type)) {
         const id = event.data.object.id;
         if (!/^re_[\w]+$/.test(id || '')) throw Error('Invalid refund');
         const refund = await stripe.refunds.retrieve(id);
         if (refund.id !== id) throw Error('Refund does not match event');
         result = await reconcileShopRefund(getDb(), refund, fields, event.id);
+        if(result==='unmanaged-refund'&&refund.charge)result=await recordChargeState(getDb(),await stripe.charges.retrieve(typeof refund.charge==='string'?refund.charge:refund.charge.id),event.id+'_charge',fields);
       } else if (['charge.refunded', 'charge.dispute.created', 'charge.dispute.updated', 'charge.dispute.closed'].includes(event.type)) {
-        result = 'manual-review';
-        await getDb().runTransaction(async tx => {
-          const saved = await readStripeEvent(tx,getDb(),event.id,event.data.object.id);
-          markStripeEvent(tx,saved,result,fields);
-        });
+        if(event.type==='charge.refunded')result=await recordChargeState(getDb(),await stripe.charges.retrieve(event.data.object.id),event.id,fields);
+        else {const dispute=await stripe.disputes.retrieve(event.data.object.id),charge=await stripe.charges.retrieve(typeof dispute.charge==='string'?dispute.charge:dispute.charge.id);result=await recordChargeState(getDb(),charge,event.id,fields,dispute);}
       }
       if (['refund-pending', 'refund-failed', 'unmanaged-refund', 'manual-review'].includes(result)) {
         logger.warn('Stripe payment requires follow-up', { eventId:event.id, objectId:event.data.object.id, eventType:event.type, result });
       }
       res.status(200).json({ received:true, result });
     } catch (error) {
-      logger.error('Gem fulfillment failed', { eventId:event.id, reason:error.message });
+      logger.error('Gem fulfillment failed', { eventId:event.id, reason:error.code||error.type||'validation_or_storage_error' });
       res.status(500).send('Fulfillment pending; retry delivery');
     }
   };

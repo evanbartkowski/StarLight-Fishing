@@ -264,6 +264,7 @@ try {
   const urlParams = new URLSearchParams(window.location.search);
   const checkoutStatus = urlParams.get('checkout');
   if (checkoutStatus === 'success') {
+    save.gemShop.pendingReturnView='success';
     const returnedSession = urlParams.get('session_id');
     if (/^cs_[\w]{1,240}$/.test(returnedSession || '')) {
       save.gemShop.returnSession = returnedSession;
@@ -276,6 +277,7 @@ try {
     const newUrl = window.location.pathname + (cleanSearch ? '?' + cleanSearch : '') + window.location.hash;
     window.history.replaceState({}, document.title, newUrl);
   } else if (checkoutStatus === 'cancelled') {
+    save.gemShop.pendingReturnView='cancelled';
     uiManager.showToast('Checkout cancelled. No gems were purchased.');
     urlParams.delete('checkout');
     const cleanSearch = urlParams.toString();
@@ -993,7 +995,7 @@ const update = (rawDt) => {
   if (typeof document !== 'undefined' && document.hidden) return;
   const isWelcomeVisible = Boolean(welcomeScreen && welcomeScreen.style.display !== 'none' && !welcomeScreen.classList.contains('welcome-overlay-hidden'));
   if (!isWelcomeVisible && gameState === 'SURFACE_IDLE' && !uiManager.activeModal && !document.getElementById('new-captain-welcome') && (!levelTipBanner || levelTipBanner.hidden) && uiManager.tryAutomaticRealmCinematic()) return;
-  if (!isWelcomeVisible && gameState === 'SURFACE_IDLE' && !uiManager.activeModal && save.gemShop?._pendingDailyPassPopup) { save.gemShop.tryPendingDailyPassPopup(); }
+  if (!isWelcomeVisible && gameState === 'SURFACE_IDLE' && !uiManager.activeModal) { if(save.gemShop?.pendingReturnView)save.gemShop.tryPendingReturnView();else if(save.gemShop?._pendingDailyPassPopup)save.gemShop.tryPendingDailyPassPopup(); }
   const dt = Math.min(50, Math.max(0, Number.isFinite(rawDt) ? rawDt : 16));
   const deltaSec = dt / 1000;
   mysteryCompanion.update(dt, gameState === 'SURFACE_IDLE' && !uiManager.activeModal && !isWelcomeVisible);

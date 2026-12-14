@@ -7,6 +7,7 @@ import { getAuth } from 'firebase-admin/auth';
 import Stripe from 'stripe';
 import { createStripeWebhookHandler, checkoutAvailable } from './checkout.js';
 import {MANAGED_PAYMENTS_API_VERSION} from './managedPayments.js';
+import {paymentStatus,listPaymentHistory,recoverOwnedPayment} from './paymentOperations.js';
 import { readShop, createShopCheckout, claimShopRewards, purchaseStyles, claimDailyShopGift, claimMonthlyGemPass } from './gemShop.js';
 import { openEmporiumCrate as resolveEmporiumCrate } from './emporiumCrates.js';
 import { onDocumentCreated, onDocumentWritten } from 'firebase-functions/v2/firestore';
@@ -44,6 +45,30 @@ export const claimGemShopRewards = onCall(options, async request => {
   const uid = shopUid(request);
   try { return await claimShopRewards(getFirestore(), uid, request.data, FieldValue); } catch (error) { throw shopError(error); }
 });
+export const paymentAccount = onCall({...options,secrets:['STRIPE_SECRET_KEY']},async request=>{
+ const uid=shopUid(request),input=request.data||{};
+ try{
+  if(input.op==='status')return await paymentStatus(getFirestore(),uid,input.sessionId);
+  if(input.op==='recover')return await recoverOwnedPayment(getFirestore(),stripeClient(),uid,input.sessionId,FieldValue);
+  if(!input.op||input.op==='history')return {...await listPaymentHistory(getFirestore(),uid,{cursor:input.cursor}),canAdmin:request.auth.token.paymentAdmin===true};
+  throw Error('invalid-argument');
+ }catch(error){throw shopError(error);}
+});
+export const paymentAdmin = onCall({...options,secrets:['STRIPE_SECRET_KEY']},async request=>{
+ shopUid(request);
+ if(request.auth.token.paymentAdmin!==true)throw new HttpsError('permission-denied','Payment administrator access is required.');
+ const input=request.data||{};
+ try{
+  if(!input.op||input.op==='history')return await listPaymentHistory(getFirestore(),null,{admin:true,cursor:input.cursor});
+  if(input.op==='recover'){
+   if(typeof input.uid!=='string'||input.uid.length>128)throw Error('invalid-argument');
+   const result=await recoverOwnedPayment(getFirestore(),stripeClient(),input.uid,input.sessionId,FieldValue,{admin:true});
+   logger.info('Payment administrator reconciled purchase',{administrator:request.auth.uid,sessionId:input.sessionId,result:result.checkout.status});return result;
+  }
+  throw Error('invalid-argument');
+ }catch(error){throw shopError(error);}
+});
+
 export const buyGemStyles = onCall(options, async request => {
   const uid = shopUid(request);
   try { return await purchaseStyles(getFirestore(), uid, request.data, FieldValue); } catch (error) { throw shopError(error); }
@@ -190,7 +215,7 @@ export const createGemCheckoutSession = onCall({ ...options, secrets: ['STRIPE_S
   try {
     const createdAt = (await getAuth().getUser(uid)).metadata.creationTime;
     return await createShopCheckout(getFirestore(), stripeClient(), uid, request.data, process.env, FieldValue, Date.now(), createdAt);
-  } catch (error) { throw shopError(error); }
+  } catch (error) { logger.error('Gem checkout creation failed',{uid,reason:error.code||error.type||'validation_or_storage_error'});throw shopError(error); }
 });
 
 export const stripeWebhook = onRequest({ ...options, secrets: ['STRIPE_SECRET_KEY', 'STRIPE_WEBHOOK_SECRET'] }, createStripeWebhookHandler({

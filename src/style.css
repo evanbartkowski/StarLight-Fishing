@@ -709,7 +709,8 @@ html, body {
   text-shadow: 0 0 8px currentColor;
 }
 
-.welcome-library-nav {
+.welcome-library-nav,
+.welcome-policy-nav {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
@@ -721,14 +722,22 @@ html, body {
   color: rgba(148, 163, 184, 0.55);
 }
 
-.welcome-library-nav a {
+.welcome-policy-nav {
+  margin-top: -8px;
+  font-size: 0.68rem;
+}
+
+.welcome-library-nav a,
+.welcome-policy-nav a {
   color: rgba(148, 163, 184, 0.78);
   text-decoration: none;
   transition: color 0.2s ease;
 }
 
 .welcome-library-nav a:hover,
-.welcome-library-nav a:focus-visible {
+.welcome-library-nav a:focus-visible,
+.welcome-policy-nav a:hover,
+.welcome-policy-nav a:focus-visible {
   color: #bae6fd;
   text-decoration: underline;
 }

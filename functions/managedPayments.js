@@ -10,6 +10,7 @@ export function managedProductSpec(order) {
   const specification = {account:order.stripeAccountId,mode:order.stripeMode,product:order.productId,name:order.name,description:order.description,amount:order.amount,currency:order.currency,rewards:order.rewards,taxCode:order.taxCode,taxBehavior:order.taxBehavior};
   const key = createHash('sha256').update(JSON.stringify(specification)).digest('hex');
   const parameters = {id:`slf_${key.slice(0,40)}`,name:`Starlight Fishing · ${order.name}`,description:order.description,tax_code:order.taxCode,
+    images:[`https://starlightfishing.com/checkout/${order.productId}.png`],url:'https://starlightfishing.com/',
     default_price_data:{currency:order.currency,unit_amount:order.amount,tax_behavior:order.taxBehavior},
     metadata:{integration:'starlight-fishing',catalogProductId:order.productId,quoteKey:key},expand:['default_price']};
   return {key,parameters,idempotencyKey:`slf_product_${key}`};

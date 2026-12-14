@@ -51,6 +51,21 @@ test('Managed Payments checkout explains Link and final local-currency pricing w
  assert.match(shop.shopStatus(),/Link/);assert.match(shop.shopStatus(),/currency/i);assert.match(shop.shopStatus(),/one.time/i);
 });
 
+test('a return whose confirmation is late schedules a bounded retry and keeps its reference',async()=>{
+ const{shop}=fixture();shop.uid='uid-buyer';shop.returnSession='cs_test_late';shop.matchesUser=()=>true;shop.backend=Promise.resolve({shopCall:async()=>({receipt:null,checkout:{status:'processing'}})});
+ await shop.verifyReturn();assert.equal(shop.returnSession,'cs_test_late');assert.ok(shop.returnRetryTimer);shop.stopReturnRetry();assert.equal(shop.returnRetryTimer,null);
+});
+test('a failed reward claim keeps the checkout reference for recovery',async()=>{
+ const{shop}=fixture();shop.uid='uid-buyer';shop.returnSession='cs_test_claim_retry';shop.matchesUser=()=>true;shop.claim=async()=>false;
+ shop.backend=Promise.resolve({shopCall:async()=>({receipt:{claimed:false},checkout:{status:'ready'}})});
+ await shop.verifyReturn();assert.equal(shop.returnSession,'cs_test_claim_retry');shop.stopReturnRetry();
+});
+test('a verified blessing claim forwards its pass type into the purchase welcome',async()=>{
+ const{shop,save}=fixture();shop.uid='uid-buyer';shop.ready=true;shop.matchesUser=()=>true;let receipt;shop.reveal=r=>{receipt=r;};
+ shop.backend=Promise.resolve({shopCall:async()=>({snapshot:JSON.stringify(save.data),revision:2,isMonthlyPass:true,rewards:{gems:30,gold:0,cosmetics:[]},gems:30})});
+ assert.equal(await shop.claim('cs_test_pass'),true);assert.equal(receipt.isMonthlyPass,true);
+});
+
 test('free shop gifts work while checkout is disabled and send no client reward or date',async()=>{
  const{save,shop}=fixture();shop.uid='uid-buyer';shop.authoritative=true;shop.checkoutAvailable=false;shop.matchesUser=()=>true;
  let sent,reveal;shop.reveal=value=>{reveal=value;};shop.backend=Promise.resolve({shopCall:async(name,input)=>{sent={name,input};return{granted:true,gems:1,cosmetics:['premium:tideglass-title'],serverNow:123,dailyGift:{day:0,available:false},rewards:{gems:1,gold:0,cosmetics:['tideglass-title']}};}});

@@ -14,7 +14,7 @@ const validRequest = id => /^[\w-]{8,80}$/.test(id || '');
 const validSession = id => /^cs_[\w]{1,240}$/.test(id || '');
 const parseState = saved => { try { const state = JSON.parse(saved?.snapshot); if (!state || typeof state !== 'object' || Array.isArray(state)) fail('failed-precondition'); return state; } catch { return fail('failed-precondition'); } };
 
-function checkoutDescription(order) {
+export function checkoutDescription(order) {
   return order.isMonthlyPass
     ? `${MONTHLY_GEM_PASS.instantGems} Gems immediately + ${MONTHLY_GEM_PASS.dailyGems} Gems daily for ${MONTHLY_GEM_PASS.durationDays} days (${MONTHLY_GEM_PASS.totalGems} Gems total). One-time 30-day pass, no auto-renewal.`
     : `${order.rewards.gems} gems${order.rewards.gold ? `, ${order.rewards.gold.toLocaleString('en-US')} gold` : ''}${order.rewards.cosmetics.length ? ` and ${order.rewards.cosmetics.length} permanent cosmetic${order.rewards.cosmetics.length > 1 ? 's' : ''}` : ''}. One-time purchase.`;
