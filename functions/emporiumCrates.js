@@ -67,10 +67,17 @@ export async function openEmporiumCrate(db, uid, input, fields, randFloat = cryp
       ...walletCosmetics,
       ...(Array.isArray(state.ownedPremiumCosmetics) ? state.ownedPremiumCosmetics : []),
     ]);
+    const ownedBoatSkins = new Set(Array.isArray(state.ownedBoatSkins) ? state.ownedBoatSkins : ['default']);
+    const ownedTrinkets = new Set(Array.isArray(state.ownedBoatTrinkets) ? state.ownedBoatTrinkets : ['none']);
+    for (const token of walletCosmetics) {
+      if (typeof token !== 'string') continue;
+      if (token.startsWith('boatSkin:')) ownedBoatSkins.add(token.slice(9));
+      else if (token.startsWith('boatTrinket:')) ownedTrinkets.add(token.slice(12));
+    }
     const outcome = resolveEmporiumCrateRoll(crate.id, {
       ownedCosmetics: allOwnedCosmetics,
-      ownedBoatSkins: state.ownedBoatSkins || ['default'],
-      ownedTrinkets: state.ownedBoatTrinkets || ['none'],
+      ownedBoatSkins: [...ownedBoatSkins],
+      ownedTrinkets: [...ownedTrinkets],
     }, randFloat);
 
     // Apply validated rewards atomically
@@ -105,9 +112,12 @@ export async function openEmporiumCrate(db, uid, input, fields, randFloat = cryp
     const snapshot = JSON.stringify(state);
     const revision = record.revision + 1;
     const nextCosmetics = [...walletCosmetics];
+    const walletChanged = finalPaidGems !== paidGems || nextCosmetics.length !== (Array.isArray(wallet.cosmetics) ? wallet.cosmetics.length : 0);
 
     tx.update(saveRef, { snapshot, revision, updatedAt: fields.serverTimestamp() });
-    tx.set(walletRef, { gems: finalPaidGems, cosmetics: nextCosmetics, updatedAt: fields.serverTimestamp() }, { merge: true });
+    if (walletChanged) {
+      tx.set(walletRef, { gems: finalPaidGems, cosmetics: nextCosmetics, updatedAt: fields.serverTimestamp() }, { merge: true });
+    }
     tx.create(receiptRef, {
       uid,
       crateId: crate.id,

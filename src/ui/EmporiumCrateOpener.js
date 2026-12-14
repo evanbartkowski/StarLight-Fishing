@@ -59,9 +59,24 @@ function runBurstCanvas(canvas, tier) {
   let rafId = 0;
   let stopped = false;
 
+  const schedule = () => {
+    if (!stopped && !rafId && !document.hidden && canvas.isConnected) {
+      rafId = requestAnimationFrame(frame);
+    }
+  };
+  const onVisibility = () => {
+    if (document.hidden) {
+      if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+    } else {
+      schedule();
+    }
+  };
+  document.addEventListener('visibilitychange', onVisibility);
+
   const frame = () => {
+    rafId = 0;
     if (stopped||!canvas.isConnected) return;
-    if(document.hidden){rafId=requestAnimationFrame(frame);return;}
+    if (document.hidden) return;
     ctx.save();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
@@ -111,13 +126,14 @@ function runBurstCanvas(canvas, tier) {
     }
 
     ctx.restore();
-    if (alive) rafId = requestAnimationFrame(frame);
+    if (alive) schedule();
   };
 
-  rafId = requestAnimationFrame(frame);
+  schedule();
   return () => {
     stopped = true;
-    if (rafId) cancelAnimationFrame(rafId);
+    document.removeEventListener('visibilitychange', onVisibility);
+    if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
   };
 }
 
@@ -229,7 +245,7 @@ export async function runEmporiumCrateOpening(shop, crateId) {
   }
   if (!outcome) return null;
 
-  return showEmporiumCrateRevealDialog(shop, crate, outcome);
+  return showEmporiumCrateRevealDialog(shop, EMPORIUM_CRATE_BY_ID[outcome.crateId] || crate, outcome);
 }
 
 export function showEmporiumCrateRevealDialog(shop, crate, outcome) {

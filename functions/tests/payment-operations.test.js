@@ -34,3 +34,28 @@ test('payment callables reject guests and payment administration rejects ordinar
  for(const auth of[undefined,{uid:'guest',token:{firebase:{sign_in_provider:'anonymous'}}}])await assert.rejects(paymentAccount.run({auth,data:{op:'history'}}),e=>e.code==='unauthenticated');
  await assert.rejects(paymentAdmin.run({auth:{uid:'owner',token:{firebase:{sign_in_provider:'password'}}},data:{op:'history'}}),e=>e.code==='permission-denied');
 });
+
+test('paymentSummary reports expired for checkoutExpired orders without paymentStatus',()=>{
+ assert.equal(payments.paymentSummary({checkoutExpired:true}).status,'expired');
+});
+
+test('recoverOwnedPayment falls back to stripeReceipts.orderId when gemCheckouts lacks mapping',async()=>{
+ const db=database();
+ db.records.set('gemShopOrders/order',{...order,sessionId:'cs_test_fallback'});
+ db.records.set('stripeReceipts/cs_test_fallback',{uid:'owner',orderId:'order',amount:499,currency:'usd'});
+ const stripe={checkout:{sessions:{retrieve:async()=>({...session,id:'cs_test_fallback',status:'open',payment_status:'unpaid'})}},paymentIntents:{retrieve:async()=>({status:'requires_payment_method'})}};
+ const res=await payments.recoverOwnedPayment(db,stripe,'owner','cs_test_fallback',fields,{now:10000});
+ assert.equal(res.reconciled,true);
+ assert.equal(res.checkout.status,'awaiting_payment');
+});
+
+test('recordChargeState clears refunded session ids from player pendingBundles',async()=>{
+ const db=database();
+ db.records.set('stripeReceipts/cs_test_one',{uid:'owner',paymentIntentId:'pi_one',amount:499,currency:'usd',rewards:{gems:25,gold:0,cosmetics:['aurora-hull']}});
+ db.records.set('players/owner',{gems:25,cosmetics:['aurora-hull'],pendingBundles:['cs_test_one','cs_other']});
+ db.collection=name=>({where:(field,_op,val)=>({limit:()=>({get:async()=>({docs:[...db.records.entries()].filter(([k,v])=>k.startsWith(`${name}/`)&&v[field]===val).map(([k])=>({id:k.slice(name.length+1),ref:db.doc(k)}))})})})});
+ const res=await payments.recordChargeState(db,{id:'ch_1',payment_intent:'pi_one',refunded:true,amount_refunded:499},'evt_refund_cleanup',fields);
+ assert.equal(res,'payment-reviewed');
+ const wallet=db.records.get('players/owner');
+ assert.deepEqual(wallet.pendingBundles,['cs_other']);
+});

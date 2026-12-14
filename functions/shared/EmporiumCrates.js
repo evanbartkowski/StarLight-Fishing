@@ -279,7 +279,6 @@ export const EMPORIUM_CRATES = Object.freeze([
         tier: 'legendary', weight: 970, // 9.70%
         label: 'Exclusive Emporium Companion Beast',
         kind: 'companion',
-        gemRange: [85, 105],
         companions: COMPANION_FAMILIAR_IDS,
         headline: 'A rare Companion Beast leaps out to join your Vessel Crew!',
       },
@@ -563,7 +562,7 @@ export function resolveEmporiumCrateRoll(crateId, ownership = {}, randFloat = Ma
         baseResult.boatSkins = [skin];
       }
       baseResult.rewardKind = 'boatSkin';
-      baseResult.rewardName = `${skin.charAt(0).toUpperCase() + skin.slice(1)} Hull Finish`;
+      baseResult.rewardName = `${skin.replace(/_/g, ' ').replace(/\b\w/g, m => m.toUpperCase())} Hull Finish`;
       return baseResult;
     }
     if (roll < 0.65 && chosen.trinkets?.length) {

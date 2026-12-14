@@ -37,12 +37,12 @@ export class GemShop {
     this.rawGemPass=wallet?.gemPass||null;
     this.gemPass=monthlyGemPassStatus(this.rawGemPass||{},this.serverTime());
     this.pending=wallet?.pendingBundles||[]; this.appliedTo=null; this.syncOwnership();
-    if(changed){this.stopReturnRetry();this.returnRetryAttempts=0;this.authoritative=false;this.offers=null;this.dailyGift=null;this.firstPurchaseEligible=null;}
+    if(changed){this.stopReturnRetry();this.returnRetryAttempts=0;this.authoritative=false;this._lastRefreshAt=0;this.offers=null;this.dailyGift=null;this.firstPurchaseEligible=null;}
     if(this.matchesUser()&&typeof wallet?.firstPurchaseBonused==='boolean')this.firstPurchaseEligible=!wallet.firstPurchaseBonused;
     const el=globalThis.document?.getElementById('gem-wallet-total');if(el)el.textContent=count(this.save.getGemBalance());
     if(this.returnSession&&this.matchesUser()&&this.ready)this.verifyReturn();
     if(this.matchesUser()&&this.ready&&this.gemPass?.active)maybeShowDailyGemPassPopup(this);
-    if((changed||deliveriesChanged||prevPassJson!==JSON.stringify(this.rawGemPass||null)||previousFirst!==this.firstPurchaseEligible)&&this.ui.activeModal==='gem-shop')this.refresh();
+    if((changed||deliveriesChanged||prevPassJson!==JSON.stringify(this.rawGemPass||null)||previousFirst!==this.firstPurchaseEligible)&&this.ui.activeModal==='gem-shop'&&!this.verifying&&!this.busy)this.refresh({force:true});
   }
   syncOwnership(){if(this.matchesUser()&&this.appliedTo!==this.save.data){this.mergeOwnership(this.cosmetics||[]);this.appliedTo=this.save.data;}}
   getBalance(){this.syncOwnership();return this.matchesUser()?this.balance:0;}
@@ -92,7 +92,7 @@ export class GemShop {
       if(!this.matchesUser(uid))return false;acceptServerSave(this.save,session,result);this.balance=result.gems;this.mergeOwnership(result.cosmetics||[]);localStorage.removeItem(key);
       if(pending.signature!==signature){this.ui.showToast('Previous style purchase recovered. Choose the next style again.');return false;}
       const applied=apply();this.save.save();return applied;
-    }catch(e){if(['functions/failed-precondition','functions/invalid-argument','functions/aborted'].includes(e.code))localStorage.removeItem(key);if(e.details?.reason==='insufficient-gems')return this.insufficient(e.details.cost,e.details.balance);this.ui.showToast(e.message||'Unable to purchase this style.');return false;}
+    }catch(e){if(['functions/failed-precondition','functions/invalid-argument','functions/aborted','functions/permission-denied','functions/unauthenticated','functions/resource-exhausted'].includes(e.code))localStorage.removeItem(key);if(e.details?.reason==='insufficient-gems')return this.insufficient(e.details.cost,e.details.balance);this.ui.showToast(e.message||'Unable to purchase this style.');return false;}
     finally{if(session)session.busy=false;this.busy=false;}
   }
   serverTime(){return this.clock?this.clock.server+(performance.now()-this.clock.local):Date.now();}
@@ -101,19 +101,22 @@ export class GemShop {
     if(this.checkoutAvailable&&this.managedPayments)return 'One-time purchase through Link with Stripe Managed Payments. Final tax and local currency pricing appear at Checkout. Rewards arrive after payment is verified.';
     return this.checkoutAvailable?`Secure checkout with Stripe. ${this.taxBehavior==='exclusive'?'Applicable tax is added at Checkout. ':this.taxBehavior==='inclusive'?'Applicable tax is included in the price. ':''}Rewards arrive after payment is verified.`:'Purchases are currently unavailable. You can preview designs and equip owned cosmetics.';
   }
-  async refresh(){
-    if(ITCH_BUILD)return;const generation=this.generation,key=this.save.getActiveStorageKey(),request=(this.refreshRequest||0)+1;this.refreshRequest=request;
+  async refresh({force=false}={}){
+    if(ITCH_BUILD)return;
+    const nowMs=Date.now(),hasExpired=Array.isArray(this.offers)&&this.offers.some(o=>o.endsAt&&o.endsAt<=this.serverTime());
+    if(!force&&this.authoritative&&!hasExpired&&this._refreshKey===this.save.getActiveStorageKey()&&nowMs-(this._lastRefreshAt||0)<15000)return;
+    const generation=this.generation,key=this.save.getActiveStorageKey(),request=(this.refreshRequest||0)+1;this.refreshRequest=request;
     try{
-      if(!accountManager.isGuest()){this.save.save();await accountManager.syncCloudSave();}
+      if(!accountManager.isGuest()){this.save.save();await accountManager.syncCloudSave().catch(()=>{});}
       const data=await(await this.backend).shopCall('gemShopOffers',{catalogVersion:6});
       if(request!==this.refreshRequest||generation!==this.generation||key!==this.save.getActiveStorageKey())return;
-      this.clock={server:data.serverNow,local:performance.now()};this.checkoutAvailable=data.checkoutAvailable===true;this.managedPayments=data.managedPayments===true;this.taxBehavior=data.taxBehavior||null;this.event=data.event||null;this.offers=data.offers;this.pending=data.pending;this.dailyGift=data.dailyGift;this.gemPass=data.gemPass||monthlyGemPassStatus(this.rawGemPass||{},data.serverNow);this.firstPurchaseEligible=data.firstPurchaseEligible;this.showcase=data.showcase;this.authoritative=true;
+      this.clock={server:data.serverNow,local:performance.now()};this.checkoutAvailable=data.checkoutAvailable===true;this.managedPayments=data.managedPayments===true;this.taxBehavior=data.taxBehavior||null;this.event=data.event||null;this.offers=data.offers;this.pending=data.pending;this.dailyGift=data.dailyGift;this.gemPass=data.gemPass||monthlyGemPassStatus(this.rawGemPass||{},data.serverNow);this.firstPurchaseEligible=data.firstPurchaseEligible;this.showcase=data.showcase;this.authoritative=true;this._lastRefreshAt=Date.now();this._refreshKey=key;
       if(this.matchesUser()&&this.gemPass?.active)maybeShowDailyGemPassPopup(this);
       if(this.ui.activeModal==='gem-shop')this.render();
       else if(this.ui.activeModal==='gem-shop-preview'){if(this.previewCollectionId&&String(this.previewOfferId).startsWith('preview_'))previewCollection(this,this.previewCollectionId,this.previewOnly);else this.preview(this.previewOfferId,this.previewOnly);}
-    }catch{if(request===this.refreshRequest&&generation===this.generation){this.authoritative=false;document.querySelectorAll('.celestial-emporium [data-buy],#gem-preview-buy,#celestial-claim-gift').forEach(button=>button.disabled=true);const el=document.getElementById('gem-store-status');if(el)el.textContent='Browsing collection · connect to load current offers and secure checkout.';}}
+    }catch{if(request===this.refreshRequest&&generation===this.generation){this.authoritative=false;this._lastRefreshAt=0;document.querySelectorAll('.celestial-emporium [data-buy],#gem-preview-buy,#celestial-claim-gift').forEach(button=>button.disabled=true);const el=document.getElementById('gem-store-status');if(el)el.textContent='Browsing collection · connect to load current offers and secure checkout.';}}
   }
-  open(tab='gems'){this.tab=tab;this.generation++;this.ui.activeModal='gem-shop';this.render();document.getElementById('modal-content').scrollTop=0;this.refresh();if(this.returnSession)this.verifyReturn();}
+  open(tab='gems',{force=false}={}){this.tab=tab;this.generation++;this.ui.activeModal='gem-shop';this.render();const mc=document.getElementById('modal-content');if(mc)mc.scrollTop=0;this.refresh({force});if(this.returnSession)this.verifyReturn();}
   offerList(){return this.offers||shopOffers(this.save.data,Date.now(),{cosmetics:(this.save.data.ownedPremiumCosmetics||[]).map(id=>`premium:${id}`),gemPass:this.rawGemPass||{}});}
   card(o){
     const first=COSMETICS[o.rewards.cosmetics[0]],theme=first?.theme||(o.productId==='armory'?'sun':o.productId==='vault'?'violet':'moon');
@@ -122,27 +125,29 @@ export class GemShop {
   }
   render(){return renderEmporium(this);}
   openPaymentHistory(){return openPaymentHistory(this);}
-  tryPendingReturnView(){if(!this.pendingReturnView||this.ui.activeModal||this.ui.introPlaying)return false;const state=this.pendingReturnView;this.pendingReturnView=null;this.open('gems');if(state==='cancelled')this.setReturnMessage('Checkout was canceled. You can resume shopping when ready.');return true;}
+  tryPendingReturnView(){if(!this.pendingReturnView||this.ui.activeModal||this.ui.introPlaying)return false;const state=this.pendingReturnView,tab=this.returnTab||'gems';this.pendingReturnView=null;this.returnTab=null;this.open(tab,{force:true});if(state==='cancelled')this.setReturnMessage('Checkout was canceled. You can resume shopping when ready.');return true;}
   sceneOptions(){return{vessel:this.save.getUpgradeLevel('boatVessel'),hullStyle:this.save.getBoatHull?.()||'standard'};}
   equip(id,{render=true}={}){const c=COSMETICS[id];normalizePremium(this.save.data);if(!c||!this.save.data.ownedPremiumCosmetics.includes(id))return;this.save.data.premiumLoadout[c.slot]=this.save.data.premiumLoadout[c.slot]===id?null:id;this.save.save();accountManager.syncCloudSave().catch(()=>{});soundManager.playButtonClick();if(render)this.render();}
   previewCosmetic(id){return previewCosmetic(this,id);}
   preview(id,only=null){return previewEmporium(this,id,only);}
   async checkout(offerId){
     if(this.checkoutBusy||!this.authoritative||!this.checkoutAvailable||!this.matchesUser()||ITCH_BUILD)return;
-    const offer=this.offers.find(o=>o.offerId===offerId);if(!offer?.eligible||offer.owned)return;if(offer.endsAt&&offer.endsAt<=this.serverTime()){const status=document.getElementById('gem-store-status');if(status)status.textContent='This offer has ended. Return to the Emporium for current collections.';document.getElementById('gem-preview-buy')?.setAttribute('disabled','');this.refresh();return;}
+    const offer=this.offers?.find(o=>o.offerId===offerId);if(!offer?.eligible||offer.owned)return;if(offer.endsAt&&offer.endsAt<=this.serverTime()){const status=document.getElementById('gem-store-status');if(status)status.textContent='This offer has ended. Return to the Emporium for current collections.';document.getElementById('gem-preview-buy')?.setAttribute('disabled','');this.refresh({force:true});return;}
     this.checkoutBusy=true;document.querySelectorAll('[data-buy],#gem-preview-buy').forEach(b=>b.disabled=true);
     const status=document.getElementById('gem-store-status');if(status)status.textContent='Opening secure Stripe checkout…';
     const uid=this.uid,key=`${this.save.getActiveStorageKey()}_shop_checkout`;
     try{this.save.save();await accountManager.syncCloudSave();if(!this.matchesUser(uid))throw Error('Your account changed.');
       const old=JSON.parse(localStorage.getItem(key)||'null'),pending=old&&old.offerId===offerId&&old.quoteId===offer.quoteId&&old.until>Date.now()?old:{offerId,quoteId:offer.quoteId,requestId:crypto.randomUUID(),until:Date.now()+31*60000};localStorage.setItem(key,JSON.stringify(pending));
-      const url=await(await this.backend).startCheckout(offerId,uid,pending.requestId,pending.quoteId);if(!this.matchesUser(uid))throw Error('Your account changed.');window.location.assign(url);
-    }catch(e){if(status)status.textContent=e.message||'Checkout is unavailable. Your balance has not changed.';if(e.code==='functions/failed-precondition'||e.code==='functions/invalid-argument')localStorage.removeItem(key);}
-    finally{this.checkoutBusy=false;document.querySelectorAll('[data-buy]').forEach(b=>{const o=this.offers.find(o=>o.offerId===b.dataset.buy);b.disabled=!this.matchesUser()||!this.authoritative||!this.checkoutAvailable||!o?.eligible||o.owned||!!(o.endsAt&&o.endsAt<=this.serverTime());});const preview=document.getElementById('gem-preview-buy');if(preview)preview.disabled=!this.matchesUser()||!this.checkoutAvailable||offer.owned||!offer.eligible;}
+      const url=await(await this.backend).startCheckout(offerId,uid,pending.requestId,pending.quoteId);if(!this.matchesUser(uid))throw Error('Your account changed.');
+      try{sessionStorage.setItem('starlight_checkout_in_flight',JSON.stringify({tab:this.tab||'gems',offerId,at:Date.now()}));}catch{}
+      window.location.assign(url);
+    }catch(e){if(status)status.textContent=e.message||'Checkout is unavailable. Your balance has not changed.';if(['functions/failed-precondition','functions/invalid-argument','functions/aborted','functions/permission-denied','functions/unauthenticated'].includes(e.code))localStorage.removeItem(key);}
+    finally{this.checkoutBusy=false;document.querySelectorAll('[data-buy]').forEach(b=>{const o=this.offers?.find(o=>o.offerId===b.dataset.buy);b.disabled=!this.matchesUser()||!this.authoritative||!this.checkoutAvailable||!o?.eligible||o.owned||!!(o.endsAt&&o.endsAt<=this.serverTime());});const preview=document.getElementById('gem-preview-buy');if(preview)preview.disabled=!this.matchesUser()||!this.authoritative||!this.checkoutAvailable||offer.owned||!offer.eligible||!!(offer.endsAt&&offer.endsAt<=this.serverTime());}
   }
   async claim(sessionId){
     if(this.busy||!this.matchesUser())return;this.busy=true;let session;const uid=this.uid;
     try{this.save.save();await accountManager.syncCloudSave();session=accountManager.cloudSession;if(!session||session.busy||!this.matchesUser(uid)||session.snapshot!==localStorage.getItem(this.save.getActiveStorageKey()))throw Error('Sync your captain progress and try again.');session.busy=true;
-      const result=await(await this.backend).shopCall('claimGemShopRewards',{sessionId,revision:session.revision});if(!this.matchesUser(uid))return false;acceptServerSave(this.save,session,result);this.balance=result.gems;this.pending=(this.pending||[]).filter(id=>id!==sessionId);this.reveal({sessionId,name:'Your celestial treasures',rewards:result.rewards,firstPurchaseBonus:result.firstPurchaseBonus,isMonthlyPass:!!result.isMonthlyPass});return true;
+      const result=await(await this.backend).shopCall('claimGemShopRewards',{sessionId,revision:session.revision});if(!this.matchesUser(uid))return false;acceptServerSave(this.save,session,result);this.balance=result.gems;if(result.firstPurchaseBonus)this.firstPurchaseEligible=false;this.pending=(this.pending||[]).filter(id=>id!==sessionId);const el=globalThis.document?.getElementById('gem-wallet-total');if(el)el.textContent=count(this.save.getGemBalance());this.ui.updateHud?.();this.reveal({sessionId,name:'Your celestial treasures',rewards:result.rewards,firstPurchaseBonus:result.firstPurchaseBonus,isMonthlyPass:!!result.isMonthlyPass});return true;
     }catch(e){this.ui.showToast(e.message||'Your treasures are safe. Reconnect to reveal them.');return false;}finally{if(session)session.busy=false;this.busy=false;}
   }
   async claimGift(){
@@ -152,11 +157,11 @@ export class GemShop {
       const previous=JSON.parse(localStorage.getItem(key)||'null'),pending=previous||{requestId:crypto.randomUUID()};localStorage.setItem(key,JSON.stringify(pending));
       const result=await(await this.backend).shopCall('claimGemShopGift',{requestId:pending.requestId});
       if(this.uid!==uid||storage!==this.save.getActiveStorageKey()||!this.matchesUser(uid))return false;
-      this.balance=result.gems;this.mergeOwnership(result.cosmetics||[]);this.dailyGift=result.dailyGift;this.clock={server:result.serverNow,local:performance.now()};this.save.save();localStorage.removeItem(key);updateDailyHud(this.ui);
+      this.balance=result.gems;this.mergeOwnership(result.cosmetics||[]);this.dailyGift=result.dailyGift;this.clock={server:result.serverNow,local:performance.now()};this._lastRefreshAt=Date.now();this.save.save();localStorage.removeItem(key);updateDailyHud(this.ui);this.ui.updateHud?.();
       if(result.granted)this.reveal({sessionId:`gift_${result.dailyGift.day}`,source:'daily',name:'Your daily Tideglass gift',rewards:result.rewards});
       else{this.ui.showToast(result.duplicate&&result.dailyGift.available?"Previous gift recovered. Today's shop gift is ready to collect.":'Your shop gift is already collected today.');this.render();}
       return !!result.granted;
-    }catch(error){this.ui.showToast(error.message||'Your gift is safe. Reconnect and try again.');return false;}
+    }catch(error){if(['functions/failed-precondition','functions/invalid-argument','functions/aborted','functions/permission-denied','functions/unauthenticated'].includes(error.code))localStorage.removeItem(key);this.ui.showToast(error.message||'Your gift is safe. Reconnect and try again.');return false;}
     finally{this.busy=false;}
   }
   openGemPassPopup(options={}){return openGemPassPopup(this,options);}
@@ -177,7 +182,7 @@ export class GemShop {
       if(this.ui.activeModal==='gem-shop')this.render();
       return result;
     }catch(error){
-      if(['functions/failed-precondition','functions/invalid-argument'].includes(error.code))localStorage.removeItem(key);
+      if(['functions/failed-precondition','functions/invalid-argument','functions/aborted','functions/permission-denied','functions/unauthenticated'].includes(error.code))localStorage.removeItem(key);
       throw error;
     }finally{this.busy=false;}
   }
@@ -185,8 +190,8 @@ export class GemShop {
     const crate=EMPORIUM_CRATE_BY_ID[crateId];if(!crate||this.busy)return null;
     const balance=this.save.getGemBalance();
     if(balance<crate.gemPrice){this.insufficient(crate.gemPrice,balance);return null;}
-    const isGuestOrOffline=accountManager.isGuest()||ITCH_BUILD||!accountManager.cloudSession;
-    if(isGuestOrOffline){
+    const isGuestOrItch=accountManager.isGuest()||ITCH_BUILD;
+    if(isGuestOrItch){
       const earned=this.save.data.gems||0;
       if(earned<crate.gemPrice){this.insufficient(crate.gemPrice,earned);return null;}
       const ownership={ownedCosmetics:this.save.data.ownedPremiumCosmetics||[],ownedBoatSkins:this.save.data.ownedBoatSkins||[],ownedTrinkets:this.save.data.ownedBoatTrinkets||[]};
@@ -219,11 +224,12 @@ export class GemShop {
       if(Number.isSafeInteger(result.gems))this.balance=result.gems;
       this.mergeOwnership(result.cosmetics||[]);
       localStorage.removeItem(key);
+      if(previous&&previous.crateId!==crateId)this.ui.showToast('Previous crate opening recovered. Select your next crate to open.');
       const el=globalThis.document?.getElementById('gem-wallet-total');if(el)el.textContent=count(this.save.getGemBalance());
       this.ui.updateHud?.();
       return result.outcome;
     }catch(error){
-      if(['functions/failed-precondition','functions/invalid-argument','functions/aborted'].includes(error.code))localStorage.removeItem(key);
+      if(['functions/failed-precondition','functions/invalid-argument','functions/aborted','functions/permission-denied','functions/unauthenticated'].includes(error.code))localStorage.removeItem(key);
       if(error.details?.reason==='insufficient-gems'){this.insufficient(error.details.cost,error.details.balance);return null;}
       this.ui.showToast(error.message||'Unable to open this crate right now. Your gems are safe.');
       return null;
@@ -236,14 +242,13 @@ export class GemShop {
     const attempts=this.returnRetryAttempts||0;if(attempts>=8){this.setReturnMessage('Payment confirmation is taking longer. Your purchase reference is saved. Use Purchase history to check delivery.');return;}
     this.returnRetryAttempts=attempts+1;this.returnRetryTimer=setTimeout(()=>{this.returnRetryTimer=null;this.verifyReturn();},Math.min(15000,1000*2**attempts));this.returnRetryTimer.unref?.();
   }
-  clearReturn(){this.stopReturnRetry();this.returnSession=null;this.returnRetryAttempts=0;sessionStorage.removeItem('starlight_checkout_return');localStorage.removeItem(`${this.save.getActiveStorageKey()}_shop_checkout`);}
+  clearReturn(){this.stopReturnRetry();this.returnSession=null;this.returnRetryAttempts=0;sessionStorage.removeItem('starlight_checkout_return');try{sessionStorage.removeItem('starlight_checkout_in_flight');}catch{}localStorage.removeItem(`${this.save.getActiveStorageKey()}_shop_checkout`);}
   async verifyReturn(){
     if(this.verifying||!this.returnSession||!this.matchesUser())return;
     this.verifying=true;const id=this.returnSession,uid=this.uid;
     try{
       const data=await(await this.backend).shopCall('paymentAccount',{op:'status',sessionId:id});
       if(!this.matchesUser(uid))return;
-      if(data.gemPass)this.gemPass=data.gemPass;
       const receipt=data.receipt;if(!receipt){
         if(['expired','failed'].includes(data.checkout?.status)){this.setReturnMessage(data.checkout.status==='expired'?'This Checkout expired without a confirmed payment. Choose a current offer to try again.':'This payment failed. Your balance was not credited. Choose a current offer to try again.');this.clearReturn();return;}
         this.setReturnMessage('Confirming your payment. Rewards arrive after server verification. You can keep playing.');this.scheduleReturnRetry();return;
@@ -257,10 +262,10 @@ export class GemShop {
         this.scheduleReturnRetry();
         return;
       }
-      if(receipt.refunded){this.clearReturn();this.setReturnMessage('This payment was refunded. See Purchase history for its status.');if(this.ui.activeModal==='gem-shop')this.refresh();return;}
+      if(receipt.refunded){this.clearReturn();this.setReturnMessage('This payment was refunded. See Purchase history for its status.');if(this.ui.activeModal==='gem-shop')this.refresh({force:true});return;}
       if(!receipt.claimed){const claimed=await this.claim(id);if(!claimed){this.scheduleReturnRetry();return;}}else this.reveal(receipt);
       this.clearReturn();this.setReturnMessage('Purchase verified. Your treasures have arrived.');
-      if(this.ui.activeModal==='gem-shop')this.refresh();
+      if(this.ui.activeModal==='gem-shop')this.refresh({force:true});
     }catch(error){if(error.code==='functions/permission-denied'){this.setReturnMessage('Sign in to the captain account used for this purchase.');this.stopReturnRetry();}else{this.setReturnMessage('Waiting for payment confirmation. Your reference is saved; reconnect or check Purchase history.');this.scheduleReturnRetry();}}
     finally{this.verifying=false;}
   }

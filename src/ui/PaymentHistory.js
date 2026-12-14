@@ -15,7 +15,7 @@ export async function openPaymentHistory(shop){
   list.querySelectorAll('[data-payment-action]').forEach(button=>button.onclick=async()=>{
    const item=items.find(i=>i.sessionId===button.dataset.paymentAction);if(!item)return;button.disabled=true;button.textContent='Checking…';
    try{
-    if(item.status==='ready'&&!admin){await shop.claim(item.sessionId);return;}
+    if(item.status==='ready'&&!admin){const ok=await shop.claim(item.sessionId);if(!ok&&current())render();return;}
     const result=await(await shop.backend).shopCall(admin?'paymentAdmin':'paymentAccount',{op:'recover',sessionId:item.sessionId,...(admin?{uid:item.uid}:{})});
     if(!current())return;Object.assign(item,result.checkout);render();status.textContent='Purchase checked against Stripe. '+(labels[result.checkout.status]||'Status updated')+'.';
    }catch(error){if(current()){button.disabled=false;button.textContent='Try checking again';status.textContent=error.message||'Unable to check right now. Your reference is safe.';}}

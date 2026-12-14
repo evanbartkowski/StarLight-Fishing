@@ -125,3 +125,38 @@ test('failed wallet transactions leave earned gems and appearance intact', async
   assert.deepEqual(save.data.appearance, before);
   assert.equal(save.data.gems, 1);
 });
+
+test('signed-in captains cannot fall back to client RNG for Emporium crates while cloud session is disconnected', async () => {
+  const { shop, save } = fixture();
+  save.addGems(50);
+  const errors = [];
+  shop.ui.showToast = msg => errors.push(msg);
+  const origIsGuest = accountManager.isGuest;
+  accountManager.isGuest = () => false;
+  accountManager.cloudSession = null;
+  try {
+    shop.uid = 'uid-buyer';
+    shop.ready = true;
+    shop.matchesUser = () => true;
+    accountManager.syncCloudSave = async () => {};
+    const opened = await shop.openEmporiumCrate('emp_tidepool');
+    assert.equal(opened, null);
+    assert.equal(save.getGemBalance(), 50);
+    assert.ok(errors.some(m => /Connect your captain account|Sync your captain progress/i.test(m)));
+  } finally {
+    accountManager.isGuest = origIsGuest;
+  }
+});
+
+test('tryPendingReturnView opens Emporium on preserved returnTab and clears pending state', () => {
+  const { shop } = fixture();
+  let openedTab = null;
+  shop.setReturnMessage = () => {};
+  shop.open = tab => { openedTab = tab; };
+  shop.returnTab = 'crates';
+  shop.pendingReturnView = 'cancelled';
+  assert.equal(shop.tryPendingReturnView(), true);
+  assert.equal(openedTab, 'crates');
+  assert.equal(shop.pendingReturnView, null);
+  assert.equal(shop.returnTab, null);
+});

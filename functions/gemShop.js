@@ -44,18 +44,20 @@ function checkoutParameters(order, orderId) {
 export async function readShop(db, uid, input = {}, now = Date.now(), createdAt = null) {
   let state = {}, wallet = {}, receipt = null, daily = {};
   if (uid) {
-    const [saved, paid] = await Promise.all([db.doc(`captainSaves/${uid}`).get(), db.doc(`players/${uid}`).get()]);
+    if (input.sessionId && !validSession(input.sessionId)) fail('invalid-argument');
+    const reads = [db.doc(`captainSaves/${uid}`).get(), db.doc(`players/${uid}`).get(), db.doc(`gemShopDaily/${uid}`).get()];
+    if (input.sessionId) reads.push(db.doc(`stripeReceipts/${input.sessionId}`).get());
+    const [saved, paid, dailyDoc, receiptDoc] = await Promise.all(reads);
     state = saved.exists ? parseState(saved.data()) : {}; wallet = paid.data() || {};
-    daily = (await db.doc(`gemShopDaily/${uid}`).get()).data() || {};
+    daily = dailyDoc.data() || {};
     if (input.sessionId) {
-      if (!validSession(input.sessionId)) fail('invalid-argument');
-      const doc = await db.doc(`stripeReceipts/${input.sessionId}`).get();
-      if (!doc.exists) fail('not-found');
-      const r = doc.data(); if (r.uid !== uid) fail('permission-denied');
+      if (!receiptDoc?.exists) fail('not-found');
+      const r = receiptDoc.data(); if (r.uid !== uid) fail('permission-denied');
       receipt = { sessionId: input.sessionId, name: r.name || 'Gem purchase', rewards: r.rewards || { gems: r.gems || 0, gold: 0, cosmetics: [] }, claimed: !r.rewards || !!r.claimed, refunded: !!r.refunded, refundPending:!!r.refundPending, refundStatus:r.refundStatus||null, deliveryBlocked:!!r.deliveryBlocked, refundReason:r.refundReason||null, firstPurchaseBonus:!!r.firstPurchaseBonus,isMonthlyPass:!!r.isMonthlyPass };
     }
   } else if (input.sessionId) fail('unauthenticated');
-  const offers=shopOffers(state,now,{owned:wallet.bundleProducts||[],cosmetics:wallet.cosmetics||[],createdAt,gemPass:wallet.gemPass||null})
+  const resolvedCreatedAt = typeof createdAt?.then === 'function' ? await createdAt : createdAt;
+  const offers=shopOffers(state,now,{owned:wallet.bundleProducts||[],cosmetics:wallet.cosmetics||[],createdAt:resolvedCreatedAt,gemPass:wallet.gemPass||null})
     .filter(offer=>offer.pieceSlot!=='familiar'&&(!offer.isMonthlyPass||input.catalogVersion>=6)&&(!offer.collectionId||(input.catalogVersion>=2&&(!COLLECTION_BY_ID[offer.collectionId]?.moments||input.catalogVersion>=3)&&(!COLLECTION_BY_ID[offer.collectionId]?.signature||input.catalogVersion>=4)&&(!COLLECTION_BY_ID[offer.collectionId]?.companionCollection||input.catalogVersion>=5))))
     .map(offer=>({...offer,quoteId:hash([offer.offerId,offer.amount,offer.rewards])}));
   return { serverNow: now, catalogVersion: CATALOG_VERSION,event:activeShopEvent(now), offers, pending: wallet.pendingBundles || [], receipt,
@@ -84,7 +86,7 @@ export async function createShopCheckout(db, stripe, uid, input, env, fields, no
       const prior = existing.data();
       if (prior.offerId !== input.offerId) fail('invalid-argument');
       if ((prior.fulfilled || prior.refunded) && prior.url && prior.sessionId) return prior;
-      if(prior.voided||prior.refunded)fail('failed-precondition');
+      if (prior.voided || prior.refunded || ['expired', 'failed'].includes(prior.paymentStatus)) fail('failed-precondition');
       if(input.quoteId&&prior.quoteId!==input.quoteId)fail('aborted');
       if (prior.expiresAt <= now) fail('failed-precondition');
       return prior;
@@ -329,7 +331,7 @@ export async function claimShopRewards(db, uid, input, fields) {
     const r = receipt.data(); if (!r || r.uid !== uid) fail('permission-denied');
     if (r.refunded || r.refundPending || r.deliveryBlocked) fail('failed-precondition');
     const record = saved.data(); if (!record) fail('failed-precondition');
-    if (r.claimed || !r.rewards) return { ...record, gems: number(paid.data()?.gems), rewards: r.rewards || { gems:r.gems||0,gold:0,cosmetics:[] } };
+    if (r.claimed || !r.rewards) return { ...record, gems: number(paid.data()?.gems), rewards: r.rewards || { gems:r.gems||0,gold:0,cosmetics:[] }, firstPurchaseBonus:!!r.firstPurchaseBonus, isMonthlyPass:!!r.isMonthlyPass };
     if (record.revision !== input.revision) fail('aborted');
     const state = normalizePremium(parseState(record));
     state.coins = Math.min(Number.MAX_SAFE_INTEGER, number(state.coins) + number(r.rewards.gold));

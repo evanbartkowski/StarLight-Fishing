@@ -213,6 +213,13 @@ export function openGemPassPopup(shop, { auto = false, purchased = false } = {})
           if (statusCopy) {
             statusCopy.textContent = `You received +${gained} Starlight Gems! Return tomorrow after 00:00 UTC for your next daily blessing.`;
           }
+        } else if (res?.duplicate && updated.canClaimToday) {
+          if (statusCopy) {
+            statusCopy.textContent = `Previous daily blessing synced. Today’s +${updated.dailyGems} Gems are still ready to claim!`;
+          }
+          claimBtn.disabled = false;
+          claimBtn.textContent = `Claim +${updated.dailyGems} Starlight Gems`;
+          return;
         } else if (statusCopy) {
           statusCopy.textContent = 'Today’s Starlight Gems have already been collected.';
         }

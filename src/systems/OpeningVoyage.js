@@ -11,7 +11,8 @@ export const INTRO_CUES=Object.freeze([
 export const INTRO_DURATION=19.104;
 export const introCueProgress=(cue,time)=>Math.max(0,Math.min(1,(time-cue.start)/(cue.end-cue.start)));
 
-export function shouldPlayOpeningVoyage(data = {}, {newCaptain = false, guest = false} = {}) {
+export function shouldPlayOpeningVoyage(data = {}, {newCaptain = false, guest = false, checkoutReturn = false} = {}) {
+  if(checkoutReturn)return false;
   const settings=data.settings||{},stats=data.stats||{};
   if(settings.characterIntroductionPending)return true;
   if(!newCaptain&&!guest)return false;

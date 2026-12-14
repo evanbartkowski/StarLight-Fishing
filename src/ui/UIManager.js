@@ -794,28 +794,49 @@ export class UIManager {
     }
 
     const welcomeStartBtn = document.getElementById('btn-welcome-start');
-    welcomeStartBtn?.addEventListener('click', async () => {
-      if (welcomeStartBtn.disabled) return;
-      welcomeStartBtn.disabled = true;
-      welcomeStartBtn.setAttribute('aria-busy', 'true');
-      const label = welcomeStartBtn.querySelector('span');
+    const enterRegisteredCaptain = async ({ checkoutReturn = false } = {}) => {
+      if (this._launchingGame) return;
+      if (welcomeStartBtn) {
+        welcomeStartBtn.disabled = true;
+        welcomeStartBtn.setAttribute('aria-busy', 'true');
+      }
+      const label = welcomeStartBtn?.querySelector('span');
       const originalLabel = label?.textContent;
-      if (label) label.textContent = 'Preparing…';
+      if (label && !checkoutReturn) label.textContent = 'Preparing…';
       try {
+        if (checkoutReturn && welcomePopup.style.display !== 'none') {
+          await leaveWelcome(welcomePopup, { reducedMotion: true });
+        }
         const username = accountManager.getCurrentUser();
         const account = accountManager.accounts[accountManager.normalizeUsername(username)];
         if (account?.cloudUid) {
-          const notice = await accountManager.restoreCloudSave(account, true);
-          this.saveSystem.switchToAccount(username);
-          if (notice) this.showToast(notice);
+          const restorePromise = accountManager.restoreCloudSave(account, true).then((notice) => {
+            this.saveSystem.switchToAccount(username);
+            if (notice) this.showToast(notice);
+            return notice;
+          });
+          if (checkoutReturn) {
+            await Promise.race([restorePromise, new Promise(r => setTimeout(r, 2000))]);
+          } else {
+            await restorePromise;
+          }
         }
-        await launchGame();
+        await launchGame({ checkoutReturn });
       } finally {
-        welcomeStartBtn.disabled = false;
-        welcomeStartBtn.removeAttribute('aria-busy');
-        if (label) label.textContent = originalLabel;
+        if (welcomeStartBtn) {
+          welcomeStartBtn.disabled = false;
+          welcomeStartBtn.removeAttribute('aria-busy');
+        }
+        if (label && originalLabel !== undefined) label.textContent = originalLabel;
       }
-    });
+    };
+    welcomeStartBtn?.addEventListener('click', () => void enterRegisteredCaptain());
+    this.resumeFromCheckout = async () => {
+      const user = accountManager.getCurrentUser();
+      if (!user || !accountManager.hasAccount(user)) return false;
+      await enterRegisteredCaptain({ checkoutReturn: true });
+      return true;
+    };
 
     const startAsGuest = () => {
       if (this._launchingGame) return;
@@ -1551,7 +1572,7 @@ export class UIManager {
     container?.classList.toggle('mystery-companion-modal', this.activeModal === 'mystery-companion');
     container?.classList.toggle('journal-centered-dialog', title === "Angler's Almanac & Field Journal");
     container?.classList.toggle('shop-centered-dialog', this.activeModal==='shop');
-    container?.classList.toggle('gem-shop-modal', ['gem-shop','gem-shop-preview','gem-shop-reveal'].includes(this.activeModal));
+    container?.classList.toggle('gem-shop-modal', ['gem-shop','gem-shop-preview','gem-shop-reveal','payment-history'].includes(this.activeModal));
     document.getElementById('modal-overlay').className = 'modal-overlay-visible';
     if (this.voyageObjective) this.voyageObjective.root.hidden = true;
     const focusTarget = container?.querySelector?.('#modal-close') || container;

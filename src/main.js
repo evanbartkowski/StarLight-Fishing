@@ -261,10 +261,18 @@ if (aquariumHost) {
 // A redirect is never proof of payment. Only a verified server receipt can reveal rewards.
 try {
   save.gemShop.returnSession = sessionStorage.getItem('starlight_checkout_return');
+  let inFlight = null;
+  try {
+    const rawInFlight = sessionStorage.getItem('starlight_checkout_in_flight');
+    sessionStorage.removeItem('starlight_checkout_in_flight');
+    const parsedInFlight = rawInFlight ? JSON.parse(rawInFlight) : null;
+    if (parsedInFlight && Date.now() - (parsedInFlight.at || 0) < 2 * 60 * 60 * 1000) inFlight = parsedInFlight;
+  } catch {}
   const urlParams = new URLSearchParams(window.location.search);
   const checkoutStatus = urlParams.get('checkout');
   if (checkoutStatus === 'success') {
-    save.gemShop.pendingReturnView='success';
+    save.gemShop.pendingReturnView = 'success';
+    if (inFlight?.tab) save.gemShop.returnTab = inFlight.tab;
     const returnedSession = urlParams.get('session_id');
     if (/^cs_[\w]{1,240}$/.test(returnedSession || '')) {
       save.gemShop.returnSession = returnedSession;
@@ -276,14 +284,44 @@ try {
     const cleanSearch = urlParams.toString();
     const newUrl = window.location.pathname + (cleanSearch ? '?' + cleanSearch : '') + window.location.hash;
     window.history.replaceState({}, document.title, newUrl);
-  } else if (checkoutStatus === 'cancelled') {
-    save.gemShop.pendingReturnView='cancelled';
+  } else if (checkoutStatus === 'cancelled' || inFlight) {
+    save.gemShop.pendingReturnView = 'cancelled';
+    if (inFlight?.tab) save.gemShop.returnTab = inFlight.tab;
     uiManager.showToast('Checkout cancelled. No gems were purchased.');
-    urlParams.delete('checkout');
-    const cleanSearch = urlParams.toString();
-    const newUrl = window.location.pathname + (cleanSearch ? '?' + cleanSearch : '') + window.location.hash;
-    window.history.replaceState({}, document.title, newUrl);
+    if (checkoutStatus === 'cancelled') {
+      urlParams.delete('checkout');
+      const cleanSearch = urlParams.toString();
+      const newUrl = window.location.pathname + (cleanSearch ? '?' + cleanSearch : '') + window.location.hash;
+      window.history.replaceState({}, document.title, newUrl);
+    }
   }
+  if (save.gemShop.pendingReturnView && !accountManager.isGuest() && accountManager.hasAccount(accountManager.getCurrentUser())) {
+    void uiManager.resumeFromCheckout?.();
+  }
+  window.addEventListener('pageshow', (event) => {
+    let bfFlight = null;
+    try {
+      const raw = sessionStorage.getItem('starlight_checkout_in_flight');
+      if (raw) {
+        sessionStorage.removeItem('starlight_checkout_in_flight');
+        bfFlight = JSON.parse(raw);
+      }
+    } catch {}
+    if (!event.persisted && !bfFlight) return;
+    if (save.gemShop) {
+      save.gemShop.checkoutBusy = false;
+      if (bfFlight && !save.gemShop.pendingReturnView) {
+        if (bfFlight.tab) save.gemShop.returnTab = bfFlight.tab;
+        if (uiManager.activeModal !== 'gem-shop') {
+          save.gemShop.pendingReturnView = 'cancelled';
+          save.gemShop.tryPendingReturnView();
+        } else {
+          save.gemShop.setReturnMessage('Checkout was canceled. You can resume shopping when ready.');
+          save.gemShop.refresh({ force: true });
+        }
+      }
+    }
+  });
 } catch (e) {
   console.warn('Checkout return param handling error:', e);
 }

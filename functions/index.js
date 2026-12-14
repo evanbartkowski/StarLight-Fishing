@@ -23,7 +23,14 @@ import {readCaptainAppearances} from './profileAppearance.js';
 
 initializeApp();
 const options = { region: 'us-central1', maxInstances: 3 };
-const stripeClient = () => new Stripe(process.env.STRIPE_SECRET_KEY, { apiVersion:process.env.STRIPE_MANAGED_PAYMENTS_ENABLED === 'true' ? MANAGED_PAYMENTS_API_VERSION : '2026-11-18.endive' });
+const stripeClients = new Map();
+const stripeClient = () => {
+  const apiVersion = process.env.STRIPE_MANAGED_PAYMENTS_ENABLED === 'true' ? MANAGED_PAYMENTS_API_VERSION : '2026-11-18.endive';
+  const key = process.env.STRIPE_SECRET_KEY || '';
+  const cacheKey = `${apiVersion}:${key}`;
+  if (!stripeClients.has(cacheKey)) stripeClients.set(cacheKey, new Stripe(key, { apiVersion }));
+  return stripeClients.get(cacheKey);
+};
 const shopUid = request => {
   if (!request.auth?.uid || request.auth.token.firebase?.sign_in_provider === 'anonymous') throw new HttpsError('unauthenticated', 'Sign in to your captain account to purchase.');
   return request.auth.uid;
@@ -37,8 +44,8 @@ const shopError = error => {
 export const gemShopOffers = onCall(options, async request => {
   try {
     const uid = request.auth && request.auth.token.firebase?.sign_in_provider !== 'anonymous' ? request.auth.uid : null;
-    const createdAt = uid ? (await getAuth().getUser(uid)).metadata.creationTime : null;
-    return { ...await readShop(getFirestore(), uid, request.data || {}, Date.now(), createdAt), checkoutAvailable: checkoutAvailable(process.env), managedPayments:process.env.STRIPE_MANAGED_PAYMENTS_ENABLED === 'true', taxBehavior:process.env.STRIPE_TAX_BEHAVIOR||null };
+    const createdAtPromise = uid ? getAuth().getUser(uid).then(u => u.metadata.creationTime) : null;
+    return { ...await readShop(getFirestore(), uid, request.data || {}, Date.now(), createdAtPromise), checkoutAvailable: checkoutAvailable(process.env), managedPayments:process.env.STRIPE_MANAGED_PAYMENTS_ENABLED === 'true', taxBehavior:process.env.STRIPE_TAX_BEHAVIOR||null };
   } catch (error) { throw shopError(error); }
 });
 export const claimGemShopRewards = onCall(options, async request => {
@@ -61,7 +68,7 @@ export const paymentAdmin = onCall({...options,secrets:['STRIPE_SECRET_KEY']},as
  try{
   if(!input.op||input.op==='history')return await listPaymentHistory(getFirestore(),null,{admin:true,cursor:input.cursor});
   if(input.op==='recover'){
-   if(typeof input.uid!=='string'||input.uid.length>128)throw Error('invalid-argument');
+   if(typeof input.uid!=='string'||!input.uid.trim()||input.uid.length>128)throw Error('invalid-argument');
    const result=await recoverOwnedPayment(getFirestore(),stripeClient(),input.uid,input.sessionId,FieldValue,{admin:true});
    logger.info('Payment administrator reconciled purchase',{administrator:request.auth.uid,sessionId:input.sessionId,result:result.checkout.status});return result;
   }

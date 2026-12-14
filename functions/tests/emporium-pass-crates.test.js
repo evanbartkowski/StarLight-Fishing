@@ -232,3 +232,49 @@ test('openEmporiumCrate validates gems server-side, splits earned+paid debits, i
   assert.equal(dupOutcome.duplicateGems, EMPORIUM_RARITY_TIERS.mythic.dupGems);
   assert.equal(dupOutcome.gems, 90);
 });
+
+test('createShopCheckout rejects prior expired or failed orders with failed-precondition', async () => {
+  const { claimShopRewards } = await import('../gemShop.js');
+  assert.equal(typeof claimShopRewards, 'function');
+  for (const paymentStatus of ['expired', 'failed']) {
+    const db = makeDb();
+    db.records.set(`gemShopOrders/${uid}_req_fail`, {
+      uid, productId: 'starter', offerId: 'starter', paymentStatus, sessionId: 'cs_dead',
+    });
+    const stripe = { products: {}, checkout: { sessions: {} } };
+    await assert.rejects(
+      createShopCheckout(db, stripe, uid, { offerId: 'starter', requestId: 'req_fail' }, { GEM_SHOP_CHECKOUT_ENABLED: 'true', STRIPE_MODE: 'test', APP_URL: 'https://starlightfishing.com' }, fields, now),
+      e => e?.code === 'failed-precondition' || /failed-precondition/.test(e?.message || '')
+    );
+  }
+});
+
+test('claimShopRewards replay preserves isMonthlyPass and firstPurchaseBonus flags', async () => {
+  const { claimShopRewards } = await import('../gemShop.js');
+  const db = makeDb();
+  db.records.set('stripeReceipts/cs_replay_pass', {
+    uid, claimed: true, isMonthlyPass: true, firstPurchaseBonus: true,
+    rewards: { gems: 30, gold: 0, cosmetics: [] },
+  });
+  const res = await claimShopRewards(db, uid, { sessionId: 'cs_replay_pass', revision: 1 }, fields);
+  assert.equal(res.isMonthlyPass, true);
+  assert.equal(res.firstPurchaseBonus, true);
+});
+
+test('openEmporiumCrate checks wallet boatSkin/boatTrinket tokens and avoids redundant wallet writes on gold/nothing rolls', async () => {
+  let walletWrites = 0;
+  const db = makeDb({ level: 25, unlockedSeas: [1, 2, 3], coins: 500, gold: 500, gems: 100 }, { gems: 0, cosmetics: ['boatSkin:rose_gold', 'boatSkin:moonstone_hull', 'boatTrinket:celestial_compass'] });
+  const origRunTx = db.runTransaction.bind(db);
+  db.runTransaction = fn => origRunTx(async tx => {
+    const wrapped = {
+      ...tx,
+      set: (ref, data, opts) => { if (ref.path === `players/${uid}`) walletWrites++; return tx.set(ref, data, opts); },
+      update: (ref, data) => { if (ref.path === `players/${uid}`) walletWrites++; return tx.update(ref, data); },
+    };
+    return fn(wrapped);
+  });
+  // Roll 0.01 -> 'nothing' / small gold on emp_tidepool (costs 12 earned save gems, changes neither wallet.gems nor wallet.cosmetics)
+  const goldRoll = await openEmporiumCrate(db, uid, { crateId: 'emp_tidepool', requestId: 'crate_gold_1', revision: 1 }, fields, () => 0.01);
+  assert.equal(goldRoll.outcome.rewardKind, 'nothing');
+  assert.equal(walletWrites, 0, 'players/{uid} should not be written when wallet gems and cosmetics are unchanged');
+});

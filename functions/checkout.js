@@ -1,4 +1,4 @@
-import { fulfillShopCheckout, reconcileShopRefund } from './gemShop.js';
+import { reconcileShopRefund } from './gemShop.js';
 import {readStripeEvent,markStripeEvent} from './stripeEvents.js';
 import {reconcilePaymentSession,recordChargeState} from './paymentOperations.js';
 
