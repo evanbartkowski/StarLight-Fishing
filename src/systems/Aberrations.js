@@ -13,6 +13,7 @@ export function applyAberration(fish, source = fish, { price = true } = {}) {
   return true;
 }
 
-export function rollAberration(fish, chance = 0, rng = Math.random) {
-  return chance > 0 && fish.depthMeters >= 120 && !!ABERRATIONS_CATALOG[fish.speciesId] && rng() < chance && applyAberration(fish);
+export function rollAberration(fish, chance = 0, rng = Math.random, options = {}) {
+  const minDepth = options?.specialWeather ? 35 : 120;
+  return chance > 0 && fish.depthMeters >= minDepth && !!ABERRATIONS_CATALOG[fish.speciesId] && rng() < chance && applyAberration(fish);
 }

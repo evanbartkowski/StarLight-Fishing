@@ -59,7 +59,7 @@ const TREASURE_POOLS = Object.freeze({
 });
 
 /**
- * 5 unique themed Emporium Crates with exact probability weights summing to 10000 basis points (100.00%).
+ * 6 unique themed Emporium Crates with exact probability weights summing to 10000 basis points (100.00%).
  * Premium items (exclusive skins, companions, full Emporium bundles) are genuinely obtainable yet rare.
  */
 export const EMPORIUM_CRATES = Object.freeze([
@@ -345,6 +345,62 @@ export const EMPORIUM_CRATES = Object.freeze([
         kind: 'bundle',
         bundleIds: [...SIGNATURE_COLLECTION_IDS, ...REALM_COLLECTION_IDS.slice(0, 3)],
         headline: 'MYTHIC JACKPOT! An entire Starlight Emporium Collection!',
+      },
+    ]),
+  }),
+  Object.freeze({
+    id: 'emp_eternal',
+    name: 'Eternal Horizon Starvault',
+    tagline: 'Void-forged artifact vault & apex collection odds',
+    theme: 'eternal',
+    rarity: 'mythic',
+    gemPrice: 120,
+    accent: '#67e8f9',
+    colors: ['#090d1f', '#67e8f9', '#f472b6'],
+    description: 'Recovered from the edge of the Godless Expanse. Forged around a singularity prism with boosted pulls toward rare companions, radiant gem troves, and full Emporium Collections.',
+    tiers: Object.freeze([
+      {
+        tier: 'nothing', weight: 250, // 2.50%
+        label: 'Void-Washed Shard Dust',
+        kind: 'nothing',
+        goldRange: [350, 700],
+        headline: 'Only iridescent horizon dust drifts across the open latch.',
+      },
+      {
+        tier: 'common', weight: 1650, // 16.50%
+        label: 'Abyssal Horizon Bullion',
+        kind: 'gold',
+        goldRange: [24000, 42000],
+        headline: 'Star-etched bullion pours forth from the void coffer!',
+      },
+      {
+        tier: 'rare', weight: 3100, // 31.00%
+        label: '85-130 Starlight Gems',
+        kind: 'gems',
+        gemRange: [85, 130],
+        headline: 'Faceted Eternal Horizon gems chime like distant bells!',
+      },
+      {
+        tier: 'epic', weight: 2800, // 28.00%
+        label: 'Exclusive Moment, Vessel, Hook, or Sanctuary Decor',
+        kind: 'cosmetic',
+        cosmetics: [...SKIN_AND_HOOK_COSMETICS, ...MOMENT_COSMETICS, ...DECOR_AND_STYLE_COSMETICS],
+        headline: 'A coveted eternal artifact leaves the Starvault!',
+      },
+      {
+        tier: 'legendary', weight: 1680, // 16.80%
+        label: 'Exclusive Companion Beast or 220-285 Gems',
+        kind: 'companion_or_gems',
+        gemRange: [220, 285],
+        companions: COMPANION_FAMILIAR_IDS,
+        headline: 'A transcendent Companion Beast or sovereign treasury awaits!',
+      },
+      {
+        tier: 'mythic', weight: 520, // 5.20%
+        label: 'Full Signature, Realm, or Companion Collection Bundle',
+        kind: 'bundle',
+        bundleIds: [...SIGNATURE_COLLECTION_IDS, ...COMPANION_BUNDLE_IDS, ...REALM_COLLECTION_IDS],
+        headline: 'ETERNAL MYTHIC JACKPOT! An entire Emporium Collection unlocked!',
       },
     ]),
   }),

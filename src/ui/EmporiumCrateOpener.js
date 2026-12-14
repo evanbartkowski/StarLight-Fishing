@@ -3,7 +3,7 @@
 import { EMPORIUM_CRATE_BY_ID, EMPORIUM_RARITY_TIERS, getEmporiumCrateOdds } from '../../functions/shared/EmporiumCrates.js';
 import { COSMETICS } from '../../functions/shared/GemShopCatalog.js';
 import { COLLECTION_BY_ID, SLOT_LABELS } from '../../functions/shared/CelestialCollections.js';
-import { emporiumCrateSvg, crateRewardFallbackArt } from '../rendering/EmporiumCrateArt.js';
+import { emporiumCrateSvg, crateRewardFallbackArt, gemBadgeSvg } from '../rendering/EmporiumCrateArt.js';
 import { gemArtwork } from '../rendering/GemShopArt.js';
 import { collectionIllustration } from '../rendering/CollectionArtwork.js';
 import { soundManager } from '../audio/SoundManager.js';
@@ -185,12 +185,12 @@ export function openEmporiumCrateOddsModal(shop, crateId) {
     <div class="emp-odds-dup-note">
       <strong>Duplicate Protection:</strong>
       Rolls automatically prefer unowned cosmetics, companions, and bundles. If you already own every item in a rolled pool, duplicates convert directly into Starlight Gems
-      (Epic <b>+${EMPORIUM_RARITY_TIERS.epic.dupGems} ◈</b> · Legendary <b>+${EMPORIUM_RARITY_TIERS.legendary.dupGems} ◈</b> · Duplicate Bundle <b>+${EMPORIUM_RARITY_TIERS.mythic.dupGems} ◈</b> · Owned Bundle Pieces <b>+10 ◈</b> each).
+      (Epic <b>+${EMPORIUM_RARITY_TIERS.epic.dupGems} ${gemBadgeSvg('emp-gem-ico')}</b> · Legendary <b>+${EMPORIUM_RARITY_TIERS.legendary.dupGems} ${gemBadgeSvg('emp-gem-ico')}</b> · Duplicate Bundle <b>+${EMPORIUM_RARITY_TIERS.mythic.dupGems} ${gemBadgeSvg('emp-gem-ico')}</b> · Owned Bundle Pieces <b>+10 ${gemBadgeSvg('emp-gem-ico')}</b> each).
     </div>
 
     <div class="emp-odds-footer">
       <button type="button" class="gem-text-button" data-close>Close</button>
-      <button type="button" class="gem-primary" id="emp-odds-open-btn">Buy &amp; Open · ◈ ${count(crate.gemPrice)} Gems</button>
+      <button type="button" class="gem-primary emp-crate-open-btn" id="emp-odds-open-btn"><span>Buy &amp; Open ·</span> ${gemBadgeSvg('emp-gem-ico')} <span>${count(crate.gemPrice)} Gems</span></button>
     </div>
   `;
 
@@ -250,7 +250,7 @@ export function showEmporiumCrateRevealDialog(shop, crate, outcome) {
 
   const rewardDetails = [];
   if (outcome.gold > 0) rewardDetails.push(`<span class="emp-reward-chip is-gold">✦ <b>+${count(outcome.gold)}</b> Gold</span>`);
-  if (outcome.gems > 0) rewardDetails.push(`<span class="emp-reward-chip is-gem">◈ <b>+${count(outcome.gems)}</b> ${outcome.duplicateConverted ? 'Duplicate Refund Gems' : 'Starlight Gems'}</span>`);
+  if (outcome.gems > 0) rewardDetails.push(`<span class="emp-reward-chip is-gem">${gemBadgeSvg('emp-gem-ico')} <b>+${count(outcome.gems)}</b> ${outcome.duplicateConverted ? 'Duplicate Refund Gems' : 'Starlight Gems'}</span>`);
   if (outcome.boatSkins?.length) rewardDetails.push(`<span class="emp-reward-chip is-style">⛵ <b>${escape(outcome.rewardName)}</b></span>`);
   if (outcome.boatTrinkets?.length) rewardDetails.push(`<span class="emp-reward-chip is-style">✧ <b>${escape(outcome.rewardName)}</b></span>`);
   if (outcome.treasure) rewardDetails.push(`<span class="emp-reward-chip is-gold">❂ <b>${escape(outcome.treasure.name)}</b> (Appraised)</span>`);
@@ -298,10 +298,10 @@ export function showEmporiumCrateRevealDialog(shop, crate, outcome) {
         <p class="emp-cosmetic-note">Permanent ${escape(SLOT_LABELS[unlockedCosmetics[0].slot] || 'cosmetic')} added to your collection.</p>
       ` : ''}
 
-      <p class="emp-opener-balance">Remaining Treasury: <strong>◈ ${count(shop.save?.getGemBalance?.() || 0)} Gems</strong></p>
+      <p class="emp-opener-balance">Remaining Treasury: <strong>${gemBadgeSvg('emp-gem-ico')} ${count(shop.save?.getGemBalance?.() || 0)} Gems</strong></p>
 
       <div class="emp-opener-actions">
-        <button type="button" class="gem-primary" id="emp-open-another">Open Another · ◈ ${count(crate.gemPrice)}</button>
+        <button type="button" class="gem-primary emp-crate-open-btn" id="emp-open-another"><span>Open Another ·</span> ${gemBadgeSvg('emp-gem-ico')} <span>${count(crate.gemPrice)}</span></button>
         ${canOpenWardrobe ? `<button type="button" class="gem-preview-button" id="emp-view-wardrobe">Open Cosmetic Collection ↗</button>` : ''}
         <button type="button" class="gem-text-button" data-close>Back to Mystery Crates</button>
       </div>

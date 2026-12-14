@@ -123,27 +123,34 @@ export class SanctuaryPage {
   const info=this.tipJarState();
   const prevGold=this._lastTipJarGold;
   this._lastTipJarGold=info.gold;
+  const canCollect=info.gold>0;
+  const rateText=info.ratePerMin>0?`+${info.ratePerMin>=10?Math.round(info.ratePerMin):info.ratePerMin.toFixed(1)}/min from fish`:'Add fish to earn gold';
+  const canTipNow=Boolean(info.visitor&&this.exhibit?.canTip&&(this.exhibit?.remaining||0)>0);
+  const tipKey=`${info.visitor?'v':'o'}:${info.gold}:${info.capacity||0}:${canCollect?1:0}:${canTipNow?1:0}:${rateText}`;
+  const changed=tipJar.dataset.tipKey!==tipKey;
+  tipJar.dataset.tipKey=tipKey;
   if(info.visitor){
-   const canTipNow=!!(this.exhibit?.canTip&&(this.exhibit?.remaining||0)>0);
-   tipJar.classList.toggle('aq-tip-jar-filled',info.gold>0);
-   tipJar.classList.toggle('aq-tip-jar-ready',canTipNow);
-   tipJar.classList.remove('aq-tip-jar-full');
-   tipJar.innerHTML=`<span class="aq-tip-jar-visual">${tipJarMarkup(info.gold)}</span><span class="aq-tip-jar-copy"><small>${canTipNow?'Tip 1 gold':'Tip Jar'}</small><strong>${info.gold.toLocaleString()} gold</strong></span>`;
-   tipJar.setAttribute('aria-label',canTipNow?`Tip 1 gold into this aquarium's jar (${info.gold.toLocaleString()} gold accumulated)`:`Gold Tip Jar: ${info.gold.toLocaleString()} gold accumulated`);
-   tipJar.title=canTipNow?`Click to tip 1 gold · ${this.exhibit.remaining} daily tips left`:`${info.gold.toLocaleString()} gold tipped · Open Visit / share`;
+   if(changed){
+    tipJar.classList.toggle('aq-tip-jar-filled',info.gold>0);
+    tipJar.classList.toggle('aq-tip-jar-ready',canTipNow);
+    tipJar.classList.remove('aq-tip-jar-full');
+    tipJar.innerHTML=`<span class="aq-tip-jar-visual">${tipJarMarkup(info.gold)}</span><span class="aq-tip-jar-copy"><small>${canTipNow?'Tip 1 gold':'Tip Jar'}</small><strong>${info.gold.toLocaleString()} gold</strong></span>`;
+    tipJar.setAttribute('aria-label',canTipNow?`Tip 1 gold into this aquarium's jar (${info.gold.toLocaleString()} gold accumulated)`:`Gold Tip Jar: ${info.gold.toLocaleString()} gold accumulated`);
+    tipJar.title=canTipNow?`Click to tip 1 gold · ${this.exhibit.remaining} daily tips left`:`${info.gold.toLocaleString()} gold tipped · Open Visit / share`;
+   }
    return;
   }
-  const full=info.capacity>0&&info.gold>=info.capacity;
-  const canCollect=info.gold>0;
-  tipJar.classList.toggle('aq-tip-jar-filled',canCollect);
-  tipJar.classList.toggle('aq-tip-jar-ready',canCollect);
-  tipJar.classList.toggle('aq-tip-jar-full',full);
-  const capCompact=info.capacity>=1000?`${info.capacity%1000===0?info.capacity/1000:(info.capacity/1000).toFixed(1)}k`:info.capacity.toLocaleString();
-  const label=full?'Jar Full · Collect':canCollect?'Collect Gold':'Tip Jar';
-  const rateText=info.ratePerMin>0?`+${info.ratePerMin>=10?Math.round(info.ratePerMin):info.ratePerMin.toFixed(1)}/min from fish`:'Add fish to earn gold';
-  tipJar.innerHTML=`<span class="aq-tip-jar-visual">${tipJarMarkup(info.gold,info.capacity)}</span><span class="aq-tip-jar-copy"><small>${label}</small><strong>${info.gold.toLocaleString()} / ${capCompact}</strong></span>`;
-  tipJar.setAttribute('aria-label',canCollect?`Collect ${info.gold.toLocaleString()} of ${info.capacity.toLocaleString()} gold from Tip Jar (${rateText})`:`Gold Tip Jar: 0 of ${info.capacity.toLocaleString()} gold (${rateText})`);
-  tipJar.title=canCollect?`Click to collect ${info.gold.toLocaleString()} / ${info.capacity.toLocaleString()} gold · ${rateText}`:`Holds up to ${info.capacity.toLocaleString()} gold (upgrade aquarium up to 50,000) · ${rateText}`;
+  if(changed){
+   const full=info.capacity>0&&info.gold>=info.capacity;
+   tipJar.classList.toggle('aq-tip-jar-filled',canCollect);
+   tipJar.classList.toggle('aq-tip-jar-ready',canCollect);
+   tipJar.classList.toggle('aq-tip-jar-full',full);
+   const capCompact=info.capacity>=1000?`${info.capacity%1000===0?info.capacity/1000:(info.capacity/1000).toFixed(1)}k`:info.capacity.toLocaleString();
+   const label=full?'Jar Full · Collect':canCollect?'Collect Gold':'Tip Jar';
+   tipJar.innerHTML=`<span class="aq-tip-jar-visual">${tipJarMarkup(info.gold,info.capacity)}</span><span class="aq-tip-jar-copy"><small>${label}</small><strong>${info.gold.toLocaleString()} / ${capCompact}</strong></span>`;
+   tipJar.setAttribute('aria-label',canCollect?`Collect ${info.gold.toLocaleString()} of ${info.capacity.toLocaleString()} gold from Tip Jar (${rateText})`:`Gold Tip Jar: 0 of ${info.capacity.toLocaleString()} gold (${rateText})`);
+   tipJar.title=canCollect?`Click to collect ${info.gold.toLocaleString()} / ${info.capacity.toLocaleString()} gold · ${rateText}`:`Holds up to ${info.capacity.toLocaleString()} gold (upgrade aquarium up to 50,000) · ${rateText}`;
+  }
   if(allowAddAnim&&prevGold!==undefined&&info.gold>prevGold){
    this.pulseTipJar('aq-tip-jar-adding',`+${(info.gold-prevGold).toLocaleString()}`);
   }
@@ -152,8 +159,7 @@ export class SanctuaryPage {
   const tipJar=this.root?.querySelector('#aq-tip-jar');
   if(!tipJar)return;
   tipJar.classList.remove('aq-tip-jar-adding','aq-tip-jar-collecting');
-  void tipJar.offsetWidth;
-  tipJar.classList.add(className);
+  requestAnimationFrame(()=>{if(tipJar.isConnected)tipJar.classList.add(className);});
   if(burstText){
    const badge=document.createElement('span');
    badge.className=className==='aq-tip-jar-collecting'?'aq-tip-burst aq-tip-burst-collect':'aq-tip-burst';
@@ -175,10 +181,6 @@ export class SanctuaryPage {
  actionFeedback(input,result,notice){
   if(input.op==='collectTipJar'){
    if(result?.collectedGold>0){
-    soundManager.playCoin();
-    this.pulseTipJar('aq-tip-jar-collecting',`+${result.collectedGold.toLocaleString()} gold`);
-    const tank=this.scene?.tankRect();
-    if(tank)this.scene.celebrate(tank.x+tank.w*.82,tank.y+tank.h*.22,`+${result.collectedGold.toLocaleString()} Gold`,'#fce28b');
     this.message(`Collected ${result.collectedGold.toLocaleString()} gold earned by your aquarium fish.`,'success','Tip Jar Collected');
    }
    return;
@@ -201,12 +203,18 @@ export class SanctuaryPage {
   if(b.id==='aq-tip-jar'){
    if(this.visitor){if(this.exhibit?.canTip&&(this.exhibit?.remaining||0)>0){await this.social('tip',b);return;}this.panel('social');return;}
    const info=this.tipJarState();
-   if(info.gold>0){b.disabled=true;try{await this.act({op:'collectTipJar'});}finally{b.disabled=false;}return;}
+   if(info.gold>0){
+    soundManager.playCoin();
+    this.pulseTipJar('aq-tip-jar-collecting',`+${info.gold.toLocaleString()} gold`);
+    const tank=this.scene?.tankRect();
+    if(tank)this.scene.celebrate(tank.x+tank.w*.82,tank.y+tank.h*.22,`+${info.gold.toLocaleString()} Gold`,'#fce28b');
+    b.disabled=true;try{await this.act({op:'collectTipJar'});}finally{b.disabled=false;}return;
+   }
    this.message(info.ratePerMin>0?`Your aquarium fish are steadily filling the Tip Jar (+${info.ratePerMin>=10?Math.round(info.ratePerMin):info.ratePerMin.toFixed(1)} gold/min).`:'Invite fish into your aquarium and they will gently fill the Tip Jar with gold over time.','info','Tip Jar');
    return;
   }
   if(b.dataset.panel){b.dataset.panel==='photo'?this.photo(true):this.panel(b.dataset.panel);return;}
-  if(b.id==='aq-collapse'){this.panelName=null;this.root.querySelector('#aq-panel').hidden=true;this.updateDock();return;}
+  if(b.id==='aq-collapse'){if(this.editor){void finishAquariumEditing(this);return;}this.panelName=null;this.root.querySelector('#aq-panel').hidden=true;this.updateDock();return;}
   if(b.dataset.op){b.disabled=true;const result=await this.act({op:b.dataset.op,catalogId:b.dataset.catalog,foodId:b.dataset.food,instanceId:b.dataset.fish,rewardId:b.dataset.reward},b.dataset.op==='buy'?'A new keepsake is waiting in storage.':null);if(result?.collected){soundManager.playCoin();const pos=this.scene.fromTankNorm(result.collected.x,result.collected.y);this.scene.flash(pos.x,pos.y);}if(this.panelName&&!this.editor)this.panel(this.panelName,true);b.disabled=false;return;}
   if(b.dataset.inspect){this.inspect(b.dataset.inspect);return;}
   if(b.dataset.foodSelect){this.selectedFood=b.dataset.foodSelect;this.feeding=true;this.panelName=null;this.root.querySelector('#aq-panel').hidden=true;this.message('Tap the water to scatter food. Open Pantry to stop feeding.');this.root.classList.add('aq-feeding');this.updateFeedIndicator();return;}

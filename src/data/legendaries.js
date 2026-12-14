@@ -595,6 +595,8 @@ export function checkMythicSpawn(species, timeOfDay, weather, depthMeters, event
     return false;
   }
   const baseChance = cond.chance || 0.15;
-  const effectiveChance = baseChance >= 1 ? 1 : (baseChance <= 0.01 ? baseChance : baseChance * 0.45);
+  // Mythical encounters remain rarer than normal Legendaries while staying consistently obtainable in matching windows.
+  const scale = species.isMythic ? 0.24 : 0.45;
+  const effectiveChance = baseChance >= 1 ? 1 : (baseChance <= 0.01 ? baseChance : baseChance * scale);
   return Math.random() < effectiveChance;
 }

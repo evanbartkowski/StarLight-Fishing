@@ -44,33 +44,39 @@ export function drawAbyssalFrog(c,time=0){
 
 export function drawGoldenCoelacanth(c,time=0){
  const t=globalThis.__starlightSettings?.reducedMotion?0:Number.isFinite(time)?time:0,flutter=Math.sin(t*1.4)*.07;
- const fin=(x,y,angle,length,near=true)=>{c.save();c.translate(x,y);c.rotate(angle);if(!near)c.globalAlpha*=.75;
-  path(c,p=>{p.moveTo(-2,-2);p.bezierCurveTo(-5,-4,-10,-1,-8,2);p.bezierCurveTo(-6,6,-2,4,1,2);p.quadraticCurveTo(2,0,-2,-2);p.closePath();},'#b48740','#785e32',.6);
-  path(c,p=>{p.moveTo(-7,0);p.bezierCurveTo(-14,-4,-length-4,1,-length,6);p.quadraticCurveTo(-14,13,-7,4);p.closePath();},gradient(c,-length,0,-6,9,'#dec087','#ab7b34'),'#e7c98d',.65);
-  for(let i=0;i<4;i++)path(c,p=>{p.moveTo(-7,2);p.quadraticCurveTo(-13,1+i,-length+2+i*1.5,2+i*2);},null,'#f3dca3',.45);c.restore();};
+ const fin=(x,y,angle,length,near=true)=>{c.save();c.translate(x,y);c.rotate(angle);if(!near)c.globalAlpha*=.78;
+  path(c,p=>{p.moveTo(-2,-2);p.bezierCurveTo(-5,-4,-10,-1,-8,2);p.bezierCurveTo(-6,6,-2,4,1,2);p.quadraticCurveTo(2,0,-2,-2);p.closePath();},gradient(c,-8,-2,1,4,'#d4a24c','#855a1f'),'#f5d98e',.65);
+  path(c,p=>{p.moveTo(-7,0);p.bezierCurveTo(-14,-4,-length-4,1,-length,6);p.quadraticCurveTo(-14,13,-7,4);p.closePath();},gradient(c,-length,0,-6,9,'#fef08a','#a16207'),'#fde68a',.7);
+  for(let i=0;i<4;i++)path(c,p=>{p.moveTo(-7,2);p.quadraticCurveTo(-13,1+i,-length+2+i*1.5,2+i*2);},null,'#fef9c3',.5);c.restore();};
  c.save();try{
-  // A muscular caudal peduncle supports three separate rounded lobes.
-  path(c,p=>{p.moveTo(-22,-5);p.quadraticCurveTo(-29,-5,-36,-3);p.lineTo(-37,3);p.quadraticCurveTo(-28,5,-22,5);p.closePath();},'#ac7a31','#e5c48b',.65);
+  // Sculpted golden tail peduncle & shimmering tri-lobed caudal fan
+  path(c,p=>{p.moveTo(-22,-5);p.quadraticCurveTo(-29,-5.2,-36,-3);p.lineTo(-37,3);p.quadraticCurveTo(-28,5.2,-22,5);p.closePath();},gradient(c,-36,0,-22,0,'#b47e28','#eab308'),'#fef08a',.7);
   for(const side of[-1,1]){
-   path(c,p=>{p.moveTo(-32,side*2);p.bezierCurveTo(-36,side*5,-37,side*15,-46,side*15);p.quadraticCurveTo(-51,side*9,-42,side*3);p.quadraticCurveTo(-37,side*1,-32,side*2);p.closePath();},'#c39851','#ead49b',.7);
-   for(let i=0;i<4;i++)path(c,p=>{p.moveTo(-34-i*.7,side*2);p.quadraticCurveTo(-40,side*(4+i),-45-i*.5,side*(6+i*2));},null,'#f0d8a0',.45);
+   path(c,p=>{p.moveTo(-32,side*2);p.bezierCurveTo(-36,side*5,-37,side*16,-47,side*16);p.quadraticCurveTo(-52,side*9,-42,side*3);p.quadraticCurveTo(-37,side*1,-32,side*2);p.closePath();},gradient(c,-48,side*14,-32,side*2,'#fde047','#a16207'),'#fef08a',.75);
+   for(let i=0;i<4;i++)path(c,p=>{p.moveTo(-34-i*.7,side*2);p.quadraticCurveTo(-40,side*(4+i),-45-i*.5,side*(6+i*2));},null,'#fef9c3',.5);
   }
-  path(c,p=>{p.moveTo(-36,-2.3);p.quadraticCurveTo(-46,-5,-54,0);p.quadraticCurveTo(-46,5,-36,2.3);p.closePath();},'#d7b26b','#f0dda6',.7);
-  for(const y of[-1.2,1.2])path(c,p=>{p.moveTo(-37,y);p.lineTo(-51,y*.5);},null,'#f0d8a0',.4);
+  path(c,p=>{p.moveTo(-36,-2.5);p.quadraticCurveTo(-46,-5.5,-55,0);p.quadraticCurveTo(-46,5.5,-36,2.5);p.closePath();},gradient(c,-55,0,-36,0,'#fef9c3','#ca8a04'),'#fef9c3',.75);
+  for(const y of[-1.2,1.2])path(c,p=>{p.moveTo(-37,y);p.lineTo(-52,y*.5);},null,'#fffbeb',.45);
   fin(-12,-7,-.75-flutter,17,false);fin(7,-9,.9+flutter,15,false);fin(-15,7,-.6+flutter,15,false);
-  // First dorsal fin has multiple insertions along the spine, with independently supported rays.
-  path(c,p=>{p.moveTo(-15,-10);p.quadraticCurveTo(-16,-27,-7,-22);p.quadraticCurveTo(0,-20,3,-12);p.closePath();},'#c69b51','#ebd091',.65);
-  for(let i=0;i<5;i++)path(c,p=>{p.moveTo(-14+i*3,-11);p.lineTo(-13+i*2.8,-22+i*.9);},null,'#efdaa7',.45);
-  const body=p=>{p.moveTo(-27,-2);p.bezierCurveTo(-23,-14,-4,-17,15,-12);p.bezierCurveTo(28,-11,34,-4,30,5);p.bezierCurveTo(23,14,-5,14,-22,7);p.quadraticCurveTo(-27,4,-27,-2);p.closePath();};
-  path(c,body,gradient(c,0,-15,0,14,'#dfb86c','#a37b3b'),'#ead29a',.85);
-  // Scale rows are clipped to the body surface and stagger around its curvature.
+  // Majestic ridged first dorsal fan
+  path(c,p=>{p.moveTo(-15,-10);p.quadraticCurveTo(-16,-28,-7,-23);p.quadraticCurveTo(1,-20,3,-12);p.closePath();},gradient(c,-12,-24,0,-12,'#fef08a','#b47e28'),'#fef9c3',.75);
+  for(let i=0;i<5;i++)path(c,p=>{p.moveTo(-14+i*3,-11);p.lineTo(-13+i*2.8,-23+i*.9);},null,'#fffbeb',.55);
+  const body=p=>{p.moveTo(-27,-2);p.bezierCurveTo(-23,-14.5,-4,-17.5,15,-12.5);p.bezierCurveTo(28,-11,34,-4,30,5);p.bezierCurveTo(23,14.5,-5,14.5,-22,7.5);p.quadraticCurveTo(-27,4,-27,-2);p.closePath();};
+  const bodyG=c.createLinearGradient(-18,-16,18,16);bodyG.addColorStop(0,'#fffbeb');bodyG.addColorStop(.22,'#fde047');bodyG.addColorStop(.58,'#eab308');bodyG.addColorStop(1,'#854d0e');
+  path(c,body,bodyG,'#fef08a',.95);
+  // Specular dorsal crown sheen & embossed scale lattice
   c.save();c.beginPath();body(c);c.clip();
-  for(let row=0;row<4;row++)for(let col=0;col<6;col++){const x=-22+col*6+(row%2)*3,y=-11+row*6;path(c,p=>{p.moveTo(x-3,y);p.quadraticCurveTo(x-1,y+4,x+3,y+2);},null,row<2?'#f1d8a2':'#bc934e',.55);}
+  path(c,p=>{p.moveTo(-24,-6);p.quadraticCurveTo(2,-16,28,-6);p.quadraticCurveTo(4,-9,-24,-3);p.closePath();},'rgba(255,253,235,0.42)');
+  for(let row=0;row<4;row++)for(let col=0;col<6;col++){const x=-22+col*6+(row%2)*3,y=-11+row*6;path(c,p=>{p.moveTo(x-3,y);p.quadraticCurveTo(x-1,y+4,x+3,y+2);},null,row<2?'#fef9c3':'#b47e28',.6);}
+  // Subtle inlaid turquoise-gold antiquity flecks along the flank
+  for(const [jx,jy]of[[-16,-4],[-8,-6],[0,-4],[7,-6],[-4,4],[5,5]])shine(c,jx,jy,1.05,jy<0?'#fef9c3':'#a7f3d0');
   c.restore();
-  path(c,p=>{p.moveTo(13,-11);p.quadraticCurveTo(9,0,15,10);p.moveTo(16,-10);p.quadraticCurveTo(12,0,18,8);},null,'#886a35',.7);
-  // Near paired lobed fins articulate from a fleshy shoulder, rather than pasted diamonds.
+  // Engraved gill operculum plates
+  path(c,p=>{p.moveTo(13,-11);p.quadraticCurveTo(9,0,15,10);p.moveTo(16,-10);p.quadraticCurveTo(12,0,18,8);},null,'#78350f',.85);
+  path(c,p=>{p.moveTo(14,-10);p.quadraticCurveTo(10.5,0,16,9);},null,'#fef08a',.45);
+  // Lobed golden pectoral & pelvic fins
   fin(-11,7,-.25-flutter,17);fin(9,5,-.75+flutter,17);
-  eye(c,25,-3.6,2.7,'#6d9f91');path(c,p=>{p.moveTo(26,4);p.quadraticCurveTo(31,4,32,.3);},null,'#614f2c',.8);oval(c,30,-1.5,.6,.45,'#7b632f');
+  eye(c,25,-3.6,2.8,'#5eead4');path(c,p=>{p.moveTo(26,4);p.quadraticCurveTo(31,4,32,.3);},null,'#713f12',.85);oval(c,30,-1.5,.6,.45,'#92400e');
  }finally{c.restore();}
 }
 

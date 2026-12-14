@@ -1831,13 +1831,15 @@ html, body {
 .rarity-rare { background: rgba(56, 189, 248, 0.25); color: #38bdf8; }
 .rarity-epic { background: rgba(168, 85, 247, 0.25); color: #c084fc; }
 .rarity-legendary { background: rgba(250, 204, 21, 0.25); color: #facc15; }
+.rarity-mythic { background: linear-gradient(135deg, rgba(34, 211, 238, 0.26), rgba(192, 132, 252, 0.34), rgba(244, 114, 182, 0.28)); color: #f5d0fe; border: 1px solid rgba(192, 132, 252, 0.55); box-shadow: 0 0 10px rgba(192, 132, 252, 0.22); }
+.rarity-god { background: linear-gradient(135deg, rgba(251, 191, 36, 0.34), rgba(244, 114, 182, 0.30)); color: #fef08a; border: 1px solid rgba(253, 224, 71, 0.65); }
 
 .rarity-border-common { --rarity-color: #a0aec0; border-left-color: var(--rarity-color); }
 .rarity-border-uncommon { --rarity-color: #48bb78; border-left-color: var(--rarity-color); }
 .rarity-border-rare { --rarity-color: #38bdf8; border-left-color: var(--rarity-color); }
 .rarity-border-epic { --rarity-color: #a855f7; border-left-color: var(--rarity-color); }
 .rarity-border-legendary { --rarity-color: #facc15; border-left-color: var(--rarity-color); }
-.rarity-border-mythic, .rarity-border-god { --rarity-color: #e879f9; border-left-color: var(--rarity-color); }
+.rarity-border-mythic, .rarity-border-god { --rarity-color: #e879f9; border-left-color: var(--rarity-color); box-shadow: 0 0 22px rgba(168, 85, 247, 0.16); }
 
 .shiny-tag {
   background: linear-gradient(90deg, #f59e0b, #eab308);

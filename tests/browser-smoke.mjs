@@ -99,7 +99,7 @@ try {
     assert.equal(await page.locator('.crate-purchase-grid button').count(), 0, 'Crate purchases belong in the Starlight Emporium');
     assert.equal(await page.locator('#btn-inv-visit-emporium-crates').count(), 1);
     await page.locator('#btn-inv-visit-emporium-crates').click();
-    assert.equal(await page.locator('.emp-crate-card').count(), 5);
+    assert.equal(await page.locator('.emp-crate-card').count(), 6);
     assert.equal(await page.locator('.crate-purchase-grid button').count(), 8);
     await page.locator('.crate-purchase-grid button').first().click();
     await page.evaluate(() => window.smokeUI.openInventory('crates'));

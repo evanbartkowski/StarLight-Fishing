@@ -328,7 +328,7 @@ export class Fish {
     this.minY = Math.max(this.minY, y - 120);
     this.maxY = Math.max(this.minY, Math.min(this.maxY, y + 120));
     this.y = Math.max(this.minY, Math.min(this.maxY, this.y));
-    rollAberration(this, options.aberrationChance || 0);
+    rollAberration(this, options.aberrationChance || 0, Math.random, { specialWeather: Boolean(options.specialWeather) });
     rollCloudkissed(this, options.cloudChance || 0);
     if (!options.disableSpecialRolls) rollCelestial(this, options.celestialChance || 0);
   }
@@ -441,27 +441,34 @@ export class Fish {
         vy = (Math.sin(this.glideTimer * 1.35) * 26 + Math.cos(this.glideTimer * 0.62) * 11) * realmBoost * deltaSec;
         this.swimAngle = Math.sin(this.glideTimer * 1.1) * 0.11;
       }else if(this.species.shape==='mermaid'){
-        // Organic horizontal swimming with smooth dolphin-kick glide surges and natural behavioral transitions
+        // Ultra-calm horizontal swimming with smooth vertical damping and soft bounds so she never shakes up & down
         this._mermaidMode = this._mermaidMode || 'cruise';
-        this._mermaidStateTimer = (this._mermaidStateTimer ?? (3.2 + Math.random() * 3.6)) - deltaSec;
+        this._mermaidStateTimer = (this._mermaidStateTimer ?? (3.6 + Math.random() * 3.6)) - deltaSec;
         if (this._mermaidStateTimer <= 0) {
           const modes = ['cruise', 'arch_glide', 'playful_wave', 'serene_drift'].filter(m => m !== this._mermaidMode);
           this._mermaidMode = modes[Math.floor(Math.random() * modes.length)];
-          this._mermaidStateTimer = this._mermaidMode === 'serene_drift' ? (2.4 + Math.random() * 1.9) : (3.8 + Math.random() * 4.0);
+          this._mermaidStateTimer = this._mermaidMode === 'serene_drift' ? (2.8 + Math.random() * 2.0) : (4.2 + Math.random() * 3.8);
         }
         const mode = this._mermaidMode || 'cruise';
-        const targetEffort = mode === 'arch_glide' ? 1.24 : mode === 'playful_wave' ? 1.12 : mode === 'serene_drift' ? 0.62 : 0.98;
-        this._mermaidEffort = (this._mermaidEffort ?? 1) + (targetEffort - (this._mermaidEffort ?? 1)) * Math.min(1, deltaSec * 1.8);
-        this.glideTimer += deltaSec * (0.92 * this._mermaidEffort);
-        // Couple subtle forward glide impulse smoothly to her real-time dolphin kick (never wiggleTimer!)
-        const kickSurge = 0.90 + 0.18 * Math.pow(0.5 + 0.5 * Math.sin(this.auraTime * 1.50 * this._mermaidEffort - 0.5), 1.4);
-        const speedPx = Math.min(72, Math.max(18, this.speed * 40)) * this._mermaidEffort * kickSurge;
+        const targetEffort = mode === 'arch_glide' ? 1.16 : mode === 'playful_wave' ? 1.08 : mode === 'serene_drift' ? 0.68 : 0.96;
+        this._mermaidEffort = (this._mermaidEffort ?? 1) + (targetEffort - (this._mermaidEffort ?? 1)) * Math.min(1, deltaSec * 1.4);
+        this.glideTimer += deltaSec * (0.76 * this._mermaidEffort);
+        const kickSurge = 0.94 + 0.10 * Math.pow(0.5 + 0.5 * Math.sin(this.auraTime * 1.35 * this._mermaidEffort - 0.5), 1.4);
+        const speedPx = Math.min(68, Math.max(18, this.speed * 38)) * this._mermaidEffort * kickSurge;
         vx = this.direction * speedPx * deltaSec;
-        const vertAmp = mode === 'arch_glide' ? 20 : mode === 'playful_wave' ? 16 : mode === 'serene_drift' ? 6.5 : 11.5;
-        const waveFreq = mode === 'playful_wave' ? 1.35 : 0.92;
-        vy = (Math.cos(this.glideTimer * waveFreq) * vertAmp + Math.sin(this.glideTimer * 0.42) * 3.8) * deltaSec;
-        const desiredAngle = Math.max(-0.14, Math.min(0.14, Math.atan2(vy, Math.max(0.01, Math.abs(vx))) * 0.36 + Math.cos(this.glideTimer * waveFreq) * 0.032));
-        this.swimAngle = (this.swimAngle || 0) + (desiredAngle - (this.swimAngle || 0)) * Math.min(1, deltaSec * 4.5);
+        const vertAmp = mode === 'arch_glide' ? 10 : mode === 'playful_wave' ? 8.5 : mode === 'serene_drift' ? 3.5 : 6.0;
+        const waveFreq = mode === 'playful_wave' ? 0.95 : 0.68;
+        let rawVy = Math.cos(this.glideTimer * waveFreq) * vertAmp;
+        // Gently bias away from depth ceiling/floor before hitting hard clamp (prevents boundary shudder)
+        if (this.maxY > this.minY + 30) {
+          if (this.y < this.minY + 18 && rawVy < 0) rawVy *= 0.25;
+          if (this.y > this.maxY - 18 && rawVy > 0) rawVy *= 0.25;
+        } else {
+          rawVy *= 0.25;
+        }
+        vy = rawVy * deltaSec;
+        const desiredAngle = Math.max(-0.065, Math.min(0.065, Math.atan2(vy, Math.max(0.01, Math.abs(vx))) * 0.24));
+        this.swimAngle = (this.swimAngle || 0) + (desiredAngle - (this.swimAngle || 0)) * Math.min(1, deltaSec * 2.4);
       }else if (this.isCephalopod || this.movementType === 'jet_burst') {
         this.jetTimer = (this.jetTimer || (Math.random() * 2.2)) + deltaSec;
         const cycle = 2.2;
@@ -1132,9 +1139,11 @@ export class Fish {
     }
 
     if (isHooked) {
-      // Fish is hooked by its mouth at the tackle clip, body angling naturally with lively wiggle
+      // Fish is hooked by its mouth at the tackle clip, body angling naturally with lively wiggle (mermaids sway gently)
       const side = this.hookIndex % 2 === 0 ? 1 : -1;
-      const hangAngle = -Math.PI / 2 + side * 0.22 + Math.sin(this.wiggleTimer * 2.5) * 0.12;
+      const hangAngle = s.shape === 'mermaid'
+        ? -Math.PI / 2 + side * 0.16 + Math.sin(this.wiggleTimer * 1.1) * 0.04
+        : -Math.PI / 2 + side * 0.22 + Math.sin(this.wiggleTimer * 2.5) * 0.12;
       ctx.rotate(hangAngle);
       ctx.translate(-16, 0); // Aligns fish mouth directly at (posX, drawY)
     } else {
@@ -1271,44 +1280,85 @@ export class Fish {
         }
       } else if (isMythicFish) {
         const isGoldMythic = s.id === 'golden_coelacanth';
-        drawAura(ctx, t, isGoldMythic ? '#f59e0b' : '#a855f7', 64, isGoldMythic ? 0.76 : 0.74, isGoldMythic ? '#fef08a' : '#cffafe');
-        if (!isGoldMythic) {
-          ctx.save();
-          ctx.scale(1, 0.62);
-          const hueShift = (t * 24) % 360;
-          const mythGrad = ctx.createRadialGradient(0, 0, 3, 0, 0, 58);
-          mythGrad.addColorStop(0, 'rgba(236, 254, 255, 0.36)');
-          mythGrad.addColorStop(0.38, `hsla(${(192 + hueShift * 0.25) % 360}, 92%, 72%, 0.22)`);
-          mythGrad.addColorStop(0.72, `hsla(${(282 + hueShift * 0.25) % 360}, 86%, 68%, 0.14)`);
+        drawAura(ctx, t, isGoldMythic ? '#f59e0b' : '#c084fc', 72, isGoldMythic ? 0.78 : 0.80, isGoldMythic ? '#fef9c3' : '#e0f2fe');
+        ctx.save();
+        ctx.scale(1, 0.62);
+        const hueShift = (t * 24) % 360;
+        const mythGrad = ctx.createRadialGradient(0, 0, 3, 0, 0, 64);
+        if (isGoldMythic) {
+          mythGrad.addColorStop(0, 'rgba(255, 251, 235, 0.42)');
+          mythGrad.addColorStop(0.45, 'rgba(253, 224, 71, 0.26)');
+          mythGrad.addColorStop(0.78, 'rgba(245, 158, 11, 0.14)');
+          mythGrad.addColorStop(1, 'rgba(245, 158, 11, 0)');
+        } else {
+          mythGrad.addColorStop(0, 'rgba(236, 254, 255, 0.42)');
+          mythGrad.addColorStop(0.32, `hsla(${(192 + hueShift * 0.25) % 360}, 94%, 74%, 0.28)`);
+          mythGrad.addColorStop(0.66, `hsla(${(292 + hueShift * 0.25) % 360}, 88%, 68%, 0.20)`);
           mythGrad.addColorStop(1, 'rgba(139, 92, 246, 0)');
-          ctx.fillStyle = mythGrad;
-          ctx.beginPath();
-          ctx.arc(0, 0, 58, 0, Math.PI * 2);
-          ctx.fill();
+        }
+        ctx.fillStyle = mythGrad;
+        ctx.beginPath();
+        ctx.arc(0, 0, 64, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        if (isGoldMythic && !isHooked && !this.isAquarium && !this._inTank) {
+          // Shimmering golden dust motes & trailing gilded particles (replacing the old blue dots)
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          for (let g = 0; g < 7; g++) {
+            const p = ((t * 0.42 + g * 0.143) % 1 + 1) % 1;
+            const gx = -12 - p * 44 + Math.sin(t * 2.1 + g * 1.9) * 5;
+            const gy = Math.sin(g * 1.4 + t * 1.5) * 18 - p * 6;
+            const alpha = Math.sin(p * Math.PI) * 0.85;
+            const r = 1.4 + (g % 3) * 0.65;
+            ctx.fillStyle = g % 2 === 0 ? `rgba(254, 249, 195, ${alpha})` : `rgba(251, 191, 36, ${alpha * 0.9})`;
+            ctx.beginPath();
+            ctx.arc(gx, gy, r, 0, Math.PI * 2);
+            ctx.fill();
+            if (!hideRainbow && g % 2 === 0) {
+              drawRainbowStarSparkle(ctx, gx, gy, 1.45, t * 0.9 + g, 45 + (g % 3) * 5, alpha * 0.9);
+            }
+          }
           ctx.restore();
         }
 
         if (!hideRainbow && !this.isAquarium && !this._inTank) {
           ctx.save();
           ctx.globalCompositeOperation = 'lighter';
+          if (!isGoldMythic) {
+            // Ethereal astral veil rays for Mythic entities
+            for (let ray = 0; ray < 8; ray++) {
+              const ang = (ray * Math.PI) / 4 + t * 0.22;
+              const rayGrad = ctx.createLinearGradient(0, 0, Math.cos(ang) * 58, Math.sin(ang) * 36);
+              rayGrad.addColorStop(0, ray % 2 === 0 ? 'rgba(165, 243, 252, 0.34)' : 'rgba(244, 114, 182, 0.30)');
+              rayGrad.addColorStop(1, 'rgba(168, 85, 247, 0)');
+              ctx.strokeStyle = rayGrad;
+              ctx.lineWidth = ray % 2 === 0 ? 2.6 : 1.8;
+              ctx.beginPath();
+              ctx.moveTo(Math.cos(ang) * 18, Math.sin(ang) * 11);
+              ctx.lineTo(Math.cos(ang) * 58, Math.sin(ang) * 36);
+              ctx.stroke();
+            }
+          }
           for (let ring = 0; ring < 2; ring++) {
             ctx.save();
-            ctx.rotate(ring === 0 ? 0.2 : -0.22);
+            ctx.rotate(ring === 0 ? 0.22 : -0.24);
             ctx.scale(1, 0.56);
             ctx.strokeStyle = isGoldMythic
-              ? (ring === 0 ? 'rgba(253, 224, 71, 0.38)' : 'rgba(251, 191, 36, 0.30)')
-              : (ring === 0 ? 'rgba(103, 232, 249, 0.36)' : 'rgba(232, 121, 249, 0.32)');
-            ctx.lineWidth = 1.3;
+              ? (ring === 0 ? 'rgba(253, 224, 71, 0.42)' : 'rgba(251, 191, 36, 0.32)')
+              : (ring === 0 ? 'rgba(103, 232, 249, 0.44)' : 'rgba(244, 114, 182, 0.38)');
+            ctx.lineWidth = 1.45;
             ctx.beginPath();
-            ctx.arc(0, 0, isGoldMythic ? (ring === 0 ? 42 : 35) : (ring === 0 ? 49 : 41), 0, Math.PI * 2);
+            ctx.arc(0, 0, isGoldMythic ? (ring === 0 ? 44 : 36) : (ring === 0 ? 54 : 43), 0, Math.PI * 2);
             ctx.stroke();
             ctx.restore();
           }
           for (let i = 0; i < 6; i++) {
-            const angle = i * (Math.PI / 3) + t * 0.26;
-            const px = Math.cos(angle) * 46;
-            const py = Math.sin(angle) * 26;
-            drawRainbowStarSparkle(ctx, px, py, i % 2 === 0 ? 2.1 : 1.55, t * 0.8 + i, isGoldMythic ? 42 + i * 6 : 185 + i * 28, 0.68);
+            const angle = i * (Math.PI / 3) + t * 0.28;
+            const px = Math.cos(angle) * (isGoldMythic ? 40 : 50);
+            const py = Math.sin(angle) * (isGoldMythic ? 23 : 28);
+            drawRainbowStarSparkle(ctx, px, py, i % 2 === 0 ? 2.2 : 1.6, t * 0.8 + i, isGoldMythic ? 44 + (i % 3) * 5 : 185 + i * 28, isGoldMythic ? 0.72 : 0.76);
           }
           ctx.restore();
         }
@@ -1316,7 +1366,7 @@ export class Fish {
         drawAura(ctx, t, '#e8bb60', 52, 0.68, '#fff0be');
       }
     }
-    if (isLegendary && !isHooked && !this.isAquarium && !this._inTank) {
+    if (isLegendary && !isMythicFish && !isGodFish && !isHooked && !this.isAquarium && !this._inTank) {
       ctx.save();
       if (!hideRainbow) for (let i = 0; i < 3; i++) {
         const angle = i * 2.1 + this.auraTime * .12;

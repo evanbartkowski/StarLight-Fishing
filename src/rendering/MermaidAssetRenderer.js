@@ -354,54 +354,51 @@ function drawMeshAnimatedMermaid(ctx, sprite, cfg, t, reduced, effort = 1) {
   const hairPhase = reduced ? 0 : t * (rig.hairSpeed || 1.10) * (0.9 + 0.1 * clampedEffort);
   const armPhase = reduced ? 0 : t * (rig.armSpeed || 1.15) * (0.9 + 0.1 * clampedEffort);
 
-  // Serene whole-body buoyancy glide coupled gently to the dolphin kick — zero jitter or vertical squash
-  const bob = reduced ? 0 : Math.sin(phase - 0.65) * (rig.torsoBob || 1.35);
-  const torsoPitch = reduced ? 0 : Math.cos(phase - 0.55) * (rig.torsoPitch || 0.022);
+  // Serene whole-body horizontal poise — zero vertical jitter or bouncing against the world depth transform
+  const torsoPitch = reduced ? 0 : Math.cos(phase * 0.65 - 0.4) * Math.min(0.012, rig.torsoPitch ?? 0.008);
   const halfW = dw * 0.5;
   const halfH = dh * 0.5;
   const ox = cfg.offsetX || 0;
-  const oy = (cfg.offsetY || 0) + bob;
+  const oy = cfg.offsetY || 0;
 
   const smoothstep = (x) => {
     const c = Math.max(0, Math.min(1, x));
     return c * c * (3 - 2 * c);
   };
 
-  // Tail + subtle silky waist-cloth drape motion (vanishes smoothly with zero slope at headStartU)
+  // Tail + silky waist-fin drape motion (vanishes with zero value AND zero slope at headStartU)
   const tailOffset = (u) => {
     if (reduced || u >= headStartU) return { dx: 0, dy: 0 };
-    // Primary smooth traveling dolphin kick from hips (tailEndU) to fluke tips (0)
     let dy = 0;
     let dx = 0;
     if (u < tailEndU) {
-      const norm = (tailEndU - u) / Math.max(0.01, tailEndU); // 0 at hips -> 1 at fluke tip
-      const env = smoothstep(norm) * Math.pow(norm, 0.78);
+      const norm = (tailEndU - u) / Math.max(0.01, tailEndU);
+      const env = smoothstep(norm) * Math.pow(norm, 0.82);
       const amp = (rig.tailAmp || 4.5) + ((rig.flukeAmp || 7.8) - (rig.tailAmp || 4.5)) * norm;
-      const wave = Math.sin(phase - norm * 3.5);
+      const wave = Math.sin(phase - norm * 3.3);
       dy += wave * amp * env;
-      // Gentle natural foreshortening toward hips at kick peaks
-      dx += Math.abs(wave) * 1.1 * env;
+      dx += Math.abs(wave) * 0.95 * env;
     }
-    // Delicate trailing silk/waist-fin flutter across hip drape (0.42 .. headStartU), zero at boundaries
-    if (u >= 0.42 && u < headStartU) {
-      const cu = (u - 0.42) / Math.max(0.01, headStartU - 0.42);
-      const clothEnv = Math.sin(cu * Math.PI);
-      const clothAmp = rig.clothAmp || 1.4;
-      dy += Math.sin(phase - 0.85 - cu * 1.6) * clothAmp * clothEnv;
+    // Flowing translucent waist-drape silk ripple across hips (0.40 .. headStartU)
+    if (u >= 0.40 && u < headStartU) {
+      const cu = (u - 0.40) / Math.max(0.01, headStartU - 0.40);
+      const clothEnv = Math.sin(cu * Math.PI) * Math.sin(cu * Math.PI);
+      const clothAmp = rig.clothAmp || 2.1;
+      dy += (Math.sin(phase * 1.05 - cu * 2.2) * 0.72 + Math.cos(hairPhase * 0.85 - cu * 1.4) * 0.28) * clothAmp * clothEnv;
     }
     return { dx, dy };
   };
 
-  // Trailing hair motion strictly behind her head (u < hairEndU), seamlessly anchored to 0 at hairEndU
+  // Multi-harmonic living hair current strictly behind her head (u < hairEndU)
   const hairOffset = (u) => {
     if (reduced || u >= hairEndU) return { dx: 0, dy: 0 };
     const span = Math.max(0.08, hairEndU - hairStartU);
     const norm = Math.max(0, Math.min(1, (hairEndU - u) / span));
-    const env = smoothstep(norm) * Math.pow(norm, 0.7);
-    const amp = rig.hairAmp || 3.4;
+    const env = smoothstep(norm) * Math.pow(norm, 0.72);
+    const amp = Math.min(3.2, rig.hairAmp || 3.2);
     return {
-      dx: Math.cos(hairPhase - norm * 2.2) * amp * 0.32 * env,
-      dy: (Math.sin(hairPhase - norm * 2.8) * amp + Math.cos(hairPhase * 0.62 + norm * 1.3) * amp * 0.28) * env,
+      dx: (Math.cos(hairPhase - norm * 2.1) * 0.30 + Math.sin(hairPhase * 0.55 - norm) * 0.12) * amp * env,
+      dy: (Math.sin(hairPhase - norm * 2.9) * 0.80 + Math.cos(hairPhase * 1.65 - norm * 4.1) * 0.24) * amp * env,
     };
   };
 
@@ -410,29 +407,37 @@ function drawMeshAnimatedMermaid(ctx, sprite, cfg, t, reduced, effort = 1) {
     if (reduced || u <= headEndU) return { dx: 0, dy: 0 };
     const norm = Math.max(0, Math.min(1, (u - headEndU) / Math.max(0.05, 1 - headEndU)));
     const env = smoothstep(norm);
-    const amp = rig.armAmp || 2.3;
+    const amp = rig.armAmp || 2.0;
     return {
-      dx: Math.cos(armPhase - norm * 1.1) * amp * 0.22 * env,
-      dy: Math.sin(armPhase - norm * 1.4 + 0.5) * amp * env,
+      dx: Math.cos(armPhase - norm * 1.1) * amp * 0.20 * env,
+      dy: Math.sin(armPhase - norm * 1.35 + 0.4) * amp * env,
     };
   };
 
   ctx.save();
   ctx.translate(ox, oy);
-  // Sleek sideways swimming trim: slight horizontal streamline and forward glide pitch
-  ctx.rotate(torsoPitch - 0.07);
-  ctx.scale(1.04, 0.91);
+  ctx.rotate(torsoPitch - 0.05);
+  ctx.scale(1.01, 0.90);
   ctx.imageSmoothingEnabled = true;
   if ('imageSmoothingQuality' in ctx) ctx.imageSmoothingQuality = 'high';
 
-  const overlapSrc = 1.5;
-  const overlapDst = 0.6;
+  const overlapSrc = 1.6;
+  const overlapDst = 0.85;
 
-  // 1) Rear tail, waist-drape & flowing back hair (20 smooth strips across 0 .. headStartU)
-  const rearSlices = 20;
+  // Shear-continuous strip helper: keeps adjacent left/right edges mathematically locked with zero vertical stair-stepping!
+  const drawShearStrip = (sx, sy, sW, sH, xLeft, yCenter, dW, dH, midOff, slopeY) => {
+    ctx.save();
+    ctx.transform(1, slopeY, 0, 1, xLeft + midOff.dx, yCenter + midOff.dy);
+    ctx.drawImage(sprite, sx, sy, sW, sH, 0, -dH * 0.5, dW, dH);
+    ctx.restore();
+  };
+
+  // 1) Rear tail, flowing silk waist-drape & multi-harmonic back hair (32 seamless shear strips across 0 .. headStartU)
+  const rearSlices = Math.max(24, Math.min(40, rig.slices || 32));
   const vSplit = hr.vSplit || 0.44;
-  const splitSrcY = Math.round(vSplit * sh);
+  const splitSrcY = vSplit * sh;
   const splitDstY = -halfH + vSplit * dh;
+  const upperH = splitDstY + halfH;
   const lowerH = halfH - splitDstY;
 
   for (let i = 0; i < rearSlices; i++) {
@@ -444,56 +449,32 @@ function drawMeshAnimatedMermaid(ctx, sprite, cfg, t, reduced, effort = 1) {
     const sxEnd = Math.min(sw, u1 * sw + overlapSrc);
     const sWidth = Math.max(1, sxEnd - sx);
 
-    const dx = -halfW + u0 * dw - (i > 0 ? overlapDst : 0);
+    const xBase = -halfW + u0 * dw;
+    const dx = xBase - (i > 0 ? overlapDst : 0);
     const dxEnd = -halfW + u1 * dw + overlapDst;
     const dWidth = Math.max(0.5, dxEnd - dx);
+    const stripSpan = Math.max(1, (u1 - u0) * dw);
 
     const inHairZone = !reduced && uMid >= hairStartU && uMid < hairEndU;
 
     if (inHairZone) {
-      // Upper flowing back hair sub-slice (strictly behind head/face)
-      const hOff = hairOffset(uMid);
-      const hPrev = hairOffset(Math.max(hairStartU, u0));
-      const hNext = hairOffset(Math.min(hairEndU, u1));
-      const hTilt = Math.atan2(hNext.dy - hPrev.dy, Math.max(2, dWidth)) * 0.28;
-      ctx.save();
-      ctx.translate(dx + dWidth * 0.5 + hOff.dx, (-halfH + splitDstY) * 0.5 + hOff.dy);
-      ctx.rotate(hTilt);
-      ctx.drawImage(
-        sprite,
-        sx, 0, sWidth, splitSrcY + 2,
-        -dWidth * 0.5, -(splitDstY + halfH) * 0.5, dWidth, (splitDstY + halfH) + 0.5,
-      );
-      ctx.restore();
+      const hMid = hairOffset(uMid);
+      const h0 = hairOffset(u0);
+      const h1 = hairOffset(u1);
+      const hSlope = Math.max(-0.32, Math.min(0.32, (h1.dy - h0.dy) / stripSpan));
+      drawShearStrip(sx, 0, sWidth, splitSrcY + 2, dx, -halfH + upperH * 0.5, dWidth, upperH + 0.6, hMid, hSlope);
 
-      // Lower tail & waist-cloth sub-slice
-      const tOff = tailOffset(uMid);
+      const tMid = tailOffset(uMid);
       const t0 = tailOffset(u0);
       const t1 = tailOffset(u1);
-      const tilt = Math.atan2(t1.dy - t0.dy, Math.max(2, dWidth)) * 0.34;
-      ctx.save();
-      ctx.translate(dx + dWidth * 0.5 + tOff.dx, splitDstY + lowerH * 0.5 + tOff.dy);
-      ctx.rotate(tilt);
-      ctx.drawImage(
-        sprite,
-        sx, Math.max(0, splitSrcY - 1), sWidth, sh - Math.max(0, splitSrcY - 1),
-        -dWidth * 0.5, -lowerH * 0.5, dWidth, lowerH + 0.5,
-      );
-      ctx.restore();
+      const tSlope = Math.max(-0.34, Math.min(0.34, (t1.dy - t0.dy) / stripSpan));
+      drawShearStrip(sx, Math.max(0, splitSrcY - 1), sWidth, sh - Math.max(0, splitSrcY - 1), dx, splitDstY + lowerH * 0.5, dWidth, lowerH + 0.6, tMid, tSlope);
     } else {
-      const tOff = tailOffset(uMid);
+      const tMid = tailOffset(uMid);
       const t0 = tailOffset(u0);
       const t1 = tailOffset(u1);
-      const tilt = Math.atan2(t1.dy - t0.dy, Math.max(2, dWidth)) * 0.38;
-      ctx.save();
-      ctx.translate(dx + dWidth * 0.5 + tOff.dx, tOff.dy);
-      if (tilt) ctx.rotate(tilt);
-      ctx.drawImage(
-        sprite,
-        sx, 0, sWidth, sh,
-        -dWidth * 0.5, -halfH, dWidth, dh,
-      );
-      ctx.restore();
+      const tSlope = Math.max(-0.36, Math.min(0.36, (t1.dy - t0.dy) / stripSpan));
+      drawShearStrip(sx, 0, sWidth, sh, dx, 0, dWidth, dh, tMid, tSlope);
     }
   }
 
@@ -510,8 +491,8 @@ function drawMeshAnimatedMermaid(ctx, sprite, cfg, t, reduced, effort = 1) {
     );
   }
 
-  // 3) Outstretched Front Arm & Hand (6 smooth strips across headEndU .. 1.0 pivoting naturally from shoulder)
-  const armSlices = 6;
+  // 3) Outstretched Front Arm & Hand (8 shear-locked strips pivoting seamlessly from shoulder)
+  const armSlices = 8;
   const armSpan = 1 - headEndU;
   for (let i = 0; i < armSlices; i++) {
     const u0 = headEndU + (i / armSlices) * armSpan;
@@ -525,21 +506,13 @@ function drawMeshAnimatedMermaid(ctx, sprite, cfg, t, reduced, effort = 1) {
     const dx = -halfW + u0 * dw - overlapDst;
     const dxEnd = -halfW + u1 * dw + (i < armSlices - 1 ? overlapDst : 0);
     const dWidth = Math.max(0.5, dxEnd - dx);
+    const stripSpan = Math.max(1, (u1 - u0) * dw);
 
-    const aOff = armOffset(uMid);
+    const aMid = armOffset(uMid);
     const a0 = armOffset(u0);
     const a1 = armOffset(u1);
-    const aTilt = Math.atan2(a1.dy - a0.dy, Math.max(2, dWidth)) * 0.30;
-
-    ctx.save();
-    ctx.translate(dx + dWidth * 0.5 + aOff.dx, aOff.dy);
-    if (aTilt) ctx.rotate(aTilt);
-    ctx.drawImage(
-      sprite,
-      sx, 0, sWidth, sh,
-      -dWidth * 0.5, -halfH, dWidth, dh,
-    );
-    ctx.restore();
+    const aSlope = Math.max(-0.28, Math.min(0.28, (a1.dy - a0.dy) / stripSpan));
+    drawShearStrip(sx, 0, sWidth, sh, dx, 0, dWidth, dh, aMid, aSlope);
   }
 
   ctx.restore();
@@ -710,26 +683,39 @@ export function drawAssetMermaid(ctx, species, time = 0, fish = null) {
       const tailTint = fish?.tailColor || cfg?.baseTailHex || design.fin || '#7dd3fc';
       const wavePhase = t * (cfg?.rig?.waveSpeed || 1.85) * effort;
 
-      // Soft translucent water-current ribbon trailing gracefully from fluke & hair tips
+      // Soft translucent flowing water-silk ribbons & gossamer hair-strands behind her head, waist & fluke
       ctx.save();
       ctx.lineCap = 'round';
       ctx.strokeStyle = tailTint;
-      ctx.globalAlpha = 0.24;
-      ctx.lineWidth = 1.6;
-      const tailY = Math.sin(wavePhase - 3.6) * 5.2;
+      ctx.globalAlpha = 0.28;
+      ctx.lineWidth = 1.5;
+      const tailY = Math.sin(wavePhase - 3.6) * 4.2;
       ctx.beginPath();
-      ctx.moveTo(-54, 4 + tailY * 0.7);
-      ctx.quadraticCurveTo(-63, 4 - tailY * 0.5, -70, 5 + tailY * 0.35);
+      ctx.moveTo(-48, 4 + tailY * 0.7);
+      ctx.quadraticCurveTo(-56, 3 - tailY * 0.5, -63, 5 + tailY * 0.35);
       ctx.stroke();
 
-      ctx.strokeStyle = ribbonCol;
+      // Flowing silk waist-fin veil curling gently beneath the hips
+      const waistY = Math.sin(wavePhase * 0.95 - 1.6) * 3.0;
+      ctx.strokeStyle = tailTint;
       ctx.globalAlpha = 0.22;
-      ctx.lineWidth = 1.3;
-      const hairY = Math.sin(t * 1.42 - 2.6) * 3.8;
+      ctx.lineWidth = 1.4;
       ctx.beginPath();
-      ctx.moveTo(-26, -15 + hairY * 0.7);
-      ctx.quadraticCurveTo(-40, -18 - hairY * 0.5, -52, -13 + hairY * 0.45);
+      ctx.moveTo(4, 10);
+      ctx.bezierCurveTo(-12, 16 + waistY * 0.4, -24, 14 - waistY * 0.5, -34, 17 + waistY * 0.35);
       ctx.stroke();
+
+      // Cascading multi-strand hair ribbons trailing fluidly from her crown
+      for (let h = 0; h < 2; h++) {
+        ctx.strokeStyle = ribbonCol;
+        ctx.globalAlpha = h === 0 ? 0.28 : 0.19;
+        ctx.lineWidth = h === 0 ? 1.4 : 1.05;
+        const hairY = Math.sin(t * (1.28 + h * 0.32) - 2.3 - h * 0.9) * (3.2 + h * 0.9);
+        ctx.beginPath();
+        ctx.moveTo(-20 - h * 4, -13 + h * 4 + hairY * 0.4);
+        ctx.bezierCurveTo(-34, -17 + h * 4 - hairY * 0.5, -45, -11 + h * 5 + hairY * 0.55, -54 - h * 3, -14 + h * 5 - hairY * 0.35);
+        ctx.stroke();
+      }
 
       // Tiny buoyant pearl-bubbles released gently from her tail kick
       for (let b = 0; b < 3; b++) {

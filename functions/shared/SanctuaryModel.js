@@ -337,8 +337,10 @@ export function sanctuaryRewardProfile(item){
  const baseRank=({common:0,uncommon:1,rare:2,epic:3,legendary:4,mythic:5})[rarity]||0;
  const rank=meta.isGodTier?6:meta.isMythic?Math.max(5,baseRank):baseRank;
  const realm=meta.archived?1:clamp(Math.floor(meta.zone||1),1,7);
- const gemChance=Math.min(.45,Number((.04*(1+(realm-1)*.35)*(1+Math.max(0,rank-4)*.25)).toFixed(4)));
- return{rarity,realm,speciesId:meta.id,name:meta.name,gems:1+Math.floor((realm-1)/3),gemChance};
+ const baseLegendGems=1+Math.floor((realm-1)/3);
+ const gems=meta.isGodTier?(baseLegendGems+3):meta.isMythic?(baseLegendGems+2):baseLegendGems;
+ const gemChance=Math.min(.55,Number((.04*(1+(realm-1)*.35)*(1+Math.max(0,rank-4)*.35)).toFixed(4)));
+ return{rarity,realm,speciesId:meta.id,name:meta.name,gems,gemChance};
 }
 
 function generateRewards(snapshot, state, now, options) {

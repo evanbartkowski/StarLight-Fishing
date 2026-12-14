@@ -51,10 +51,11 @@ export class CompanionSystem {
         if (!recovery) {
           const existingRaw = this.storage.getItem(key);
           const sess = this.accounts.cloudSession;
-          if (!existingRaw || !sess || sess.snapshot !== existingRaw || JSON.stringify(this.save.data) !== existingRaw) {
-            this.save.save();
+          const alreadySynced = Boolean(sess && !sess.busy && existingRaw && sess.snapshot === existingRaw && JSON.stringify(this.save.data) === existingRaw);
+          if (!alreadySynced) {
+            if (!existingRaw || JSON.stringify(this.save.data) !== existingRaw) this.save.save();
+            await this.accounts.syncCloudSave();
           }
-          await this.accounts.syncCloudSave();
         }
         if (this.ensureIdentity() !== key || this.generation !== generation) return null;
         if (action === 'collect') {
@@ -79,11 +80,16 @@ export class CompanionSystem {
       if (this.ensureIdentity() !== key || this.generation !== generation) return null;
       if (!state || !['locked', 'box', 'egg', 'bonded'].includes(state.phase) || (state.phase === 'bonded' && !companionVariant(state.variantId))) throw new Error('Your companion could not be verified. Reconnect and try again.');
       this.state = state; this.verified = true; this.error = '';
+      const prevAch = (this.save.data.unlockedAchievements || []).length;
       if (typeof this.save.checkAchievements === 'function') {
         this.save._batchSave = true;
         try { this.save.checkAchievements(); } finally { this.save._batchSave = false; }
       }
-      this.save.save();
+      if (action !== 'collect' || (this.save.data.unlockedAchievements || []).length !== prevAch || this.preview) {
+        this.save.save();
+      } else if (this.accounts.cloudSession?.snapshot) {
+        try { this.storage.setItem(key, this.accounts.cloudSession.snapshot); this.save.onProgressionChange?.(); } catch {}
+      }
       const awaitingMilestoneSync = (state.phase === 'locked' && this.save.data.level >= 25) || (state.phase === 'egg' && this.save.data.level >= 35);
       this.nextSync = Date.now() + (awaitingMilestoneSync ? 2500 : 60000);
       this.onChange?.(state);

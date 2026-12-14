@@ -128,14 +128,22 @@ export const CAVERN_STYLES_BY_REALM = Object.freeze(
 );
 
 export const CAVE_JOURNAL_PAGES = Object.freeze([
-  { id: 'page_1', num: 1, chapter: 1, title: 'I. The Opening Under the Reef', summary: 'Captain Veren logs a singing rift beneath Dawnkissed Shores where living opals pulse against tides.', body: 'Captain Veren logs a singing rift beneath Dawnkissed Shores where living opals pulse against tides.' },
-  { id: 'page_2', num: 2, chapter: 2, title: 'II. Lanterns Without Wicks', summary: 'In the phosphorescent dark, crystal veins awaken when brushed—lighting up shy lantern fish in stone alcoves.', body: 'In the phosphorescent dark, crystal veins awaken when brushed—lighting up shy lantern fish in stone alcoves.' },
-  { id: 'page_3', num: 3, chapter: 3, title: 'III. Gems That Bite Back', summary: 'Warning scribbled in charcoal: not every sunken crown inside the caves is gold. Look closely before the claw moves.', body: 'Warning scribbled in charcoal: not every sunken crown inside the caves is gold. Look closely before the claw moves.' },
-  { id: 'page_4', num: 4, chapter: 4, title: 'IV. Guardians of the Stone Shelves', summary: 'Carnivorous pitcher-vines, territorial stone crabs, and ancient clams whose pearly mouths open and snap shut by tide-rhythm.', body: 'Carnivorous pitcher-vines, territorial stone crabs, and ancient clams whose pearly mouths open and snap shut by tide-rhythm.' },
-  { id: 'page_5', num: 5, chapter: 5, title: 'V. Chambers Beyond the Sky-Sea', summary: 'Even Cloudstone cisterns hold roots and echoing water—each sea hides a deeper twin of the one above it.', body: 'Even Cloudstone cisterns hold roots and echoing water—each sea hides a deeper twin of the one above it.' },
-  { id: 'page_6', num: 6, chapter: 6, title: 'VI. Nests of Warmth', summary: 'Resting in sheltered coral eddies are pearlescent eggs untouched for centuries, humming faintly for a warm sanctuary.', body: 'Resting in sheltered coral eddies are pearlescent eggs untouched for centuries, humming faintly for a warm sanctuary.' },
-  { id: 'page_7', num: 7, chapter: 7, title: 'VII. Heart Beneath Eternity', summary: 'When every cavern floor is charted and its echoes answered, the sea itself remembers its first explorer.', body: 'When every cavern floor is charted and its echoes answered, the sea itself remembers its first explorer.' },
+  { id: 'page_1', realm: 1, realmName: 'Dawnkissed Shores', num: 1, chapter: 1, title: 'I. The Opening Under the Reef', summary: 'Captain Veren logs a singing rift beneath Dawnkissed Shores where living opals pulse against tides.', body: 'Captain Veren logs a singing rift beneath Dawnkissed Shores where living opals pulse against the sunlit stone.' },
+  { id: 'page_2', realm: 2, realmName: 'Stellara Expanse', num: 2, chapter: 2, title: 'II. Lanterns Without Wicks', summary: 'In the Stellara depths, crystal veins awaken when brushed—lighting up shy lantern fish in stone alcoves.', body: 'In the Stellara depths, bioluminescent crystal veins awaken when brushed—lighting up shy lantern fish in carved alcoves.' },
+  { id: 'page_3', realm: 3, realmName: 'Astral Shimmerfall', num: 3, chapter: 3, title: 'III. Gems That Bite Back', summary: 'Warning scribbled in charcoal beneath Astral Shimmerfall: not every sunken crown in the caves is gold.', body: 'Warning scribbled in charcoal beneath Astral Shimmerfall: not every sunken crown inside the caves is harmless gold—watch closely before the claw moves.' },
+  { id: 'page_4', realm: 4, realmName: 'Forgotten Throne of Atlantis', num: 4, chapter: 4, title: 'IV. Guardians of the Stone Shelves', summary: 'Ancient Atlantean vaults conceal pitcher-vines, stone crabs, and giant clams opening by tide-rhythm.', body: 'Sunken marble vaults hold carnivorous pitcher-vines, territorial stone crabs, and ancient clams whose pearly jaws open to a hidden rhythm.' },
+  { id: 'page_5', realm: 5, realmName: 'Divine Aether Sea', num: 5, chapter: 5, title: 'V. Chambers Beyond the Sky-Sea', summary: 'Even Cloudstone cisterns hold roots and echoing water—each sea hides a deeper twin beneath its waves.', body: 'Even Cloudstone sky-cisterns shelter drifting roots and echoing grotto water—every realm hides a deeper twin beneath its tides.' },
+  { id: 'page_6', realm: 6, realmName: 'Hellfire Abyss', num: 6, chapter: 6, title: 'VI. Nests of Warmth', summary: 'Resting in sheltered thermal eddies of Hellfire Abyss are pearlescent eggs untouched for centuries.', body: 'Resting beside basalt thermal eddies in the Hellfire Abyss are pearlescent eggs untouched for centuries, pulsing with quiet warmth.' },
+  { id: 'page_7', realm: 7, realmName: 'Eternal Horizon', num: 7, chapter: 7, title: 'VII. Heart Beneath Eternity', summary: 'When all seven realm journals are reunited beneath the Horizon, every cavern current opens to the explorer.', body: 'When all seven realm journals are reunited beneath the Eternal Horizon, the sea itself remembers its first explorer and guides their hook toward hidden wealth.' },
 ]);
+
+export const CAVE_JOURNAL_PERK = Object.freeze({
+  id: 'explorer_chart',
+  name: "Forgotten Explorer's Chart",
+  summary: '+12% sale gold on all catches & +15% rare & crate discovery luck',
+  saleMult: 1.12,
+  rareMult: 1.15,
+});
 
 export const CAVE_MASTERY_REWARDS = Object.freeze({
   hullId: 'cavern_geode',

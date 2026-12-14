@@ -1,6 +1,6 @@
 // GemPassPopup.js — Gacha-style daily login reward dialog for the 30-Day Monthly Gem Pass.
 import { MONTHLY_GEM_PASS, monthlyGemPassStatus } from '../../functions/shared/MonthlyGemPass.js';
-import { monthlyPassArtwork } from '../rendering/EmporiumCrateArt.js';
+import { monthlyPassArtwork, gemBadgeSvg } from '../rendering/EmporiumCrateArt.js';
 import { soundManager } from '../audio/SoundManager.js';
 
 const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -81,7 +81,7 @@ export function openGemPassPopup(shop, { auto = false } = {}) {
       <div class="gem-pass-crest-wrap">
         ${monthlyPassArtwork('daily_popup')}
         <div class="gem-pass-reward-pill ${status.claimedToday ? 'is-claimed' : ''}" id="gem-pass-reward-pill">
-          <span class="gem-pass-reward-amount">◈ +${status.dailyGems}</span>
+          <span class="gem-pass-reward-amount">${gemBadgeSvg('emp-gem-ico')} +${status.dailyGems}</span>
           <span class="gem-pass-reward-label">${status.claimedToday ? 'Collected Today' : 'Daily Starlight Gems'}</span>
         </div>
       </div>
@@ -101,7 +101,7 @@ export function openGemPassPopup(shop, { auto = false } = {}) {
         </div>
         <div class="gem-pass-stat">
           <span>Total Gems Earned</span>
-          <strong id="gem-pass-earned">◈ ${count(status.totalGemsEarned)}</strong>
+          <strong id="gem-pass-earned">${gemBadgeSvg('emp-gem-ico')} ${count(status.totalGemsEarned)}</strong>
         </div>
         <div class="gem-pass-stat">
           <span>${status.active ? 'Expires' : 'Status'}</span>
@@ -192,7 +192,7 @@ export function openGemPassPopup(shop, { auto = false } = {}) {
           soundManager.playUpgrade();
           dialog.classList.add('is-celebrating');
           if (burst && !reducedMotion) {
-            burst.innerHTML = `<div class="gem-pass-float-gain">+${gained} ◈</div>`
+            burst.innerHTML = `<div class="gem-pass-float-gain">+${gained} ${gemBadgeSvg('emp-gem-ico')}</div>`
               + Array.from({ length: 16 }, (_, i) => `<span class="gem-pass-spark" style="--i:${i}">✧</span>`).join('');
           }
           if (rewardPill) {
@@ -206,7 +206,7 @@ export function openGemPassPopup(shop, { auto = false } = {}) {
           statusCopy.textContent = 'Today’s Starlight Gems have already been collected.';
         }
 
-        if (earnedEl) earnedEl.textContent = `◈ ${count(updated.totalGemsEarned)}`;
+        if (earnedEl) earnedEl.innerHTML = `${gemBadgeSvg('emp-gem-ico')} ${count(updated.totalGemsEarned)}`;
         if (remEl) remEl.textContent = `${updated.remainingDays} ${updated.remainingDays === 1 ? 'day' : 'days'}`;
         tickCountdown();
 

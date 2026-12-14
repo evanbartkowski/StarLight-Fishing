@@ -594,26 +594,32 @@ function handlePointerDown(e) {
         if (gift) {
           const extras = [];
           let bonusGold = gift.value || 0;
-          if (gift.gems) {
-            save.addGems(gift.gems);
-            extras.push(`+${gift.gems} 💎 Gem${gift.gems > 1 ? 's' : ''}`);
-          }
-          if (gift.crateRank) {
-            const crateDef = CRATE_RANKS.find(c => c.rank === gift.crateRank) || CRATE_RANKS[0];
-            if (save.addItemToInventory({ ...crateDef, isCrate: true, category: 'crate', crateRank: crateDef.rank, value: 0 })) {
-              extras.push(`+${crateDef.name}`);
-            } else {
-              bonusGold += crateDef.rank * 400;
+          save._batchSave = true;
+          try {
+            if (gift.gems) {
+              save.addGems(gift.gems);
+              extras.push(`+${gift.gems} 💎 Gem${gift.gems > 1 ? 's' : ''}`);
             }
-          }
-          if (gift.treasure) {
-            if (save.addItemToInventory(gift.treasure)) {
-              extras.push(`+${gift.treasure.name}`);
-            } else {
-              bonusGold += gift.treasure.value || 300;
+            if (gift.crateRank) {
+              const crateDef = CRATE_RANKS.find(c => c.rank === gift.crateRank) || CRATE_RANKS[0];
+              if (save.addItemToInventory({ ...crateDef, isCrate: true, category: 'crate', crateRank: crateDef.rank, value: 0 })) {
+                extras.push(`+${crateDef.name}`);
+              } else {
+                bonusGold += crateDef.rank * 400;
+              }
             }
+            if (gift.treasure) {
+              if (save.addItemToInventory(gift.treasure)) {
+                extras.push(`+${gift.treasure.name}`);
+              } else {
+                bonusGold += gift.treasure.value || 300;
+              }
+            }
+            save.addCoins(bonusGold);
+          } finally {
+            save._batchSave = false;
           }
-          save.addCoins(bonusGold);
+          save.save();
           soundManager.playCoin();
           particles.emitSparkles?.(oceanWorld.boat.x - 20, oceanWorld.boat.y - 25, 22, '#fde047');
           const summary = [`+$${bonusGold.toLocaleString()} gold`, ...extras].join(' · ');

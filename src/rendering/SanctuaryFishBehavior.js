@@ -7,16 +7,16 @@ const hash = text => {
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 const profiles = {
-  seahorse: { family: 'seahorse', kinds: ['inspect', 'explore', 'hover', 'rest'], speed: 28, school: 0 },
-  jelly: { family: 'jelly', kinds: ['pulse', 'hover', 'rise'], speed: 21, school: 0.35 },
-  hunter: { family: 'hunter', kinds: ['explore', 'burst', 'glide'], speed: 56, school: 0.15 },
-  leviathan: { family: 'leviathan', kinds: ['glide', 'explore', 'glide'], speed: 30, school: 0.1 },
-  enchanted: { family: 'enchanted', kinds: ['glide', 'explore', 'inspect', 'play'], speed: 34, school: 0 },
-  ray: { family: 'ray', kinds: ['glide', 'rest', 'explore'], speed: 34, school: 0.2 },
-  bottom: { family: 'bottom', kinds: ['forage', 'inspect', 'rest'], speed: 25, school: 0 },
-  turtle: { family: 'turtle', kinds: ['glide', 'inspect', 'rest'], speed: 27, school: 0 },
-  octopus: { family: 'octopus', kinds: ['inspect', 'forage', 'rest', 'explore'], speed: 26, school: 0 },
-  school: { family: 'school', kinds: ['school-pass', 'play', 'explore', 'burst'], speed: 40, school: 1 },
+  seahorse: { family: 'seahorse', kinds: ['hitch', 'inspect', 'hover', 'rest', 'explore'], speed: 28, school: 0 },
+  jelly: { family: 'jelly', kinds: ['pulse', 'rise', 'drift', 'hover'], speed: 22, school: 0.35 },
+  hunter: { family: 'hunter', kinds: ['figure8', 'burst', 'explore', 'glide'], speed: 56, school: 0.15 },
+  leviathan: { family: 'leviathan', kinds: ['glide', 'soar', 'explore'], speed: 30, school: 0.1 },
+  enchanted: { family: 'enchanted', kinds: ['arch_glide', 'inspect', 'serene_hover', 'play'], speed: 33, school: 0 },
+  ray: { family: 'ray', kinds: ['soar', 'skim', 'glide', 'rest'], speed: 35, school: 0.2 },
+  bottom: { family: 'bottom', kinds: ['forage', 'burrow_peek', 'inspect', 'rest'], speed: 25, school: 0 },
+  turtle: { family: 'turtle', kinds: ['breach', 'glide', 'inspect', 'rest'], speed: 28, school: 0 },
+  octopus: { family: 'octopus', kinds: ['ink_jet', 'forage', 'inspect', 'explore'], speed: 29, school: 0 },
+  school: { family: 'school', kinds: ['figure8', 'curious_glass', 'school-pass', 'play', 'explore'], speed: 40, school: 1 },
 };
 
 export function fishBehaviorProfile(actor) {
@@ -137,7 +137,7 @@ export function fishBehavior(actor, actors, t, w, h, { reduced = false, feeding 
   const decorWorldY = Number.isFinite(b.decorY) ? clamp(ty + b.decorY * th - Math.min(54, th * 0.14), minY + 10, maxY - 10) : null;
 
   if (isMermaid) {
-    // Mermaids glide horizontally back and forth across wide graceful arcs inside the tank.
+    // Mermaids vary between wide arch glides, landmark curiosity, playful loops & tranquil mid-tank poise.
     const lapX = tx + tw * (b.lapEdge ?? edge);
     if (b.kind === 'play') {
       const p = actors.find(a => a.id === b.partner);
@@ -145,12 +145,63 @@ export function fishBehavior(actor, actors, t, w, h, { reduced = false, feeding 
       y = (p?.y || (ty + th * 0.46)) + Math.sin(phase * Math.PI * 2) * Math.min(18, safeH * 0.12);
       force = 21;
       speedScale = 0.96;
+    } else if (b.kind === 'inspect' && decorWorldX !== null) {
+      x = decorWorldX + Math.sin(phase * Math.PI * 2) * Math.min(36, safeW * 0.12);
+      y = Math.max(minY + 12, (decorWorldY ?? ty + th * 0.48) - 18);
+      force = 18;
+      speedScale = 0.78;
+    } else if (b.kind === 'serene_hover') {
+      x = clamp(actor.x + actor.cruiseDir * Math.min(54, safeW * 0.14), minX + 16, maxX - 16);
+      y = ty + th * (0.40 + (b.seed % 18) / 100) + Math.sin(phase * Math.PI * 2) * 8;
+      force = 14;
+      speedScale = 0.62;
     } else {
       x = lapX;
-      y = ty + th * (0.34 + (b.seed % 26) / 100) + Math.sin(phase * Math.PI * 2) * Math.min(18, safeH * 0.12);
+      y = ty + th * (0.34 + (b.seed % 26) / 100) + Math.sin(phase * Math.PI * 2) * Math.min(16, safeH * 0.11);
       force = 23;
       speedScale = 0.96;
     }
+  } else if (b.kind === 'figure8' || b.kind === 'soar') {
+    const theta = phase * Math.PI * 2 + (b.seed % 7);
+    const rx = safeW * (b.kind === 'soar' ? 0.36 : 0.28);
+    const ry = safeH * (b.kind === 'soar' ? 0.20 : 0.24);
+    x = tx + tw * 0.5 + Math.sin(theta) * rx;
+    y = ty + th * (0.48 + (b.seed % 14 - 7) / 100) + Math.sin(theta * 2) * ry * 0.55;
+    force = b.kind === 'soar' ? 22 : 20;
+    speedScale = b.kind === 'soar' ? 1.05 : 0.95;
+  } else if (b.kind === 'breach') {
+    // Sea turtles & surfaced curiosities swim gently up to peek near the top shimmer, then glide back down
+    x = tx + tw * (edge > 0.5 ? (0.3 + phase * 0.45) : (0.7 - phase * 0.45));
+    const surfacePeek = Math.sin(phase * Math.PI);
+    y = ty + th * (0.64 - surfacePeek * 0.42);
+    force = 19;
+    speedScale = 0.88;
+  } else if (b.kind === 'skim' || b.kind === 'burrow_peek') {
+    // Skims smoothly along seabed sand hills or settles briefly & hops over coral stones
+    x = tx + tw * (0.16 + ((phase + (b.seed % 5) * 0.18) % 0.72));
+    const hop = b.kind === 'burrow_peek' ? Math.max(0, Math.sin(phase * Math.PI * 3)) * 0.14 : Math.sin(phase * Math.PI * 2) * 0.05;
+    y = ty + th * (0.80 - hop);
+    force = 16;
+    speedScale = b.kind === 'burrow_peek' ? 0.65 : 0.82;
+  } else if (b.kind === 'hitch') {
+    // Seahorses drift toward tall stalks or glass corners and curl gently in place
+    x = (decorWorldX ?? (tx + tw * (0.22 + (b.seed % 56) / 100))) + Math.sin(t * 0.9 + b.seed) * 14;
+    y = (decorWorldY ?? (ty + th * 0.62)) + Math.cos(t * 0.7 + b.seed) * 12;
+    force = 14;
+    speedScale = 0.48;
+  } else if (b.kind === 'ink_jet') {
+    // Octopus/squid pauses cleanly then shoots across the diagonal like a jet burst
+    const jetWindow = phase > 0.35 && phase < 0.62;
+    x = tx + tw * (jetWindow ? (edge > 0.5 ? 0.82 : 0.18) : 0.5);
+    y = ty + th * (jetWindow ? 0.28 : 0.66);
+    force = jetWindow ? 38 : 12;
+    speedScale = jetWindow ? 1.55 : 0.45;
+  } else if (b.kind === 'curious_glass' || b.kind === 'drift') {
+    const waveA = phase * Math.PI * 2;
+    x = tx + tw * (0.28 + 0.44 * (0.5 + 0.5 * Math.cos(waveA + b.seed)));
+    y = ty + th * (0.42 + Math.sin(waveA * 1.5) * 0.20);
+    force = 16;
+    speedScale = 0.72;
   } else if (b.kind === 'rest') {
     // Gentle lazy drift near a decoration or mid-tank instead of stalling to a dead stop.
     const anchorX = decorWorldX ?? clamp(tx + tw * (0.28 + (b.seed % 45) / 100), minX + 20, maxX - 20);

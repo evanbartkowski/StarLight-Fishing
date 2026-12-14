@@ -519,7 +519,7 @@ export function drawRareEncounterCreature(ctx, species, primary, secondary, finC
       ctx.translate(0, bob + 3);
       ctx.scale(1.18, 1.18);
 
-      // 1. Rear walking legs (3 deep-shaded coral legs behind the conch & carapace)
+      // 1. Rear walking legs (3 articulated plated coral legs behind the conch & carapace)
       for (let i = 0; i < 3; i++) {
         const phase = Math.sin(t * 2.15 + i * 2.1 + 1.1);
         const hipX = 0 + i * 5.8;
@@ -528,8 +528,8 @@ export function drawRareEncounterCreature(ctx, species, primary, secondary, finC
         const kneeY = 18.8 + phase * 1.4;
         const tipX = hipX + 2.8 + phase * 2.3;
         const tipY = 27.6 + Math.max(0, -phase) * 1.8;
-        ctx.strokeStyle = '#7c2d12';
-        ctx.lineWidth = 3.5;
+        ctx.strokeStyle = '#431407';
+        ctx.lineWidth = 4.1;
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
         ctx.beginPath();
@@ -538,12 +538,16 @@ export function drawRareEncounterCreature(ctx, species, primary, secondary, finC
         ctx.lineTo(tipX, tipY);
         ctx.stroke();
         ctx.strokeStyle = '#9a3412';
-        ctx.lineWidth = 1.9;
+        ctx.lineWidth = 2.1;
         ctx.beginPath();
         ctx.moveTo(hipX, hipY);
         ctx.lineTo(kneeX, kneeY);
         ctx.lineTo(tipX, tipY);
         ctx.stroke();
+        ctx.fillStyle = '#fdba74';
+        ctx.beginPath();
+        ctx.arc(kneeX, kneeY, 1.05, 0, TAU);
+        ctx.fill();
       }
 
       // 2. Sculpted Grand Pearlescent Spiral Conch Shell (4 cascading whorls, barnacles, kelp & coral tufts)
@@ -613,36 +617,47 @@ export function drawRareEncounterCreature(ctx, species, primary, secondary, finC
       ctx.quadraticCurveTo(-2, -7.2, 11.5, -2.2);
       ctx.stroke();
 
-      // Sea-moss garlands, tiny pale barnacle clusters & pink coral sprig clinging to lower shell
-      ctx.fillStyle = 'rgba(20, 184, 166, 0.42)';
+      // Sea-moss garlands, living encrusting reef coral shelf, lacy kelp blades & hanging sea-anemone polyps
+      ctx.fillStyle = 'rgba(13, 148, 136, 0.55)';
       ctx.beginPath();
-      ctx.ellipse(-16, 15.0, 7.0, 2.4, 0.16, 0, TAU);
-      ctx.ellipse(-4.5, 17.6, 6.2, 2.2, -0.04, 0, TAU);
-      ctx.ellipse(5.5, 17.2, 4.2, 1.7, -0.15, 0, TAU);
+      ctx.ellipse(-16, 15.0, 7.6, 2.7, 0.16, 0, TAU);
+      ctx.ellipse(-4.5, 17.8, 6.8, 2.5, -0.04, 0, TAU);
+      ctx.ellipse(5.5, 17.2, 4.8, 2.0, -0.15, 0, TAU);
       ctx.fill();
-      // Gently swaying kelp tendrils hanging beneath the rear whorl
-      ctx.strokeStyle = '#0d9488';
-      ctx.lineWidth = 1.1;
-      for (let k = 0; k < 3; k++) {
-        const kx = -26 + k * 5.2;
-        const sway = Math.sin(t * 1.9 + k * 1.4) * 2.1;
+      // Gently swaying feathered kelp blades, pink sea-fan sprig & glowing anemones beneath lower conch hull
+      for (let k = 0; k < 4; k++) {
+        const kx = -28 + k * 6.2;
+        const sway = Math.sin(t * 1.85 + k * 1.3) * 2.2;
+        ctx.strokeStyle = k % 2 === 0 ? '#0f766e' : '#14b8a6';
+        ctx.lineWidth = 1.5;
         ctx.beginPath();
-        ctx.moveTo(kx, 14.5 + (k === 1 ? 1.2 : 0));
-        ctx.quadraticCurveTo(kx - 1.5 + sway * 0.5, 19.5, kx + sway, 24.0 - k * 1.2);
+        ctx.moveTo(kx, 14.5 + (k % 2) * 1.3);
+        ctx.quadraticCurveTo(kx - 1.5 + sway * 0.55, 20.0, kx + sway, 25.0 - (k % 2) * 1.4);
         ctx.stroke();
       }
-      // Barnacle cluster near lower lip
-      for (const [bx, by, br] of [[-12.5, 13.8, 1.6], [-10.2, 15.2, 1.3], [-14.2, 15.4, 1.15], [3.5, 15.8, 1.45], [5.8, 16.4, 1.1]]) {
-        ctx.fillStyle = '#e2e8f0';
-        ctx.strokeStyle = '#64748b';
-        ctx.lineWidth = 0.55;
+      // Small rose-coral sprig & glowing pearl-tipped polyps hanging under mid-hull
+      ctx.strokeStyle = '#fb7185';
+      ctx.lineWidth = 1.25;
+      ctx.beginPath();
+      ctx.moveTo(-7.5, 18.2); ctx.quadraticCurveTo(-9.5, 22.8, -11.8, 24.4);
+      ctx.moveTo(-7.5, 19.6); ctx.quadraticCurveTo(-5.8, 23.0, -4.6, 24.6);
+      ctx.stroke();
+      for (const [ax, ay] of [[-11.8, 24.4], [-4.6, 24.6], [-21.5, 17.2], [2.2, 18.6]]) {
+        ctx.fillStyle = '#fde68a';
+        ctx.beginPath(); ctx.arc(ax, ay, 0.95, 0, TAU); ctx.fill();
+      }
+      // Barnacle & limpet reef cluster sculpted along the lower conch lip
+      for (const [bx, by, br] of [[-12.5, 13.8, 1.75], [-10.2, 15.2, 1.45], [-14.2, 15.4, 1.25], [3.5, 15.8, 1.55], [5.8, 16.4, 1.25], [-2.5, 18.6, 1.35]]) {
+        ctx.fillStyle = '#f1f5f9';
+        ctx.strokeStyle = '#475569';
+        ctx.lineWidth = 0.65;
         ctx.beginPath();
         ctx.arc(bx, by, br, 0, TAU);
         ctx.fill();
         ctx.stroke();
-        ctx.fillStyle = '#475569';
+        ctx.fillStyle = '#334155';
         ctx.beginPath();
-        ctx.arc(bx, by, br * 0.4, 0, TAU);
+        ctx.arc(bx, by, br * 0.42, 0, TAU);
         ctx.fill();
       }
 
@@ -716,11 +731,15 @@ export function drawRareEncounterCreature(ctx, species, primary, secondary, finC
         ctx.lineTo(kx, ky);
         ctx.lineTo(fx, fy);
         ctx.stroke();
-        // Cream joint ring & sharp tip accent
+        // Cream joint socket, femur carapace band, sharp tarsus tip & delicate drifting silt mote
+        ctx.fillStyle = '#fed7aa';
+        ctx.beginPath(); ctx.arc(hx, hy, 1.35, 0, TAU); ctx.fill();
         ctx.fillStyle = '#ffedd5';
-        ctx.beginPath(); ctx.arc(kx, ky, 1.2, 0, TAU); ctx.fill();
+        ctx.beginPath(); ctx.arc(kx, ky, 1.3, 0, TAU); ctx.fill();
         ctx.fillStyle = '#fef3c7';
-        ctx.beginPath(); ctx.arc(fx, fy, 0.85, 0, TAU); ctx.fill();
+        ctx.beginPath(); ctx.arc(fx, fy, 1.0, 0, TAU); ctx.fill();
+        ctx.fillStyle = 'rgba(253, 230, 138, 0.36)';
+        ctx.beginPath(); ctx.arc(fx - legPhase * 1.4, fy + 2.2, 1.45, 0, TAU); ctx.fill();
       }
 
       // Massive articulated crusher pincer claw with embossed tubercules & animated rhythmic pinch

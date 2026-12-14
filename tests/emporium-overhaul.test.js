@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { MONTHLY_GEM_PASS, monthlyGemPassStatus, applyMonthlyGemPassPurchase, PASS_DAY_MS } from '../functions/shared/MonthlyGemPass.js';
 import { EMPORIUM_CRATES, getEmporiumCrateOdds, resolveEmporiumCrateRoll } from '../functions/shared/EmporiumCrates.js';
-import { monthlyPassArtwork, emporiumCrateSvg, crateRewardFallbackArt } from '../src/rendering/EmporiumCrateArt.js';
+import { monthlyPassArtwork, emporiumCrateSvg, crateRewardFallbackArt, gemBadgeSvg } from '../src/rendering/EmporiumCrateArt.js';
 
 test('Monthly Gem Pass catalog enforces honest pricing ($4-$6, $4.99, no discount) and accurate 30-day cycle math', () => {
   assert.equal(MONTHLY_GEM_PASS.amount, 499);
@@ -24,12 +24,14 @@ test('Monthly Gem Pass catalog enforces honest pricing ($4-$6, $4.99, no discoun
   assert.equal(stExt.remainingDays, 55);
 });
 
-test('Emporium artwork helpers produce crisp vector SVGs for Monthly Gem Pass and all 5 Emporium Crates', () => {
+test('Emporium artwork helpers produce crisp vector SVGs for Monthly Gem Pass and all 6 Emporium Crates', () => {
   const passSvg = monthlyPassArtwork('test');
   assert.ok(passSvg.includes('<svg') && passSvg.includes('</svg>'));
+  assert.ok(gemBadgeSvg().includes('<svg'));
+  assert.equal(EMPORIUM_CRATES.length, 6);
   for (const crate of EMPORIUM_CRATES) {
     const svg = emporiumCrateSvg(crate.theme, crate.id);
-    assert.ok(svg.includes('<svg') && svg.includes('</svg>'), `Missing SVG for ${crate.id}`);
+    assert.ok(svg.includes('<svg') && svg.includes('</svg>') && svg.includes('emp-crate-crack'), `Missing hover crack SVG for ${crate.id}`);
     const odds = getEmporiumCrateOdds(crate.id);
     assert.equal(odds.totalWeight, 10000);
   }

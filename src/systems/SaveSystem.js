@@ -2,7 +2,7 @@ import {merchantPrice} from '../data/MerchantPrices.js';
 import { createHollowState, normalizeHollow } from '../../functions/shared/HollowModel.js';
 import { normalizeCavernState } from '../../functions/shared/CavernModel.js';
 import { SANCTUARY_DECOR } from '../../functions/shared/SanctuaryCatalog.js';
-import { ALL_CAVERN_CREATURES, CAVERN_MYTHICAL_FISH, CAVE_JOURNAL_PAGES, CAVE_MASTERY_REWARDS } from '../../functions/shared/CavernCatalog.js';
+import { ALL_CAVERN_CREATURES, CAVERN_MYTHICAL_FISH, CAVE_JOURNAL_PAGES, CAVE_JOURNAL_PERK, CAVE_MASTERY_REWARDS } from '../../functions/shared/CavernCatalog.js';
 import { PET_SKINS, normalizePetLooks } from '../data/PetSkins.js';
 import { recoverCasinoRound } from './CasinoTable.js';
 import { DAILY_GEMS, DAILY_REWARDS, DAILY_MYSTERY_POOL, APPEARANCE_PRICES, achievementGems, utcDay } from '../data/GemEconomy.js';
@@ -2091,14 +2091,33 @@ export class SaveSystem {
     return SANCTUARY_DECOR[decorId];
   }
 
-  unlockNextCaveJournalPage() {
+  hasCaveJournalPageForRealm(seaId) {
+    const id = Math.max(1, Math.min(7, Number(seaId) || 1));
     const cav = this._ensureCavernsData();
-    const next = CAVE_JOURNAL_PAGES.find(pg => !cav.journalPages.includes(pg.id));
+    const target = CAVE_JOURNAL_PAGES.find(pg => (pg.realm || pg.num) === id);
+    return Boolean(target && cav.journalPages.includes(target.id));
+  }
+
+  hasCaveJournalPerk() {
+    const cav = this._ensureCavernsData();
+    return Boolean(cav.journalPerkUnlocked || cav.journalPages.length >= CAVE_JOURNAL_PAGES.length);
+  }
+
+  unlockNextCaveJournalPage(realmId = null) {
+    const cav = this._ensureCavernsData();
+    const targetRealm = realmId == null ? null : Math.max(1, Math.min(7, Number(realmId) || 1));
+    const next = targetRealm == null
+      ? CAVE_JOURNAL_PAGES.find(pg => !cav.journalPages.includes(pg.id))
+      : CAVE_JOURNAL_PAGES.find(pg => (pg.realm || pg.num) === targetRealm && !cav.journalPages.includes(pg.id));
     if (!next) return null;
     cav.journalPages.push(next.id);
     if (cav.journalPages.length >= 2) this.unlockPlayerTitle('crystal_seeker');
+    const perkJustUnlocked = !cav.journalPerkUnlocked && cav.journalPages.length >= CAVE_JOURNAL_PAGES.length;
+    if (cav.journalPages.length >= CAVE_JOURNAL_PAGES.length) {
+      cav.journalPerkUnlocked = true;
+    }
     this.save();
-    return next;
+    return { ...next, perkUnlockedNow: perkJustUnlocked, totalFound: cav.journalPages.length };
   }
 
   awardCaveEgg(seaId = 1, tier = 'cave') {

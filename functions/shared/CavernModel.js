@@ -85,7 +85,7 @@ export function constrainCavernHook(cave, hook) {
   hook.targetX = clamp(hook.targetX, left + 10, right - 10);
 }
 
-export function generateCavern(seed, { width = 1280, surfaceY = 220, lineDepth = 60, seaId = 1, minTopMeters = 7 } = {}) {
+export function generateCavern(seed, { width = 1280, surfaceY = 220, lineDepth = 60, seaId = 1, minTopMeters = 7, journalAlreadyFound = false } = {}) {
   const rng = cavernRandom(seed);
   const depth = clamp(lineDepth, 30, 3000);
   const safeSeaId = clamp(Math.floor(seaId || 1), 1, 7);
@@ -305,9 +305,16 @@ export function generateCavern(seed, { width = 1280, surfaceY = 220, lineDepth =
     });
   }
 
-  // Explorer Journal Page discovery node (~55% chance per cave)
-  if (rng() < 0.55) {
-    cave.journalSpot = { ...point(0.25 + rng() * 0.55, 0.25 + rng() * 0.5), phase: rng() * 6.28 };
+  // Rare Forgotten Explorer's Journal page unique to this realm (~18% chance, never respawns once found)
+  if (!journalAlreadyFound && rng() < 0.18) {
+    cave.journalSpot = {
+      ...point(0.25 + rng() * 0.55, 0.25 + rng() * 0.5),
+      pageId: `page_${safeSeaId}`,
+      realm: safeSeaId,
+      phase: rng() * 6.28,
+    };
+  } else {
+    cave.journalSpot = null;
   }
 
   // Extremely rare Mysterious Cave Egg discovery (~6% roll for cave creature/legendary, tiny slice for God-tier!)

@@ -57,7 +57,16 @@ export class SanctuaryController {
      state.revision++;data.aquarium.sanctuary=ownerSanctuaryView(state);data.aquarium.bankedVisitorTips=0;this.save.data=data;this.save.checkAchievements?.();localStorage.setItem(this.key,JSON.stringify(data));this.state=state;this.anchor=now;this.clock=performance.now();
     });
    }else{
-    this.save.save();await accountManager.syncCloudSave();if(this.closed&&input.op==='get')return null;if(this.key!==this.save.getActiveStorageKey())throw Error('Your captain changed. Reopen the aquarium.');const session=accountManager.cloudSession;
+    let session=accountManager.cloudSession;
+    const raw=localStorage.getItem(this.key);
+    const alreadySynced=Boolean(session&&!session.busy&&raw&&session.snapshot===raw&&JSON.stringify(this.save.data)===raw);
+    if(!alreadySynced){
+     this.save.save();
+     await accountManager.syncCloudSave();
+     if(this.closed&&input.op==='get')return null;
+     if(this.key!==this.save.getActiveStorageKey())throw Error('Your captain changed. Reopen the aquarium.');
+     session=accountManager.cloudSession;
+    }
     if(!session||session.busy||session.snapshot!==localStorage.getItem(this.key))throw Error('Reconnect and finish syncing your captain to change this aquarium.');
     session.busy=true;
     const pendingKey=`${this.key}_sanctuary_pending`;
@@ -68,7 +77,12 @@ export class SanctuaryController {
      if(previous&&sanctuaryRequestSignature(previous)!==sanctuaryRequestSignature(input))this.recoveredPending=true;
     }catch(error){if(['functions/failed-precondition','functions/invalid-argument','functions/aborted','functions/resource-exhausted'].includes(error.code))localStorage.removeItem(pendingKey);throw error;}finally{session.busy=false;}
    }
-   if(!accountManager.isGuest()){this.save.checkAchievements?.();this.save.save();}if(this.recoveredPending){this.recoveredPending=false;this.busy=false;return await this.performAction(input);}this.emit();this.schedule();return this.lastResult;
+   if(!accountManager.isGuest()){
+    const prevAchCount=(this.save.data.unlockedAchievements||[]).length;
+    this.save.checkAchievements?.();
+    if((this.save.data.unlockedAchievements||[]).length!==prevAchCount)this.save.save();
+   }
+   if(this.recoveredPending){this.recoveredPending=false;this.busy=false;return await this.performAction(input);}this.emit();this.schedule();return this.lastResult;
   }finally{this.busy=false;}
  }
 }

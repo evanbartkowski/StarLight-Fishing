@@ -1,4 +1,5 @@
 import {ZONE_ALMANAC_DATA,getZoneProgress} from '../data/almanac.config.js';
+import {CAVE_JOURNAL_PAGES,CAVE_JOURNAL_PERK} from '../../functions/shared/CavernCatalog.js';
 export function normalizeRealmMastery(raw){
  const result={};for(let id=1;id<=7;id++){const r=raw?.[id];if(!r||!Number.isFinite(r.completedAt)||r.completedAt<=0)continue;result[id]={completedAt:r.completedAt,seenAt:Number.isFinite(r.seenAt)?Math.max(0,r.seenAt):0,pending:r.pending===true&&!r.seenAt};}return result;
 }
@@ -33,8 +34,10 @@ export function realmPerkBonuses(save,realmId=save?.getCurrentSea?.()||1){
 export function realmSaleMultiplier(save,item){
  const realm=Number(item.zone||item.species?.zone||0),owned=id=>!!(save?.hasZonePerk?.(id)??save?.data?.zonePerks?.[id]);
  const name=`${item.name||''} ${item.species?.shape||''}`,fish=!item.isTreasure&&!item.isRelic&&!item.isCrate&&!item.isBottle&&item.category!=='fossil'&&(item.type==='fish'||!!item.species||!!item.speciesId&&item.category!=='treasure');
- if(realm===4&&owned('atlantis_fortune')&&(item.category==='treasure'||item.isTreasure||/mechanical|clockwork|automaton|brass|relic|artifact/i.test(name)))return 1.3;
- if(realm===6&&owned('pyro_core')&&(fish||/obsidian|geode|ore|crystal|mineral|basalt|opal|rock/i.test(name)))return 1.35;
- if(realm===7&&owned('chrono_mastery'))return 1.5;
- return 1;
+ let mult=1;
+ if(realm===4&&owned('atlantis_fortune')&&(item.category==='treasure'||item.isTreasure||/mechanical|clockwork|automaton|brass|relic|artifact/i.test(name)))mult=1.3;
+ else if(realm===6&&owned('pyro_core')&&(fish||/obsidian|geode|ore|crystal|mineral|basalt|opal|rock/i.test(name)))mult=1.35;
+ else if(realm===7&&owned('chrono_mastery'))mult=1.5;
+ const hasExplorerPerk=Boolean(save?.hasCaveJournalPerk?.()||save?.data?.caverns?.journalPerkUnlocked||((save?.data?.caverns?.journalPages?.length||0)>=CAVE_JOURNAL_PAGES.length));
+ return hasExplorerPerk?Number((mult*CAVE_JOURNAL_PERK.saleMult).toFixed(4)):mult;
 }

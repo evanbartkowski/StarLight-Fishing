@@ -62,6 +62,8 @@ import { Powerup, POWERUP_TYPES } from '../entities/Powerup.js';
 import { LANTERN_PIP } from '../data/SecretFishData.js';
 import { CavernSystem } from '../systems/CavernSystem.js';
 import { CoralReefSystem } from '../systems/CoralReefSystem.js';
+import { ABERRATIONS_CATALOG } from '../data/aberrations.config.js';
+import { applyAberration } from '../systems/Aberrations.js';
 
 export class OceanWorld {
   constructor(canvas, trapSystem = null) {
@@ -399,8 +401,10 @@ export class OceanWorld {
     const mastery = realmPerkBonuses(saveSystem,this.currentSeaId);
     const luckTier = UPGRADE_DEFINITIONS.lureLuck.tiers[luckLevel] || UPGRADE_DEFINITIONS.lureLuck.tiers[0];
     const weatherApexMult = worldCycle.getApexSpawnMultiplier ? worldCycle.getApexSpawnMultiplier() : 1.0;
+    const explorerBonus = saveSystem.hasCaveJournalPerk?.() ? 1.15 : 1.0;
     const buffRareMult = (saveSystem.hasActiveBuff?.('sirensGrace') ? 1.35 : 1.0)
-      * (saveSystem.hasActiveBuff?.('cartographerMark') ? 1.25 : 1.0);
+      * (saveSystem.hasActiveBuff?.('cartographerMark') ? 1.25 : 1.0)
+      * explorerBonus;
     const ecology = REALM_ECOLOGY[this.currentSeaId];
     const rareEpicBoost = computeEffectiveLuckBoost(luckTier.rareBoost, {
       weatherMult: weatherApexMult,
@@ -433,11 +437,22 @@ export class OceanWorld {
     const activeMaxDepth = Math.min(3000, this.maxDepthMeters, maxLineTier.depth + 30);
 
     const realmProfile = REALM_PROFILES[this.currentSeaId];
-    const mutationWeather = /night|storm/i.test(`${worldCycle.getTimeOfDay()} ${worldCycle.getWeather()}`);
-    const fishOptions = { shinyChance, glowMutationBoost:mastery.glowMutationBoost, surfaceY: this.surfaceY, sizeMultiplier: ecology.size, valueMultiplier: ecology.value * endgame.fishValue, celestialChance: endgame.celestialChance, cloudChance: this.currentSeaId === 5 ? CLOUD_CHANCE : 0, aberrationChance: this.currentSeaId === 7 ? (mutationWeather ? .04 : .02) : 0 };
+    const currentEvent = worldCycle.getGlobalEvent ? worldCycle.getGlobalEvent() : null;
+    const specialWeatherActive = Boolean(currentEvent?.active || worldCycle.getWeather() === 'RAIN' || worldCycle.getWeather() === 'FOG');
+    const mutationWeather = /night|storm/i.test(`${worldCycle.getTimeOfDay()} ${worldCycle.getWeather()}`) || specialWeatherActive;
+    const fishOptions = {
+      shinyChance,
+      glowMutationBoost: mastery.glowMutationBoost,
+      surfaceY: this.surfaceY,
+      sizeMultiplier: ecology.size,
+      valueMultiplier: ecology.value * endgame.fishValue,
+      celestialChance: endgame.celestialChance,
+      cloudChance: this.currentSeaId === 5 ? CLOUD_CHANCE : 0,
+      specialWeather: specialWeatherActive,
+      aberrationChance: this.currentSeaId === 7 ? (mutationWeather ? .08 : .02) : (currentEvent?.active ? .05 : 0),
+    };
 
     // Depth-band budgets prevent overlapping species habitats crowding the surface.
-    const currentEvent = worldCycle.getGlobalEvent ? worldCycle.getGlobalEvent() : null;
     const environment = { time: worldCycle.getTimeOfDay(), weather: worldCycle.getWeather(), event: currentEvent, minZoneTier: this.currentSeaId };
     const rarityWeight = RARITY_BALANCE.baseWeights;
     const populateBands = (pool, density, weight, spawn, { normalizeRarity = false } = {}) => {
@@ -596,12 +611,31 @@ export class OceanWorld {
       }
     }
 
+    // Any active special weather event (Blood Moon, Abyssal Storm, Aurora Borealis, or Storm Rain) can rift-spawn Aberrations across reachable waters
+    if (specialWeatherActive && (currentEvent?.active || worldCycle.getWeather() === 'RAIN')) {
+      const abEntries = Object.values(ABERRATIONS_CATALOG);
+      const eventCount = currentEvent?.active ? (Math.random() < 0.72 ? 2 : 1) : (Math.random() < 0.45 ? 1 : 0);
+      for (let a = 0; a < eventCount; a++) {
+        const entry = abEntries[Math.floor(Math.random() * abEntries.length)];
+        const baseSpecies = FISH_SPECIES.find(s => s.id === entry?.baseSpeciesId);
+        if (!baseSpecies) continue;
+        const maxD = Math.max(40, activeMaxDepth - 8);
+        const minD = Math.min(maxD - 10, Math.max(24, maxD * 0.25));
+        const depth = minD + Math.random() * Math.max(8, maxD - minD);
+        const realmSpecies = { ...baseSpecies, zone: this.currentSeaId, seas: [this.currentSeaId], isSpecialEventSpawn: true };
+        const abFish = new Fish(realmSpecies, 80 + Math.random() * Math.max(80, this.worldWidth - 160), this.surfaceY + depth * this.pixelsPerMeter, { ...fishOptions, aberrationChance: 0 });
+        applyAberration(abFish, abFish);
+        abFish.isSpecialEventSpawn = true;
+        this.entities.fish.push(abFish);
+      }
+    }
+
     // Special deep fish remain solitary and retain their environmental conditions.
     FISH_SPECIES.filter(species => species.isSpecialDeep && belongsToRealm(species, this.currentSeaId)).forEach(species => {
       const end = Math.min(activeMaxDepth, species.maxDepth);
       if (species.isGodTier && (species.zone !== this.currentSeaId || activeMaxDepth < species.minDepth + 20)) return;
       const rawDeepChance = species.spawnChance ?? (species.rarity === 'legendary' ? 0.18 : 0.85);
-      const deepChance = species.isGodTier ? rawDeepChance : rawDeepChance * (species.rarity === 'legendary' ? 0.45 : 1);
+      const deepChance = species.isGodTier ? rawDeepChance : species.isMythic ? rawDeepChance * 0.22 : rawDeepChance * (species.rarity === 'legendary' ? 0.45 : 1);
       if (end <= species.minDepth || (species.conditions && !isConditionMet(species.conditions, environment)) || Math.random() >= deepChance) return;
       const y = this.surfaceY + (species.minDepth + Math.random() * (end - species.minDepth)) * this.pixelsPerMeter;
       this.entities.fish.push(new Fish(species, 70 + Math.random() * (this.worldWidth - 140), y, fishOptions));

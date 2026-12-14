@@ -168,8 +168,8 @@ test('claimMonthlyGemPass prevents duplicate and concurrent same-day claims, res
   );
 });
 
-test('All 5 Emporium Crates sum strictly to 100.00% drop probability and cover full reward spectrum', () => {
-  assert.equal(EMPORIUM_CRATES.length, 5);
+test('All 6 Emporium Crates sum strictly to 100.00% drop probability and cover full reward spectrum', () => {
+  assert.equal(EMPORIUM_CRATES.length, 6);
   for (const crate of EMPORIUM_CRATES) {
     const odds = getEmporiumCrateOdds(crate.id);
     assert.ok(odds);

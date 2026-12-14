@@ -89,7 +89,8 @@ export class CavernSystem {
       surfaceY: w.surfaceY,
       lineDepth: this.lineDepth,
       seaId,
-      minTopMeters:natural?55:7,
+      minTopMeters: natural ? 55 : 7,
+      journalAlreadyFound: Boolean(this.save?.hasCaveJournalPageForRealm?.(seaId)),
     });
     this.art = new CavernArtwork(this.region);
     this.flora = [];
@@ -306,7 +307,7 @@ export class CavernSystem {
       this.obstacles.push(new CavernLivingObstacle(obs));
     }
 
-    if (this.region.journalSpot) {
+    if (this.region.journalSpot && !this.save?.hasCaveJournalPageForRealm?.(seaId)) {
       this.nodes.push(new CavernDiscoveryNode({ kind: 'journal', ...this.region.journalSpot }));
     }
     if (this.region.eggSpot) {
@@ -461,13 +462,19 @@ export class CavernSystem {
       if (!node.collected && hook && ['DESCENDING', 'REELING'].includes(hook.state) && Math.hypot(hook.x - node.x, hook.y - node.y) < 34) {
         node.collected = true;
         if (node.kind === 'journal') {
-          const unlocked = this.save?.unlockNextCaveJournalPage?.();
+          const unlocked = this.save?.unlockNextCaveJournalPage?.(region.seaId || 1);
           soundManager.playCrystalChime?.();
-          particles?.emitSparkles?.(node.x, node.y, 16, '#fef08a');
-          particles?.addFloatingText?.(
-            unlocked ? `📜 JOURNAL PAGE ${unlocked.chapter}/${CAVE_JOURNAL_PAGES.length}!` : '📜 EXPLORER MEMORY (+500g)',
-            node.x, node.y - 26, '#fef08a', 16
-          );
+          if (unlocked?.perkUnlockedNow) {
+            soundManager.playRareChime?.();
+            particles?.emitSparkles?.(node.x, node.y, 28, '#fde047');
+            particles?.addFloatingText?.('📜 EXPLORER PERK UNLOCKED! +12% Gold & +15% Discovery', node.x, node.y - 36, '#fde047', 17);
+          } else {
+            particles?.emitSparkles?.(node.x, node.y, 16, '#fef08a');
+            particles?.addFloatingText?.(
+              unlocked ? `📜 ${unlocked.realmName || 'REALM'} JOURNAL FOUND (${unlocked.totalFound || unlocked.chapter}/${CAVE_JOURNAL_PAGES.length})` : '📜 EXPLORER MEMORY (+500g)',
+              node.x, node.y - 26, '#fef08a', 16
+            );
+          }
           if (!unlocked && this.save) this.save.addCoins?.(500);
         } else if (node.kind === 'egg') {
           const egg = this.save?.awardCaveEgg?.(region.seaId || 1, node.tier);

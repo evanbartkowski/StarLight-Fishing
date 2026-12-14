@@ -118,6 +118,35 @@ export function hasLegendaryArtwork(species) {
 
 function drawRoyalRay(ctx, time, opts) {
   const wave = Math.sin(time * 2.3) * 3.5;
+  const veilWave = Math.cos(time * 1.7) * 4.2;
+
+  if (opts.isMoonveil) {
+    // Ethereal translucent moonlit veil billowing softly behind & around wingtips
+    ctx.save();
+    const veilGrad = makeGrad(ctx, -40, -28, 22, 28, [
+      [0, 'rgba(245, 208, 254, 0)'],
+      [0.45, 'rgba(224, 231, 255, 0.24)'],
+      [1, 'rgba(167, 139, 250, 0.34)'],
+    ], 'rgba(192, 132, 252, 0.26)');
+    ctx.fillStyle = veilGrad;
+    for (const s of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(8, s * 6);
+      ctx.bezierCurveTo(-6, s * (28 + wave * 0.5), -26, s * (38 - veilWave * 0.45 * s), -40, s * (22 + veilWave * 0.6));
+      ctx.quadraticCurveTo(-24, s * 10, -17, 0);
+      ctx.closePath();
+      ctx.fill();
+      // Delicate gossamer trailing wing-ribbon filaments
+      ctx.strokeStyle = s < 0 ? 'rgba(245, 208, 254, 0.62)' : 'rgba(186, 230, 253, 0.62)';
+      ctx.lineWidth = 1.15;
+      ctx.beginPath();
+      ctx.moveTo(-10, s * (29 - wave * 0.5 * s));
+      ctx.bezierCurveTo(-24, s * (34 + veilWave * 0.55), -36, s * (24 - wave * 0.5), -49, s * (28 + veilWave * 0.4));
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   // Long whip tail with glowing runes
   ctx.strokeStyle = opts.tailCol;
   ctx.lineWidth = 2.6;
@@ -141,6 +170,28 @@ function drawRoyalRay(ctx, time, opts) {
   ctx.closePath();
   ctx.fill(); ctx.stroke();
 
+  if (opts.isMoonveil) {
+    // Pearlescent inner wing shimmer & drifting celestial stardust dots
+    ctx.save();
+    for (const s of [-1, 1]) {
+      ctx.fillStyle = 'rgba(248, 250, 252, 0.22)';
+      ctx.beginPath();
+      ctx.moveTo(16, s * 2);
+      ctx.bezierCurveTo(6, s * 16, -5, s * (23 - wave * 0.3 * s), -12, s * (16 - wave * 0.25 * s));
+      ctx.quadraticCurveTo(-4, s * 7, 16, s * 2);
+      ctx.fill();
+      for (let d = 0; d < 4; d++) {
+        const px = -2 - d * 3.5;
+        const py = s * (11 + d * 4.2 + wave * 0.18 * (d % 2 ? 1 : -1));
+        ctx.fillStyle = d % 2 === 0 ? 'rgba(254, 249, 195, 0.85)' : 'rgba(186, 230, 253, 0.85)';
+        ctx.beginPath();
+        ctx.arc(px, py, d === 1 ? 1.5 : 1.0, 0, TAU);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+
   // Translucent veil streamers / wing filigree ribs
   ctx.strokeStyle = opts.runeCol;
   ctx.lineWidth = 1.3;
@@ -160,6 +211,15 @@ function drawRoyalRay(ctx, time, opts) {
   if (opts.hasMoonHalo) {
     halo(ctx, -2, -16 + wave * 0.3, 11, 3.5, '#fef9c3', -0.2, 1.5);
     star(ctx, -15, -18, 3.2, '#f5d0fe');
+    if (opts.isMoonveil) {
+      // Crescent moon crest tucked gently above the manta brow
+      ctx.fillStyle = '#fef9c3';
+      ctx.beginPath();
+      ctx.arc(5, 0, 3.3, -Math.PI * 0.72, Math.PI * 0.72);
+      ctx.arc(6.6, 0, 2.5, Math.PI * 0.65, -Math.PI * 0.65, true);
+      ctx.closePath();
+      ctx.fill();
+    }
   }
   eye(ctx, 14, -4.5, 2.5, opts.eyeCol, true);
   eye(ctx, 14, 4.5, 2.5, opts.eyeCol, true);
@@ -359,9 +419,9 @@ export function drawLegendaryOrGodTier(ctx, species, primary, secondary, finColo
 
       case 'moonveil_sky_manta':
         drawRoyalRay(ctx, time, {
-          primary: '#7e22ce', wingEdge: '#f5d0fe', core: '#e0e7ff', rim: '#f8fafc',
+          primary: '#7e22ce', wingEdge: '#f5d0fe', core: '#ede9fe', rim: '#f8fafc',
           tailCol: '#e879f9', glowCol: '#fef9c3', runeCol: '#bae6fd', eyeCol: '#38bdf8',
-          hasCrown: false, hasMoonHalo: true,
+          hasCrown: false, hasMoonHalo: true, isMoonveil: true,
         });
         return true;
 

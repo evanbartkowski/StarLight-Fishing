@@ -160,26 +160,39 @@
 .celestial-free-gift-body{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px 18px 15px;border-top:1px solid #7eafa526}
 
 /* Monthly Gem Pass hero banner */
-.celestial-gem-pass{display:grid;grid-template-columns:168px minmax(0,1fr) 215px;gap:18px;align-items:center;margin:0 0 22px;padding:18px 22px;border-radius:12px;border:1px solid #7dd3fc52;background:radial-gradient(ellipse at 14% 20%,#38bdf826,transparent 55%),radial-gradient(ellipse at 88% 85%,#f5d08a1f,transparent 55%),linear-gradient(135deg,#0f2238,#0c192d 60%,#161c34);box-shadow:0 12px 34px #03091666,inset 0 0 28px #38bdf80e;position:relative;overflow:hidden}
-.celestial-gem-pass.is-active{border-color:#fde04775;box-shadow:0 12px 36px #03091666,inset 0 0 32px #fde04714}
+.celestial-gem-pass{display:grid;grid-template-columns:168px minmax(0,1fr) 215px;gap:18px;align-items:center;margin:0 0 22px;padding:20px 24px;border-radius:14px;border:1px solid #7dd3fc66;background:radial-gradient(ellipse at 14% 20%,#38bdf830,transparent 56%),radial-gradient(ellipse at 86% 85%,#f5d08a28,transparent 56%),linear-gradient(135deg,#0f243d,#0b192d 58%,#1a1d3a);box-shadow:0 14px 36px #03091666,inset 0 0 30px #38bdf814;position:relative;overflow:hidden}
+.celestial-gem-pass::before{content:'';position:absolute;inset:-40% -20%;background:radial-gradient(circle at 22% 50%,#7dd3fc1a,transparent 42%),radial-gradient(circle at 78% 48%,#fde68a14,transparent 40%);pointer-events:none;animation:gem-pass-aurora 11s ease-in-out infinite alternate}
+.celestial-gem-pass.is-active{border-color:#fde04788;box-shadow:0 14px 38px #03091666,inset 0 0 36px #fde0471a}
+.celestial-gem-pass-sky{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+.celestial-pass-star{font-style:normal;position:absolute;font-size:calc(8px + (var(--i) * 2px) % 6px);color:#e0f2fe;opacity:.25;left:calc((var(--i) * 23%) % 92% + 4%);top:calc((var(--i) * 37%) % 78% + 10%);animation:gem-pass-twinkle calc(3.4s + (var(--i) * .45s)) ease-in-out infinite}
+.celestial-gem-pass-art,.celestial-gem-pass-copy,.celestial-gem-pass-cta{position:relative;z-index:1}
 .celestial-gem-pass-art{display:flex;align-items:center;justify-content:center}
-.gem-pass-svg{width:162px;height:auto;display:block;filter:drop-shadow(0 6px 16px #0ea5e92e)}
-.gem-pass-crystal{transform-origin:118px 84px;animation:gem-breathe 5.5s ease-in-out infinite}
+.gem-pass-svg{width:166px;height:auto;display:block}
+.gem-pass-crystal{transform-origin:118px 86px;animation:gem-pass-float 7.2s ease-in-out infinite}
+.gem-pass-orbit{transform-origin:110px 88px;animation:gem-pass-orbit-sway 12s ease-in-out infinite alternate}
+.gem-pass-halo{transform-origin:110px 84px;animation:gem-breathe 6s ease-in-out infinite}
+.gem-pass-twinkle{transform-box:fill-box;transform-origin:center;animation:gem-pass-twinkle 4.2s ease-in-out infinite}
+.gem-pass-twinkle-b{animation-delay:-1.9s}
+@keyframes gem-pass-float{0%,100%{transform:translateY(0) rotate(-1.2deg)}50%{transform:translateY(-5.5px) rotate(1.4deg)}}
+@keyframes gem-pass-orbit-sway{0%{transform:rotate(-2deg) scale(.99)}100%{transform:rotate(2.4deg) scale(1.02)}}
+@keyframes gem-pass-aurora{0%{transform:translate3d(-3%,0,0)}100%{transform:translate3d(3%,2%,0)}}
 .celestial-pass-badge{display:inline-block;padding:4px 10px;border-radius:14px;background:#38bdf81c;border:1px solid #7dd3fc4d;color:#bae6fd;font:600 10px/1.2 Outfit,sans-serif;letter-spacing:.08em;text-transform:uppercase;margin-bottom:6px}
 .celestial-gem-pass.is-active .celestial-pass-badge{background:#fde0471c;border-color:#fde04766;color:#fef08a}
 .celestial-gem-pass-copy h3{font:400 28px/1.15 'Sea Antiqua',Georgia,serif;color:#f6ebd2;margin:0 0 6px}
 .celestial-pass-desc{font-size:12px;color:#bdd2df;margin:0 0 10px!important;line-height:1.55}
 .celestial-pass-pillars{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
-.celestial-pass-pillars span{padding:5px 10px;border-radius:6px;background:#0a1829aa;border:1px solid #94b8cd2e;font-size:11px;color:#cbdbe6}
+.celestial-pass-pillars span{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:6px;background:#0a1829aa;border:1px solid #94b8cd2e;font-size:11px;color:#cbdbe6}
 .celestial-pass-pillars b{color:#7dd3fc;font-weight:600}
 .celestial-pass-pillars span:last-child b{color:#fde68a}
 .celestial-pass-live{display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-size:11px;color:#c7dce8;margin:6px 0 8px}
-.celestial-pass-live b{color:#fef08a}
+.celestial-pass-live span{display:inline-flex;align-items:center;gap:4px}
+.celestial-pass-live b{color:#fef08a;display:inline-flex;align-items:center;gap:4px}
 .celestial-pass-ready{color:#67e8f9;font-weight:600}
 .celestial-pass-terms{font-size:10px!important;color:#829db0;margin:4px 0 0!important;line-height:1.45}
 .celestial-gem-pass-cta{display:flex;flex-direction:column;gap:8px;align-items:stretch;text-align:center}
 .celestial-pass-price{display:flex;align-items:baseline;justify-content:center;gap:6px;margin-bottom:2px}
-.celestial-pass-price strong{font:500 28px/1 'Sea Antiqua',Georgia,serif;color:#f7e7c2}
+.celestial-pass-price strong{font:500 32px/1 'Sea Antiqua',Georgia,serif;background:linear-gradient(120deg,#fffbeb,#fef08a 42%,#7dd3fc 85%,#fffbeb);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 0 18px #fef08a55,0 0 32px #38bdf833;animation:gem-pass-price-glow 4.6s ease-in-out infinite}
+@keyframes gem-pass-price-glow{0%,100%{filter:brightness(1)}50%{filter:brightness(1.16)}}
 .celestial-pass-price small{font-size:10px;color:#9bb6c7;letter-spacing:.05em}
 .celestial-gem-pass-cta .gem-primary,.celestial-gem-pass-cta .gem-buy{width:100%;margin:0;font-size:11px}
 
@@ -218,27 +231,33 @@
 @keyframes gem-pass-rise{0%{opacity:0;transform:translate(-50%,16px) scale(.8)}20%{opacity:1;transform:translate(-50%,-10px) scale(1.15)}100%{opacity:0;transform:translate(-50%,-72px) scale(1)}}
 
 /* Emporium Mystery Crates tab */
-.emp-crate-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-bottom:24px}
-.emp-crate-card{display:flex;flex-direction:column;border-radius:11px;overflow:hidden;border:1px solid color-mix(in srgb,var(--crate-accent) 34%,#94a3b833);background:linear-gradient(155deg,#13243a,#0c192b);transition:transform .22s,border-color .22s,box-shadow .22s}
-.emp-crate-card:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--crate-accent) 72%,transparent);box-shadow:0 12px 28px #02081466}
-.emp-crate-card-art{position:relative;height:152px;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 55%,color-mix(in srgb,var(--crate-accent) 18%,transparent),transparent 70%),#091524}
-.emp-crate-svg{width:168px;height:132px;display:block}
-.emp-crate-rarity-pill{position:absolute;top:10px;left:10px;padding:3px 8px;border-radius:4px;background:#081422cc;border:1px solid color-mix(in srgb,var(--crate-accent) 55%,transparent);color:var(--crate-accent);font:600 9px/1.2 Outfit,sans-serif;text-transform:uppercase;letter-spacing:.1em}
-.emp-crate-price-badge{position:absolute;top:10px;right:10px;padding:4px 9px;border-radius:14px;background:#0e253ad9;border:1px solid #7dd3fc55;color:#bae6fd;font:600 11px/1.2 Outfit,sans-serif}
-.emp-crate-card-body{padding:14px 16px 16px;flex:1;display:flex;flex-direction:column}
+.emp-gem-ico{width:15px;height:15px;display:inline-block;vertical-align:middle;flex-shrink:0}
+.emp-crate-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-bottom:26px}
+.emp-crate-card{display:flex;flex-direction:column;border-radius:13px;overflow:hidden;border:1px solid color-mix(in srgb,var(--crate-accent) 36%,#94a3b833);background:linear-gradient(155deg,#13243b,#0b1728);transition:transform .24s ease,border-color .24s ease,box-shadow .24s ease;contain:layout style}
+.emp-crate-card:hover,.emp-crate-card:focus-within{transform:translateY(-4px);border-color:color-mix(in srgb,var(--crate-accent) 85%,#fff);box-shadow:0 16px 34px #02081488,0 0 24px color-mix(in srgb,var(--crate-accent) 24%,transparent)}
+.emp-crate-card-art{position:relative;height:160px;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 56%,color-mix(in srgb,var(--crate-accent) 22%,transparent),transparent 72%),#081423;overflow:hidden}
+.emp-crate-card-art::after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 54%,color-mix(in srgb,var(--crate-accent) 32%,transparent),transparent 65%);opacity:0;transition:opacity .28s ease;pointer-events:none}
+.emp-crate-card:hover .emp-crate-card-art::after,.emp-crate-card:focus-within .emp-crate-card-art::after{opacity:1}
+.emp-crate-svg{width:176px;height:136px;display:block;position:relative;z-index:1;transition:transform .28s ease}
+.emp-crate-card:hover .emp-crate-svg,.emp-crate-card:focus-within .emp-crate-svg{transform:scale(1.04) translateY(-2px)}
+.emp-crate-crack{opacity:0;transform-origin:90px 60px;transform:scale(.92);transition:opacity .26s ease,transform .28s ease;pointer-events:none}
+.emp-crate-card:hover .emp-crate-crack,.emp-crate-card:focus-within .emp-crate-crack{opacity:1;transform:scale(1.03)}
+.emp-crate-rarity-pill{position:absolute;top:10px;left:10px;z-index:2;padding:3px 9px;border-radius:4px;background:#081422dd;border:1px solid color-mix(in srgb,var(--crate-accent) 60%,transparent);color:var(--crate-accent);font:600 9px/1.2 Outfit,sans-serif;text-transform:uppercase;letter-spacing:.1em}
+.emp-crate-price-badge{position:absolute;top:10px;right:10px;z-index:2;display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:14px;background:#0e253ae6;border:1px solid #7dd3fc5c;color:#e0f2fe;font:600 11px/1.2 Outfit,sans-serif}
+.emp-crate-card-body{padding:15px 17px 17px;flex:1;display:flex;flex-direction:column}
 .emp-crate-card-body h3{font:400 22px/1.15 'Sea Antiqua',Georgia,serif;color:#f3e5c7;margin:0 0 4px}
 .emp-crate-tagline{font-size:11px;color:var(--crate-accent);margin:0 0 8px!important;font-weight:500}
-.emp-crate-desc{font-size:11px;color:#a5bccb;line-height:1.5;margin:0 0 10px!important;flex:1}
-.emp-crate-highlights{display:flex;flex-direction:column;gap:4px;padding:9px 10px;border-radius:7px;background:#09152499;border:1px solid #8eaec226;font-size:10px;color:#c3d7e3;margin-bottom:12px}
+.emp-crate-desc{font-size:11px;color:#a5bccb;line-height:1.5;margin:0 0 11px!important;flex:1}
+.emp-crate-highlights{display:flex;flex-direction:column;gap:4px;padding:9px 11px;border-radius:7px;background:#09152499;border:1px solid #8eaec226;font-size:10px;color:#c3d7e3;margin-bottom:13px}
 .emp-crate-highlights b{color:#fde68a;font-weight:600}
 .emp-crate-actions{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.emp-crate-actions .gem-primary{font-size:11px;padding:9px 14px;gap:6px}
+.emp-crate-actions .gem-primary,.emp-crate-open-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:11.5px;padding:9px 14px}
 .emp-classic-crate-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:14px}
-.emp-classic-crate-grid .crate-store-buy-btn{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:9px;border:1px solid #8aa9bc38;background:linear-gradient(150deg,#13263a,#0c1b2c);color:#e4eef5;text-align:left}
+.emp-classic-crate-grid .crate-store-buy-btn{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:9px;border:1px solid #8aa9bc38;background:linear-gradient(150deg,#13263a,#0c1b2c);color:#e4eef5;text-align:left;transition:border-color .2s,background-color .2s}
 .emp-classic-crate-grid .crate-store-buy-btn:hover:not(:disabled){border-color:#7dd3fc77;background:#18324a}
-.emp-classic-crate-grid .crate-btn-meta{display:flex;flex-direction:column;gap:2px;min-width:0}
+.emp-classic-crate-grid .crate-btn-meta{display:flex;flex-direction:column;gap:3px;min-width:0}
 .emp-classic-crate-grid .crate-btn-name{font-size:12px;font-weight:600;color:#eef3f7;line-height:1.2}
-.emp-classic-crate-grid .crate-btn-price{font-size:11px;color:#7dd3fc}
+.emp-classic-crate-grid .crate-btn-price{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:#bae6fd;font-weight:600}
 
 /* Emporium Crate Drop Rates & Animated Opener dialogs */
 .emp-crate-dialog{width:min(620px,calc(100vw - 24px));padding:24px 26px;border:1px solid #a8c4d84d;border-radius:16px;background:radial-gradient(ellipse at 50% 0%,#1a2e49,#091525 65%);color:#e3edf3;box-shadow:0 32px 110px #000c;position:relative;overflow:hidden;z-index:100000}

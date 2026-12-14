@@ -56,7 +56,7 @@ import { Fish } from '../entities/Fish.js';
 import { FANTASY_SEAS } from '../entities/SeasData.js';
 import { Treasure } from '../entities/Treasure.js';
 import { ANGLER_OPTIONS, AQUARIUM_OPTIONS, normalizeCustomization, normalizeBoatColors, BOAT_PART_PALETTES, drawAngler, drawAquariumDecor, BOAT_TRINKETS, BOAT_SKIN_OPTIONS, EXOTIC_BOAT_HULLS, drawBoatTrinket, MERCHANT_EXCLUSIVE_HATS, ROD_SKINS, drawFishingRod, PLAYER_TITLES } from '../data/CustomizationData.js';
-import { CAVERN_FISH, ALL_CAVERN_CREATURES, CAVERN_STYLES_BY_REALM, CAVE_JOURNAL_PAGES, CAVE_MASTERY_REWARDS } from '../../functions/shared/CavernCatalog.js';
+import { CAVERN_FISH, ALL_CAVERN_CREATURES, CAVERN_STYLES_BY_REALM, CAVE_JOURNAL_PAGES, CAVE_JOURNAL_PERK, CAVE_MASTERY_REWARDS } from '../../functions/shared/CavernCatalog.js';
 import { normalizeCavernState } from '../../functions/shared/CavernModel.js';
 import { CORAL_REEF_CREATURES } from '../../functions/shared/CoralReefModel.js';
 import { getMerchantShipTheme, purchaseMerchantOffer } from '../systems/TravelingMerchant.js';
@@ -1928,7 +1928,7 @@ export class UIManager {
             ? `<span class="crate-tag" style="background:#10b981;color:#fff;padding:2px 6px;border-radius:4px;font-size:10px;font-weight:700;">UNLOCKED</span>`
             : `<span class="crate-tag" style="background:#f59e0b;color:#1e293b;padding:2px 6px;border-radius:4px;font-size:10px;font-weight:700;">UNOPENED</span>`)
           : '';
-        const mythicTag = item.isMythic ? `<span class="mythic-tag">MYTHIC</span>` : '';
+        const mythicTag = item.isMythic ? `<span class="mythic-tag" style="background:linear-gradient(135deg,#0891b2,#7e22ce,#db2777);color:#fdf4ff;border:1px solid #f0abfc;box-shadow:0 0 8px rgba(192,132,252,0.38);">MYTHIC</span>` : '';
         const illusionTag = isIllusionFish(item) ? '<span class="illusion-tag">Illusion fish</span>' : '';
         const crownTag = item.crown === 'gold'
           ? `<span class="crown-tag">GIANT RECORD</span>`
@@ -3344,6 +3344,7 @@ export class UIManager {
         const cav = normalizeCavernState(save.data.caverns, save.data.hollow?.seed || 17);
         const mastered = Array.isArray(cav.masteredRealms) ? cav.masteredRealms : [];
         const journalPages = Array.isArray(cav.journalPages) ? cav.journalPages : [];
+        const explorerPerkUnlocked = Boolean(cav.journalPerkUnlocked || journalPages.length >= CAVE_JOURNAL_PAGES.length);
         const realmChips = FANTASY_SEAS.map(sea => {
           const done = mastered.includes(sea.id);
           const styles = (CAVERN_STYLES_BY_REALM[sea.id] || []).map(st => st.name).join(' / ');
@@ -3362,43 +3363,46 @@ export class UIManager {
           </div>`;
         const chaptersHtml = CAVE_JOURNAL_PAGES.map(pg => {
           const found = journalPages.includes(pg.id);
-          return `<div class="cavern-chapter" style="padding:10px 12px;border-radius:8px;border:1px solid ${found ? '#fbbf24' : '#334155'};background:${found ? 'rgba(120,53,15,0.25)' : 'rgba(15,23,42,0.5)'};">
-            <div style="font-weight:700;color:${found ? '#fde68a' : '#64748b'};font-size:0.86rem;">${found ? `${simpleIcon('scroll')} ${pg.title}` : `${simpleIcon('lock')} Locked Chapter ${pg.chapter}`}</div>
-            <p style="margin:4px 0 0 0;font-size:0.8rem;color:${found ? '#e2e8f0' : '#64748b'};line-height:1.45;">${found ? pg.body : 'Explore glowing cave chambers to recover the next torn page of the Forgotten Explorer.'}</p>
+          const rNum = pg.realm || pg.num;
+          const rName = pg.realmName || FANTASY_SEAS.find(s => s.id === rNum)?.name || `Realm ${rNum}`;
+          return `<div class="cavern-chapter" style="padding:12px 14px;border-radius:10px;border:1px solid ${found ? 'rgba(251,191,36,0.72)' : '#334155'};background:${found ? 'linear-gradient(135deg,rgba(120,53,15,0.34),rgba(15,23,42,0.78))' : 'rgba(15,23,42,0.55)'};">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+              <span style="font-weight:800;color:${found ? '#fde68a' : '#94a3b8'};font-size:0.88rem;">${found ? `${simpleIcon('scroll')} ${pg.title}` : `${simpleIcon('lock')} Uncharted Journal · Sea ${rNum}`}</span>
+              <span style="font-size:0.72rem;padding:2px 8px;border-radius:999px;border:1px solid ${found ? '#fbbf24' : '#475569'};color:${found ? '#fef08a' : '#94a3b8'};background:rgba(15,23,42,0.65);">${found ? `${rName} · Recovered` : `Rare in ${rName} Caves`}</span>
+            </div>
+            <p style="margin:4px 0 0 0;font-size:0.8rem;color:${found ? '#e2e8f0' : '#64748b'};line-height:1.48;">${found ? pg.body : `Hidden exclusively inside subterranean caves beneath ${rName}. Once recovered, this journal will never appear again.`}</p>
           </div>`;
         }).join('');
-        let html = `
+        const journalPerkHtml = `
+          <div class="cavern-explorer-perk" style="margin:12px 0 14px;padding:12px 16px;border-radius:10px;border:1px solid ${explorerPerkUnlocked ? '#facc15' : 'rgba(251,191,36,0.34)'};background:${explorerPerkUnlocked ? 'linear-gradient(135deg,rgba(161,98,7,0.36),rgba(30,41,59,0.9))' : 'rgba(15,23,42,0.65)'};display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+            <div>
+              <div style="font-size:0.72rem;text-transform:uppercase;letter-spacing:0.08em;color:${explorerPerkUnlocked ? '#fef08a' : '#cbd5e1'};font-weight:800;">${explorerPerkUnlocked ? `${simpleIcon('check')} SPECIAL PERK UNLOCKED` : `${simpleIcon('lock')} COMPLETE ALL 7 REALM JOURNALS TO UNLOCK`}</div>
+              <div style="font-size:1rem;font-weight:800;color:#fffbeb;margin-top:2px;">${CAVE_JOURNAL_PERK.name}</div>
+              <div style="font-size:0.82rem;color:#cbd5e1;margin-top:2px;">${CAVE_JOURNAL_PERK.summary}</div>
+            </div>
+            <div style="font-size:0.85rem;font-weight:800;padding:6px 12px;border-radius:8px;background:rgba(15,23,42,0.75);border:1px solid ${explorerPerkUnlocked ? '#fde047' : '#475569'};color:${explorerPerkUnlocked ? '#fef08a' : '#94a3b8'};">${journalPages.length} / ${CAVE_JOURNAL_PAGES.length} Realms</div>
+          </div>`;
+        return `
           <div class="almanac-container cavern-guide">
             ${navHtml}
-            ${bestiaryMeter(ALL_CAVERN_CREATURES.filter(species => save.isSpeciesCaught(species.id)).length, ALL_CAVERN_CREATURES.length, 'Cavern bestiary')}
             <div class="almanac-header-card" style="border-left: 4px solid #2dd4bf; background: linear-gradient(135deg, rgba(13, 78, 86, 0.45), rgba(15, 23, 42, 0.9)); padding: 16px 20px; border-radius: 8px; margin-bottom: 16px;">
               <div class="cavern-intro">
                 <div>
                   <div class="cavern-heading-art">${simpleIcon('cavern')}</div>
-                  <h3 style="color:#99f6e4;margin:0 0 4px 0;">Sea Caverns, Cave Mastery &amp; Forgotten Explorer Journals</h3>
-                  <p style="color:#cbd5e1;font-size:0.85rem;margin:0;">Submerged caverns spawn beneath every realm. Harvest pearls from Giant Clams, reveal Treasure Mimics, and recover cave eggs & rare Sanctuary relics!</p>
+                  <h3 style="color:#99f6e4;margin:0 0 4px 0;">Sea Caverns &amp; Cave Mastery</h3>
+                  <p style="color:#cbd5e1;font-size:0.85rem;margin:0;">Submerged caverns spawn beneath every realm. Explore all seven cavern networks to unlock the Spelaean Mastery rewards. Cavern creatures appear directly under their home Realm tab above.</p>
                 </div>
-                <div class="cavern-progress" style="font-size:0.88rem;color:#5eead4;font-weight:700;">Mastered Caves: ${mastered.length} / 7 <span aria-hidden="true">·</span> Pages: ${journalPages.length} / ${CAVE_JOURNAL_PAGES.length}</div>
+                <div class="cavern-progress" style="font-size:0.88rem;color:#5eead4;font-weight:700;">Mastered Caves: ${mastered.length} / 7 <span aria-hidden="true">·</span> Journals: ${journalPages.length} / ${CAVE_JOURNAL_PAGES.length}</div>
               </div>
               <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:8px;margin-top:12px;">${realmChips}</div>
               ${rewardsHtml}
             </div>
             <h4 class="cavern-section-title" style="color:#fde68a;margin:8px 0;">${simpleIcon('scroll')} The Forgotten Explorer's Journal (${journalPages.length} / ${CAVE_JOURNAL_PAGES.length})</h4>
+            <p style="color:#94a3b8;font-size:0.82rem;margin:0 0 10px 0;">One unique Forgotten Explorer's Journal can be discovered rarely inside each realm's caverns. Once found, that realm's page will never spawn again.</p>
+            ${journalPerkHtml}
             <div class="cavern-chapters">${chaptersHtml}</div>
-            <h4 class="cavern-section-title" style="color:#5eead4;margin:8px 0;">${simpleIcon('fish')} Cavern Species, Cave Mythicals &amp; Disguised Treasure Mimics</h4>
-            <div class="journal-grid">
+          </div>
         `;
-        ALL_CAVERN_CREATURES.forEach(species => {
-          const entry = save.getSpeciesJournalEntry(species.id);
-          const discovered = Boolean(entry);
-          const cleanName = displaySpeciesName(species.name || species.id);
-          const zoneName = FANTASY_SEAS.find(sea => sea.id === species.zone)?.name || `Realm ${species.zone}`;
-          html += discovered
-            ? `<div class="journal-card journal-discovered rarity-border-${species.rarity}"><div class="journal-card-top"><span class="rarity-tag rarity-${species.rarity}">${species.isMythic ? `${simpleIcon('star')} CAVE MYTHIC` : species.isTreasureMimic ? `${simpleIcon('trophy')} MIMIC` : species.rarity.toUpperCase()}</span><span class="zone-tag">Sea ${species.zone}: ${zoneName}</span></div><div class="journal-visual"><canvas class="journal-fish-preview" data-species="${species.id}" width="240" height="100"></canvas></div><div class="journal-card-info"><h4>${cleanName}</h4><p class="journal-lore">${species.lore}</p></div></div>`
-            : `<div class="journal-card journal-undiscovered"><div class="journal-card-top"><span class="rarity-tag">${species.isMythic ? `${simpleIcon('star')} CAVE MYTHIC` : species.isTreasureMimic ? `${simpleIcon('trophy')} MIMIC` : '???'}</span><span class="zone-tag">Sea ${species.zone}: ${zoneName}</span></div><div class="journal-visual"><canvas class="journal-fish-preview silhouette" data-species="${species.id}" width="240" height="100"></canvas></div><div class="journal-card-info"><h4>??? Subterranean Resident</h4><p class="journal-lore">${species.isTreasureMimic ? 'Disguises itself as sunken treasure inside caves until your hook approaches!' : 'Dwells inside the illuminated cave waters of Sea ' + species.zone + '.'}</p></div></div>`;
-        });
-        html += '</div></div>';
-        return html;
       }
 
       if (isAberrations) {
@@ -3408,13 +3412,14 @@ export class UIManager {
         let html = `
           <div class="almanac-container">
             ${navHtml}
-            <div class="almanac-header-card" style="border-left: 4px solid #a855f7; background: linear-gradient(135deg, rgba(88, 28, 135, 0.45), rgba(15, 23, 42, 0.85)); padding: 16px 20px; border-radius: 8px; margin-bottom: 18px;">
-              <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+            <div class="almanac-header-card" style="border-left: 4px solid #f43f5e; border: 1px solid rgba(192, 132, 252, 0.35); background: radial-gradient(circle at 18% 20%, rgba(159, 18, 57, 0.28), transparent 45%), linear-gradient(135deg, rgba(59, 7, 100, 0.62), rgba(7, 10, 22, 0.92)); padding: 18px 22px; border-radius: 12px; margin-bottom: 18px; box-shadow: 0 12px 28px rgba(5, 8, 22, 0.55);">
+              <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
                 <div>
-                  <h3 style="color: #f3e8ff; margin: 0 0 4px 0; font-size: 1.25rem;">${simpleIcon('aberration')} The Eldritch Aberrations</h3>
-                  <p style="color: #c084fc; font-size: 0.88rem; margin: 0;">Unnatural corrupted horrors dredged from the black depths. Sells for 3.5x to 5.0x gold value!</p>
+                  <span style="display:inline-block; font-size:0.7rem; letter-spacing:0.12em; text-transform:uppercase; color:#fda4af; font-weight:800; margin-bottom:4px;">Anomalous Trench &amp; Weather Specimens</span>
+                  <h3 style="color: #fdf4ff; margin: 0 0 6px 0; font-size: 1.32rem;">${simpleIcon('aberration')} Aberrations</h3>
+                  <p style="color: #d8b4fe; font-size: 0.88rem; margin: 0; max-width: 620px; line-height: 1.45;">Warped deep-rift mutations twisted by Blood Moons, Abyssal Storms, Auroras, and tempest tides. They sell for <strong style="color:#fef08a;">3.5x to 5.0x</strong> value.</p>
                 </div>
-                ${bestiaryMeter(discoveredCount, catalogList.length, 'Aberration bestiary')}
+                ${bestiaryMeter(discoveredCount, catalogList.length, 'Aberrations cataloged')}
               </div>
             </div>
 
@@ -3427,40 +3432,40 @@ export class UIManager {
 
           if (isCaught) {
             html += `
-              <div class="journal-card journal-discovered" style="border-color: #a855f7; background: rgba(30, 27, 75, 0.65);">
+              <div class="journal-card journal-discovered" style="border-color: rgba(244, 63, 94, 0.65); background: radial-gradient(circle at top right, rgba(168, 85, 247, 0.22), transparent 52%), rgba(17, 12, 38, 0.82); box-shadow: 0 0 22px rgba(168, 85, 247, 0.16);">
                 <div class="journal-card-top">
-                  <span class="rarity-tag" style="background:#581c87; color:#f3e8ff; border:1px solid #c084fc;">${simpleIcon('aberration')} ABERRATION</span>
-                  <span class="zone-tag" style="color: #facc15;">${simpleIcon('coin')} ${ab.sellMultiplier}x Value</span>
+                  <span class="rarity-tag" style="background:linear-gradient(135deg,#881337,#581c87); color:#fdf4ff; border:1px solid #f472b6;">${simpleIcon('aberration')} ABERRATION</span>
+                  <span class="zone-tag" style="color: #fef08a; font-weight: 800;">${simpleIcon('coin')} ${ab.sellMultiplier}x Value</span>
                 </div>
-                <div class="journal-visual">
-                  <div class="journal-fish-preview" style="color: ${ab.primaryColor}; font-size: 2.2rem; filter: drop-shadow(0 0 10px ${ab.glowColor});">${specimenThumbnail({ speciesId: ab.baseSpeciesId, isAberration: true, name: ab.name })}</div>
+                <div class="journal-visual" style="background: radial-gradient(circle, rgba(244, 63, 94, 0.14), rgba(15, 23, 42, 0.45)); border-radius: 10px;">
+                  <div class="journal-fish-preview" style="color: ${ab.primaryColor}; font-size: 2.2rem; filter: drop-shadow(0 0 12px rgba(244, 63, 94, 0.45));">${specimenThumbnail({ speciesId: ab.baseSpeciesId, isAberration: true, name: ab.name })}</div>
                 </div>
                 <div class="journal-card-info">
-                  <h4 style="color: #f3e8ff;">${ab.name}</h4>
-                  <p style="font-size: 0.78rem; font-style: italic; color: #d8b4fe; margin-bottom: 6px;">"${ab.title}"</p>
+                  <h4 style="color: #fdf4ff;">${ab.name}</h4>
+                  <p style="font-size: 0.78rem; font-style: italic; color: #f0abfc; margin-bottom: 6px;">"${ab.title}" · Host: ${displaySpeciesName(ab.baseSpeciesId)}</p>
                   <p class="journal-lore">${ab.lore}</p>
                   <div class="journal-meta">
-                    <span>Times Caught: <strong>${count}</strong></span>
-                    <span>Mutation Rate: <strong>2% / 4% at night or in storms</strong></span>
+                    <span>Specimens Logged: <strong>${count}</strong></span>
+                    <span>Emergence: <strong>Special Weather &amp; Eternal Horizon</strong></span>
                   </div>
                 </div>
               </div>
             `;
           } else {
             html += `
-              <div class="journal-card journal-undiscovered" style="border-color: #475569;">
+              <div class="journal-card journal-undiscovered" style="border-color: rgba(148, 163, 184, 0.35); background: rgba(11, 15, 30, 0.78);">
                 <div class="journal-card-top">
-                  <span class="rarity-tag" style="background:#334155; color:#94a3b8;">${simpleIcon('aberration')} ???</span>
-                  <span class="zone-tag">Unknown Depth</span>
+                  <span class="rarity-tag" style="background:#334155; color:#fda4af; border:1px solid rgba(244,63,94,0.35);">${simpleIcon('aberration')} UNIDENTIFIED</span>
+                  <span class="zone-tag" style="color:#94a3b8;">Rift Anomaly</span>
                 </div>
                 <div class="journal-visual">
-                  <div class="journal-fish-preview silhouette" style="display:flex;align-items:center;justify-content:center;">${specimenThumbnail({ speciesId: ab.baseSpeciesId, name: 'Undiscovered Aberration' })}</div>
+                  <div class="journal-fish-preview silhouette" style="display:flex;align-items:center;justify-content:center;filter:contrast(1.35) brightness(0.65);">${specimenThumbnail({ speciesId: ab.baseSpeciesId, isAberration: true, name: 'Undiscovered Aberration' })}</div>
                 </div>
                 <div class="journal-card-info">
-                  <h4 style="color: #94a3b8;">Undiscovered Aberration</h4>
-                  <p class="journal-lore">Eerie genetic mutation of a ${displaySpeciesName(ab.baseSpeciesId)}. Emerges in dark waters, stormy seas, and nocturnal tides.</p>
-                  <div style="margin-top: 8px; font-size: 0.78rem; color: #fbbf24; background: rgba(15, 23, 42, 0.5); padding: 4px 8px; border-radius: 4px;">
-                    ${simpleIcon('storm')} <em>Tip: Fish during Thunderstorms or Night tides to trigger mutations!</em>
+                  <h4 style="color: #cbd5e1;">Undiscovered Aberration</h4>
+                  <p class="journal-lore">Twisted deep-sea mutation of a ${displaySpeciesName(ab.baseSpeciesId)}. Surges upward during special weather events and dark currents.</p>
+                  <div style="margin-top: 8px; font-size: 0.78rem; color: #fda4af; background: rgba(88, 28, 135, 0.32); border: 1px solid rgba(244, 63, 94, 0.25); padding: 5px 8px; border-radius: 6px;">
+                    ${simpleIcon('storm')} <em>Sighting Window: Any Special Weather Event (Blood Moon, Abyssal Storm, Aurora, or Rain)</em>
                   </div>
                 </div>
               </div>
@@ -3528,7 +3533,7 @@ export class UIManager {
       const cavernIds = zoneNum === 1
         ? CAVERN_FISH.map(s => s.id)
         : allSpecies.filter(s => s.cavernShape && Number(s.zone || 1) === zoneNum).map(s => s.id);
-      const sortedSpeciesIds = [...zoneData.speciesIds, ...rareWonderIds].sort((aId, bId) => {
+      const sortedSpeciesIds = [...zoneData.speciesIds, ...rareWonderIds].filter(id => !cavernIds.includes(id)).sort((aId, bId) => {
         const spA = allSpecies.find((s) => s.id === aId);
         const spB = allSpecies.find((s) => s.id === bId);
         const rankDiff = getAlmanacRarityRank(spA) - getAlmanacRarityRank(spB);
@@ -3561,10 +3566,11 @@ export class UIManager {
             : `<span class="grade-badge grade-average" style="background:#0369a1;color:#bae6fd;padding:2px 6px;border-radius:4px;font-size:10px;">Average</span>`;
 
           const cleanFishName = displaySpeciesName(species.name || species.id);
+          const cardRarityKey = species.isGodTier ? 'god' : species.isMythic ? 'mythic' : species.rarity;
           html += `
-            <div class="journal-card journal-discovered rarity-border-${species.rarity}">
+            <div class="journal-card journal-discovered rarity-border-${cardRarityKey}">
               <div class="journal-card-top">
-                <span class="rarity-tag rarity-${species.rarity}">${species.isGodTier ? `${simpleIcon('crown_gold')} GOD TIER` : species.isMythic ? `${simpleIcon('star')} MYTHIC` : species.rarity.toUpperCase()}</span>
+                <span class="rarity-tag rarity-${cardRarityKey}">${species.isGodTier ? `${simpleIcon('crown_gold')} GOD TIER` : species.isMythic ? `${simpleIcon('star')} MYTHIC` : species.rarity.toUpperCase()}</span>
                 <span class="zone-tag">Sea ${species.zone}: ${zoneName}</span>
                 <span class="zone-tag">${gradeBadge}</span>
               </div>
