@@ -16,7 +16,7 @@ export function chestThumbnail(item) {
   if (!globalThis.document?.createElement) return '';
   const canvas = document.createElement('canvas'); canvas.width = 192; canvas.height = 160;
   const ctx = canvas.getContext('2d');
-  ctx.translate(96, 92); drawChest(ctx, item, 52);
+  ctx.translate(96, 92); drawChest(ctx, item, 52, 0, false, { thumbnail: true });
   const url = canvas.toDataURL();
   if (thumbnails.size >= 48) thumbnails.delete(thumbnails.keys().next().value);
   thumbnails.set(key, url);
@@ -36,16 +36,60 @@ function jewel(ctx, x, y, r, color) {
   ctx.fillStyle = color; polygon(ctx, [[x, y - r], [x + r, y], [x, y + r], [x - r, y]]);
 }
 
-export function drawChest(ctx, item, radius, time = 0, mimic = false) {
+export function drawChest(ctx, item, radius, time = 0, mimic = false, opts = {}) {
   const design = getChestDesign(item), [body, metal, accent] = MATERIALS[design];
   const scale = radius * 1.16 / 25;
+  const reduced = Boolean(globalThis.__starlightSettings?.reducedMotion);
+  const t = reduced ? 0 : (Number.isFinite(time) ? time : 0);
+  const hooked = Boolean(opts?.hooked);
+  const inWater = Boolean(opts?.inWater || hooked);
+  const tell = opts?.tell || null;
+  const lidStrain = hooked && !reduced ? (1.8 + Math.abs(Math.sin(t * 9.5)) * 2.1) : (hooked ? 2.0 : 0);
   ctx.save();
   try {
     ctx.scale(scale, scale); ctx.lineWidth = 1.5; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
     const halo=ctx.createRadialGradient(0,-2,5,0,-2,40);
     halo.addColorStop(0,`${accent}36`);halo.addColorStop(1,`${accent}00`);
     ctx.fillStyle=halo;ctx.fillRect(-43,-43,86,86);
-    ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(0,22,29,5,0,0,Math.PI*2);ctx.fill();
+
+    // Small underwater wake ripples behind/under submerged or reeled crates
+    if (inWater && !opts?.thumbnail) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(186, 230, 253, 0.36)';
+      ctx.lineWidth = 1.1;
+      const wakeShift = Math.sin(t * 2.8) * 2.2;
+      ctx.beginPath();
+      ctx.moveTo(-22, 23); ctx.quadraticCurveTo(0, 27 + wakeShift * 0.4, 22, 23);
+      ctx.moveTo(-14, 27); ctx.quadraticCurveTo(0, 30 - wakeShift * 0.3, 14, 27);
+      ctx.stroke();
+      if (hooked) {
+        // Rising wake ribbons as the hook pulls the crate upward
+        ctx.strokeStyle = 'rgba(224, 242, 254, 0.45)';
+        ctx.beginPath();
+        ctx.moveTo(-24, 16); ctx.quadraticCurveTo(-29, 25, -22, 33 + wakeShift);
+        ctx.moveTo(24, 16); ctx.quadraticCurveTo(29, 25, 22, 33 - wakeShift);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Shadow beneath crate — Void Mimic tell: shadow does NOT match the crate silhouette
+    if (tell === 'mismatched_shadow') {
+      ctx.fillStyle = 'rgba(8, 4, 22, 0.44)';
+      ctx.beginPath();
+      ctx.moveTo(-36, 22);
+      ctx.quadraticCurveTo(-18, 17, 4, 21);
+      ctx.lineTo(39, 17);
+      ctx.lineTo(31, 25);
+      ctx.lineTo(42, 29);
+      ctx.quadraticCurveTo(10, 31, -18, 28);
+      ctx.lineTo(-39, 30);
+      ctx.closePath();
+      ctx.fill();
+    } else {
+      ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(0,22,29,5,0,0,Math.PI*2);ctx.fill();
+    }
+
     const material=ctx.createLinearGradient(-20,-24,22,20);
     material.addColorStop(0,metal);material.addColorStop(.24,body);material.addColorStop(1,'#111c2b');
     ctx.fillStyle = material; ctx.strokeStyle = metal;
@@ -131,8 +175,73 @@ export function drawChest(ctx, item, radius, time = 0, mimic = false) {
     ctx.save();ctx.globalAlpha=.65;ctx.strokeStyle='#fff1cc';ctx.lineWidth=.75;
     line(ctx,[[-19,-10],[-10,-10]]);line(ctx,[[16,-9],[21,-9]]);
     ctx.fillStyle=accent;
-    for(const [x,y] of [[-20,13],[20,13],[-20,-8],[20,-8]]){ctx.beginPath();ctx.arc(x,y,1.1,0,Math.PI*2);ctx.fill();}
+    const rivets = [[-20,13],[20,13],[-20,-8],[20,-8]];
+    // Subtle crate-mimic tell: one rivet on the band is visibly off-alignment
+    if (tell === 'offset_rivet') rivets[3] = [17.2, -5.2];
+    for(const [x,y] of rivets){ctx.beginPath();ctx.arc(x,y,1.15,0,Math.PI*2);ctx.fill();}
     ctx.restore();
+
+    // Straining lid when hooked: dark seam opens slightly at top with escaping air bubbles
+    if (lidStrain > 0) {
+      ctx.save();
+      ctx.fillStyle = '#09111f';
+      ctx.fillRect(-23, -12 - lidStrain, 46, lidStrain + 1.2);
+      ctx.fillStyle = accent;
+      ctx.globalAlpha = 0.45;
+      ctx.fillRect(-20, -11.5 - lidStrain * 0.6, 40, 1.3);
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = metal;
+      ctx.fillRect(-25, -15 - lidStrain, 50, 3.6);
+      // Tiny bubbles escaping the straining latch
+      ctx.fillStyle = 'rgba(224, 242, 254, 0.78)';
+      const bShift = (t * 14) % 10;
+      ctx.beginPath();
+      ctx.arc(-8, -16 - lidStrain - bShift * 0.7, 1.4, 0, Math.PI * 2);
+      ctx.arc(9, -15 - lidStrain - ((bShift + 5) % 10) * 0.7, 1.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Subtle lock gleam & Chest Mimic blinking lock tell (never a bright red warning glow)
+    if (!opts?.thumbnail) {
+      if (tell === 'blink_lock') {
+        const blinkCycle = ((t % 3.4) + 3.4) % 3.4;
+        if (blinkCycle > 2.85 && blinkCycle < 3.22) {
+          const openAmt = Math.sin(((blinkCycle - 2.85) / 0.37) * Math.PI);
+          ctx.save();
+          ctx.fillStyle = '#fef3c7';
+          ctx.beginPath();
+          ctx.ellipse(0, 0.5, 3.2, Math.max(0.5, 2.2 * openAmt), 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath();
+          ctx.ellipse(0, 0.5, 0.9, Math.max(0.4, 1.9 * openAmt), 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      } else if (tell !== 'mismatched_shadow') {
+        // Honest crate lock catches the light once on a crisp rhythm; late_glint mimic catches it 0.5s late
+        const period = 4.0;
+        const targetPhase = tell === 'late_glint' ? 1.05 : 0.55;
+        const cycle = ((t % period) + period) % period;
+        const delta = Math.abs(cycle - targetPhase);
+        if (delta < 0.22) {
+          const intensity = 1 - delta / 0.22;
+          ctx.save();
+          ctx.globalAlpha = intensity * 0.9;
+          ctx.fillStyle = '#fffdf0';
+          const gr = 1.6 + intensity * 3.0;
+          ctx.beginPath();
+          ctx.moveTo(0, -gr); ctx.lineTo(gr * 0.28, -gr * 0.28); ctx.lineTo(gr, 0);
+          ctx.lineTo(gr * 0.28, gr * 0.28); ctx.lineTo(0, gr); ctx.lineTo(-gr * 0.28, gr * 0.28);
+          ctx.lineTo(-gr, 0); ctx.lineTo(-gr * 0.28, -gr * 0.28);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+    }
+
     if (['epic', 'legendary', 'mythic', 'ancient', 'god'].includes(item.rarity)) {
       ctx.strokeStyle = metal; jewel(ctx, -17, 12, 2.5, accent); jewel(ctx, 17, 12, 2.5, accent);
     }

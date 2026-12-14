@@ -40,27 +40,31 @@ export function drawMarinePet(ctx, kind, time = 0, skinId = 'default') {
     ctx.stroke();
     ctx.restore();
 
-    // 2. Main Dolphin Body (#6583be)
+    // 2. Main Dolphin Body with sculpted bottlenose melon forehead & distinct gentle rostrum
     const drawDolphinBodyPath = () => {
       ctx.beginPath();
-      ctx.moveTo(34, 3);
-      ctx.lineTo(40, 2);
-      ctx.quadraticCurveTo(36, -2, 30, -5);
-      ctx.quadraticCurveTo(20, -10, 6, -10);
-      ctx.quadraticCurveTo(0, -18, -2, -22);
-      ctx.quadraticCurveTo(-2, -14, -8, -9);
+      // Distinct smooth bottlenose rostrum tip
+      ctx.moveTo(41, 2.2);
+      // Upper rostrum curve into crease & softly rounded melon forehead
+      ctx.quadraticCurveTo(37, -0.5, 32.5, -0.6);
+      ctx.bezierCurveTo(30.5, -6.2, 23.5, -10.8, 13, -10.6);
+      ctx.quadraticCurveTo(9, -10.6, 5.5, -10.2);
+      // Graceful falcate dorsal fin
+      ctx.quadraticCurveTo(0.5, -18.5, -2.5, -22);
+      ctx.quadraticCurveTo(-2, -14, -8.5, -9);
       const tailY = tailFlukeWave * 3.8;
       // Upper back tapering into tail stock (peduncle)
-      ctx.quadraticCurveTo(-22, -8 + tailY * 0.4, -34, -2 + tailY);
+      ctx.quadraticCurveTo(-22, -7.8 + tailY * 0.4, -34, -2 + tailY);
       // Upper fluke wing
       ctx.quadraticCurveTo(-38, -9 + tailY, -45, -11 + tailY);
       ctx.quadraticCurveTo(-41, -2 + tailY, -38, 0 + tailY);
       // Lower fluke wing
       ctx.quadraticCurveTo(-41, 2 + tailY, -45, 9 + tailY);
       ctx.quadraticCurveTo(-38, 6 + tailY, -34, 2 + tailY);
-      // Sleek lower belly contour: smooth gentle taper from peduncle to chest
-      ctx.quadraticCurveTo(-20, 6 + tailY * 0.3, 0, 9);
-      ctx.quadraticCurveTo(18, 9, 30, 4);
+      // Sleek lower belly contour flowing up into graceful throat & lower jaw
+      ctx.quadraticCurveTo(-20, 6.2 + tailY * 0.3, 1, 8.8);
+      ctx.bezierCurveTo(16, 8.8, 25.5, 6.8, 32, 4.6);
+      ctx.quadraticCurveTo(37.5, 4.4, 41, 2.2);
       ctx.closePath();
     };
 
@@ -74,25 +78,36 @@ export function drawMarinePet(ctx, kind, time = 0, skinId = 'default') {
     ctx.fill();
     ctx.save(); drawDolphinBodyPath(); ctx.clip(); drawPetSkinMarkings(ctx, kind, look.id); ctx.restore();
 
-    // 3. Soft lighter belly countershading (matches dolphin body colors smoothly with no dark line)
+    // 3. Soft lighter belly countershading extending smoothly under the jaw
     ctx.save();
     const tailY = tailFlukeWave * 3.8;
     ctx.beginPath();
-    ctx.moveTo(28, 4);
-    ctx.quadraticCurveTo(18, 7, 2, 7.5);
-    ctx.quadraticCurveTo(-14, 6, -28, 1.5 + tailY * 0.5);
-    ctx.quadraticCurveTo(-20, 6 + tailY * 0.3, 0, 9);
-    ctx.quadraticCurveTo(18, 9, 30, 4);
+    ctx.moveTo(39, 3.0);
+    ctx.quadraticCurveTo(31, 4.4, 21, 6.2);
+    ctx.quadraticCurveTo(10, 7.2, 0, 7.2);
+    ctx.quadraticCurveTo(-14, 5.8, -28, 1.5 + tailY * 0.5);
+    ctx.quadraticCurveTo(-20, 6.2 + tailY * 0.3, 1, 8.8);
+    ctx.bezierCurveTo(16, 8.8, 25.5, 6.8, 32, 4.6);
+    ctx.quadraticCurveTo(36.5, 4.4, 39, 3.0);
     ctx.closePath();
-    ctx.fillStyle = palette.belly + '73';
+    ctx.fillStyle = palette.belly + '82';
     ctx.fill();
     ctx.restore();
 
     // 4. Crisp outer silhouette outline
     drawDolphinBodyPath();
     ctx.strokeStyle = '#222831';
-    ctx.lineWidth = 1.8;
+    ctx.lineWidth = 1.7;
     ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.stroke();
+
+    // 4b. Soft melon highlight along brow to show rounded forehead volume
+    ctx.beginPath();
+    ctx.moveTo(15, -7.8);
+    ctx.quadraticCurveTo(23.5, -8.2, 29, -4.2);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.36)';
+    ctx.lineWidth = 1.4;
     ctx.lineCap = 'round';
     ctx.stroke();
 
@@ -104,28 +119,40 @@ export function drawMarinePet(ctx, kind, time = 0, skinId = 'default') {
     ctx.lineWidth = 1.3;
     ctx.stroke();
 
-    // 6. Sweet pink cheek blush
+    // 6. Sweet pink cheek blush seated beneath the eye & behind the smile corner
     ctx.beginPath();
-    ctx.arc(23, 2.5, 2.8, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(251, 113, 133, 0.38)';
+    ctx.ellipse(23.5, 2.3, 2.8, 1.7, -0.08, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(251, 113, 133, 0.36)';
     ctx.fill();
 
-    // 7. Cute dark eye with lively white sparkle
+    // 7. Expressive dark dolphin eye aligned cleanly behind the melon-rostrum fold
     ctx.beginPath();
-    ctx.arc(20, -1, 1.9, 0, Math.PI * 2);
+    ctx.arc(24.5, -1.6, 2.1, 0, Math.PI * 2);
     ctx.fillStyle = '#0f172a';
     ctx.fill();
     ctx.beginPath();
-    ctx.arc(19.3, -1.6, 0.8, 0, Math.PI * 2);
+    ctx.arc(25.1, -2.3, 0.85, 0, Math.PI * 2);
     ctx.fillStyle = '#ffffff';
     ctx.fill();
-
-    // 8. Gentle mouth curve
     ctx.beginPath();
-    ctx.moveTo(34, 2);
-    ctx.lineTo(29, 3);
+    ctx.arc(23.7, -1.0, 0.4, 0, Math.PI * 2);
+    ctx.fillStyle = '#bae6fd';
+    ctx.fill();
+    // Gentle cheerful upper eyelid arc
+    ctx.beginPath();
+    ctx.moveTo(22.2, -3.1);
+    ctx.quadraticCurveTo(24.5, -4.4, 26.8, -3.0);
     ctx.strokeStyle = '#222831';
-    ctx.lineWidth = 1.2;
+    ctx.lineWidth = 0.85;
+    ctx.stroke();
+
+    // 8. Natural bottlenose smile curving from rostrum tip back toward the cheek
+    ctx.beginPath();
+    ctx.moveTo(39.8, 2.3);
+    ctx.quadraticCurveTo(33.5, 3.6, 28.2, 2.2);
+    ctx.strokeStyle = '#222831';
+    ctx.lineWidth = 1.15;
+    ctx.lineCap = 'round';
     ctx.stroke();
 
     ctx.restore();

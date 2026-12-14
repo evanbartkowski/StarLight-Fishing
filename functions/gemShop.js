@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { CATALOG_VERSION, COSMETICS, shopOffers, normalizePremium } from './shared/GemShopCatalog.js';
 import { COSMETIC_PRICES } from './shared/CosmeticPrices.js';
 import { COLLECTION_BY_ID, FIRST_PURCHASE_SET, dailyGiftStatus, showcaseWindow } from './shared/CelestialCollections.js';
+import { MONTHLY_GEM_PASS, monthlyGemPassStatus, applyMonthlyGemPassPurchase } from './shared/MonthlyGemPass.js';
 
 const fail = (message, details = {}) => { throw Object.assign(new Error(message), details); };
 const number = n => Number.isSafeInteger(n) && n >= 0 ? n : 0;
@@ -25,11 +26,11 @@ export async function readShop(db, uid, input = {}, now = Date.now(), createdAt 
       receipt = { sessionId: input.sessionId, name: r.name || 'Gem purchase', rewards: r.rewards || { gems: r.gems || 0, gold: 0, cosmetics: [] }, claimed: !r.rewards || !!r.claimed, refunded: !!r.refunded, refundPending:!!r.refundPending, refundReason:r.refundReason||null, firstPurchaseBonus:!!r.firstPurchaseBonus };
     }
   } else if (input.sessionId) fail('unauthenticated');
-  const offers=shopOffers(state,now,{owned:wallet.bundleProducts||[],cosmetics:wallet.cosmetics||[],createdAt})
-    .filter(offer=>offer.pieceSlot!=='familiar'&&(!offer.collectionId||(input.catalogVersion>=2&&(!COLLECTION_BY_ID[offer.collectionId]?.moments||input.catalogVersion>=3)&&(!COLLECTION_BY_ID[offer.collectionId]?.signature||input.catalogVersion>=4)&&(!COLLECTION_BY_ID[offer.collectionId]?.companionCollection||input.catalogVersion>=5))))
+  const offers=shopOffers(state,now,{owned:wallet.bundleProducts||[],cosmetics:wallet.cosmetics||[],createdAt,gemPass:wallet.gemPass||null})
+    .filter(offer=>offer.pieceSlot!=='familiar'&&(!offer.isMonthlyPass||input.catalogVersion>=6)&&(!offer.collectionId||(input.catalogVersion>=2&&(!COLLECTION_BY_ID[offer.collectionId]?.moments||input.catalogVersion>=3)&&(!COLLECTION_BY_ID[offer.collectionId]?.signature||input.catalogVersion>=4)&&(!COLLECTION_BY_ID[offer.collectionId]?.companionCollection||input.catalogVersion>=5))))
     .map(offer=>({...offer,quoteId:hash([offer.offerId,offer.amount,offer.rewards])}));
   return { serverNow: now, catalogVersion: CATALOG_VERSION,event:activeShopEvent(now), offers, pending: wallet.pendingBundles || [], receipt,
-    showcase:{...showcaseWindow(now),collections:showcaseWindow(now).collections.filter(id=>!COLLECTION_BY_ID[id].signature||input.catalogVersion>=4)},dailyGift:dailyGiftStatus(daily,now),firstPurchaseEligible:!wallet.firstPurchaseBonused };
+    showcase:{...showcaseWindow(now),collections:showcaseWindow(now).collections.filter(id=>!COLLECTION_BY_ID[id].signature||input.catalogVersion>=4)},dailyGift:dailyGiftStatus(daily,now),gemPass:monthlyGemPassStatus(wallet.gemPass||{},now),firstPurchaseEligible:!wallet.firstPurchaseBonused };
 }
 
 // Reserve before contacting Stripe. A lost response reuses identical session parameters.
@@ -50,7 +51,7 @@ export async function createShopCheckout(db, stripe, uid, input, env, fields, no
       return prior;
     }
     const state = parseState(saved.data());
-    const offer = shopOffers(state, now, { owned: wallet.data()?.bundleProducts || [], cosmetics:wallet.data()?.cosmetics||[], createdAt }).find(o => o.offerId === input.offerId);
+    const offer = shopOffers(state, now, { owned: wallet.data()?.bundleProducts || [], cosmetics:wallet.data()?.cosmetics||[], createdAt, gemPass: wallet.data()?.gemPass || null }).find(o => o.offerId === input.offerId);
     if (!offer || offer.pieceSlot === 'familiar') fail('invalid-argument');
     if (!offer.eligible || offer.owned) fail('failed-precondition');
     const quoteId=hash([offer.offerId,offer.amount,offer.rewards]);
@@ -61,7 +62,7 @@ export async function createShopCheckout(db, stripe, uid, input, env, fields, no
     const count = now - limit.start < 3600000 ? limit.count : 0;
     if (count >= 12) fail('resource-exhausted');
     const expiresAt = Math.floor(now / 1000) * 1000 + 31 * 60000;
-    const quote = { uid, offerId: offer.offerId, productId: offer.productId, name: offer.name, amount: offer.amount, currency: 'usd', rewards: offer.rewards, repeatable: offer.repeatable, catalogVersion: CATALOG_VERSION, expiresAt, origin: origin.origin, quoteId, firstPurchaseBonus:!wallet.data()?.firstPurchaseBonused };
+    const quote = { uid, offerId: offer.offerId, productId: offer.productId, name: offer.name, amount: offer.amount, currency: 'usd', rewards: offer.rewards, repeatable: offer.repeatable, isMonthlyPass: !!offer.isMonthlyPass, catalogVersion: CATALOG_VERSION, expiresAt, origin: origin.origin, quoteId, firstPurchaseBonus:!wallet.data()?.firstPurchaseBonused };
     const result = { ...quote, quoteHash: hash(quote), createdAt: fields.serverTimestamp() };
     tx.create(orderRef, result);
     tx.set(db.doc(`gemShopLimits/${uid}`), { start: count ? limit.start : now, count: count + 1 });
@@ -72,7 +73,7 @@ export async function createShopCheckout(db, stripe, uid, input, env, fields, no
   const session = await stripe.checkout.sessions.create({
     mode: 'payment', payment_method_types: ['card'], client_reference_id: uid,
     line_items: [{ quantity: 1, price_data: { currency: order.currency, unit_amount: order.amount,
-      product_data: { name: `Starlight Fishing · ${order.name}`, description: `${order.rewards.gems} gems${order.rewards.gold ? `, ${order.rewards.gold.toLocaleString('en-US')} gold` : ''}${order.rewards.cosmetics.length ? ` and ${order.rewards.cosmetics.length} permanent cosmetic${order.rewards.cosmetics.length > 1 ? 's' : ''}` : ''}. One-time purchase.` } } }],
+      product_data: { name: `Starlight Fishing · ${order.name}`, description: order.isMonthlyPass ? `${MONTHLY_GEM_PASS.instantGems} Gems immediately + ${MONTHLY_GEM_PASS.dailyGems} Gems daily for ${MONTHLY_GEM_PASS.durationDays} days (${MONTHLY_GEM_PASS.totalGems} Gems total). One-time 30-day pass, no auto-renewal.` : `${order.rewards.gems} gems${order.rewards.gold ? `, ${order.rewards.gold.toLocaleString('en-US')} gold` : ''}${order.rewards.cosmetics.length ? ` and ${order.rewards.cosmetics.length} permanent cosmetic${order.rewards.cosmetics.length > 1 ? 's' : ''}` : ''}. One-time purchase.` } } }],
     metadata: { uid, orderId, quoteHash: order.quoteHash, shopVersion: '1' },
     expires_at: Math.floor(order.expiresAt / 1000),
     success_url: `${order.origin}/?checkout=success&session_id={CHECKOUT_SESSION_ID}`,
@@ -87,7 +88,7 @@ export async function createShopCheckout(db, stripe, uid, input, env, fields, no
   return { url: session.url, sessionId: session.id };
 }
 
-export async function fulfillShopCheckout(db, stripe, session, eventId, fields) {
+export async function fulfillShopCheckout(db, stripe, session, eventId, fields, now = Date.now()) {
   if (session.mode !== 'payment' || session.payment_status !== 'paid') return 'unpaid';
   if (!validSession(session.id) || !/^[\w-]{1,210}$/.test(session.metadata?.orderId || '')) fail('invalid-argument');
   const receiptRef = db.doc(`stripeReceipts/${session.id}`);
@@ -110,9 +111,20 @@ export async function fulfillShopCheckout(db, stripe, session, eventId, fields) 
     const rewards={...order.rewards,cosmetics:[...new Set([...order.rewards.cosmetics,...(firstPurchaseBonus?Object.values(COLLECTION_BY_ID[FIRST_PURCHASE_SET].pieces):[])])]};
     const cosmetics = [...new Set([...(wallet.cosmetics || []), ...rewards.cosmetics.map(id => `premium:${id}`)])];
     const pending = [...new Set([...(wallet.pendingBundles || []), ...(!order.repeatable ? [session.id] : [])])];
-    tx.set(walletRef, { gems: number(wallet.gems) + rewards.gems, cosmetics, pendingBundles: pending, firstPurchaseBonused:wallet.firstPurchaseBonused===true||firstPurchaseBonus,
-      bundleProducts: [...new Set([...(wallet.bundleProducts || []), ...(!order.repeatable ? [order.productId] : [])])], updatedAt: fields.serverTimestamp() }, { merge: true });
-    tx.create(receiptRef, { uid: order.uid, eventId, name: order.name, rewards, firstPurchaseBonus, gems: rewards.gems, claimed: order.repeatable, creditedAt: fields.serverTimestamp() });
+    const isPass = order.isMonthlyPass === true || order.productId === MONTHLY_GEM_PASS.id;
+    const walletUpdate = {
+      gems: number(wallet.gems) + rewards.gems,
+      cosmetics,
+      pendingBundles: pending,
+      firstPurchaseBonused: wallet.firstPurchaseBonused === true || firstPurchaseBonus,
+      bundleProducts: [...new Set([...(wallet.bundleProducts || []), ...(!order.repeatable ? [order.productId] : [])])],
+      updatedAt: fields.serverTimestamp(),
+    };
+    if (isPass) {
+      walletUpdate.gemPass = applyMonthlyGemPassPurchase(wallet.gemPass || {}, now);
+    }
+    tx.set(walletRef, walletUpdate, { merge: true });
+    tx.create(receiptRef, { uid: order.uid, eventId, name: order.name, rewards, firstPurchaseBonus, isMonthlyPass: isPass, gems: rewards.gems, claimed: order.repeatable, creditedAt: fields.serverTimestamp() });
     tx.update(orderRef, { fulfilled: true });
     if (!order.repeatable) tx.set(claimRef, { paid: true, sessionId: session.id, orderId: session.metadata.orderId });
     return 'credited';
@@ -147,6 +159,62 @@ export async function claimDailyShopGift(db,uid,input,fields,now=Date.now()){
     tx.set(walletRef,{gems,cosmetics,updatedAt:fields.serverTimestamp()},{merge:true});tx.set(dailyRef,next);
     tx.create(receiptRef,{uid,day:status.day,rewards,claimedAt:fields.serverTimestamp()});
     return{granted:true,gems,cosmetics,rewards,dailyGift:dailyGiftStatus(next,now),serverNow:now};
+  });
+}
+
+// Monthly Gem Pass daily claim: strictly once per UTC day while active, replay-safe via durable receipt.
+export async function claimMonthlyGemPass(db, uid, input, fields, now = Date.now()) {
+  if (!uid) fail('unauthenticated');
+  if (!validRequest(input?.requestId)) fail('invalid-argument');
+  return db.runTransaction(async tx => {
+    const walletRef = db.doc(`players/${uid}`);
+    const receiptRef = db.doc(`gemPassClaimReceipts/${uid}_${input.requestId}`);
+    const [paid, receipt] = await Promise.all([tx.get(walletRef), tx.get(receiptRef)]);
+    const wallet = paid.data() || {};
+    const status = monthlyGemPassStatus(wallet.gemPass || {}, now);
+    if (receipt.exists) {
+      return {
+        granted: false,
+        duplicate: true,
+        gems: number(wallet.gems),
+        rewards: receipt.data().rewards || { gems: MONTHLY_GEM_PASS.dailyGems },
+        gemPass: status,
+        serverNow: now,
+      };
+    }
+    if (!status.active) {
+      fail('failed-precondition');
+    }
+    if (!status.canClaimToday) {
+      return {
+        granted: false,
+        duplicate: false,
+        gems: number(wallet.gems),
+        rewards: { gems: 0 },
+        gemPass: status,
+        serverNow: now,
+      };
+    }
+    const award = MONTHLY_GEM_PASS.dailyGems;
+    const nextGems = number(wallet.gems) + award;
+    const nextPass = {
+      ...(wallet.gemPass || {}),
+      lastClaimDay: status.today,
+      totalClaimedDays: status.totalClaimedDays + 1,
+      totalGemsEarned: status.totalGemsEarned + award,
+      updatedAt: fields.serverTimestamp(),
+    };
+    const rewards = { gems: award };
+    tx.set(walletRef, { gems: nextGems, gemPass: nextPass, updatedAt: fields.serverTimestamp() }, { merge: true });
+    tx.create(receiptRef, { uid, day: status.today, rewards, claimedAt: fields.serverTimestamp() });
+    return {
+      granted: true,
+      duplicate: false,
+      gems: nextGems,
+      rewards,
+      gemPass: monthlyGemPassStatus(nextPass, now),
+      serverNow: now,
+    };
   });
 }
 

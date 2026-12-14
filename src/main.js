@@ -905,6 +905,7 @@ let aquariumAutosaveTimer = 0;
 let hudElapsed = 0;
 let lastHudState = null;
 const afkManager = new AfkManager();
+const levelTipBanner = typeof document !== 'undefined' ? document.getElementById('level-tip-banner') : null;
 const idleTipBanner = typeof document !== 'undefined' ? document.getElementById('idle-tip-banner') : null;
 const idleTipIcon = typeof document !== 'undefined' ? document.getElementById('idle-tip-icon') : null;
 const idleTipTag = typeof document !== 'undefined' ? document.getElementById('idle-tip-tag') : null;
@@ -955,10 +956,13 @@ const update = (rawDt) => {
   if (uiManager?.realmCinematicPlaying) return;
   if (uiManager?.premiumBusy || uiManager?.socialBusy) return;
   if (typeof document !== 'undefined' && document.hidden) return;
-  if(gameState==='SURFACE_IDLE'&&welcomeScreen?.style.display==='none'&&!document.getElementById('new-captain-welcome')&&!document.querySelector('#level-tip-banner:not([hidden])')&&uiManager.tryAutomaticRealmCinematic())return;
+  const isWelcomeVisible = Boolean(welcomeScreen && welcomeScreen.style.display !== 'none' && !welcomeScreen.classList.contains('welcome-overlay-hidden'));
+  if (!isWelcomeVisible && gameState === 'SURFACE_IDLE' && !uiManager.activeModal && !document.getElementById('new-captain-welcome') && (!levelTipBanner || levelTipBanner.hidden) && uiManager.tryAutomaticRealmCinematic()) return;
+  if (!isWelcomeVisible && gameState === 'SURFACE_IDLE' && !uiManager.activeModal && save.gemShop?._pendingDailyPassPopup) { save.gemShop.tryPendingDailyPassPopup(); }
   const dt = Math.min(50, Math.max(0, Number.isFinite(rawDt) ? rawDt : 16));
   const deltaSec = dt / 1000;
-  mysteryCompanion.update(dt, gameState === 'SURFACE_IDLE' && !uiManager.activeModal && welcomeScreen?.style.display === 'none');
+  mysteryCompanion.update(dt, gameState === 'SURFACE_IDLE' && !uiManager.activeModal && !isWelcomeVisible);
+  if (isWelcomeVisible) return;
 
   // Pause simulation completely after 30 minutes of AFK and ask if player is still there
   const afkStatus = afkManager.tick(deltaSec);
@@ -973,7 +977,7 @@ const update = (rawDt) => {
   }
   if (afkStatus.paused) return;
 
-  advanceDailyGift(uiManager, deltaSec, !uiManager.activeModal && afkManager.idleSeconds < 60 && welcomeScreen?.style.display === 'none' && gameState !== 'ENDGAME_SCENE');
+  advanceDailyGift(uiManager, deltaSec, !uiManager.activeModal && afkManager.idleSeconds < 60 && gameState !== 'ENDGAME_SCENE');
 
   // Batch aquarium tip playtime every 0.25s instead of allocating/checking every frame
   aquariumPlaytimeBatch += deltaSec;
@@ -1001,11 +1005,10 @@ const update = (rawDt) => {
       oceanWorld.isAnglerKnitting = true;
       save.recordEasterEgg?.('patient_captain');
     }
-    const isWelcomeVisible = Boolean(welcomeScreen && welcomeScreen.style.display !== 'none');
-    const levelTipVisible = Boolean(document.getElementById('level-tip-banner') && !document.getElementById('level-tip-banner').hidden);
+    const levelTipVisible = Boolean(levelTipBanner && !levelTipBanner.hidden);
     idleTooltipController.update(
       deltaSec,
-      afkManager.isKnittingReady(gameState, uiManager?.activeModal) && !isWelcomeVisible && !levelTipVisible
+      afkManager.isKnittingReady(gameState, uiManager?.activeModal) && !levelTipVisible
     );
 
     if (ufoCooldownTimer <= 0 && oceanWorld.currentSeaId !== 3 && !oceanWorld.ufoState?.active && !oceanWorld.skyEncounters.trader?.active && !oceanWorld.realmEncounters.abduction) {
@@ -1290,22 +1293,14 @@ const update = (rawDt) => {
       gameState = 'REELING';
     }
 
-    // Chest Impersonator (Mimic) triggers when attempting to reel in!
+    // If a mimic somehow hitched onto the line before transforming, break it free into a real ambush (never pays gold!)
     if ((gameState === 'REELING' || hook.state === 'REELING') && hook.caughtItems.length > 0) {
       for (let mIdx = hook.caughtItems.length - 1; mIdx >= 0; mIdx--) {
         const hookedItem = hook.caughtItems[mIdx];
-        if (hookedItem?.isMimic && !hookedItem.mimicBitten) {
-          hookedItem.mimicRevealed = true;
-          hookedItem.mimicBitten = true;
-          soundManager.playHazard();
-          save.recordEasterEgg?.('chest_mimic');
-          save.addCoins(75);
-          particles.addTrauma(0.35);
-          particles.emitSparkles(hookedItem.x, hookedItem.y, 18, '#ef4444');
-          particles.addFloatingText('CHOMP! MIMIC CHEST!', hookedItem.x, hookedItem.y - 26, '#ef4444', 20);
-          uiManager.showToast('😬 The treasure chest snapped open with sharp teeth and bit your line! (+$75 Gold Tooth dropped!)');
-          hook.vy *= 0.45;
+        if (hookedItem?.isMimic && !hookedItem.mimicRevealed) {
           hook.caughtItems.splice(mIdx, 1);
+          hookedItem.triggerMimicAmbush?.(hook, particles, soundManager, save);
+          oceanWorld.entities.treasures.push(hookedItem);
         }
       }
     }
@@ -1465,6 +1460,23 @@ const update = (rawDt) => {
     const hookRadius = 36;
     const canCatch = hook.caughtItems.length < hook.capacity + (hook.capacityBoost || 0);
 
+    // Allow disguised mimics to trigger ambush even when hook capacity is full
+    if (gameState === 'REELING' || gameState === 'DESCENDING' || hook.state === 'REELING' || hook.state === 'DESCENDING') {
+      const prevX = typeof hook.prevX === 'number' ? hook.prevX : hook.x;
+      const prevY = typeof hook.prevY === 'number' ? hook.prevY : hook.y;
+      const minSegY = Math.min(prevY, hook.y) - 140;
+      const maxSegY = Math.max(prevY, hook.y) + 140;
+
+      for (let i = oceanWorld.entities.treasures.length - 1; i >= 0; i--) {
+        const tr = oceanWorld.entities.treasures[i];
+        if (!tr.isMimic || tr.mimicRevealed || tr.state !== 'IDLE' || tr.y < minSegY || tr.y > maxSegY) continue;
+        const dist = distToSegment(tr.x, tr.y, prevX, prevY, hook.x, hook.y);
+        if (dist < hookRadius + tr.radius) {
+          tr.triggerMimicAmbush(hook, particles, soundManager, save);
+        }
+      }
+    }
+
     if (canCatch && (gameState === 'REELING' || gameState === 'DESCENDING' || hook.state === 'REELING' || hook.state === 'DESCENDING')) {
       const prevX = typeof hook.prevX === 'number' ? hook.prevX : hook.x;
       const prevY = typeof hook.prevY === 'number' ? hook.prevY : hook.y;
@@ -1512,6 +1524,10 @@ const update = (rawDt) => {
         }
 
         if (dist < hookRadius + tr.radius) {
+          if (tr.isMimic && !tr.mimicRevealed) {
+            tr.triggerMimicAmbush(hook, particles, soundManager, save);
+            continue;
+          }
           const hooked = hook.addCatch(tr, particles);
           if (hooked) {
             soundManager.playTreasure();
@@ -1551,13 +1567,15 @@ const update = (rawDt) => {
     if (gameState === 'DESCENDING' || gameState === 'REELING') {
       oceanWorld.realmEncounters.checkHook(hook, particles);
       const hy = hook.y;
-      for (const haz of oceanWorld.entities.hazards) {
-        if (Math.abs(haz.y - hy) > (haz.radius || 40) + 120) continue;
-        if (haz.intersectsHook(hook.x, hy, hookRadius) && !(hook.hazardCooldown > 0)) {
-          hook.takeHazardHit(haz, particles);
-          // Deflect hazard away to prevent rapid repeated hits
-          if (!haz.behavior.expedition) haz.y += 45;
-          break;
+      if (!(hook.hazardCooldown > 0)) {
+        for (const haz of oceanWorld.entities.hazards) {
+          if (!(haz.shots && haz.shots.length > 0) && Math.abs(haz.y - hy) > (haz.radius || 40) + 120) continue;
+          if (haz.intersectsHook(hook.x, hy, hookRadius)) {
+            hook.takeHazardHit(haz, particles);
+            // Deflect hazard away to prevent rapid repeated hits
+            if (!haz.behavior.expedition) haz.y += 45;
+            break;
+          }
         }
       }
 

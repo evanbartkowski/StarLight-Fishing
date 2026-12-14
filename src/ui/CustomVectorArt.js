@@ -1609,10 +1609,17 @@ export function getCrateLootArt(item, grade = 'fair') {
  * 9. NPC CHARACTER PORTRAITS & NOTICEBOARD QUEST ART (Zero Emojis)
  */
 // Portraits are small static assets, decoded only when an encounter opens.
+export const JUN_PORTRAIT_FALLBACK_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="320" height="320" aria-hidden="true"><defs><linearGradient id="jun-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#172554"/><stop offset="0.65" stop-color="#312e81"/><stop offset="1" stop-color="#1e3a5f"/></linearGradient><radialGradient id="jun-lamp" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#fef08a"/><stop offset="0.55" stop-color="#f59e0b" stop-opacity="0.72"/><stop offset="1" stop-color="#f59e0b" stop-opacity="0"/></radialGradient></defs><rect width="160" height="160" fill="url(#jun-sky)"/><path d="M0 104h160v56H0z" fill="#102542"/><path d="M126 78l4-24h8l4 24z" fill="#334155"/><circle cx="134" cy="54" r="7" fill="#fef08a" opacity="0.65"/><circle cx="38" cy="118" r="36" fill="url(#jun-lamp)"/><path d="M24 160c4-32 16-50 38-56h36c22 6 34 24 38 56z" fill="#1e293b" stroke="#475569" stroke-width="2"/><path d="M52 104l10-12h36l10 12-14 14-14 14-14-14z" fill="#273654" stroke="#64748b" stroke-width="1.5"/><path d="M58 98c12 10 32 10 44 0l-5 16c-11 6-23 6-34 0z" fill="#d97706" stroke="#92400e" stroke-width="1.4"/><path d="M74 106l-6 26 12 4 8-24z" fill="#f59e0b"/><path d="M68 82h24v20c0 6-5 10-12 10s-12-4-12-10z" fill="#e6b08a"/><path d="M58 64c0-18 10-30 24-30s24 12 24 30c0 17-10 27-24 27S58 81 58 64z" fill="#f1be99"/><path d="M54 64c-2-22 10-38 29-39 19-1 31 12 29 36-4-12-11-18-20-20-6 10-18 14-29 12-4 3-6 7-9 11z" fill="#1e2433"/><path d="M68 64c2-2 6-2 8 0m12 0c2-2 6-2 8 0" stroke="#1e2433" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="72" cy="69" r="2.1" fill="#1e2433"/><circle cx="92" cy="69" r="2.1" fill="#1e2433"/><path d="M76 80c4 3 8 3 12 0" stroke="#9a5b44" stroke-width="1.8" fill="none" stroke-linecap="round"/><path d="M24 96h28l4 8H20z" fill="#b45309" stroke="#78350f" stroke-width="1.5"/><rect x="24" y="104" width="28" height="32" rx="6" fill="#fef08a" stroke="#b45309" stroke-width="2.4"/><ellipse cx="38" cy="122" rx="6" ry="9" fill="#f59e0b"/><path d="M22 136h32v7H22z" fill="#92400e"/><path d="M30 96c0-9 16-9 16 0" stroke="#d97706" stroke-width="2.4" fill="none"/></svg>`;
+
 export const NPC_PORTRAITS = Object.freeze(Object.fromEntries([
   'drifting_merchant', 'blind_siren', 'ghost_smuggler', 'wayward_cartographer',
   'harbor_cook', 'lantern_keeper', 'tide_researcher', 'ghost_captain_vane', 'deep_trench_broker',
-].map(id => [id, `<img src="/art/npcs/${id}.webp" alt="" width="320" height="320" decoding="async">`])));
+].map(id => [
+  id,
+  id === 'lantern_keeper'
+    ? `<img src="/art/npcs/lantern_keeper.webp" alt="Jun the Lantern Keeper" width="320" height="320" decoding="async" onerror="this.outerHTML=decodeURIComponent(this.dataset.fallback)" data-fallback="${encodeURIComponent(JUN_PORTRAIT_FALLBACK_SVG)}">`
+    : `<img src="/art/npcs/${id}.webp" alt="" width="320" height="320" decoding="async">`,
+])));
 
 export const QUEST_ART = {
   noticeboard: svgWrap(`<rect x="8" y="8" width="32" height="34" rx="4" fill="#78350f" stroke="#fbbf24" stroke-width="2"/><rect x="13" y="14" width="22" height="22" rx="2" fill="#fef3c7"/><line x1="17" y1="20" x2="31" y2="20" stroke="#9a3412" stroke-width="2"/><line x1="17" y1="26" x2="29" y2="26" stroke="#9a3412" stroke-width="2"/><line x1="17" y1="31" x2="25" y2="31" stroke="#9a3412" stroke-width="2"/><circle cx="24" cy="11" r="2.2" fill="#facc15"/>`),

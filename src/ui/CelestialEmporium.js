@@ -1,17 +1,25 @@
 import {activeShopEvent} from '../../functions/shared/ShopEvents.js';
 import { accountManager } from '../systems/AccountManager.js';
+import { premiumPurchase } from '../systems/PremiumPurchases.js';
 import { ITCH_BUILD, OFFICIAL_SITE } from '../platform/itchHost.js';
 import { COSMETICS } from '../../functions/shared/GemShopCatalog.js';
 import { COLLECTIONS, COLLECTION_BY_ID, COSMETIC_SLOTS, SLOT_LABELS, FIRST_PURCHASE_SET, FREE_COLLECTION, showcaseWindow, dailyGiftStatus } from '../../functions/shared/CelestialCollections.js';
+import { MONTHLY_GEM_PASS, monthlyGemPassStatus } from '../../functions/shared/MonthlyGemPass.js';
+import { EMPORIUM_CRATES } from '../../functions/shared/EmporiumCrates.js';
+import { CRATE_RANKS, CRATE_GEM_PRICES } from '../data/CrateData.js';
 import { collectionIllustration } from '../rendering/CollectionArtwork.js';
 import { gemArtwork, startShopScene } from '../rendering/GemShopArt.js';
+import { monthlyPassArtwork, emporiumCrateSvg } from '../rendering/EmporiumCrateArt.js';
+import { chestThumbnail } from '../rendering/ChestArtwork.js';
+import { openEmporiumCrateOddsModal, runEmporiumCrateOpening } from './EmporiumCrateOpener.js';
+import { openGemPassPopup } from './GemPassPopup.js';
 import { profilePreviewMarkup } from './PremiumProfile.js';
 import { soundManager } from '../audio/SoundManager.js';
 
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const money=cents=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(cents/100);
 const number=n=>Math.max(0,n||0).toLocaleString('en-US');
-const tabs=[['showcase','Sales & bundles'],['gems','Gem treasury'],['signature','Signature collections'],['realms','Realm collections'],['moments','Moments & atmosphere'],['season','Seasonal archive'],['supporter','Supporter’s Collection'],['voyages','Voyage bundles']];
+const tabs=[['showcase','Sales & bundles'],['gems','Gem treasury'],['crates','Mystery crates'],['signature','Signature collections'],['realms','Realm collections'],['moments','Moments & atmosphere'],['season','Seasonal archive'],['voyages','Voyage bundles']];
 const fullOffer=(shop,id)=>shop.offerList().find(o=>o.collectionId===id&&!o.pieceSlot);
 const eligible= (shop,offer)=>!!(offer&&shop.authoritative&&shop.checkoutAvailable&&shop.matchesUser()&&!ITCH_BUILD&&offer.eligible&&!offer.owned&&(!offer.endsAt||offer.endsAt>shop.serverTime()));
 function buyLabel(shop,offer){
@@ -29,7 +37,81 @@ function collectionCard(shop,collection){
 }
 function giftPanel(shop){
  const status=shop.dailyGift||dailyGiftStatus({},shop.serverTime()),signed=shop.matchesUser(),next=status.nextKeepsake;
- return `<section class="celestial-free-gift ${signed&&status.available?'is-ready':''}" aria-label="Daily free shop gift"><div class="celestial-gift-icon" aria-hidden="true">${gemArtwork('aurora','tideglass-title')}</div><div><h3>${status.available?'Your daily shop gift':'Today’s gift is yours'}</h3><p>${status.available?'':'Next gift: '}1 free gem${status.rewards.cosmetics.length?` + ${escape(COSMETICS[status.rewards.cosmetics[0]].name)}`:''}. No purchase needed.</p><p class="celestial-gift-progress">${status.claimCount} ${status.claimCount===1?'visit':'visits'} collected${next?` · ${escape(COSMETICS[next.id].name)} in ${next.claimsAway} ${next.claimsAway===1?'visit':'visits'}`:' · Tideglass set complete'}.</p><span class="celestial-clock" data-until="${status.nextReset}" data-clock-label="${status.available?'Gift refreshes':'Next free gift'}"></span></div><div class="celestial-gift-actions"><button class="gem-primary" id="celestial-claim-gift" ${signed&&shop.authoritative&&status.available&&!shop.busy&&!ITCH_BUILD?'':'disabled'}>${!signed?'Sign in to collect':status.available?'Collect free gift':'Collected today'}</button><button class="gem-preview-button" data-preview-set="${FREE_COLLECTION}">See the free Tideglass set ↗</button></div></section>`;
+ const progressText=`${status.claimCount} ${status.claimCount===1?'visit':'visits'} collected${next?` · ${escape(COSMETICS[next.id].name)} in ${next.claimsAway} ${next.claimsAway===1?'visit':'visits'}`:' · Tideglass set complete'}.`;
+ if(!status.available){
+  return `<details class="celestial-free-gift celestial-free-gift-collapsed is-claimed" data-daily-gift-collapsed="true" aria-label="Daily free shop gift (collected today)"><summary class="celestial-free-gift-summary"><span class="celestial-gift-mini-icon" aria-hidden="true">${gemArtwork('aurora','tideglass-title')}</span><span class="celestial-gift-summary-copy"><strong>Today’s Gift · Collected today</strong><small>${progressText}</small></span><span class="celestial-clock" data-until="${status.nextReset}" data-clock-label="Next free gift"></span><span class="celestial-gift-chevron" aria-hidden="true">▾</span></summary><div class="celestial-free-gift-body"><div><h3>Today’s gift is yours</h3><p>Next gift: 1 free gem${status.rewards.cosmetics.length?` + ${escape(COSMETICS[status.rewards.cosmetics[0]].name)}`:''}. No purchase needed.</p><p class="celestial-gift-progress">${progressText}</p></div><div class="celestial-gift-actions"><button class="gem-primary" id="celestial-claim-gift" disabled>Collected today</button><button class="gem-preview-button" data-preview-set="${FREE_COLLECTION}">See the free Tideglass set ↗</button></div></div></details>`;
+ }
+ return `<section class="celestial-free-gift ${signed&&status.available?'is-ready':''}" aria-label="Daily free shop gift"><div class="celestial-gift-icon" aria-hidden="true">${gemArtwork('aurora','tideglass-title')}</div><div><h3>Your daily shop gift</h3><p>1 free gem${status.rewards.cosmetics.length?` + ${escape(COSMETICS[status.rewards.cosmetics[0]].name)}`:''}. No purchase needed.</p><p class="celestial-gift-progress">${progressText}</p><span class="celestial-clock" data-until="${status.nextReset}" data-clock-label="Gift refreshes"></span></div><div class="celestial-gift-actions"><button class="gem-primary" id="celestial-claim-gift" ${signed&&shop.authoritative&&status.available&&!shop.busy&&!ITCH_BUILD?'':'disabled'}>${!signed?'Sign in to collect':'Collect free gift'}</button><button class="gem-preview-button" data-preview-set="${FREE_COLLECTION}">See the free Tideglass set ↗</button></div></section>`;
+}
+function monthlyPassHero(shop){
+ const passOffer=shop.offerList().find(o=>o.isMonthlyPass||o.productId===MONTHLY_GEM_PASS.id);
+ const pass=shop.gemPass||monthlyGemPassStatus(shop.rawGemPass||{},shop.serverTime());
+ const signed=shop.matchesUser(),canCheckout=!!(passOffer&&eligible(shop,passOffer)&&pass.canRenew);
+ const expiresLabel=pass.expiresAt?new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',timeZone:'UTC'}).format(new Date(pass.expiresAt))+' UTC':'';
+ const buyText=!signed?'Sign in to activate':!shop.authoritative?'Checking availability…':!shop.checkoutAvailable||ITCH_BUILD?'Purchases unavailable':!pass.canRenew?'Maximum 180 days active':pass.active?`Extend +30 Days · ${money(MONTHLY_GEM_PASS.amount)}`:`Activate 30-Day Pass · ${money(MONTHLY_GEM_PASS.amount)}`;
+ return `<section class="celestial-gem-pass ${pass.active?'is-active':''}" aria-label="${escape(MONTHLY_GEM_PASS.name)}">
+  <div class="celestial-gem-pass-art">${monthlyPassArtwork('hero')}</div>
+  <div class="celestial-gem-pass-copy">
+   <span class="celestial-pass-badge">${pass.active?`Active Pass · ${pass.remainingDays} ${pass.remainingDays===1?'day':'days'} remaining`:'Ongoing 30-Day Value Pass'}</span>
+   <h3>${escape(MONTHLY_GEM_PASS.name)}</h3>
+   <p class="celestial-pass-desc">${escape(MONTHLY_GEM_PASS.description)}</p>
+   <div class="celestial-pass-pillars">
+    <span><b>◈ ${MONTHLY_GEM_PASS.instantGems}</b> instant gems</span>
+    <span><b>✦ +${MONTHLY_GEM_PASS.dailyGems}</b> gems daily × 30 days</span>
+    <span><b>❂ ${MONTHLY_GEM_PASS.totalGems}</b> total gems (over 5× a $4.99 Gem Chest)</span>
+   </div>
+   ${pass.active?`<div class="celestial-pass-live"><span>Total earned: <b>◈ ${number(pass.totalGemsEarned)}</b></span><span>Expires: <b>${escape(expiresLabel)}</b></span>${pass.claimedToday?`<span class="celestial-clock" data-until="${pass.nextReset}" data-clock-label="Next daily gems"></span>`:'<span class="celestial-pass-ready">Today’s +5 Gems ready to claim!</span>'}</div>`:''}
+   <p class="celestial-pass-terms">${escape(MONTHLY_GEM_PASS.terms)}</p>
+  </div>
+  <div class="celestial-gem-pass-cta">
+   <div class="celestial-pass-price"><strong>${money(MONTHLY_GEM_PASS.amount)}</strong><small>USD · 30 days</small></div>
+   ${pass.active?`<button type="button" class="gem-primary" data-open-pass-popup>${pass.canClaimToday?`Claim Today’s +${pass.dailyGems} Gems`:'View Daily Blessing'}</button>`:''}
+   ${passOffer?`<button type="button" class="${pass.active?'gem-buy':'gem-primary'}" data-buy="${passOffer.offerId}" ${canCheckout?'':'disabled'}>${escape(buyText)}</button>`:''}
+  </div>
+ </section>`;
+}
+function cratesShelf(shop){
+ const sealedCount=(shop.save?.getInventory?.()||[]).filter(i=>i.isCrate&&!i.unboxed).length;
+ return `<p class="celestial-shelf-intro">Open themed Starlight Emporium Mystery Crates for gold, Starlight Gems, exclusive cosmetics, sanctuary decorations, companion beasts, and even entire Emporium Collection Bundles — or stock up on Deepsea Supply Crates below.</p>
+ <div class="emp-crate-grid">${EMPORIUM_CRATES.map(crate=>{
+  const mythic=crate.tiers.find(t=>t.tier==='mythic');
+  const legend=crate.tiers.find(t=>t.tier==='legendary');
+  return `<article class="emp-crate-card" data-crate-theme="${crate.theme}" style="--crate-accent:${crate.accent}">
+   <div class="emp-crate-card-art">
+    ${emporiumCrateSvg(crate.theme,crate.id)}
+    <span class="emp-crate-rarity-pill">${escape(crate.rarity)}</span>
+    <span class="emp-crate-price-badge">◈ ${number(crate.gemPrice)} Gems</span>
+   </div>
+   <div class="emp-crate-card-body">
+    <h3>${escape(crate.name)}</h3>
+    <p class="emp-crate-tagline">${escape(crate.tagline)}</p>
+    <p class="emp-crate-desc">${escape(crate.description)}</p>
+    <div class="emp-crate-highlights">
+     <span><b>Legendary:</b> ${escape(legend?.label||'Rare reward')}</span>
+     <span><b>Mythic (${((mythic?.weight||0)/100).toFixed(2)}%):</b> ${escape(mythic?.label||'Full Emporium Bundle')}</span>
+    </div>
+    <div class="emp-crate-actions">
+     <button type="button" class="gem-preview-button" data-crate-odds="${crate.id}">Drop Rates ↗</button>
+     <button type="button" class="gem-primary" data-open-emp-crate="${crate.id}">Open · ◈ ${number(crate.gemPrice)}</button>
+    </div>
+   </div>
+  </article>`;
+ }).join('')}</div>
+ <div class="celestial-subshelf emp-classic-shelf">
+  <div class="gem-shelf-heading">
+   <div><h3>Deepsea Supply Crates</h3><p class="celestial-shelf-intro" style="margin:6px 0 0!important">Classic sealed depth crates stored straight to your Inventory Crate Vault for bulk unboxing.</p></div>
+   <button type="button" class="gem-preview-button" id="celestial-open-vault">Open Crate Vault (${sealedCount} sealed) ↗</button>
+  </div>
+  <div class="crate-purchase-grid emp-classic-crate-grid">${CRATE_RANKS.map(crate=>`
+   <button type="button" class="btn btn-secondary crate-store-buy-btn" data-buy-classic-crate="${crate.rank}">
+    <div class="crate-btn-icon"><img class="chest-small-art" src="${chestThumbnail({...crate,isCrate:true,crateRank:crate.rank})}" alt="" width="56" height="46"></div>
+    <div class="crate-btn-meta">
+     <span class="crate-btn-name">${escape(crate.name)}</span>
+     <span class="crate-btn-price">◈ ${number(CRATE_GEM_PRICES[crate.rank])} Gems</span>
+    </div>
+   </button>
+  `).join('')}</div>
+ </div>`;
 }
 function firstPurchasePanel(shop){
  const c=COLLECTION_BY_ID[FIRST_PURCHASE_SET],earned=shop.firstPurchaseEligible===false;
@@ -37,15 +119,16 @@ function firstPurchasePanel(shop){
 }
 function shelf(shop,tab){
  const sets=COLLECTIONS.filter(c=>!c.earned);
- if(tab==='showcase'){const offers=shop.offerList().filter(o=>o.discount>0&&!o.pieceSlot&&o.eligible&&!o.owned).sort((a,b)=>b.discount-a.discount).slice(0,6);return `<div class="celestial-deal-grid">${offers.map(o=>o.collectionId?collectionCard(shop,COLLECTION_BY_ID[o.collectionId]):shop.card(o)).join('')}</div>`;}
- if(tab==='gems')return `<div class="gem-card-grid">${shop.offerList().filter(o=>o.section==='gems').map(o=>shop.card(o)).join('')}</div>`;
+ if(tab==='showcase'){const offers=shop.offerList().filter(o=>o.discount>0&&!o.pieceSlot&&o.eligible&&!o.owned).sort((a,b)=>b.discount-a.discount).slice(0,6);return `${monthlyPassHero(shop)}<div class="celestial-deal-grid">${offers.map(o=>o.collectionId?collectionCard(shop,COLLECTION_BY_ID[o.collectionId]):shop.card(o)).join('')}</div>`;}
+ if(tab==='gems')return `${monthlyPassHero(shop)}<div class="gem-card-grid">${shop.offerList().filter(o=>o.section==='gems'&&!o.isMonthlyPass).map(o=>shop.card(o)).join('')}</div>`;
+ if(tab==='crates')return cratesShelf(shop);
  if(tab==='voyages'){
   const companionSets=sets.filter(c=>c.companionCollection);
   return `<div class="gem-card-grid">${shop.offerList().filter(o=>o.section==='voyages'&&!o.collectionId).map(o=>shop.card(o)).join('')}</div>${companionSets.length?`<div class="celestial-subshelf"><div class="gem-shelf-heading"><h3>Companion Bundles</h3><span class="gem-muted">Bundle-exclusive companions</span></div><p class="celestial-shelf-intro">Additional companion beasts are obtainable exclusively through their matching bundles, paired with a living profile background and captain title.</p><div class="celestial-collection-grid">${companionSets.map(c=>collectionCard(shop,c)).join('')}</div></div>`:''}`;
  }
  const window=shop.showcase||showcaseWindow(shop.serverTime());
- const list=tab==='showcase'?window.collections.map(id=>COLLECTION_BY_ID[id]):tab==='realms'?sets.filter(c=>c.realm):tab==='season'?sets.filter(c=>c.season):tab==='moments'?sets.filter(c=>c.moments):tab==='signature'?sets.filter(c=>c.signature):sets.filter(c=>c.supporter);
- return `${tab==='signature'?'<p class="celestial-shelf-intro">Five illustrated collections, each with eight permanent cosmetics, 25 Gems and level-scaled gold capped at 20,000. One returns to the Showcase every 48 hours. Individual cosmetics contain no currency or stat bonuses.</p>':tab==='moments'?'<p class="celestial-shelf-intro">Catch flourishes, illuminated lines, realm passages, treasure reveals and day/night skies. Five matching effects in each set. Your fishing, weather, world clock and rewards stay the same.</p>':tab==='supporter'?'<p class="celestial-shelf-intro">A collection for those who want to support Starlight Fishing. No special fish, progression boosts or exclusive gameplay. Thank you for keeping a light on for the next voyager.</p>':tab==='season'?'<p class="celestial-shelf-intro">Winter lanterns, spring gardens and midnight masquerades. Collections return during their season and occasionally through the Celestial Showcase.</p>':tab==='realms'?'<p class="celestial-shelf-intro">Each sea has its own artistic tradition. Discover a realm to unlock its matching collection; you can preview its artwork at any time.</p>':''}<div class="celestial-collection-grid">${list.map(c=>collectionCard(shop,c)).join('')}</div>${tab==='showcase'?`<div class="celestial-return-note"><span aria-hidden="true">⌁</span><p>Showcase selections change every 48 hours at fixed UTC boundaries. Previous collections return. Every piece can also be bought individually while its collection is available.</p></div>`:''}`;
+ const list=tab==='showcase'?window.collections.map(id=>COLLECTION_BY_ID[id]):tab==='realms'?sets.filter(c=>c.realm):tab==='season'?sets.filter(c=>c.season):tab==='moments'?sets.filter(c=>c.moments):sets.filter(c=>c.signature||c.supporter);
+ return `${tab==='signature'?'<p class="celestial-shelf-intro">Five illustrated Signature Collections alongside The Supporter’s Collection. Each signature set includes eight permanent cosmetics, 25 Gems and level-scaled gold capped at 20,000, while The Supporter’s Collection offers an enduring cosmetic light for the next voyager.</p>':tab==='moments'?'<p class="celestial-shelf-intro">Catch flourishes, illuminated lines, realm passages, treasure reveals and day/night skies. Five matching effects in each set. Your fishing, weather, world clock and rewards stay the same.</p>':tab==='season'?'<p class="celestial-shelf-intro">Winter lanterns, spring gardens and midnight masquerades. Collections return during their season and occasionally through the Celestial Showcase.</p>':tab==='realms'?'<p class="celestial-shelf-intro">Each sea has its own artistic tradition. Discover a realm to unlock its matching collection; you can preview its artwork at any time.</p>':''}<div class="celestial-collection-grid">${list.map(c=>collectionCard(shop,c)).join('')}</div>${tab==='showcase'?`<div class="celestial-return-note"><span aria-hidden="true">⌁</span><p>Showcase selections change every 48 hours at fixed UTC boundaries. Previous collections return. Every piece can also be bought individually while its collection is available.</p></div>`:''}`;
 }
 function bindShop(shop,root){
  root.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{shop.tab=b.dataset.tab;shop.render();});
@@ -55,6 +138,11 @@ function bindShop(shop,root){
  root.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>shop.checkout(b.dataset.buy));
  root.querySelectorAll('[data-equip]').forEach(b=>b.onclick=()=>shop.equip(b.dataset.equip));
  root.querySelectorAll('[data-claim]').forEach(b=>b.onclick=()=>shop.claim(b.dataset.claim));
+ root.querySelectorAll('[data-open-pass-popup]').forEach(b=>b.onclick=()=>openGemPassPopup(shop,{auto:false}));
+ root.querySelectorAll('[data-crate-odds]').forEach(b=>b.onclick=()=>openEmporiumCrateOddsModal(shop,b.dataset.crateOdds));
+ root.querySelectorAll('[data-open-emp-crate]').forEach(b=>b.onclick=()=>runEmporiumCrateOpening(shop,b.dataset.openEmpCrate));
+ root.querySelectorAll('[data-buy-classic-crate]').forEach(b=>b.onclick=async()=>{const rank=Number(b.dataset.buyClassicCrate);b.disabled=true;try{const ok=await premiumPurchase(shop.ui,{kind:'crate',rank});if(ok&&shop.ui.activeModal==='gem-shop')shop.render();}finally{if(b.isConnected)b.disabled=false;}});
+ root.querySelector('#celestial-open-vault')?.addEventListener('click',()=>shop.ui.openInventory('crates'));
  root.querySelector('#celestial-claim-gift')?.addEventListener('click',async event=>{const button=event.currentTarget;button.disabled=true;button.textContent='Collecting...';try{await shop.claimGift();}finally{if(button.isConnected){button.textContent=shop.dailyGift?.available?'Collect free gift':'Collected today';button.disabled=!shop.authoritative||!shop.dailyGift?.available||!shop.matchesUser();}}});
  root.querySelector('#celestial-wardrobe-filter')?.addEventListener('change',event=>{shop.collectionFilter=event.target.value;shop.render();});
 }
@@ -67,8 +155,10 @@ export function renderEmporium(shop){
  if(shop.tab==='collection')return shop.ui.openWardrobe();
  if(shop.tab==='featured'||shop.tab==='atelier')shop.tab='showcase';
  if(shop.tab==='companions')shop.tab='voyages';
+ if(shop.tab==='supporter')shop.tab='signature';
  const tab=shop.tab||'gems',event=shop.event||activeShopEvent(shop.serverTime()),heading=tabs.find(t=>t[0]===tab)?.[1]||'Gem treasury';
- shop.ui.activeModal='gem-shop';shop.ui.openModal('The Starlight Emporium',`<div class="gem-emporium celestial-emporium emporium-renewed" data-shop-tab="${tab}" data-sale-theme="${event.theme}"><header class="gem-shop-bar"><span class="gem-wallet" aria-label="Gem balance">◈ <b id="gem-wallet-total">${number(shop.save.getGemBalance())}</b><span>Gems</span></span></header><nav class="gem-tabs celestial-tabs" aria-label="Emporium collections">${tabs.map(([id,label])=>`<button data-tab="${id}" aria-pressed="${tab===id}">${label}</button>`).join('')}</nav><section class="emporium-sale-banner" aria-label="Current sale"><div><span class="emporium-sale-spark" aria-hidden="true">✦</span><h2>${escape(event.name)}</h2><p>${event.promotional?`Up to <strong>${event.maxDiscount}% off</strong> selected collections`:'Returning collections and celestial treasures'}</p></div><div class="emporium-sale-clock"><span>${event.promotional?'Sale ends in':'Showcase changes in'}</span><strong class="celestial-clock" data-until="${event.endsAt}" data-clock-label=""></strong></div></section><section class="gem-shelf"><div class="gem-shelf-heading"><h2>${heading}</h2><span class="gem-muted">USD - one-time purchases</span></div>${shelf(shop,tab)}</section>${tab==='gems'||tab==='showcase'?giftPanel(shop):''}${shop.pending?.length?`<div class="gem-delivery"><span>Your treasures have arrived.</span><button class="gem-primary" data-claim="${escape(shop.pending[0])}">Reveal rewards</button></div>`:''}${tab==='gems'?`<details class="emporium-first-gift"><summary>Dawn Navigator - Your first-purchase cosmetic gift</summary>${firstPurchasePanel(shop)}</details>`:''}<footer class="gem-shop-footer"><p id="gem-store-status" role="status">${shop.shopStatus()}</p>${!shop.checkoutAvailable?'<p>Paid checkout is not open yet. Daily gifts and previews are available.</p>':''}</footer></div>`);
+ const shelfSubtitle=tab==='crates'?'Starlight Gems · Verified drop rates':'USD - one-time purchases';
+ shop.ui.activeModal='gem-shop';shop.ui.openModal('The Starlight Emporium',`<div class="gem-emporium celestial-emporium emporium-renewed" data-shop-tab="${tab}" data-sale-theme="${event.theme}"><header class="gem-shop-bar"><span class="gem-wallet" aria-label="Gem balance">◈ <b id="gem-wallet-total">${number(shop.save.getGemBalance())}</b><span>Gems</span></span></header><nav class="gem-tabs celestial-tabs" aria-label="Emporium collections">${tabs.map(([id,label])=>`<button data-tab="${id}" aria-pressed="${tab===id}">${label}</button>`).join('')}</nav><section class="emporium-sale-banner" aria-label="Current sale"><div><span class="emporium-sale-spark" aria-hidden="true">✦</span><h2>${escape(event.name)}</h2><p>${event.promotional?`Up to <strong>${event.maxDiscount}% off</strong> selected collections`:'Returning collections and celestial treasures'}</p></div><div class="emporium-sale-clock"><span>${event.promotional?'Sale ends in':'Showcase changes in'}</span><strong class="celestial-clock" data-until="${event.endsAt}" data-clock-label=""></strong></div></section><section class="gem-shelf"><div class="gem-shelf-heading"><h2>${heading}</h2><span class="gem-muted">${shelfSubtitle}</span></div>${shelf(shop,tab)}</section>${tab==='gems'||tab==='showcase'?giftPanel(shop):''}${shop.pending?.length?`<div class="gem-delivery"><span>Your treasures have arrived.</span><button class="gem-primary" data-claim="${escape(shop.pending[0])}">Reveal rewards</button></div>`:''}${tab==='gems'?`<details class="emporium-first-gift"><summary>Dawn Navigator - Your first-purchase cosmetic gift</summary>${firstPurchasePanel(shop)}</details>`:''}<footer class="gem-shop-footer"><p id="gem-store-status" role="status">${shop.shopStatus()}</p>${!shop.checkoutAvailable?'<p>Paid checkout is not open yet. Daily gifts and previews are available.</p>':''}</footer></div>`);
  const root=document.querySelector('.celestial-emporium');bindShop(shop,root);const stops=[...root.querySelectorAll('[data-promo]')].map(canvas=>startShopScene(canvas,Object.values(COLLECTION_BY_ID[canvas.dataset.promo].pieces),{...shop.sceneOptions(),vessel:6,hullStyle:'standard',collectionId:canvas.dataset.promo,maxFps:24}));const clocks=startClocks(shop,root);shop.ui._activeModalCleanup=()=>{stops.forEach(stop=>stop());clocks();};
 }
 

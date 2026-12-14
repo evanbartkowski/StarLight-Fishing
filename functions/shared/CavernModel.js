@@ -246,7 +246,7 @@ export function generateCavern(seed, { width = 1280, surfaceY = 220, lineDepth =
   }
 
   // Unique Living Cavern Enemies & Obstacles: Jellies, Crabs, Launching Flytrap Carnivores, Crystal Lurkers, Geode Urchins, Fissure Wyrms & Sideways Clams
-  const obsCount = clamp(Math.floor(height / 520), 2, 6);
+  const obsCount = clamp(Math.floor(height / 400) + 1, 3, 8);
   const kinds = ['jellyfish', 'crab', 'carnivore', 'lurker', 'urchin_mine', 'stalker_worm'];
   for (let i = 0; i < obsCount; i++) {
     const kind = i === obsCount - 1 ? 'clam' : (i === 0 ? 'carnivore' : kinds[(i + Math.floor(rng() * kinds.length)) % kinds.length]);

@@ -114,5 +114,10 @@ export function withNPCMemory(npc,save){
       return{success:true,message:`Nell taps her notebook. “${depth}m in ${realmName(sea)}. I think it's ${species?.name||'a silver school'}. Try there next time—and do tell me if I'm wrong.”`};
     };}
   }
-  return{...npc,greeting,options,dismissLabel:npc.id==='blind_siren'?'Decline her song; sail into a quiet night':npc.id==='ghost_smuggler'?'Sail past; leave a $75 debt':'Take your leave'};
+  const dismissLabel = npc.id === 'blind_siren'
+    ? 'Decline her song; sail into a quiet night'
+    : npc.id === 'ghost_smuggler'
+    ? 'Sail past; leave a $75 debt'
+    : null;
+  return { ...npc, greeting, options, dismissLabel };
 }

@@ -682,11 +682,10 @@ export class Fish {
           this.wiggleTimer += this.wiggleFreq * deltaSec * 1.3;
 
           if (this.thiefStealCooldown <= 0 && dist < (this.radius || 20) + 18 && hook.caughtItems.length >= 1) {
-            const nonGodIdx = hook.caughtItems.findLastIndex
-              ? hook.caughtItems.findLastIndex(it => !it?.isGodTier && !it?.species?.isGodTier)
-              : hook.caughtItems.length - 1;
-            const stealIdx = nonGodIdx >= 0 ? nonGodIdx : hook.caughtItems.length - 1;
-            const stolen = hook.caughtItems.splice(stealIdx, 1)[0];
+            const stealableIdx = hook.caughtItems.findLastIndex
+              ? hook.caughtItems.findLastIndex(it => it && it.speciesId && !it.isTreasure && !it.isRelic && !it.isSunkenPage && !it.isGodTier && !it.species?.isGodTier)
+              : -1;
+            const stolen = stealableIdx >= 0 ? hook.caughtItems.splice(stealableIdx, 1)[0] : null;
             if (stolen) {
               stolen.state = 'SWIMMING';
               stolen.hook = null;
@@ -1022,7 +1021,9 @@ export class Fish {
     ctx.save();
     ctx.filter = gene.id === 'iridescent' ? `hue-rotate(${Math.round((this.wiggleTimer || 0) * 20) % 360}deg) saturate(1.5)` : gene.filter;
     if (gene.id === 'translucent') ctx.globalAlpha *= .48;
-    if (['celestial', 'bioluminescent'].includes(gene.id)) {ctx.shadowColor = gene.color;ctx.shadowBlur = 12;}
+    if (['celestial', 'bioluminescent'].includes(gene.id)) {
+      ctx.globalAlpha *= 0.94;
+    }
     this.renderSpecies(ctx, cameraY, hook);
     ctx.restore();
     if(gene.id==='albino'){drawCreatureAccent(ctx,this,cameraY);return;}
@@ -1078,8 +1079,6 @@ export class Fish {
       ctx.strokeStyle = this.deflectColor || '#38bdf8';
       ctx.lineWidth = Math.max(1, 3.5 * (1 - this.deflectWave / 75));
       ctx.globalAlpha = Math.max(0, 1 - this.deflectWave / 75);
-      ctx.shadowColor = this.deflectColor || '#38bdf8';
-      ctx.shadowBlur = 6;
       ctx.beginPath();
       ctx.arc(posX, drawY, this.deflectWave, 0, Math.PI * 2);
       ctx.stroke();
@@ -1150,7 +1149,7 @@ export class Fish {
     if (this.isMisleadingMonster && drawPipProjection(ctx, this, hook)) return;
 
     const renderScale = isHooked
-      ? Math.min(1.35, this.scale * (this.isLeviathan || this.scale > 2.2 ? 0.36 : 0.72))
+      ? Math.min(1.35, this.scale * (s.isLeviathan || this.scale > 2.2 ? 0.36 : 0.72))
       : this.scale;
     ctx.scale(renderScale, renderScale);
 
@@ -1168,13 +1167,17 @@ export class Fish {
       ctx.restore();
     }
 
-    // Teleport star flash
+    // Teleport star flash (layered radial halo instead of shadowBlur)
     if (this.teleportFlash > 0) {
       ctx.save();
+      const flashAlpha = Math.min(1.0, this.teleportFlash / 0.35);
+      ctx.fillStyle = '#38bdf8';
+      ctx.globalAlpha = flashAlpha * 0.35;
+      ctx.beginPath();
+      ctx.arc(0, 0, 24, 0, Math.PI * 2);
+      ctx.fill();
       ctx.fillStyle = '#ffffff';
-      ctx.shadowColor = '#38bdf8';
-      ctx.shadowBlur = 14;
-      ctx.globalAlpha = Math.min(1.0, this.teleportFlash / 0.35);
+      ctx.globalAlpha = flashAlpha;
       ctx.beginPath();
       ctx.arc(0, 0, 16, 0, Math.PI * 2);
       ctx.fill();
@@ -2236,8 +2239,6 @@ export class Fish {
 
         // Glowing suction cups
         ctx.fillStyle = s.glowColor || '#38bdf8';
-        ctx.shadowColor = s.glowColor || '#38bdf8';
-        ctx.shadowBlur = 4;
         for (let sIdx = 1; sIdx <= 3; sIdx++) {
           const sx = 10 + (tLen * sIdx) / 3.8;
           const sy = spreadY * 0.8 + tWave * (sIdx / 3);
@@ -2250,9 +2251,11 @@ export class Fish {
       // Massive hypnotic golden kraken eye
       const eyeX = -4;
       const eyeY = -5;
+      ctx.fillStyle = 'rgba(254, 240, 138, 0.32)';
+      ctx.beginPath();
+      ctx.ellipse(eyeX, eyeY, 9.5, 7.2, 0.15, 0, Math.PI * 2);
+      ctx.fill();
       ctx.fillStyle = '#facc15';
-      ctx.shadowColor = '#fef08a';
-      ctx.shadowBlur = 10;
       ctx.beginPath();
       ctx.ellipse(eyeX, eyeY, 6.5, 4.8, 0.15, 0, Math.PI * 2);
       ctx.fill();
@@ -2282,8 +2285,6 @@ export class Fish {
         // Glowing dorsal spines
         if (seg > 0) {
           ctx.fillStyle = s.glowColor || '#818cf8';
-          ctx.shadowColor = s.glowColor || '#818cf8';
-          ctx.shadowBlur = 7;
           ctx.beginPath();
           ctx.moveTo(segX - 3, wave - radiusY);
           ctx.lineTo(segX, wave - radiusY - 9 * (1 - segT * 0.3));
@@ -2371,8 +2372,6 @@ export class Fish {
       // Volcanic magma scars pulsing across flanks
       ctx.save();
       ctx.strokeStyle = s.secondaryColor || '#f97316';
-      ctx.shadowColor = s.glowColor || '#fb923c';
-      ctx.shadowBlur = 10;
       ctx.lineWidth = 2.4;
       const pulseMagma = 0.8 + Math.sin(this.wiggleTimer * 3) * 0.2;
       ctx.globalAlpha = pulseMagma;
@@ -2418,8 +2417,6 @@ export class Fish {
       ctx.arc(28, -6, 4, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = s.eyeColor || '#ef4444';
-      ctx.shadowColor = '#ef4444';
-      ctx.shadowBlur = 10;
       ctx.beginPath();
       ctx.arc(28, -6, 2.4, 0, Math.PI * 2);
       ctx.fill();
@@ -2493,8 +2490,6 @@ export class Fish {
       ctx.fill();
 
       ctx.fillStyle = '#ffffff';
-      ctx.shadowColor = '#22d3ee';
-      ctx.shadowBlur = 16;
       ctx.beginPath();
       ctx.arc(lanternX, lanternY, 5 * bulbPulse, 0, Math.PI * 2);
       ctx.fill();

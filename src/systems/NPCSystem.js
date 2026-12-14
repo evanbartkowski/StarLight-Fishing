@@ -550,7 +550,7 @@ NPC_DEFINITIONS.push(
     id: 'lantern_keeper',
     name: 'Jun the Lantern Keeper',
     title: 'Guide of the Evening Tide',
-    avatar: '🏮',
+    avatar: '',
     themeColor: '#a5b4fc',
     greeting: 'Keep a light in the window and an eye on the water. There is more down there than the surface lets on.',
     options: [

@@ -1,7 +1,8 @@
 import {activeShopEvent} from './ShopEvents.js';
 import { COLLECTION_COSMETICS, COLLECTION_BY_ID, COSMETIC_SLOTS, collectionProducts, collectionPrice, showcaseWindow } from './CelestialCollections.js';
+import { MONTHLY_GEM_PASS, monthlyGemPassStatus } from './MonthlyGemPass.js';
 // Shared display catalog. Only the server can authorize a checkout or award items.
-export const CATALOG_VERSION = 5;
+export const CATALOG_VERSION = 6;
 export const DAY = 86400000;
 const cosmetic = (id, name, slot, theme, description, colors) => Object.freeze({ id, name, slot, theme, description, colors });
 export const COSMETICS = Object.freeze(Object.fromEntries([
@@ -47,8 +48,9 @@ export function scaledGold(units, state) {
   const { level, realm } = progression(state);
   return Math.round(Math.min(500000, (180 + 22 * level ** 2) * (1 + .12 * (realm - 1))) * units / 10) * 10;
 }
-export function shopOffers(state = {}, now = Date.now(), { owned = [], createdAt = null, cosmetics = [] } = {}) {
+export function shopOffers(state = {}, now = Date.now(), { owned = [], createdAt = null, cosmetics = [], gemPass = null } = {}) {
   const eventSale=activeShopEvent(now);
+  const passStatus = monthlyGemPassStatus(gemPass || {}, now);
   const utc = new Date(now), year = utc.getUTCFullYear(), month = utc.getUTCMonth();
   const cycle = Math.floor(now / (3 * DAY)), rotating = ['winter', 'spring', 'eclipse'];
   const featured = rotating[cycle % rotating.length];
@@ -63,7 +65,7 @@ export function shopOffers(state = {}, now = Date.now(), { owned = [], createdAt
     if (now >= start && now < start + 7 * DAY) anniversary = start;
   }
   const p = progression(state);
-  return PRODUCTS.filter(product => product.id !== 'anniversary' || anniversary !== null).map(product => {
+  const standardOffers = PRODUCTS.filter(product => product.id !== 'anniversary' || anniversary !== null).map(product => {
     if (product.collectionId) {
       const c=COLLECTION_BY_ID[product.collectionId],showcase=showcaseWindow(now),featured=showcase.collections.includes(c.id),active=c.signature?featured:!c.season||c.season===season||featured;
       let returnsAt=null;if(c.signature&&!active){for(let n=1;n<=5;n++){const next=showcaseWindow(showcase.endsAt+(n-1)*2*DAY);if(next.collections.includes(c.id)){returnsAt=next.startsAt;break;}}}
@@ -93,6 +95,45 @@ export function shopOffers(state = {}, now = Date.now(), { owned = [], createdAt
       owned: !pack && owned.includes(product.id), repeatable: pack,
       rewards: { gems: product.gems, gold: scaledGold(product.goldUnits, state), cosmetics: product.cosmetics.filter(id=>!ownership.has(`premium:${id}`)) } };
   });
+  const passOffer = {
+    productId: MONTHLY_GEM_PASS.id,
+    offerId: MONTHLY_GEM_PASS.id,
+    name: MONTHLY_GEM_PASS.name,
+    shortName: MONTHLY_GEM_PASS.shortName,
+    description: MONTHLY_GEM_PASS.description,
+    terms: MONTHLY_GEM_PASS.terms,
+    section: 'gems',
+    isMonthlyPass: true,
+    amount: MONTHLY_GEM_PASS.amount,
+    regularAmount: MONTHLY_GEM_PASS.amount,
+    discount: 0,
+    currency: 'usd',
+    endsAt: null,
+    available: true,
+    eligible: passStatus.canRenew,
+    requirement: passStatus.canRenew ? null : `Pass stacked to maximum ${MONTHLY_GEM_PASS.maxStackDays} days`,
+    owned: false,
+    repeatable: true,
+    passDetails: {
+      durationDays: MONTHLY_GEM_PASS.durationDays,
+      instantGems: MONTHLY_GEM_PASS.instantGems,
+      dailyGems: MONTHLY_GEM_PASS.dailyGems,
+      totalGems: MONTHLY_GEM_PASS.totalGems,
+      directEquivalentGems: MONTHLY_GEM_PASS.directEquivalentGems,
+    },
+    pricing: {
+      listSubtotal: MONTHLY_GEM_PASS.amount,
+      ownedCredit: 0,
+      subtotal: MONTHLY_GEM_PASS.amount,
+      discountPercent: 0,
+      discountAmount: 0,
+      total: MONTHLY_GEM_PASS.amount,
+      ownedItems: [],
+      newItems: [],
+    },
+    rewards: { gems: MONTHLY_GEM_PASS.instantGems, gold: 0, cosmetics: [] },
+  };
+  return [passOffer, ...standardOffers];
 }
 export function normalizePremium(state) {
   state.ownedPremiumCosmetics = [...new Set((Array.isArray(state.ownedPremiumCosmetics) ? state.ownedPremiumCosmetics : []).filter(id => Object.hasOwn(COSMETICS, id)))];

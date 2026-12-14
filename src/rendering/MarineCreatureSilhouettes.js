@@ -2038,15 +2038,15 @@ export function drawMarineCreature(ctx, shape, primary, secondary, finColor, wig
       hornGrad.addColorStop(0.5, '#facc15');
       hornGrad.addColorStop(1, '#ffffff');
       ctx.fillStyle = hornGrad;
-      ctx.shadowColor = '#facc15';
-      ctx.shadowBlur = 10;
-
       ctx.beginPath();
       ctx.moveTo(25, -23.5);
       ctx.lineTo(38, -35);
       ctx.lineTo(27, -26);
       ctx.closePath();
       ctx.fill();
+      ctx.strokeStyle = 'rgba(250, 204, 21, 0.35)';
+      ctx.lineWidth = 3;
+      ctx.stroke();
 
       // Horn spiral ridge lines
       ctx.strokeStyle = '#d97706';
@@ -2059,9 +2059,11 @@ export function drawMarineCreature(ctx, shape, primary, secondary, finColor, wig
 
       // Horn tip diamond sparkle
       const sparkleHue = (t * 80) % 360;
+      ctx.fillStyle = `hsla(${sparkleHue}, 100%, 88%, 0.28)`;
+      ctx.beginPath();
+      ctx.arc(38.5, -35.5, 5.2, 0, Math.PI * 2);
+      ctx.fill();
       ctx.fillStyle = `hsl(${sparkleHue}, 100%, 85%)`;
-      ctx.shadowColor = '#ffffff';
-      ctx.shadowBlur = 8;
       ctx.beginPath();
       ctx.arc(38.5, -35.5, 2.4, 0, Math.PI * 2);
       ctx.fill();

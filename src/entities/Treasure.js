@@ -4,6 +4,7 @@ import { getRandomBottleMessage } from '../data/DriftMessages.js';
 import { withCanvasState } from '../rendering/CanvasState.js';
 import { positionLineAttachment } from './LineAttachment.js';
 import { drawTreasureArtwork } from '../rendering/TreasureArtwork.js';
+import { rollCrateMimic, drawCreatureMimicDisguise, drawRevealedMimicBeast } from './CrateMimic.js';
 
 function drawRealmArtifact(ctx, item, time) {
   const name = (item.name || '').toLowerCase();
@@ -182,19 +183,131 @@ export class Treasure {
     this.baseY = y;
     this.worldScale = itemConfig.worldScale || 1;
     this.radius = (itemConfig.radius || 18) * this.worldScale;
-    this.state = 'IDLE'; // 'IDLE' | 'HOOKED'
+    this.state = 'IDLE'; // 'IDLE' | 'HOOKED' | 'MIMIC_ATTACK'
     this.hook = null;
     this.timer = Math.random() * Math.PI * 2;
-    // Rare Chest Impersonator (Mimic) disguised as a pirate chest
-    this.isMimic = Boolean(itemConfig.isMimic) || (itemConfig.id === 'pirate_chest' && Math.random() < 0.04);
+    // 4-tier Crate & Chest Mimic roll (~10% of crates; never common fish)
+    let mimicSeed = (((this.timer * 683565275) ^ (Math.round(x * 13) * 73856093) ^ (Math.round(y * 17) * 19349663)) >>> 0) || 1;
+    const mimicRng = () => {
+      mimicSeed = (mimicSeed + 0x6d2b79f5) >>> 0;
+      let t = Math.imul(mimicSeed ^ (mimicSeed >>> 15), 1 | mimicSeed);
+      t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+    const mimicRoll = rollCrateMimic(itemConfig, mimicRng);
+    this.isMimic = Boolean(mimicRoll);
+    this.mimicKind = mimicRoll?.kind || null; // 'crate' | 'chest' | 'creature' | 'void'
+    this.mimicCreatureForm = mimicRoll?.creatureForm || null; // 'flounder' | 'jelly' | 'crab'
+    this.mimicTell = mimicRoll?.tell || null;
     this.mimicRevealed = false;
     this.mimicBitten = false;
+    this.mimicState = this.isMimic ? 'DISGUISED' : null; // 'DISGUISED' | 'TRANSFORMING' | 'LUNGING' | 'RETREATING' | 'GONE'
+    this.mimicPhaseTimer = 0;
+    this.mimicMorph = 0;
+    this.mimicAlpha = 1;
+    this.mimicVx = 0;
+    this.mimicVy = 0;
   }
 
-  update(dt, worldWidth, hook) {
+  triggerMimicAmbush(hook, particles, soundManager, save) {
+    if (!this.isMimic || this.mimicRevealed) return false;
+    this.mimicRevealed = true;
+    this.state = 'MIMIC_ATTACK';
+    this.hook = null;
+    this.mimicState = 'TRANSFORMING';
+    this.mimicPhaseTimer = 0.26;
+    this.mimicMorph = 0.15;
+    soundManager?.playHazard?.();
+    save?.recordEasterEgg?.('chest_mimic');
+    particles?.addTrauma?.(0.32);
+    particles?.emitBubbles?.(this.x, this.y, 14, 18);
+    particles?.emitSparkles?.(this.x, this.y, 12, this.mimicKind === 'void' ? '#c084fc' : '#f59e0b');
+    const warnText = this.mimicKind === 'void'
+      ? 'VOID MIMIC!'
+      : this.mimicKind === 'chest'
+      ? 'IRON MAW MIMIC!'
+      : this.mimicKind === 'creature'
+      ? 'DISGUISED MIMIC!'
+      : 'CRATE MIMIC!';
+    particles?.addFloatingText?.(warnText, this.x, this.y - 28, '#fbbf24', 18);
+    return true;
+  }
+
+  update(dt, worldWidth, hook, particles = null, soundManager = null) {
     const deltaSec = dt / 1000;
     const bobOffset = this.y - (this.baseY + Math.sin(this.timer) * 6);
     this.timer += 2.5 * deltaSec;
+
+    if (this.state === 'MIMIC_ATTACK') {
+      this.mimicPhaseTimer = Math.max(0, this.mimicPhaseTimer - deltaSec);
+      if (this.mimicState === 'TRANSFORMING') {
+        this.mimicMorph = Math.min(1, 1 - this.mimicPhaseTimer / 0.26);
+        if (this.mimicPhaseTimer <= 0) {
+          this.mimicState = 'LUNGING';
+          this.mimicPhaseTimer = 0.56;
+          this.mimicMorph = 1;
+          const dx = (hook?.x ?? this.x) - this.x;
+          const dy = (hook?.y ?? this.y) - this.y;
+          const dist = Math.max(1, Math.hypot(dx, dy));
+          const lungeSpeed = this.mimicKind === 'void' ? 370 : this.mimicKind === 'chest' ? 340 : 320;
+          this.mimicVx = (dx / dist) * lungeSpeed;
+          this.mimicVy = (dy / dist) * lungeSpeed;
+        }
+      } else if (this.mimicState === 'LUNGING') {
+        if (hook && !this.mimicBitten) {
+          const dx = hook.x - this.x;
+          const dy = hook.y - this.y;
+          const dist = Math.max(1, Math.hypot(dx, dy));
+          this.mimicVx += ((dx / dist) * 320 - this.mimicVx) * Math.min(1, deltaSec * 2.4);
+          this.mimicVy += ((dy / dist) * 320 - this.mimicVy) * Math.min(1, deltaSec * 2.4);
+        }
+        this.x += this.mimicVx * deltaSec;
+        this.y += this.mimicVy * deltaSec;
+
+        const strikeRadius = this.radius * (this.mimicKind === 'chest' || this.mimicKind === 'creature' ? 1.55 : 1.4) + 14;
+        if (hook && !this.mimicBitten && !(hook.hazardCooldown > 0) && ['DESCENDING', 'REELING'].includes(hook.state)) {
+          const dist = Math.hypot(hook.x - this.x, hook.y - this.y);
+          if (dist < strikeRadius) {
+            const shieldCost = (this.mimicKind === 'void' || this.mimicKind === 'chest') ? 2 : 1;
+            const hitTaken = hook.takeHazardHit?.({
+              id: `mimic_${this.mimicKind || 'crate'}`,
+              name: 'Mimic',
+              shieldCost,
+              damage: 2,
+              knockback: 145,
+              zone: this.zone || 1,
+              piercesCooldown: false,
+            }, particles);
+            if (hitTaken !== false) {
+              this.mimicBitten = true;
+              soundManager?.playHazardShock?.();
+              particles?.addTrauma?.(0.42);
+              particles?.emitSparkles?.(this.x, this.y, 16, '#fb923c');
+              particles?.addFloatingText?.('CHOMP! MIMIC BITE!', this.x, this.y - 30, '#fb7185', 19);
+              this.mimicState = 'RETREATING';
+              this.mimicPhaseTimer = 0.78;
+              this.mimicVx = -this.mimicVx * 0.45;
+              this.mimicVy = Math.abs(this.mimicVy) * 0.35 + 85;
+            }
+          }
+        }
+        if (this.mimicPhaseTimer <= 0 && this.mimicState === 'LUNGING') {
+          this.mimicState = 'RETREATING';
+          this.mimicPhaseTimer = 0.78;
+          this.mimicVx *= 0.4;
+          this.mimicVy = 95;
+        }
+      } else if (this.mimicState === 'RETREATING') {
+        this.x += this.mimicVx * deltaSec;
+        this.y += this.mimicVy * deltaSec;
+        this.mimicAlpha = Math.max(0, this.mimicPhaseTimer / 0.78);
+        if (this.mimicPhaseTimer <= 0) {
+          this.mimicState = 'GONE';
+          this.mimicAlpha = 0;
+        }
+      }
+      return;
+    }
 
     if (this.state === 'IDLE') {
       this.y = this.baseY + Math.sin(this.timer) * 6 + bobOffset;
@@ -217,28 +330,41 @@ export class Treasure {
   }
 
   renderArtifact(ctx, cameraY) {
+    if (this.mimicState === 'GONE' || this.mimicAlpha <= 0.01) return;
     const drawY = this.y - cameraY;
 
     ctx.save();
     try {
     ctx.translate(this.x, drawY);
+    if (this.mimicAlpha < 1) ctx.globalAlpha *= this.mimicAlpha;
 
-    // Glowing aura (translucent halo avoids expensive shadowBlur)
+    // Glowing aura (translucent halo avoids expensive shadowBlur; never mark mimics with a red warning glow)
     ctx.save();
     try {
-    ctx.fillStyle = this.rarityGlow;
-    ctx.globalAlpha = 0.18;
-    ctx.beginPath();
-    ctx.arc(0, 0, this.radius * 1.45, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.globalAlpha = 1;
+    if (!(this.isMimic && this.mimicKind === 'creature' && !this.mimicRevealed)) {
+      ctx.save();
+      ctx.fillStyle = this.rarityGlow;
+      ctx.globalAlpha *= (this.isMimic && this.mimicRevealed ? 0.10 : 0.18);
+      ctx.beginPath();
+      ctx.arc(0, 0, this.radius * 1.45, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
 
-    if (!this.isCrate && drawTreasureArtwork(ctx, this.itemConfig, this.state === 'HOOKED' ? 1 : this.worldScale)) {
+    if (this.isMimic && this.mimicRevealed) {
+      drawRevealedMimicBeast(ctx, this, this.radius, this.timer);
+    } else if (this.isMimic && this.mimicKind === 'creature') {
+      drawCreatureMimicDisguise(ctx, this.mimicCreatureForm, this.radius, this.timer);
+    } else if (this.isCrate || this.category === 'crate' || this.id === 'pirate_chest' || this.id === 'royal_relic') {
+      drawChest(ctx, this.itemConfig, this.radius, this.timer, false, {
+        inWater: true,
+        hooked: this.state === 'HOOKED',
+        tell: this.isMimic ? this.mimicTell : null,
+      });
+    } else if (drawTreasureArtwork(ctx, this.itemConfig, this.state === 'HOOKED' ? 1 : this.worldScale)) {
       // Shared original art also appears in the tackle box and specimen view.
-    } else if (this.itemConfig.realmStyle && !this.isCrate) {
+    } else if (this.itemConfig.realmStyle) {
       drawRealmArtifact(ctx, this.itemConfig, this.timer);
-    } else if (this.isCrate || this.category === 'crate') {
-      drawChest(ctx, this.itemConfig, this.radius, this.timer, this.isMimic && this.mimicRevealed);
     } else if (this.category === 'fossil') {
       // PREHISTORIC FOSSILS
       if (this.id === 'fossil_trilobite') {

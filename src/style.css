@@ -7092,3 +7092,229 @@ canvas.journal-fish-preview { width: 240px; height: 100px; max-width: 100%; obje
   .idle-tip-banner { border-radius: 14px; padding: 9px 12px; gap: 8px; }
   .idle-tip-text { font-size: 0.78rem; }
 }
+
+/* Vessel Crew Companion Arrival Card (non-blocking boat overlay) */
+.companion-arrival-card {
+  position: fixed;
+  left: 50%;
+  top: clamp(92px, 21vh, 178px);
+  transform: translate(-50%, 10px);
+  opacity: 0;
+  z-index: 9800;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  max-width: min(410px, calc(100vw - 28px));
+  padding: 11px 18px 11px 12px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(11, 24, 46, 0.94), rgba(20, 44, 74, 0.92));
+  border: 1.5px solid rgba(125, 211, 252, 0.48);
+  box-shadow: 0 14px 36px rgba(2, 6, 23, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  color: #f8fafc;
+  transition: opacity 0.36s ease, transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.companion-arrival-card.is-visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+.companion-arrival-card.is-fading {
+  opacity: 0;
+  transform: translate(-50%, -8px);
+}
+.companion-arrival-card.is-reduced-motion {
+  transition: none;
+  transform: translate(-50%, 0);
+}
+.companion-arrival-portrait {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  overflow: hidden;
+  flex-shrink: 0;
+  border: 2px solid rgba(250, 204, 21, 0.65);
+  background: #102b40;
+  box-shadow: 0 4px 12px rgba(2, 6, 23, 0.45);
+}
+.companion-arrival-portrait svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.companion-arrival-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.companion-arrival-name {
+  font-size: 0.98rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  color: #fef08a;
+  line-height: 1.2;
+}
+.companion-arrival-sub {
+  font-size: 0.81rem;
+  color: #cbd5e1;
+  line-height: 1.32;
+}
+
+/* Dive Completed clickable hover-zoom loot icons & centered lightbox */
+.catch-item-icon.is-zoomable {
+  cursor: zoom-in;
+  border-radius: 10px;
+  position: relative;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+}
+.catch-item-icon.is-zoomable:hover,
+.catch-item-icon.is-zoomable:focus-visible {
+  transform: scale(1.06);
+  background: rgba(56, 189, 248, 0.12);
+  box-shadow: 0 0 0 1.5px rgba(125, 211, 252, 0.55);
+  outline: none;
+}
+.catch-item-icon .catch-item-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.dive-loot-zoom-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100025;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(3, 10, 24, 0.78);
+  backdrop-filter: blur(6px);
+}
+.dive-loot-zoom-card {
+  width: min(470px, 100%);
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
+  border-radius: 18px;
+  padding: 20px 22px 18px;
+  background: linear-gradient(160deg, rgba(12, 25, 48, 0.97), rgba(9, 18, 36, 0.98));
+  border: 2px solid rgba(125, 211, 252, 0.42);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72);
+  color: #f8fafc;
+  text-align: center;
+}
+.dive-loot-zoom-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  text-align: left;
+}
+.dive-loot-zoom-title-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.dive-loot-zoom-title {
+  margin: 0;
+  font-size: 1.24rem;
+  color: #f8fafc;
+  line-height: 1.2;
+}
+.dive-loot-zoom-close {
+  background: rgba(30, 41, 59, 0.75);
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  color: #e2e8f0;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  font-size: 1.35rem;
+  line-height: 1;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.dive-loot-zoom-close:hover {
+  background: rgba(51, 65, 85, 0.9);
+}
+.dive-loot-zoom-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 220px;
+  margin: 6px 0 12px;
+  padding: 12px;
+  border-radius: 14px;
+  background: radial-gradient(circle at 50% 45%, rgba(56, 189, 248, 0.14), rgba(15, 23, 42, 0.78) 72%);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+}
+#dive-loot-zoom-canvas {
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+.dive-loot-zoom-img {
+  max-width: 240px;
+  max-height: 200px;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+}
+.dive-loot-zoom-svg {
+  width: 170px;
+  height: 170px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.dive-loot-zoom-svg svg {
+  width: 100%;
+  height: 100%;
+}
+.dive-loot-zoom-meta {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #7dd3fc;
+  margin-bottom: 8px;
+}
+.dive-loot-zoom-lore {
+  margin: 0 0 14px;
+  font-size: 0.86rem;
+  line-height: 1.45;
+  color: #cbd5e1;
+}
+.dive-loot-zoom-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+.dive-loot-zoom-actions .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Crate Opening Beat Stage */
+.crate-beat-banner {
+  min-height: 22px;
+  margin: 4px auto 8px;
+  font-size: 0.86rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: #bae6fd;
+  transition: opacity 0.2s ease;
+}
+.crate-latch-shake {
+  animation: crateLatchShake 0.36s ease-in-out;
+}
+@keyframes crateLatchShake {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  20% { transform: translate(-4px, -2px) rotate(-4deg); }
+  45% { transform: translate(4px, -3px) rotate(4deg); }
+  70% { transform: translate(-3px, -1px) rotate(-2deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .crate-latch-shake { animation: none; }
+}

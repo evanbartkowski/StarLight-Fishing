@@ -47,8 +47,9 @@ export class CavernLivingObstacle {
       stalker_worm: 'Fissure Bobbit Wyrm',
       clam: 'Giant Pearl Clam',
     }[this.kind] || 'Cave Hazard';
-    this.damage = this.kind === 'crab' ? 1 : this.kind === 'carnivore' ? 1 : 1;
-    this.knockback = this.kind === 'clam' ? 42 : 28;
+    this.damage = this.kind === 'clam' ? 1 : (this.seaId >= 4 ? 2 : 1);
+    this.shieldCost = (this.seaId >= 4 && ['carnivore', 'stalker_worm', 'lurker'].includes(this.kind)) ? 2 : 1;
+    this.knockback = this.kind === 'clam' ? 42 : 36;
     // Giant Clam open/close plateau timing (~4.4s closed, ~4.6s wide open)
     this.harvested = false;
     this.snapLockTimer = 0;
@@ -120,23 +121,23 @@ export class CavernLivingObstacle {
         this.alert = Math.max(0, this.alert - sec * 2.5);
         const patrolX = this.homeX + dir * (3.5 + Math.sin(this.timer * 1.45) * 3.8);
         this.x += (patrolX - this.x) * Math.min(1, sec * 4);
-        if (active && this.cooldown <= 0 && dist < 96) {
+        if (active && this.cooldown <= 0 && dist < 116) {
           this.crabAmbushPhase = 'telegraph';
-          this.crabAmbushTimer = 0.28;
+          this.crabAmbushTimer = 0.24;
         }
       } else if (this.crabAmbushPhase === 'telegraph') {
         this.alert = 1;
         this.x = this.homeX + dir * 3 + Math.sin(this.timer * 48) * 1.4;
         if (this.crabAmbushTimer <= 0) {
           this.crabAmbushPhase = 'lunge';
-          this.crabAmbushTimer = 0.42;
+          this.crabAmbushTimer = 0.44;
         }
       } else if (this.crabAmbushPhase === 'lunge') {
         this.alert = 1;
-        this.x += (this.homeX + dir * 16 - this.x) * Math.min(1, sec * 14);
+        this.x += (this.homeX + dir * 22 - this.x) * Math.min(1, sec * 15);
         if (this.crabAmbushTimer <= 0) {
           this.crabAmbushPhase = 'retreat';
-          this.crabAmbushTimer = 1.6;
+          this.crabAmbushTimer = 1.25;
         }
       } else {
         this.alert = Math.max(0, this.alert - sec * 2);
@@ -167,23 +168,23 @@ export class CavernLivingObstacle {
         this.headY += (idleY - this.headY) * Math.min(1, sec * 7);
         const baseAngle = this.side === 'right' ? Math.PI : 0;
         this.strikeAngle = hook && distToBase < 185 ? Math.atan2(hook.y - this.headY, hook.x - this.headX) : baseAngle;
-        if (hookActive && this.cooldown <= 0 && distToBase < 132) {
+        if (hookActive && this.cooldown <= 0 && distToBase < 148) {
           const dx = hook.x - this.homeX;
           const dy = hook.y - this.homeY;
           const len = Math.max(1, Math.hypot(dx, dy));
-          const reach = clamp(len + 14, 58, 94);
+          const reach = clamp(len + 16, 64, 104);
           this.strikeAngle = Math.atan2(dy, dx);
           this.strikeX = this.homeX + (dx / len) * reach;
           this.strikeY = this.homeY + (dy / len) * reach;
           this.strikeStartX = this.headX;
           this.strikeStartY = this.headY;
           this.vinePhase = 'windup';
-          this.vineTimer = 0.50;
+          this.vineTimer = 0.42;
         }
       } else if (this.vinePhase === 'windup') {
         this.alert = 1;
         // Coil head back toward the cliff wall as an unmistakable telegraph before shooting out
-        const p = 1 - this.vineTimer / 0.50;
+        const p = 1 - this.vineTimer / 0.42;
         this.headX = this.homeX + dir * (10 - p * 8) + Math.sin(this.timer * 55) * 1.1;
         this.headY = this.homeY + Math.cos(this.timer * 48) * 1.1;
         if (this.vineTimer <= 0) {
@@ -211,10 +212,10 @@ export class CavernLivingObstacle {
               this.projectiles.push({
                 x: this.headX + Math.cos(a) * 12,
                 y: this.headY + Math.sin(a) * 12,
-                vx: Math.cos(a) * 155,
-                vy: Math.sin(a) * 155,
+                vx: Math.cos(a) * 178,
+                vy: Math.sin(a) * 178,
                 rot: 0,
-                life: 1.4,
+                life: 1.45,
                 radius: 9,
               });
             }
@@ -239,7 +240,7 @@ export class CavernLivingObstacle {
         this.headY = this.strikeStartY + (idleY - this.strikeStartY) * ease;
         if (this.vineTimer <= 0) {
           this.vinePhase = 'idle';
-          this.cooldown = 1.95;
+          this.cooldown = 1.55;
         }
       }
       this.x = this.headX;
@@ -247,26 +248,26 @@ export class CavernLivingObstacle {
     } else if (this.kind === 'lurker') {
       const dist = hook ? Math.hypot(hook.x - this.x, hook.y - this.y) : 999;
       this.y = this.homeY + Math.sin(this.timer * 1.2) * 8;
-      if (hook && ['DESCENDING', 'REELING'].includes(hook.state) && dist < 90 && this.cooldown <= 0) {
-        this.alert = Math.min(1, this.alert + sec * 4.5);
-        const pull = clamp(hook.x - this.homeX, -12, 12);
-        this.x += (this.homeX + pull - this.x) * Math.min(1, sec * 3.8);
+      if (hook && ['DESCENDING', 'REELING'].includes(hook.state) && dist < 112 && this.cooldown <= 0) {
+        this.alert = Math.min(1, this.alert + sec * 5.0);
+        const pull = clamp(hook.x - this.homeX, -18, 18);
+        this.x += (this.homeX + pull - this.x) * Math.min(1, sec * 4.4);
       } else {
         this.alert = Math.max(0, this.alert - sec * 2.2);
         this.x = this.homeX + Math.sin(this.timer * 0.9) * 10;
       }
     } else if (this.kind === 'urchin_mine') {
       const dist = hook ? Math.hypot(hook.x - this.x, hook.y - this.y) : 999;
-      this.alert = dist < 96 ? Math.min(1, this.alert + sec * 3.8) : Math.max(0, this.alert - sec * 1.8);
-      const targetArm = this.alert > 0.25 ? 1 : 0;
-      this.mineArmLevel += (targetArm - (this.mineArmLevel || 0)) * Math.min(1, sec * 5.5);
+      this.alert = dist < 112 ? Math.min(1, this.alert + sec * 4.4) : Math.max(0, this.alert - sec * 1.8);
+      const targetArm = this.alert > 0.22 ? 1 : 0;
+      this.mineArmLevel += (targetArm - (this.mineArmLevel || 0)) * Math.min(1, sec * 6.0);
     } else if (this.kind === 'stalker_worm') {
       const dist = hook ? Math.hypot(hook.x - this.x, hook.y - this.y) : 999;
       const dir = this.side === 'right' ? -1 : 1;
-      if (hook && ['DESCENDING', 'REELING'].includes(hook.state) && dist < 95 && this.cooldown <= 0) {
-        this.alert = Math.min(1, this.alert + sec * 5);
-        this.wormExtend = Math.min(1, (this.wormExtend || 0.28) + sec * 4.4);
-        this.x += (this.homeX + dir * 16 - this.x) * Math.min(1, sec * 5.5);
+      if (hook && ['DESCENDING', 'REELING'].includes(hook.state) && dist < 114 && this.cooldown <= 0) {
+        this.alert = Math.min(1, this.alert + sec * 5.5);
+        this.wormExtend = Math.min(1, (this.wormExtend || 0.28) + sec * 5.2);
+        this.x += (this.homeX + dir * 22 - this.x) * Math.min(1, sec * 6.4);
       } else {
         this.alert = Math.max(0, this.alert - sec * 2.2);
         const idleExt = 0.28 + Math.sin(this.timer * 1.65) * 0.06;

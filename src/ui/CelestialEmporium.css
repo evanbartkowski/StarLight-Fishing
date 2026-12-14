@@ -145,3 +145,178 @@
 @media(max-width:400px){.celestial-emporium{padding:16px 18px 22px}.celestial-showcase-copy h2{font-size:34px}.celestial-showcase-scene{height:205px;min-height:205px}.celestial-free-gift{margin-top:17px}.celestial-first-light{grid-template-columns:75px minmax(0,1fr)}.celestial-first-light>div:first-child svg{margin-left:-215px}.celestial-showcase-copy .gem-primary{font-size:11px}.celestial-gift-actions{gap:10px}.celestial-gift-actions .gem-primary{font-size:10px;padding:9px 10px}.celestial-emporium .gem-shelf-heading h2{font-size:26px}.celestial-emporium .gem-shelf-heading>.gem-muted{font-size:8px;max-width:95px}.celestial-art-button{height:170px}.celestial-card-actions>.gem-buy{min-width:125px}.celestial-profile-avatar{width:48px;height:61px}.celestial-profile-sigil{display:none}}
 @media(prefers-reduced-motion:reduce){.celestial-emporium *,.celestial-profile *{animation:none!important;transition:none!important}}
 .celestial-subshelf{margin-top:28px;padding-top:22px;border-top:1px solid #96b9c92e}.celestial-subshelf h3{margin:0;font:400 26px/1.2 'Sea Antiqua',Georgia,serif;color:#eedbb6}.celestial-bundle-exclusive{display:inline-block;padding:4px 9px;border:1px solid #dfca954d;border-radius:16px;background:#dfca9514;color:#efdca8;font:600 10px/1.3 Outfit,sans-serif;letter-spacing:.04em}
+
+/* Auto-collapsed Today's Gift when already claimed */
+.celestial-free-gift-collapsed{display:block;padding:0;margin:16px 0 12px;border:1px solid #7eafa53a;background:linear-gradient(110deg,#132c3555,#0f203055);border-radius:8px;overflow:hidden}
+.celestial-free-gift-summary{display:flex;align-items:center;gap:12px;padding:10px 16px;cursor:pointer;list-style:none;user-select:none}
+.celestial-free-gift-summary::-webkit-details-marker{display:none}
+.celestial-gift-mini-icon{width:34px;height:34px;flex-shrink:0}
+.celestial-gift-mini-icon .gem-art{width:100%;height:100%}
+.celestial-gift-summary-copy{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.celestial-gift-summary-copy strong{font:500 13px/1.2 Outfit,sans-serif;color:#d6e7e3}
+.celestial-gift-summary-copy small{font:10px/1.3 Outfit,sans-serif;color:#8faeb8}
+.celestial-gift-chevron{color:#9abbc5;font-size:13px;transition:transform .2s}
+.celestial-free-gift-collapsed[open] .celestial-gift-chevron{transform:rotate(180deg)}
+.celestial-free-gift-body{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px 18px 15px;border-top:1px solid #7eafa526}
+
+/* Monthly Gem Pass hero banner */
+.celestial-gem-pass{display:grid;grid-template-columns:168px minmax(0,1fr) 215px;gap:18px;align-items:center;margin:0 0 22px;padding:18px 22px;border-radius:12px;border:1px solid #7dd3fc52;background:radial-gradient(ellipse at 14% 20%,#38bdf826,transparent 55%),radial-gradient(ellipse at 88% 85%,#f5d08a1f,transparent 55%),linear-gradient(135deg,#0f2238,#0c192d 60%,#161c34);box-shadow:0 12px 34px #03091666,inset 0 0 28px #38bdf80e;position:relative;overflow:hidden}
+.celestial-gem-pass.is-active{border-color:#fde04775;box-shadow:0 12px 36px #03091666,inset 0 0 32px #fde04714}
+.celestial-gem-pass-art{display:flex;align-items:center;justify-content:center}
+.gem-pass-svg{width:162px;height:auto;display:block;filter:drop-shadow(0 6px 16px #0ea5e92e)}
+.gem-pass-crystal{transform-origin:118px 84px;animation:gem-breathe 5.5s ease-in-out infinite}
+.celestial-pass-badge{display:inline-block;padding:4px 10px;border-radius:14px;background:#38bdf81c;border:1px solid #7dd3fc4d;color:#bae6fd;font:600 10px/1.2 Outfit,sans-serif;letter-spacing:.08em;text-transform:uppercase;margin-bottom:6px}
+.celestial-gem-pass.is-active .celestial-pass-badge{background:#fde0471c;border-color:#fde04766;color:#fef08a}
+.celestial-gem-pass-copy h3{font:400 28px/1.15 'Sea Antiqua',Georgia,serif;color:#f6ebd2;margin:0 0 6px}
+.celestial-pass-desc{font-size:12px;color:#bdd2df;margin:0 0 10px!important;line-height:1.55}
+.celestial-pass-pillars{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.celestial-pass-pillars span{padding:5px 10px;border-radius:6px;background:#0a1829aa;border:1px solid #94b8cd2e;font-size:11px;color:#cbdbe6}
+.celestial-pass-pillars b{color:#7dd3fc;font-weight:600}
+.celestial-pass-pillars span:last-child b{color:#fde68a}
+.celestial-pass-live{display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-size:11px;color:#c7dce8;margin:6px 0 8px}
+.celestial-pass-live b{color:#fef08a}
+.celestial-pass-ready{color:#67e8f9;font-weight:600}
+.celestial-pass-terms{font-size:10px!important;color:#829db0;margin:4px 0 0!important;line-height:1.45}
+.celestial-gem-pass-cta{display:flex;flex-direction:column;gap:8px;align-items:stretch;text-align:center}
+.celestial-pass-price{display:flex;align-items:baseline;justify-content:center;gap:6px;margin-bottom:2px}
+.celestial-pass-price strong{font:500 28px/1 'Sea Antiqua',Georgia,serif;color:#f7e7c2}
+.celestial-pass-price small{font-size:10px;color:#9bb6c7;letter-spacing:.05em}
+.celestial-gem-pass-cta .gem-primary,.celestial-gem-pass-cta .gem-buy{width:100%;margin:0;font-size:11px}
+
+/* Daily Gem Pass login reward dialog */
+.gem-pass-dialog{width:min(490px,calc(100vw - 24px));padding:0;border:1px solid #7dd3fc66;border-radius:18px;background:radial-gradient(ellipse at 50% 0%,#1d3a5c,#091625 65%,#06101c);color:#e4eff5;box-shadow:0 30px 100px #000b,0 0 60px #38bdf822;overflow:hidden;position:relative;z-index:100000}
+.gem-pass-dialog::backdrop{background:#020814c8;backdrop-filter:blur(5px)}
+.gem-pass-dialog-sky{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.gem-pass-star{font-style:normal;position:absolute;font-size:calc(8px + (var(--i) * 3px) % 7px);color:#bae6fd;opacity:.45;left:calc((var(--i) * 37%) % 94% + 3%);top:calc((var(--i) * 29%) % 62% + 4%);animation:gem-pass-twinkle calc(3s + (var(--i) * .35s)) ease-in-out infinite}
+@keyframes gem-pass-twinkle{0%,100%{opacity:.2;transform:scale(.85)}50%{opacity:.85;transform:scale(1.15)}}
+.gem-pass-close{position:absolute;top:12px;right:12px;z-index:3;width:34px;height:34px;min-height:34px!important;border-radius:50%;border:1px solid #9ab9cc3d;background:#0d2034cc;color:#c9dde9;font-size:14px;cursor:pointer;display:grid;place-items:center}
+.gem-pass-close:hover{background:#1b3652;color:#fff}
+.gem-pass-dialog-inner{position:relative;z-index:2;padding:26px 26px 22px;text-align:center}
+.gem-pass-dialog-inner h2{font:400 31px/1.15 'Sea Antiqua',Georgia,serif;color:#f7ead0;margin:6px 0 12px}
+.gem-pass-crest-wrap{position:relative;display:flex;flex-direction:column;align-items:center;margin:4px 0 12px}
+.gem-pass-crest-wrap .gem-pass-svg{width:176px}
+.gem-pass-reward-pill{display:inline-flex;align-items:center;gap:10px;padding:8px 18px;border-radius:999px;background:linear-gradient(120deg,#0f2f4a,#193c5e);border:1px solid #7dd3fc77;margin-top:-8px;box-shadow:0 6px 20px #020a1680}
+.gem-pass-reward-pill.is-claimed{border-color:#fde04788;background:linear-gradient(120deg,#2a2614,#1a2f42)}
+.gem-pass-reward-amount{font:600 19px/1 Outfit,sans-serif;color:#7dd3fc}
+.gem-pass-reward-pill.is-claimed .gem-pass-reward-amount{color:#fde68a}
+.gem-pass-reward-label{font:500 12px/1 Outfit,sans-serif;color:#d6e8f2}
+.gem-pass-status-copy{font-size:12.5px;color:#b8cedb;line-height:1.55;margin:8px auto 16px;max-width:390px}
+.gem-pass-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 14px}
+.gem-pass-stat{padding:10px 8px;border-radius:9px;background:#0b1a2cbb;border:1px solid #8ab0c52e}
+.gem-pass-stat span{display:block;font-size:10px;color:#8aa8bb;margin-bottom:4px}
+.gem-pass-stat strong{font:600 13px/1.2 Outfit,sans-serif;color:#f1e3c4}
+.gem-pass-meter{margin:0 0 16px;text-align:left}
+.gem-pass-meter-track{height:7px;border-radius:99px;background:#0b1c2e;border:1px solid #7ea7be33;overflow:hidden}
+.gem-pass-meter-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#38bdf8,#fde047)}
+.gem-pass-meter-meta{display:flex;justify-content:space-between;gap:8px;font-size:10px;color:#93b0c2;margin-top:6px}
+.gem-pass-actions{display:flex;flex-direction:column;gap:8px;align-items:center;margin-bottom:12px}
+.gem-pass-actions .gem-primary{width:100%;max-width:310px;font-size:13px}
+.gem-pass-terms{font-size:10px;color:#7c97aa;line-height:1.45;margin:0}
+.gem-pass-burst-layer{position:absolute;inset:0;pointer-events:none}
+.gem-pass-float-gain{position:absolute;left:50%;top:36%;transform:translate(-50%,0);font:700 28px/1 Outfit,sans-serif;color:#fef08a;text-shadow:0 2px 14px #38bdf8aa;animation:gem-pass-rise 1.45s ease-out forwards}
+.gem-pass-spark{position:absolute;left:50%;top:36%;color:#7dd3fc;font-size:16px;opacity:0;animation:gem-burst 1.5s calc(var(--i)*.025s) ease-out forwards;--angle:calc(var(--i)*22.5deg)}
+@keyframes gem-pass-rise{0%{opacity:0;transform:translate(-50%,16px) scale(.8)}20%{opacity:1;transform:translate(-50%,-10px) scale(1.15)}100%{opacity:0;transform:translate(-50%,-72px) scale(1)}}
+
+/* Emporium Mystery Crates tab */
+.emp-crate-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-bottom:24px}
+.emp-crate-card{display:flex;flex-direction:column;border-radius:11px;overflow:hidden;border:1px solid color-mix(in srgb,var(--crate-accent) 34%,#94a3b833);background:linear-gradient(155deg,#13243a,#0c192b);transition:transform .22s,border-color .22s,box-shadow .22s}
+.emp-crate-card:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--crate-accent) 72%,transparent);box-shadow:0 12px 28px #02081466}
+.emp-crate-card-art{position:relative;height:152px;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 55%,color-mix(in srgb,var(--crate-accent) 18%,transparent),transparent 70%),#091524}
+.emp-crate-svg{width:168px;height:132px;display:block}
+.emp-crate-rarity-pill{position:absolute;top:10px;left:10px;padding:3px 8px;border-radius:4px;background:#081422cc;border:1px solid color-mix(in srgb,var(--crate-accent) 55%,transparent);color:var(--crate-accent);font:600 9px/1.2 Outfit,sans-serif;text-transform:uppercase;letter-spacing:.1em}
+.emp-crate-price-badge{position:absolute;top:10px;right:10px;padding:4px 9px;border-radius:14px;background:#0e253ad9;border:1px solid #7dd3fc55;color:#bae6fd;font:600 11px/1.2 Outfit,sans-serif}
+.emp-crate-card-body{padding:14px 16px 16px;flex:1;display:flex;flex-direction:column}
+.emp-crate-card-body h3{font:400 22px/1.15 'Sea Antiqua',Georgia,serif;color:#f3e5c7;margin:0 0 4px}
+.emp-crate-tagline{font-size:11px;color:var(--crate-accent);margin:0 0 8px!important;font-weight:500}
+.emp-crate-desc{font-size:11px;color:#a5bccb;line-height:1.5;margin:0 0 10px!important;flex:1}
+.emp-crate-highlights{display:flex;flex-direction:column;gap:4px;padding:9px 10px;border-radius:7px;background:#09152499;border:1px solid #8eaec226;font-size:10px;color:#c3d7e3;margin-bottom:12px}
+.emp-crate-highlights b{color:#fde68a;font-weight:600}
+.emp-crate-actions{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.emp-crate-actions .gem-primary{font-size:11px;padding:9px 14px;gap:6px}
+.emp-classic-crate-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:14px}
+.emp-classic-crate-grid .crate-store-buy-btn{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:9px;border:1px solid #8aa9bc38;background:linear-gradient(150deg,#13263a,#0c1b2c);color:#e4eef5;text-align:left}
+.emp-classic-crate-grid .crate-store-buy-btn:hover:not(:disabled){border-color:#7dd3fc77;background:#18324a}
+.emp-classic-crate-grid .crate-btn-meta{display:flex;flex-direction:column;gap:2px;min-width:0}
+.emp-classic-crate-grid .crate-btn-name{font-size:12px;font-weight:600;color:#eef3f7;line-height:1.2}
+.emp-classic-crate-grid .crate-btn-price{font-size:11px;color:#7dd3fc}
+
+/* Emporium Crate Drop Rates & Animated Opener dialogs */
+.emp-crate-dialog{width:min(620px,calc(100vw - 24px));padding:24px 26px;border:1px solid #a8c4d84d;border-radius:16px;background:radial-gradient(ellipse at 50% 0%,#1a2e49,#091525 65%);color:#e3edf3;box-shadow:0 32px 110px #000c;position:relative;overflow:hidden;z-index:100000}
+.emp-crate-dialog::backdrop{background:#020713cc;backdrop-filter:blur(5px)}
+.emp-odds-header{display:grid;grid-template-columns:126px minmax(0,1fr);gap:14px;align-items:center;margin-bottom:16px}
+.emp-odds-art .emp-crate-svg{width:124px;height:98px}
+.emp-odds-header h2{font:400 28px/1.15 'Sea Antiqua',Georgia,serif;color:#f5e6c6;margin:4px 0 6px}
+.emp-odds-sub{font-size:11.5px;color:#a8c0cf;margin:0;line-height:1.5}
+.emp-odds-table{border:1px solid #8fb1c630;border-radius:10px;overflow:hidden;background:#0a1728bb;margin-bottom:14px}
+.emp-odds-row{display:grid;grid-template-columns:138px minmax(0,1fr) 74px;gap:10px;align-items:center;padding:9px 12px;border-bottom:1px solid #8fb1c61c;font-size:11.5px}
+.emp-odds-row:last-child{border-bottom:0}
+.emp-odds-row.is-head{background:#12253c;font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:#93b0c4;font-weight:600}
+.emp-odds-row .is-num{text-align:right;font-variant-numeric:tabular-nums}
+.emp-tier-pill{font-style:normal;display:inline-block;padding:3px 8px;border-radius:99px;font:600 10px/1.2 Outfit,sans-serif;color:var(--tier-color);background:color-mix(in srgb,var(--tier-color) 14%,transparent);border:1px solid color-mix(in srgb,var(--tier-color) 42%,transparent)}
+.emp-odds-desc{color:#cddde8}
+.emp-odds-chase,.emp-odds-dup-note{padding:10px 12px;border-radius:8px;background:#102236aa;border:1px solid #96b9cc2b;font-size:11px;color:#b8cddb;line-height:1.5;margin-bottom:10px}
+.emp-odds-chase strong,.emp-odds-dup-note strong{color:#f3dfb4}
+.emp-odds-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px}
+
+.emp-opener-dialog{width:min(580px,calc(100vw - 24px));min-height:420px;text-align:center;border-color:color-mix(in srgb,var(--tier-color) 55%,#9fb8c944)}
+.emp-opener-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+.emp-opener-stage,.emp-opener-result{position:relative;z-index:2}
+.emp-opener-stage{padding:46px 12px 24px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:12px}
+.emp-opener-stage[hidden],.emp-opener-result[hidden]{display:none}
+.emp-opener-aura{position:absolute;left:50%;top:42%;width:240px;height:240px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--tier-color) 42%,transparent),transparent 68%);animation:emp-aura-pulse .65s ease-in-out infinite alternate}
+.emp-opener-crate-wrap{position:relative;animation:emp-crate-shake .36s ease-in-out infinite}
+.emp-opener-crate-wrap .emp-crate-svg{width:210px;height:165px}
+.emp-opener-charging-copy{font:400 22px/1.2 'Sea Antiqua',Georgia,serif;color:#f3e4c4;margin:6px 0 0}
+.emp-skip-btn{font-size:11px;opacity:.75;margin:0 auto}
+@keyframes emp-crate-shake{0%,100%{transform:translate(0,0) rotate(0deg) scale(1)}25%{transform:translate(-5px,-2px) rotate(-3.5deg) scale(1.03)}50%{transform:translate(5px,-3px) rotate(3.5deg) scale(1.05)}75%{transform:translate(-3px,1px) rotate(-2deg) scale(1.02)}}
+@keyframes emp-aura-pulse{from{opacity:.45;transform:translate(-50%,-50%) scale(.88)}to{opacity:1;transform:translate(-50%,-50%) scale(1.14)}}
+
+.emp-opener-result{padding:10px 6px 6px;animation:gem-reveal-arrive .48s ease both}
+.emp-opener-tier-banner{display:inline-block;padding:5px 14px;border-radius:99px;font:700 11px/1.2 Outfit,sans-serif;letter-spacing:.14em;color:var(--tier-color);background:color-mix(in srgb,var(--tier-color) 18%,#091624);border:1px solid color-mix(in srgb,var(--tier-color) 65%,transparent);margin-bottom:8px}
+.emp-opener-result h2{font:400 clamp(28px,4vw,38px)/1.12 'Sea Antiqua',Georgia,serif;color:#f8edd4;margin:4px 0 6px}
+.emp-opener-headline{font-size:12.5px;color:#b8cedc;margin:0 auto 14px;max-width:440px}
+.emp-opener-hero{display:flex;align-items:center;justify-content:center;min-height:132px;margin:6px 0 14px}
+.emp-reveal-fallback-hero .emp-reward-svg{width:128px;height:128px}
+.emp-reveal-cosmetic-hero{width:165px;height:132px}
+.emp-reveal-cosmetic-hero .gem-art{width:100%;height:100%}
+.emp-reveal-bundle-poster{width:min(360px,100%);height:155px;border-radius:10px;overflow:hidden;border:1px solid color-mix(in srgb,var(--tier-color) 65%,transparent)}
+.emp-reveal-bundle-poster svg{width:100%;height:100%;object-fit:cover}
+.emp-opener-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-bottom:12px}
+.emp-reward-chip{padding:7px 14px;border-radius:8px;font-size:13px;background:#12273dcc;border:1px solid #96b8cc44;color:#e6eff5}
+.emp-reward-chip.is-gold b{color:#fde047}
+.emp-reward-chip.is-gem b{color:#67e8f9}
+.emp-dup-banner{padding:10px 14px;border-radius:9px;background:#1b2d44cc;border:1px solid #7dd3fc55;color:#cde4f0;font-size:11.5px;margin:0 auto 12px;max-width:460px}
+.emp-dup-banner strong,.emp-dup-banner b{color:#7dd3fc}
+.emp-bundle-pieces{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0 14px}
+.emp-bundle-pieces article{padding:6px;border-radius:7px;background:#0e2033;border:1px solid #9ab9cc2e}
+.emp-bundle-pieces .gem-art{height:58px}
+.emp-bundle-pieces span{display:block;font-size:9px;color:#8faec2;margin-top:2px}
+.emp-bundle-pieces strong{display:block;font-size:11px;color:#efe0be;font-weight:500}
+.emp-cosmetic-note{font-size:11.5px;color:#b2cad9;margin:0 0 10px}
+.emp-opener-balance{font-size:11.5px;color:#93b2c6;margin:4px 0 14px}
+.emp-opener-balance strong{color:#bae6fd}
+.emp-opener-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px}
+
+@media(max-width:850px){
+ .celestial-gem-pass{grid-template-columns:120px minmax(0,1fr);gap:14px}
+ .celestial-gem-pass-cta{grid-column:1/-1;flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap}
+ .celestial-gem-pass-cta .gem-primary,.celestial-gem-pass-cta .gem-buy{width:auto;flex:1;min-width:160px}
+ .emp-crate-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .emp-classic-crate-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:650px){
+ .celestial-gem-pass{grid-template-columns:1fr;text-align:center;padding:16px}
+ .celestial-pass-pillars,.celestial-pass-live{justify-content:center}
+ .celestial-free-gift-body{grid-template-columns:1fr}
+ .celestial-free-gift-summary{flex-wrap:wrap}
+ .emp-crate-grid{grid-template-columns:1fr}
+ .emp-classic-crate-grid{grid-template-columns:1fr}
+ .emp-odds-header{grid-template-columns:1fr;text-align:center}
+ .emp-odds-art{display:flex;justify-content:center}
+ .emp-odds-row{grid-template-columns:108px minmax(0,1fr) 58px;font-size:10.5px;padding:8px}
+ .gem-pass-stats{grid-template-columns:1fr}
+ .emp-bundle-pieces{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(prefers-reduced-motion:reduce){
+ .gem-pass-crystal,.gem-pass-star,.gem-pass-float-gain,.gem-pass-spark,.emp-opener-aura,.emp-opener-crate-wrap,.emp-opener-result{animation:none!important;transition:none!important}
+}

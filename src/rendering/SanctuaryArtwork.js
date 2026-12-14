@@ -28,7 +28,7 @@ export function drawSanctuaryDecor(c,item,t=0,night=0){
  if(drawInteractiveAquariumDecor(c,item,t,night))return;
  const r=SANCTUARY_REALMS[item.realm]||SANCTUARY_REALMS[1],p=r.colors,s=r.stone,art=item.art;
  c.save();c.lineCap='round';c.lineJoin='round';
- if(item.animation!=='none'){c.translate(0,Math.sin(t*.7+item.variant)*1.8);if(night>.4){c.shadowColor=p[0];c.shadowBlur=8*night;}}
+ if(item.animation!=='none'){c.translate(0,Math.sin(t*.7+item.variant)*1.8);}
  oval(c,0,3,item.width*.35,5,'#112d4140');
  switch(art){
  case 'shipwreck':path(c,[[-46,-29],[43,-20],[30,-3],[-28,0]],'#806f63');for(let i=-3;i<4;i++)line(c,q=>{q.moveTo(i*10,-24);q.lineTo(i*8,-3);},'#c3a37c',1);line(c,q=>{q.moveTo(-3,-12);q.lineTo(2,-97);},s,4);path(c,[[2,-92],[25,-61],[1,-65]],'#b9bdab');line(c,q=>{q.moveTo(2,-91);q.lineTo(-24,-25);q.moveTo(2,-91);q.lineTo(32,-22);},gold,.8);plant(c,-28,-7,30,r.plant,1,t);break;

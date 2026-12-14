@@ -182,10 +182,9 @@ function getProcessedSprite(img, cfg, hairColor, tailColor, isShiny) {
   const customTail = normalizeHex(tailColor);
   const baseTail = normalizeHex(cfg.baseTailHex);
   const needsTailAccent = Boolean(customTail && baseTail && customTail !== baseTail && /^#[0-9a-f]{6}$/.test(customTail));
-  if (!needsHairAccent && !needsTailAccent && !isShiny) return img;
   if (typeof document === 'undefined') return img;
 
-  const key = `${cfg.src}|${needsHairAccent ? customHair : ''}|${needsTailAccent ? customTail : ''}|${isShiny ? '1' : '0'}`;
+  const key = `${cfg.src}|stylized_v2|${needsHairAccent ? customHair : ''}|${needsTailAccent ? customTail : ''}|${isShiny ? '1' : '0'}`;
   if (tintedCache.has(key)) return tintedCache.get(key);
 
   const w = img.naturalWidth || img.width || cfg.width || 640;
@@ -196,10 +195,24 @@ function getProcessedSprite(img, cfg, hairColor, tailColor, isShiny) {
   off.width = w;
   off.height = h;
   const octx = off.getContext('2d', { willReadFrequently: true });
-  octx.drawImage(img, 0, 0, w, h);
+  // Mild downscale/upscale pre-pass softens high-frequency painterly micro-texture so the sprite matches vector art
+  const softW = Math.max(160, Math.round(w * 0.56));
+  const softH = Math.max(96, Math.round(h * 0.56));
+  const tmp = document.createElement('canvas');
+  tmp.width = softW;
+  tmp.height = softH;
+  const tctx = tmp.getContext('2d');
+  if (tctx) {
+    tctx.imageSmoothingEnabled = true;
+    tctx.drawImage(img, 0, 0, softW, softH);
+    octx.imageSmoothingEnabled = true;
+    octx.drawImage(tmp, 0, 0, w, h);
+  } else {
+    octx.drawImage(img, 0, 0, w, h);
+  }
 
-  // Skin-safe, luminance-preserving HSL colorization for both hair varieties & tail/fin varieties
-  if (needsHairAccent || needsTailAccent || isShiny) {
+  // Skin-safe cel-vector harmonization + optional hair/tail variety recoloring
+  {
     try {
       const imgData = octx.getImageData(0, 0, w, h);
       const data = imgData.data;
@@ -235,6 +248,14 @@ function getProcessedSprite(img, cfg, hairColor, tailColor, isShiny) {
           const cdx = (u - 0.695) / 0.115;
           const cdy = (v - 0.415) / 0.112;
           const inChest = cdx * cdx + cdy * cdy < 1.0;
+
+          // Subtle cel-vector tone stepping (stronger on hair/tail/scales, gentler on face/skin)
+          const steps = inFace ? 16 : (skin ? 12 : 8);
+          const quant = (val) => Math.round((val / 255) * steps) / steps * 255;
+          const celMix = inFace ? 0.18 : (skin ? 0.28 : 0.42);
+          r = Math.round(r * (1 - celMix) + quant(r) * celMix);
+          g = Math.round(g * (1 - celMix) + quant(g) * celMix);
+          b = Math.round(b * (1 - celMix) + quant(b) * celMix);
 
           if (needsHairAccent && u >= uMin && u <= uMax && v <= vMax && !skin && !inFace && !inChest) {
             // Preserve crisp dark lineart/eyes and bright specular glints; recolor full hair crown + flowing locks uniformly
@@ -398,7 +419,9 @@ function drawMeshAnimatedMermaid(ctx, sprite, cfg, t, reduced, effort = 1) {
 
   ctx.save();
   ctx.translate(ox, oy);
-  ctx.rotate(torsoPitch);
+  // Sleek sideways swimming trim: slight horizontal streamline and forward glide pitch
+  ctx.rotate(torsoPitch - 0.07);
+  ctx.scale(1.04, 0.91);
   ctx.imageSmoothingEnabled = true;
   if ('imageSmoothingQuality' in ctx) ctx.imageSmoothingQuality = 'high';
 

@@ -215,15 +215,28 @@ function design(item) {
     a = [p('M-22-7Q0-22 22-7V-1H-22Z', '#f6dcc1', gold), ...Array.from({length:9}, (_,i) => p(`M${-20+i*5}-1v19h2v-19Z`, '#f9e6d0', '#b89477', .7)),
       ...[-12,0,12].map(x => ellipse(x, -8-(x===0?3:0), 3, 3, '#fff7ef'))];
   } else if (/signet/.test(n)) {
-    // Three-quarter sculpted Imperial Signet ring: tapered solid gold shank with recessed bore, fluted shoulders, & emerald crown seal
+    // Sculpted heirloom Imperial Signet ring: heavy bevelled gold hoop, fluted laurel shoulders, octagonal emerald-intaglio seal with crowned trident crest
     a = [
-      p('M-13 -4C-20 4 -17 20 0 22C17 20 20 4 13 -4L9 0C14 6 12 16 0 17C-12 16 -14 6 -9 0Z', gold, ink, 1.4),
-      p('M-11 8C-9 17 9 17 11 8C7 13 -7 13 -11 8Z', '#8a5d1c', 'none'),
-      lines('M-14 6Q-11 19 0 20Q11 19 14 6', light, 1.1),
-      p('M-16 -9L-9 -19L9 -19L16 -9L12 1L-12 1Z', gold, ink, 1.5),
+      // Recessed inner band wall (3D thickness inside the ring bore)
+      p('M-16 3C-17 16 -9 24 0 24C9 24 17 16 16 3L11 4C11 13 6 18 0 18C-6 18 -11 13 -11 4Z', '#8a5d1c', ink, 1.3),
+      p('M-11 7C-8 14 8 14 11 7C8 17 -8 17 -11 7Z', '#5c3c10', 'none'),
+      // Outer heavy sculpted gold shank tapering into flared royal shoulders
+      p('M-17 -5C-23 5 -18 23 0 25C18 23 23 5 17 -5L11 -1C15 6 13 17 0 18C-13 17 -15 6 -11 -1Z', gold, ink, 1.5),
+      // Engraved shoulder fluting & rim highlight
+      lines('M-17 5Q-13 20 0 22Q13 20 17 5', light, 1.2),
+      lines('M-15 -1L-11 4M-17 2L-13 6M15 -1L11 4M17 2L13 6', '#9a6b22', 1.1),
+      // Stepped octagonal sovereign bezel
+      p('M-18 -9L-10 -22L10 -22L18 -9L13 2L-13 2Z', '#b7822b', ink, 1.5),
+      p('M-15 -9L-8 -19L8 -19L15 -9L11 0L-11 0Z', gold, light, 1.0),
+      // Deep imperial emerald intaglio stone
       p('M-12 -9L-7 -16L7 -16L12 -9L8 -2L-8 -2Z', '#0f766e', '#fde047', 1.2),
-      p('M-6 -6L-5 -12L-2 -9L0 -14L2 -9L5 -12L6 -6Z', gold, ink, 0.8),
-      lines('M-9 -13L-4 -14', light, 1.0),
+      p('M-10 -10L-6 -14.5L3 -14.5L-5 -4Z', '#10b98166', 'none'),
+      // Raised gold imperial crown-trident emblem
+      p('M-6 -5L-5 -12L-2 -8.5L0 -14L2 -8.5L5 -12L6 -5Z', '#fde047', '#713f12', 0.8),
+      lines('M-6 -4H6', '#fef08a', 1.1),
+      // Bezel corner rivets & specular gleam
+      ...[-13, 13].map(x => ellipse(x, -9, 1.5, 1.5, '#fef9c3', '#92400e', 0.6)),
+      lines('M-9 -17L-3 -17.5M9 -17L12 -12', '#ffffffcc', 1.0),
     ];
   } else if (/cameo/.test(n)) {
     a = [
@@ -359,15 +372,29 @@ function design(item) {
     else if (/shell/.test(n) && !/ammonite/.test(n)) a.push(...[-16,-8,0,8,16].map(x=>lines(`M0 18L${x}-15`,g,1.8)),ellipse(2,6,8,8,'#fff3ed'));
     else a.push(p('M16 6C23-15-2-25-14-8C-25 12 5 23 12 6C18-6-1-14-6-4C-11 6 6 10 5 1Q3-4 0 0','none',g,3));
   } else if (item.id === 'cavern_fossil_tooth') {
-    // Fossilized Cave Tooth: serrated curved fang anchored in cavern limestone + glowing crystal sliver
+    // Fossilized Cave Tooth: serrated ancient leviathan fang rooted in layered cavern limestone with glowing bioluminescent quartz shards
     a = [
-      p('M-24 10L-19-16L4-24L23-12L21 15L-6 23Z', '#3b4858', '#64748b', 1.4),
-      p('M4-20L17-12L10-3Z', '#4c5f73', 'none'),
-      p('M-14-14Q2-23 14-10L11-2Q0-8-12-3Z', '#7d705e', '#453b31', 1.3),
-      p('M-11-4Q0-10 11-2Q9 12-5 24Q-13 11-11-4Z', '#f4ebd4', '#9c8f77', 1.5),
-      p('M-6-4Q-4 9-4 20L1 10L4-2Z', '#ffffff66', 'none'),
-      lines('M-7-2Q-7 8-5 19M4-1Q4 7-3 18M-9 5L-11 8M-8 10L-10 13M8 3L9 6', '#8d7f68', 1.0),
-      p('M14-14L19-21L23-12L17-8Z', '#2dd4bf', '#99f6e4', 1.1),
+      // Stratified cavern stone matrix with fractured planes
+      p('M-25 11L-22 -14L-3 -25L21 -16L25 8L9 23L-14 21Z', '#2d3a4b', '#64748b', 1.5),
+      p('M-22 -14L-3 -25L12 -12L-9 -4Z', '#405268', 'none'),
+      p('M10 -12L25 8L9 23L2 7Z', '#1e293b', 'none'),
+      lines('M-20 6L-11 11M13 13L21 6', '#475569', 1.0),
+      // Mineralized dark-amber root collar with sculpted root grooves
+      p('M-15 -14Q-1 -23 13 -12L10 -2Q-1 -8 -13 -2Z', '#6e5c49', '#3b3127', 1.4),
+      p('M-12 -12Q-2 -18 9 -11L7 -6Q-2 -11 -10 -5Z', '#8c7760', 'none'),
+      lines('M-9 -14L-8 -6M-2 -17V-8M5 -14L4 -6', '#45382b', 1.1),
+      // Curved serrated ivory-enamel fang blade
+      p('M-12 -3Q-1 -9 10 -2Q11 12 -4 26Q-14 14 -12 -3Z', '#efe6ce', '#7c6f5b', 1.6),
+      // Warm mineralized shadow edge + bright glossy enamel ridge
+      p('M4 -2Q8 10 -4 24Q2 12 2 -3Z', '#cbbda0', 'none'),
+      p('M-7 -3Q-6 10 -4 21L0 11L2 -3Z', '#fffaf0aa', 'none'),
+      // Fine enamel growth lines, small fossil hairline crack & serrated cutting edge notches
+      lines('M-7 -1Q-7 10 -4 21M3 0Q3 9 -3 19M-6 5L-1 7L-4 11', '#8d7d65', 0.95),
+      lines('M-11 3L-13 5M-11 8L-13 10M-9 13L-11 15M8 4L10 6M6 9L8 11', '#7c6f5b', 1.0),
+      // Twin bioluminescent cavern quartz prisms growing out of the limestone rim
+      p('M13 -11L20 -23L25 -12L18 -5Z', '#14b8a6', '#99f6e4', 1.1),
+      p('M18 -5L26 -10L24 0L16 1Z', '#2dd4bf', '#ccfbf1', 1.0),
+      lines('M20 -21L17 -8', '#ffffffcc', 0.9),
     ];
   } else if (item.id === 'cavern_pearl') {
     // Cavern Moon Pearl: dark mineral clam cradle holding an iridescent crescent-lit moon pearl
@@ -438,6 +465,35 @@ function design(item) {
     a = [
       p('M-22 3C-23-16 23-16 22 3C21 17-21 17-22 3ZM-14 3C-14 10 14 10 14 3C14-6-14-6-14 3Z', gold, ink, 1.5),
       ...[-13, -7, 0, 7, 13].map((x, idx) => ellipse(x, 8 + (idx === 2 ? 2 : 0), 3.4, 3.4, '#fffdf5', '#94a3b8', 0.9)),
+    ];
+  } else if (/fire opal|opal cluster/.test(n)) {
+    // Fire Opal Cluster: volcanic basalt matrix laced with glowing magma fissures and 5 multi-faceted iridescent fire opal spires
+    a = [
+      // Dark volcanic basalt base rock
+      p('M-25 14L-22 2L-11 -4L10 -5L24 4L22 17L5 24L-15 22Z', '#1c1917', '#57534e', 1.6),
+      p('M-22 2L-9 -3L6 5L-14 14Z', '#292524', 'none'),
+      lines('M-19 11L-7 9L4 14L17 11M-4 15L2 21', '#ea580c', 1.3),
+      lines('M-15 11L-6 10L4 14', '#fde047', 0.75),
+      // Rear-left amber-scarlet opal spire
+      p('M-19 7L-22 -9L-13 -18L-6 -6L-9 9Z', '#dc2626', '#fbbf24', 1.3),
+      p('M-22 -9L-13 -18L-12 -3L-17 5Z', '#fb923c', 'none'),
+      // Rear-right fiery vermilion spire
+      p('M7 8L12 -14L21 -16L22 4L14 11Z', '#ea580c', '#fde047', 1.3),
+      p('M12 -14L21 -16L17 -2L11 4Z', '#facc15', 'none'),
+      // Tall central incandescent Fire Opal crystal tower
+      p('M-9 11L-11 -13L0 -27L11 -13L9 11L0 16Z', '#ef4444', '#fef08a', 1.5),
+      p('M-11 -13L0 -27L1 -6L-7 8Z', '#fb923c', 'none'),
+      p('M0 -27L11 -13L6 6L1 -6Z', '#b91c1c', 'none'),
+      // Iridescent play-of-color flash facets (opalescent emerald, turquoise & gold internal fire)
+      p('M-5 -12L0 -20L4 -9L-1 -2Z', '#fef08a', 'none'),
+      p('M-7 -3L-1 -6L1 4L-5 7Z', '#34d399cc', 'none'),
+      p('M2 -5L8 -9L7 2L1 5Z', '#38bdf899', 'none'),
+      // Front-left & front-right jewel buds
+      p('M-17 13L-14 1L-7 3L-8 14Z', '#f97316', '#fde047', 1.1),
+      p('M8 14L11 2L19 5L16 15Z', '#f59e0b', '#fef08a', 1.1),
+      // Crisp white glassy facet reflections
+      lines('M0 -24L-6 -12M13 -12L18 -13M-13 -15L-17 -8', '#ffffffdd', 1.1),
+      ellipse(-2, -16, 1.5, 2.2, '#ffffff', 'none'),
     ];
   } else if (item.id === 'lava_geode' || /lava geode/.test(n)) {
     a = [

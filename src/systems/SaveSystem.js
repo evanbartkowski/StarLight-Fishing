@@ -209,7 +209,7 @@ export class SaveSystem {
       this.data.level += 1;
       leveledUp = true;
 
-      if (this.data.level >= 36) this.data.pets.shark = true;
+      if (this.data.level >= 36) this.unlockPet('shark');
 
       // Level up cash reward
       const bonusGold = Math.min(750, this.data.level * 100);
@@ -1058,6 +1058,9 @@ export class SaveSystem {
     if (!this.data.pets[petId]) {
       this.data.pets[petId] = true;
       this.save();
+      if (typeof this.onPetUnlocked === 'function') {
+        try { this.onPetUnlocked(petId); } catch (err) { console.warn('onPetUnlocked error:', err); }
+      }
       return true;
     }
     return false;
@@ -2168,11 +2171,11 @@ export class SaveSystem {
       cav.masteredRealms.push(id);
       cav.masteredRealms.sort((a, b) => a - b);
     }
-    this.unlockPlayerTitle('cave_spelunker');
+    const unlockedTitle = !this.hasPlayerTitle('cave_spelunker') && this.unlockPlayerTitle('cave_spelunker');
     let bundle = null;
     if (cav.masteredRealms.length >= 7 && !cav.completed) {
       bundle = this.unlockCaveMasteryRewards();
-    } else {
+    } else if (isNew || unlockedTitle) {
       this.save();
     }
     return { isNew, masteredCount: cav.masteredRealms.length, masteryUnlocked: Boolean(bundle?.unlockedNow), bundle };

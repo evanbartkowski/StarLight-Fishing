@@ -181,9 +181,10 @@ export class SoundManager {
       this._pendingTrackToResume.play?.()?.catch?.(() => {});
       this._pendingTrackToResume = null;
     }
-    // Pre-initialize the active sea's underwater track during user gestures so it is buffered and ready when the hook hits the water
+    // Prime the active sea's underwater track once during a user gesture when unloaded
     const underTrack = this.getTrackForMode(this.currentSeaId, 'underwater');
-    if (underTrack && underTrack.paused) {
+    if (underTrack && underTrack.paused && underTrack.readyState === 0 && !underTrack._primed) {
+      underTrack._primed = true;
       try { underTrack.load?.(); } catch (_) {}
     }
     const mode = this.currentMusicMode || 'surface';
@@ -276,6 +277,12 @@ export class SoundManager {
 
     if (this.ambientSurfGain && this.audioCtx) {
       this.ambientSurfGain.gain.setValueAtTime(this.isMuted || this.isSanctuaryActive || this.currentMusicMode==='menu' || this.currentMusicMode==='none' ? 0 : this.musicVolume * 0.08 * caveDuck, this.audioCtx.currentTime);
+    }
+    if (this.ambientRainGain && this.audioCtx) {
+      const rainSilent = this.isMuted || this.isSanctuaryActive || this.isEndgameActive || this.currentMusicMode === 'menu' || this.currentMusicMode === 'none';
+      const rainVol = (!rainSilent && this._currentWeather === 'RAIN') ? this.sfxVolume * .28 * 0.14 : 0;
+      this._lastRainVol = rainVol;
+      this.ambientRainGain.gain.setTargetAtTime(rainVol, this.audioCtx.currentTime, 0.2);
     }
     if (this.radioGain && this.audioCtx) {
       this.radioGain.gain.setValueAtTime(this.isMuted || this.isSanctuaryActive ? 0 : this.musicVolume * 0.34, this.audioCtx.currentTime);
@@ -647,17 +654,23 @@ export class SoundManager {
   }
 
   setWeatherAudio(weather) {
+    this._currentWeather = weather;
     if (!this.audioCtx || !this.ambientRainGain) return;
-    const targetRainVol = (weather === 'RAIN' && !this.isMuted) ? this.sfxVolume * .28 * 0.14 : 0;
+    const rainSilent = this.isMuted || this.isSanctuaryActive || this.isEndgameActive || this.currentMusicMode === 'menu' || this.currentMusicMode === 'none';
+    const targetRainVol = (weather === 'RAIN' && !rainSilent) ? this.sfxVolume * .28 * 0.14 : 0;
     if (this._lastRainVol === targetRainVol) return;
     this._lastRainVol = targetRainVol;
     this.ambientRainGain.gain.setTargetAtTime(targetRainVol, this.audioCtx.currentTime, 1.5);
   }
 
+  playHazard() {
+    return this.playHazardShock();
+  }
+
   // Distinct Two-Tone Celestial Chime (Plays when Rare/Legendary approaches or bites)
   playRareChime() {
     this.ensureAudio();
-    if (this.isMuted || !this.audioCtx) return;
+    if (this.isMuted || this.sfxVolume <= 0 || !this.audioCtx) return;
 
     const ctx = this.audioCtx;
     const now = ctx.currentTime;
@@ -683,7 +696,7 @@ export class SoundManager {
 
   playDivineChime() {
     this.ensureAudio();
-    if (!this.audioCtx || this.isMuted) return;
+    if (!this.audioCtx || this.isMuted || this.sfxVolume <= 0) return;
     const ctx = this.audioCtx, now = ctx.currentTime;
     [261.63, 329.63, 392, 523.25, 659.25, 783.99, 1046.5].forEach((frequency, index) => {
       const oscillator = ctx.createOscillator(), gain = ctx.createGain();
@@ -702,7 +715,7 @@ export class SoundManager {
   // Harmonic Sweet-Spot Pulse (Plays during rhythmic lull window of legend reeling)
   playRhythmSweetSpot() {
     this.ensureAudio();
-    if (this.isMuted || !this.audioCtx) return;
+    if (this.isMuted || this.sfxVolume <= 0 || !this.audioCtx) return;
 
     const ctx = this.audioCtx;
     const now = ctx.currentTime;
@@ -726,7 +739,7 @@ export class SoundManager {
   // Procedural Trap Harvest sound (gentle wood rattle & coin chime)
   playTrapHarvest() {
     this.ensureAudio();
-    if (this.isMuted || !this.audioCtx) return;
+    if (this.isMuted || this.sfxVolume <= 0 || !this.audioCtx) return;
 
     const ctx = this.audioCtx;
     const now = ctx.currentTime;
@@ -751,7 +764,7 @@ export class SoundManager {
   // Procedural Sound Effects via Web Audio API
   playCast() {
     this.ensureAudio();
-    if (this.isMuted || !this.audioCtx) return;
+    if (this.isMuted || this.sfxVolume <= 0 || !this.audioCtx) return;
 
     const ctx = this.audioCtx;
     const osc = ctx.createOscillator();
@@ -774,7 +787,7 @@ export class SoundManager {
 
   playSplash() {
     this.ensureAudio();
-    if (this.isMuted || !this.audioCtx) return;
+    if (this.isMuted || this.sfxVolume <= 0 || !this.audioCtx) return;
 
     const ctx = this.audioCtx;
     const now = ctx.currentTime;
@@ -807,7 +820,7 @@ export class SoundManager {
 
   playCatch(rarity = 'common') {
     this.ensureAudio();
-    if (this.isMuted || !this.audioCtx) return;
+    if (this.isMuted || this.sfxVolume <= 0 || !this.audioCtx) return;
 
     const ctx = this.audioCtx;
     const now = ctx.currentTime;
@@ -837,7 +850,7 @@ export class SoundManager {
 
   playHazardShock() {
     this.ensureAudio();
-    if (this.isMuted || !this.audioCtx) return;
+    if (this.isMuted || this.sfxVolume <= 0 || !this.audioCtx) return;
 
     const ctx = this.audioCtx;
     const now = ctx.currentTime;
@@ -861,7 +874,7 @@ export class SoundManager {
 
   playTreasure() {
     this.ensureAudio();
-    if (this.isMuted || !this.audioCtx) return;
+    if (this.isMuted || this.sfxVolume <= 0 || !this.audioCtx) return;
 
     const ctx = this.audioCtx;
     const now = ctx.currentTime;
@@ -901,7 +914,7 @@ export class SoundManager {
 
   playCoin() {
     this.ensureAudio();
-    if (this.isMuted || !this.audioCtx) return;
+    if (this.isMuted || this.sfxVolume <= 0 || !this.audioCtx) return;
 
     const ctx = this.audioCtx;
     const now = ctx.currentTime;
@@ -924,7 +937,7 @@ export class SoundManager {
 
   playButtonClick() {
     this.ensureAudio();
-    if (this.isMuted || !this.audioCtx) return;
+    if (this.isMuted || this.sfxVolume <= 0 || !this.audioCtx) return;
 
     const ctx = this.audioCtx;
     const now = ctx.currentTime;
@@ -947,7 +960,7 @@ export class SoundManager {
 
   playUpgrade() {
     this.ensureAudio();
-    if (this.isMuted || !this.audioCtx) return;
+    if (this.isMuted || this.sfxVolume <= 0 || !this.audioCtx) return;
 
     const ctx = this.audioCtx;
     const now = ctx.currentTime;
@@ -972,7 +985,7 @@ export class SoundManager {
 
   playReelClick(speed = 1.0) {
     this.ensureAudio();
-    if (this.isMuted || !this.audioCtx) return;
+    if (this.isMuted || this.sfxVolume <= 0 || !this.audioCtx) return;
 
     const ctx = this.audioCtx;
     const now = ctx.currentTime;
@@ -995,7 +1008,7 @@ export class SoundManager {
 
   playSonarPing() {
     this.ensureAudio();
-    if (this.isMuted || !this.audioCtx) return;
+    if (this.isMuted || this.sfxVolume <= 0 || !this.audioCtx) return;
 
     const ctx = this.audioCtx;
     const now = ctx.currentTime;
@@ -1018,7 +1031,7 @@ export class SoundManager {
 
   playChestOpen(isJackpot = false) {
     this.ensureAudio();
-    if (this.isMuted || !this.audioCtx) return;
+    if (this.isMuted || this.sfxVolume <= 0 || !this.audioCtx) return;
 
     const ctx = this.audioCtx;
     const now = ctx.currentTime;
@@ -1056,7 +1069,7 @@ export class SoundManager {
 
   playFishEscape() {
     this.ensureAudio();
-    if (this.isMuted || !this.audioCtx) return;
+    if (this.isMuted || this.sfxVolume <= 0 || !this.audioCtx) return;
 
     const ctx = this.audioCtx;
     const now = ctx.currentTime;
@@ -1079,7 +1092,7 @@ export class SoundManager {
 
   playTeleportWarp() {
     this.ensureAudio();
-    if (this.isMuted || !this.audioCtx) return;
+    if (this.isMuted || this.sfxVolume <= 0 || !this.audioCtx) return;
     const ctx = this.audioCtx;
     const now = ctx.currentTime;
 
@@ -1101,7 +1114,7 @@ export class SoundManager {
 
   playDashWhoosh() {
     this.ensureAudio();
-    if (this.isMuted || !this.audioCtx) return;
+    if (this.isMuted || this.sfxVolume <= 0 || !this.audioCtx) return;
     const ctx = this.audioCtx;
     const now = ctx.currentTime;
 
@@ -1122,7 +1135,7 @@ export class SoundManager {
 
   playCloakVanish() {
     this.ensureAudio();
-    if (this.isMuted || !this.audioCtx) return;
+    if (this.isMuted || this.sfxVolume <= 0 || !this.audioCtx) return;
     const ctx = this.audioCtx;
     const now = ctx.currentTime;
 
@@ -1143,7 +1156,7 @@ export class SoundManager {
 
   playAuraDeflect() {
     this.ensureAudio();
-    if (this.isMuted || !this.audioCtx) return;
+    if (this.isMuted || this.sfxVolume <= 0 || !this.audioCtx) return;
     const ctx = this.audioCtx;
     const now = ctx.currentTime;
 
@@ -1168,7 +1181,7 @@ export class SoundManager {
 
   playQuestComplete() {
     this.ensureAudio();
-    if (this.isMuted || !this.audioCtx) return;
+    if (this.isMuted || this.sfxVolume <= 0 || !this.audioCtx) return;
 
     const ctx = this.audioCtx;
     const now = ctx.currentTime;
@@ -1189,7 +1202,7 @@ export class SoundManager {
 
   playBottlePickup() {
     this.ensureAudio();
-    if (this.isMuted || !this.audioCtx) return;
+    if (this.isMuted || this.sfxVolume <= 0 || !this.audioCtx) return;
     const ctx = this.audioCtx;
     const now = ctx.currentTime;
 
@@ -1223,7 +1236,7 @@ export class SoundManager {
 
   playPelicanChirp() {
     this.ensureAudio();
-    if (this.isMuted || !this.audioCtx) return;
+    if (this.isMuted || this.sfxVolume <= 0 || !this.audioCtx) return;
     const ctx = this.audioCtx, now = ctx.currentTime;
     for (let i = 0; i < 2; i++) {
       const start = now + i * .13, osc = ctx.createOscillator(), gain = ctx.createGain();
@@ -1242,7 +1255,7 @@ export class SoundManager {
 
   playCatPurr() {
     this.ensureAudio();
-    if (this.isMuted || !this.audioCtx) return;
+    if (this.isMuted || this.sfxVolume <= 0 || !this.audioCtx) return;
     const ctx = this.audioCtx;
     const now = ctx.currentTime;
 

@@ -71,9 +71,10 @@ export function checkRandomPetEncounter(save, particles, oceanWorld, uiManager, 
     const chosenId = unowned[Math.floor(Math.random() * unowned.length)];
     const pet = PET_DEFINITIONS[chosenId];
 
-    save.unlockPet(chosenId);
+    const newlyUnlocked = save.unlockPet(chosenId);
     save.data.petPityDives = 0;
     save.save();
+    if (!newlyUnlocked) return null;
 
     if (soundManager) {
       soundManager.playTreasure();
@@ -83,7 +84,7 @@ export function checkRandomPetEncounter(save, particles, oceanWorld, uiManager, 
     if (particles && oceanWorld) {
       particles.emitSparkles(oceanWorld.boat.x, oceanWorld.boat.y - 20, 35, '#fbbf24');
       particles.addFloatingText(
-        `NEW COMPANION! ${pet.icon} ${pet.name}`,
+        `NEW COMPANION: ${pet.name}`,
         oceanWorld.boat.x,
         oceanWorld.boat.y - 45,
         '#38bdf8',
@@ -93,8 +94,8 @@ export function checkRandomPetEncounter(save, particles, oceanWorld, uiManager, 
       particles.addTrauma(0.35);
     }
 
-    if (uiManager) {
-      uiManager.showToast(`🐾 A stray friend arrived! ${pet.icon} ${pet.name} has joined your vessel crew!`);
+    if (uiManager && !save.onPetUnlocked) {
+      uiManager.showCompanionArrival?.(chosenId);
     }
 
     return chosenId;

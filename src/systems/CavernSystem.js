@@ -30,9 +30,11 @@ export class CavernSystem {
     this.art = null;
     this.timer = 0;
     this.flora = [];
+    this.sporingFlora = [];
     this.obstacles = [];
     this.nodes = [];
     this.entered = false;
+    this._masteryRecorded = false;
   }
 
   prepare(save, lineDepth) {
@@ -42,9 +44,11 @@ export class CavernSystem {
     this.art = null;
     this.timer = 0;
     this.flora = [];
+    this.sporingFlora = [];
     this.obstacles = [];
     this.nodes = [];
     this.entered = false;
+    this._masteryRecorded = false;
 
     if (save.data.hollow?.expedition) save.data.hollow.expedition = null;
     const prev = save.data.caverns || {};
@@ -89,9 +93,11 @@ export class CavernSystem {
     });
     this.art = new CavernArtwork(this.region);
     this.flora = [];
+    this.sporingFlora = [];
     this.obstacles = [];
     this.nodes = [];
     this.entered = false;
+    this._masteryRecorded = false;
 
     const surfaceLimitY = w.surfaceY + 55 * (w.pixelsPerMeter || 15);
 
@@ -278,6 +284,7 @@ export class CavernSystem {
       const f = new CavernFlora(this.getFloraCfg(point.floraId), point);
       if (sharedFloraId) f.id = sharedFloraId;
       this.flora.push(f);
+      if (f.isCavern && f.spores > 0) this.sporingFlora.push(f);
       w.entities.flora.push(f);
     }
 
@@ -325,10 +332,8 @@ export class CavernSystem {
     const insideCave = this.isHookInside(hook);
     soundManager.setCaveAmbience?.(insideCave, region.seaId || 1);
 
-    for (const f of this.flora || []) {
-      f.update?.(dt, hook);
-    }
-    const flowers = (this.flora || []).filter(f => f.isCavern && f.spores > 0);
+    // Note: this.flora are also pushed to w.entities.flora (updated by OceanWorld and rendered by main.js).
+    const flowers = this.sporingFlora || [];
     const topPad = region.topY - 12;
     const bottomPad = region.bottomY + 12;
     const crystals = region.crystals || [];
@@ -476,8 +481,9 @@ export class CavernSystem {
       }
     }
 
-    // Track deep cave exploration for Realm Cave Mastery!
-    if (this.entered && hook && ['DESCENDING', 'REELING'].includes(hook.state) && hook.y >= region.topY + (region.bottomY - region.topY) * 0.65) {
+    // Track deep cave exploration for Realm Cave Mastery (once per dive to avoid 60 Hz saves)!
+    if (!this._masteryRecorded && this.entered && hook && ['DESCENDING', 'REELING'].includes(hook.state) && hook.y >= region.topY + (region.bottomY - region.topY) * 0.65) {
+      this._masteryRecorded = true;
       const newlyMastered = this.save?.recordCaveRealmMastery?.(region.seaId || 1);
       if (newlyMastered?.masteryUnlocked) {
         soundManager.playRareChime?.();
@@ -509,13 +515,10 @@ export class CavernSystem {
   render(c, cameraY, height) {
     this.art?.render(c, cameraY, height, this.timer);
     if (!this.region) return;
-    for (const f of this.flora || []) {
-      const dy = f.y - cameraY;
-      if (dy > -90 && dy < height + 90) f.render?.(c, cameraY);
-    }
     for (const obs of this.obstacles) {
       const dy = obs.y - cameraY;
-      if (dy > -90 && dy < height + 90) obs.render(c, cameraY);
+      const pad = obs.projectiles?.length ? 280 : 90;
+      if (dy > -pad && dy < height + pad) obs.render(c, cameraY);
     }
     for (const node of this.nodes) {
       if (node.collected) continue;
@@ -532,7 +535,16 @@ export class CavernSystem {
     for (const key of ['fish', 'flora', 'treasures', 'features', 'crystals', 'obstacles', 'mimics']) {
       for (const p of this.region[key] || []) p.x *= ratio;
     }
-    for (const obs of this.obstacles) { obs.x *= ratio; obs.homeX *= ratio; }
+    for (const obs of this.obstacles) {
+      obs.x *= ratio;
+      obs.homeX *= ratio;
+      if (Number.isFinite(obs.headX)) obs.headX *= ratio;
+      if (Number.isFinite(obs.strikeX)) obs.strikeX *= ratio;
+      if (Number.isFinite(obs.strikeStartX)) obs.strikeStartX *= ratio;
+      if (Array.isArray(obs.projectiles)) {
+        for (const pr of obs.projectiles) if (Number.isFinite(pr.x)) pr.x *= ratio;
+      }
+    }
     for (const node of this.nodes) { node.x *= ratio; }
     for (const list of Object.values(this.world.entities)) {
       if (Array.isArray(list)) for (const e of list) if (e.cavernResident || e.isCavern) e.x *= ratio;

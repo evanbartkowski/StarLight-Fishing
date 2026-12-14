@@ -168,9 +168,175 @@ function drawPatternMarks(ctx, species, l, h, secondary, finColor, isCaldera) {
 
 const drawCrab=drawCrabAnatomy,drawEel=drawEelAnatomy,drawRay=drawRayAnatomy;
 
+function drawBronzeSentinelShark(ctx, species, time, fish = null) {
+  const wave = Math.sin(time * 2.4) * 3.0;
+  const finBeat = Math.sin(time * 2.8) * 1.4;
+  ctx.save();
+  try {
+    // Swept hammered-bronze crescent tail fluke with patina turquoise inner ribs
+    const tailGrad = ctx.createLinearGradient(-46, -18, -24, 16);
+    tailGrad.addColorStop(0, '#f59e0b');
+    tailGrad.addColorStop(0.45, '#b45309');
+    tailGrad.addColorStop(1, '#5c2d0c');
+    ctx.fillStyle = tailGrad;
+    ctx.strokeStyle = '#3b1d0a';
+    ctx.lineWidth = 1.25;
+    ctx.beginPath();
+    ctx.moveTo(-26, -3);
+    ctx.quadraticCurveTo(-36, -15 + wave * 0.6, -47, -21 + wave);
+    ctx.quadraticCurveTo(-40, -6 + wave * 0.5, -36, wave * 0.25);
+    ctx.quadraticCurveTo(-41, 9 + wave * 0.5, -45, 16 + wave);
+    ctx.quadraticCurveTo(-34, 10 + wave * 0.4, -26, 4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = '#2dd4bf';
+    ctx.lineWidth = 1.0;
+    ctx.beginPath();
+    ctx.moveTo(-29, -1); ctx.lineTo(-42, -14 + wave * 0.7);
+    ctx.moveTo(-29, 1); ctx.lineTo(-40, 11 + wave * 0.7);
+    ctx.stroke();
+
+    // Sculpted Atlantean bronze dorsal crest with fluted ridge & verdigris seam
+    const dorsalGrad = ctx.createLinearGradient(0, -26, 2, -8);
+    dorsalGrad.addColorStop(0, '#fef08a');
+    dorsalGrad.addColorStop(0.35, '#d97706');
+    dorsalGrad.addColorStop(1, '#78350f');
+    ctx.fillStyle = dorsalGrad;
+    ctx.strokeStyle = '#3b1d0a';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(-9, -9);
+    ctx.quadraticCurveTo(-3, -24, 6, -26);
+    ctx.quadraticCurveTo(5, -15, 11, -9.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-22, -5.5); ctx.lineTo(-17, -12.5); ctx.lineTo(-13, -6.5); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = '#5eead4';
+    ctx.lineWidth = 1.0;
+    ctx.beginPath();
+    ctx.moveTo(-4, -10.5); ctx.quadraticCurveTo(0, -18, 4.5, -22.5);
+    ctx.stroke();
+
+    // Armored bronze shark torso
+    const bodyGrad = ctx.createLinearGradient(0, -14, 0, 14);
+    bodyGrad.addColorStop(0, '#78350f');
+    bodyGrad.addColorStop(0.28, '#d97706');
+    bodyGrad.addColorStop(0.55, '#b45309');
+    bodyGrad.addColorStop(0.84, '#f59e0b');
+    bodyGrad.addColorStop(1, '#fde68a');
+    ctx.fillStyle = bodyGrad;
+    ctx.strokeStyle = '#3b1d0a';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(-28, 0);
+    ctx.bezierCurveTo(-17, -13, 14, -14.5, 31, -2.5);
+    ctx.quadraticCurveTo(34, 0.5, 29, 3.5);
+    ctx.lineTo(19, 6.2);
+    ctx.bezierCurveTo(6, 12.5, -16, 11, -28, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Overlapping bronze plate seams & glowing turquoise patina channel
+    ctx.strokeStyle = '#451a03';
+    ctx.lineWidth = 1.1;
+    for (const px of [-15, -4, 7, 17]) {
+      ctx.beginPath();
+      ctx.moveTo(px + 2, -10.5 + Math.abs(px) * 0.14);
+      ctx.quadraticCurveTo(px - 2, 0, px + 1, 9.5 - Math.abs(px) * 0.12);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = '#2dd4bf';
+    ctx.lineWidth = 1.25;
+    ctx.beginPath();
+    ctx.moveTo(-23, 0);
+    ctx.quadraticCurveTo(-2, -2.8, 17, -1.8);
+    ctx.stroke();
+
+    // Rivets along hull armor plates
+    ctx.fillStyle = '#fef3c7';
+    for (const [rx, ry] of [[-12, -5], [-1, -7.5], [10, -7.5], [-1, 5.5], [10, 5.5]]) {
+      ctx.beginPath();
+      ctx.arc(rx, ry, 1.05, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Mechanical turquoise gill vents
+    for (let g = 0; g < 3; g++) {
+      const gx = 8 + g * 3.1;
+      ctx.strokeStyle = '#14b8a6';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(gx, -3.5); ctx.lineTo(gx - 1.5, 3.5);
+      ctx.stroke();
+      ctx.strokeStyle = '#3b1d0a';
+      ctx.lineWidth = 0.7;
+      ctx.beginPath();
+      ctx.moveTo(gx + 0.8, -3.5); ctx.lineTo(gx - 0.7, 3.5);
+      ctx.stroke();
+    }
+
+    // Armored jaw & serrated teeth
+    ctx.fillStyle = '#291509';
+    ctx.beginPath();
+    ctx.moveTo(16, 4.5); ctx.lineTo(28.5, 2.2); ctx.quadraticCurveTo(23, 7.2, 16, 4.5); ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#fef9c3';
+    for (let t = 0; t < 4; t++) {
+      const tx = 18.5 + t * 2.4;
+      ctx.beginPath();
+      ctx.moveTo(tx, 3.6); ctx.lineTo(tx + 0.9, 5.7); ctx.lineTo(tx + 1.8, 3.4); ctx.closePath();
+      ctx.fill();
+    }
+
+    // Armored pectoral fin
+    ctx.fillStyle = dorsalGrad;
+    ctx.strokeStyle = '#3b1d0a';
+    ctx.lineWidth = 1.15;
+    ctx.beginPath();
+    ctx.moveTo(10, 4.5);
+    ctx.quadraticCurveTo(3, 14 + finBeat, -9, 16 + finBeat);
+    ctx.quadraticCurveTo(-4, 9.5, 2, 4.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = '#5eead4';
+    ctx.lineWidth = 0.85;
+    ctx.beginPath();
+    ctx.moveTo(6, 6.5); ctx.lineTo(-4, 13 + finBeat * 0.7);
+    ctx.stroke();
+
+    // Sculpted bronze brow guard & glowing turquoise sentinel optic
+    ctx.fillStyle = '#92400e';
+    ctx.strokeStyle = '#fde68a';
+    ctx.lineWidth = 0.8;
+    ctx.beginPath();
+    ctx.moveTo(18, -5.8); ctx.lineTo(26.5, -4.4); ctx.lineTo(24.5, -1.6); ctx.lineTo(18.5, -2.2); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#5eead4';
+    ctx.beginPath();
+    ctx.ellipse(22.4, -3.5, 2.5, 1.5, -0.12, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(23.1, -3.9, 0.85, 0, Math.PI * 2);
+    ctx.fill();
+  } finally {
+    ctx.restore();
+  }
+  return true;
+}
+
 function drawApexPelagic(ctx, species, primary, secondary, finColor, time, fish=null) {
   const sh = species.shape;
   const name = (species.name || '').toLowerCase();
+  if (species.id === 'realm_4_bronze_sentinel_shark' || name.includes('bronze sentinel shark')) {
+    return drawBronzeSentinelShark(ctx, species, time, fish);
+  }
   const wave = Math.sin(time * 2.2) * 2.8;
   const isHammer = name.includes('hammerhead');
   const isSturgeon = name.includes('sturgeon');

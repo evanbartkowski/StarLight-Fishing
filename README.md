@@ -35,10 +35,10 @@ Fishing lines upgrade from **60 m down to 3,000 m**. Chartering each new realm u
 
 ## Core Features
 
-- **Explorable Coral Reefs & Underwater Caverns:** Dawnkissed Shores features occasional explorable sunlit coral reefs (1–1,000 m depth, 20% chance per run) with anemone updraft currents, harvestable Giant Pearl Clams, and reef-native fauna; deeper dives across all seven realms open procedurally generated stone galleries with glowing crystals, wall flora, explorer journals, rare cave eggs, treasure mimics, living crabs, carnivorous plants, sideways Giant Clams, and elusive mythological cave legends (plus `/cave` in Fleet Radio).
+- **Explorable Coral Reefs & Underwater Caverns:** Dawnkissed Shores features occasional explorable sunlit coral reefs (1–1,000 m depth, 20% chance per run) with anemone updraft currents, harvestable Giant Pearl Clams, and reef-native fauna; deeper dives across all seven realms open procedurally generated stone galleries with glowing crystals, wall flora, explorer journals, rare cave eggs, 4-tier disguised crate mimics, living crabs, carnivorous plants, sideways Giant Clams, and elusive mythological cave legends (plus `/cave` in Fleet Radio).
 - **Dynamic Time, Weather & Events:** Time-of-day species and global ocean events (**Blood Moon**, **Abyssal Storm**, **Aurora Borealis**) shift spawns and lighting, with hover/tap tooltips on HUD indicators.
 - **Ocean Sanctuary (Aquarium):** Raise, feed, name, and breed your catches in a customizable full-screen habitat featuring realm backgrounds, interactive decorations, rare lineage genes, visitor sharing, and photo mode.
-- **Companions, Traveling Merchant & Gear:** Unlock boat companions (**Angela**, **Evan**, **Gracie**, and **Sylus**) with equippable skins, customize angler attire and rod skins, restore sunken relics, collect bottled poems (**Echoes of the Sea**), and spot the rare Traveling Merchant ship.
+- **Companions, Mystery Eggs & Starlight Emporium:** Unlock boat companions (**Angela**, **Evan**, **Gracie**, and **Sylus**) with arrival cards and equippable skins, hatch a permanent Mystery Egg companion at Level 35, browse the Starlight Emporium's 30-day Monthly Gem Pass and Mystery Crates tab, customize angler attire and rod skins, restore sunken relics, collect bottled poems (**Echoes of the Sea**), and spot the rare Traveling Merchant ship.
 - **Offline App Support:** Install directly from the browser for full offline guest play with optional cached soundtrack (~309 MB audio pack).
 
 ![Underwater Caverns exploration](docs/screenshots/underwater-caverns.png)
@@ -62,11 +62,13 @@ Open `http://localhost:5173`.
 | --- | --- |
 | `npm run dev` | Start local Vite dev server |
 | `npm test` | Run Node unit & ecology regression tests |
+| `npm --prefix functions test` | Run Cloud Functions unit & security tests |
 | `npm run typecheck` | Run TypeScript checks (`tsconfig.json`) |
 | `npm run build` | Build production assets to `dist/` and verify favicons |
 | `npm run preview` | Preview the built `dist/` bundle locally |
 | `npm run test:caverns` | Run cavern unit and Playwright viewport checks |
 | `npm run test:sanctuary` | Run Sanctuary unit & Playwright checks |
+| `npm run test:seo` | Run Playwright static guide & metadata checks |
 
 ## Deployment
 

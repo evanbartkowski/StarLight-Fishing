@@ -315,8 +315,6 @@ export class Hazard {
 
     // 1. Outer Gravitational Lensing Halo (Einstein Ring)
     ctx.save();
-    ctx.shadowColor = '#ef4444';
-    ctx.shadowBlur = 18;
     ctx.strokeStyle = 'rgba(239, 68, 68, 0.85)';
     ctx.lineWidth = 2.6;
     ctx.beginPath();
@@ -393,13 +391,10 @@ export class Hazard {
     diskGrad.addColorStop(0.85, '#ef4444'); // Receding crimson
     diskGrad.addColorStop(1, '#991b1b');
     ctx.strokeStyle = diskGrad;
-    ctx.shadowColor = '#f43f5e';
-    ctx.shadowBlur = 12;
     ctx.lineWidth = r * 0.28;
     ctx.beginPath();
     ctx.ellipse(0, 0, rDisk, rDisk * 0.38, 0, 0, Math.PI * 2);
     ctx.stroke();
-    ctx.shadowBlur = 0;
 
     // Swirling matter filaments in accretion disk
     for (let f = 0; f < 6; f++) {
@@ -415,8 +410,6 @@ export class Hazard {
 
     // 5. Photon Sphere Ring (1.5 Rs)
     ctx.save();
-    ctx.shadowColor = '#ffffff';
-    ctx.shadowBlur = 14;
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.95)';
     ctx.lineWidth = 2.4;
     ctx.beginPath();
@@ -428,7 +421,6 @@ export class Hazard {
     ctx.beginPath();
     ctx.arc(0, 0, rPhoton + 1.8, 0, Math.PI * 2);
     ctx.stroke();
-    ctx.shadowBlur = 0;
     ctx.restore();
 
     // 6. Event Horizon: Absolute pitch-black singularity core
@@ -441,6 +433,18 @@ export class Hazard {
     ctx.strokeStyle = '#000000';
     ctx.lineWidth = 2.0;
     ctx.stroke();
+
+    // Outer crimson danger rim (crisp vector ring, no slow shadowBlur)
+    ctx.save();
+    ctx.globalAlpha *= 0.85;
+    ctx.strokeStyle = '#ef4444';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 1.05, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+    // Preserve danger stroke state on flat ctx
+    ctx.strokeStyle = '#ef4444';
 
     // 7. Inward spiraling relativistic dust particles
     for (let p = 0; p < 7; p++) {
@@ -465,8 +469,6 @@ export class Hazard {
     ctx.fillStyle = material;
     ctx.strokeStyle = isVoid ? '#ef4444' : this.glow;
     ctx.lineWidth = isVoid ? 2.5 : 2;
-    ctx.shadowColor = isVoid ? '#ef4444' : this.glow;
-    ctx.shadowBlur = isVoid ? 12 : 4;
     if (this.realmStyle === 'reef') {
       // Branching coral
       const branches = 7;
@@ -753,8 +755,6 @@ export class Hazard {
 
         // Cascading incandescent liquid lava waterfall flutes
         ctx.strokeStyle = '#ef4444';
-        ctx.shadowColor = '#f97316';
-        ctx.shadowBlur = 14;
         ctx.lineWidth = r * 0.14;
         ctx.beginPath();
         ctx.moveTo(-spireTopW * 0.5, -r * 0.7);
@@ -768,7 +768,6 @@ export class Hazard {
         ctx.strokeStyle = '#fef08a';
         ctx.lineWidth = r * 0.05;
         ctx.stroke();
-        ctx.shadowBlur = 0;
 
         // Active hydrothermal vent orifices at summit
         ctx.fillStyle = '#1c1917';
@@ -1200,8 +1199,6 @@ export class Hazard {
         ctx.rotate(rot);
 
         // Outer temporal distortion resonance rings with bright danger red warning pulse
-        ctx.shadowColor = '#ef4444';
-        ctx.shadowBlur = 12;
         for (let ring = 1; ring <= 3; ring++) {
           const rRadius = r * (0.65 + ring * 0.22) + Math.sin(t * 3 + ring) * 3;
           ctx.strokeStyle = ring === 1 ? 'rgba(255, 40, 70, 0.85)' : ring === 2 ? 'rgba(239, 68, 68, 0.60)' : 'rgba(220, 38, 38, 0.35)';
@@ -1210,7 +1207,6 @@ export class Hazard {
           ctx.ellipse(0, 0, rRadius, rRadius * 0.72, t * 0.5 + ring, 0, Math.PI * 2);
           ctx.stroke();
         }
-        ctx.shadowBlur = 0;
 
         // Crystalline geometric space-time rift body
         const points = 7;
@@ -1234,22 +1230,21 @@ export class Hazard {
         ctx.fillStyle = crystalGrad;
         ctx.fill();
 
-        ctx.shadowColor = '#dc2626';
-        ctx.shadowBlur = 12;
         ctx.strokeStyle = '#ef4444';
         ctx.lineWidth = 2.4;
         ctx.stroke();
-        ctx.shadowBlur = 0;
 
         // Prismatic warning facets
         for (let i = 0; i < points; i++) {
           const rad = (i / points) * Math.PI * 2;
-          ctx.strokeStyle = i % 2 === 0 ? 'rgba(255, 60, 90, 0.85)' : 'rgba(239, 68, 68, 0.75)';
+          ctx.strokeStyle = '#ef4444';
+          ctx.globalAlpha *= i % 2 === 0 ? 0.85 : 0.72;
           ctx.lineWidth = 1.4;
           ctx.beginPath();
           ctx.moveTo(0, 0);
           ctx.lineTo(Math.cos(rad) * r * 0.88, Math.sin(rad) * r * 0.88);
           ctx.stroke();
+          ctx.globalAlpha = 1;
         }
 
         // Orbiting danger red stardust motes
@@ -1258,13 +1253,10 @@ export class Hazard {
           const mx = Math.cos(mAngle) * (r * 1.05);
           const my = Math.sin(mAngle) * (r * 0.75);
           ctx.fillStyle = '#ff2b55';
-          ctx.shadowColor = '#ef4444';
-          ctx.shadowBlur = 8;
           ctx.beginPath();
           ctx.arc(mx, my, 2.5, 0, Math.PI * 2);
           ctx.fill();
         }
-        ctx.shadowBlur = 0;
         ctx.restore();
       } else if (voidVariant === 1) {
         // 1. Abyssal Black Hole: Relativistic gravitational singularity with accretion disk & photon ring
@@ -1295,8 +1287,6 @@ export class Hazard {
 
           // Radiant red warning starlight tip
           ctx.fillStyle = '#ff2555';
-          ctx.shadowColor = '#ef4444';
-          ctx.shadowBlur = 12;
           ctx.beginPath();
           ctx.arc(endX, endY, 3.2, 0, Math.PI * 2);
           ctx.fill();
@@ -1307,12 +1297,9 @@ export class Hazard {
         ctx.beginPath();
         ctx.arc(0, 0, r * 0.28, 0, Math.PI * 2);
         ctx.fill();
-        ctx.shadowColor = '#ef4444';
-        ctx.shadowBlur = 12;
         ctx.strokeStyle = '#ef4444';
         ctx.lineWidth = 2.2;
         ctx.stroke();
-        ctx.shadowBlur = 0;
         ctx.restore();
       } else {
         // 3. Event Horizon Monolith: Majestic colossal floating cosmic obelisk with glowing red danger beacon and runes
@@ -1323,8 +1310,6 @@ export class Hazard {
         // Outer rotating celestial danger halo ring
         ctx.save();
         ctx.rotate(t * 0.6);
-        ctx.shadowColor = '#ef4444';
-        ctx.shadowBlur = 14;
         ctx.strokeStyle = 'rgba(255, 45, 75, 0.85)';
         ctx.lineWidth = 2.5;
         ctx.beginPath();
@@ -1346,8 +1331,6 @@ export class Hazard {
         mGrad.addColorStop(0.7, '#1e1b4b');
         mGrad.addColorStop(1, '#030712');
         ctx.fillStyle = mGrad;
-        ctx.shadowColor = '#dc2626';
-        ctx.shadowBlur = 12;
         ctx.strokeStyle = '#ef4444';
         ctx.lineWidth = 2.4;
 
@@ -1360,20 +1343,17 @@ export class Hazard {
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
-        ctx.shadowBlur = 0;
 
         // Glowing red hazard warning glyphs
         const glyphCount = 4;
         for (let g = 0; g < glyphCount; g++) {
           const gy = -r * 0.4 + g * (r * 0.32);
           ctx.fillStyle = '#ff2b55';
-          ctx.shadowColor = '#ef4444';
-          ctx.shadowBlur = 10;
           ctx.beginPath();
           ctx.arc(0, gy, 3.2, 0, Math.PI * 2);
           ctx.fill();
 
-          ctx.strokeStyle = 'rgba(255, 50, 80, 0.85)';
+          ctx.strokeStyle = '#ef4444';
           ctx.lineWidth = 1.6;
           ctx.beginPath();
           ctx.moveTo(-r * 0.16, gy);
@@ -1383,12 +1363,9 @@ export class Hazard {
 
         // Apex star crown danger beacon flare
         ctx.fillStyle = '#ff2555';
-        ctx.shadowColor = '#ef4444';
-        ctx.shadowBlur = 16;
         ctx.beginPath();
         ctx.arc(0, -r * 0.98, 4.6, 0, Math.PI * 2);
         ctx.fill();
-        ctx.shadowBlur = 0;
         ctx.restore();
       }
     }
@@ -1518,8 +1495,6 @@ export class Hazard {
 
         // Lightning zap spark
         ctx.strokeStyle = '#38bdf8';
-        ctx.shadowColor = '#67e8f9';
-        ctx.shadowBlur = 10;
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.moveTo(12, 0);
@@ -1541,8 +1516,6 @@ export class Hazard {
         const pulse = 1 + Math.sin(this.timer * 3) * 0.15;
         ctx.scale(1, pulse);
 
-        ctx.shadowColor = this.glow;
-        ctx.shadowBlur = 14;
 
         // Bell
         ctx.fillStyle = 'rgba(192, 132, 252, 0.75)';
@@ -1595,8 +1568,6 @@ export class Hazard {
         // Blinking red detonation light
         if (Math.sin(this.timer * 6) > 0) {
           ctx.fillStyle = '#ef4444';
-          ctx.shadowColor = '#dc2626';
-          ctx.shadowBlur = 12;
           ctx.beginPath();
           ctx.arc(0, -16, 4, 0, Math.PI * 2);
           ctx.fill();
@@ -1614,8 +1585,6 @@ export class Hazard {
 
         // Magma glow
         ctx.fillStyle = '#ea580c';
-        ctx.shadowColor = '#f97316';
-        ctx.shadowBlur = 15;
         ctx.beginPath();
         ctx.ellipse(0, -12, 7, 4, 0, 0, Math.PI * 2);
         ctx.fill();
@@ -1632,8 +1601,6 @@ export class Hazard {
 
         // Glowing red suction cups
         ctx.fillStyle = '#f43f5e';
-        ctx.shadowColor = '#e11d48';
-        ctx.shadowBlur = 8;
         ctx.beginPath();
         ctx.arc(wave * 0.3 - 5, 8, 3, 0, Math.PI * 2);
         ctx.arc(-wave * 0.3 - 5, -8, 2.5, 0, Math.PI * 2);
@@ -1660,12 +1627,9 @@ export class Hazard {
         // Flashing siren core
         const flash = Math.sin(this.timer * 7) > 0;
         ctx.fillStyle = flash ? '#ef4444' : '#7f1d1d';
-        ctx.shadowColor = '#dc2626';
-        ctx.shadowBlur = flash ? 18 : 6;
         ctx.beginPath();
         ctx.arc(0, 0, 10, 0, Math.PI * 2);
         ctx.fill();
-        ctx.shadowBlur = 0;
       } else if (this.type === 'colossal_urchin') {
         // Giant Abyssal Void Urchin
         ctx.fillStyle = '#0f172a';
@@ -1812,12 +1776,9 @@ export class Hazard {
         // Blinking Red LED
         const ledBlink = Math.sin(this.timer * 6) > 0;
         ctx.fillStyle = ledBlink ? '#ef4444' : '#7f1d1d';
-        ctx.shadowColor = '#ef4444';
-        ctx.shadowBlur = ledBlink ? 12 : 2;
         ctx.beginPath();
         ctx.arc(0, 0, 6, 0, Math.PI * 2);
         ctx.fill();
-        ctx.shadowBlur = 0;
       } else if (this.type === 'caldera_lava_pillar') {
         // Colossal Volcanic Basalt Column & Lava Chimney
         ctx.save();
@@ -1918,8 +1879,6 @@ export class Hazard {
 
         // Radiant danger crimson gravitational accretion perimeter
         ctx.save();
-        ctx.shadowColor = '#ef4444';
-        ctx.shadowBlur = 18;
         ctx.strokeStyle = `rgba(255, 30, 60, ${0.75 + pulse * 0.25})`;
         ctx.lineWidth = 2.4;
         ctx.setLineDash([8, 6]);
@@ -1938,8 +1897,6 @@ export class Hazard {
         ctx.fillStyle = monoGrad;
         ctx.strokeStyle = '#ef4444';
         ctx.lineWidth = 2.2;
-        ctx.shadowColor = '#ef4444';
-        ctx.shadowBlur = 12;
 
         ctx.beginPath();
         ctx.moveTo(0, -50); // Sharp pointed obelisk tip
@@ -1950,7 +1907,6 @@ export class Hazard {
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
-        ctx.shadowBlur = 0;
 
         // Medial facet spine line
         ctx.strokeStyle = '#a855f7';
@@ -1962,8 +1918,6 @@ export class Hazard {
 
         // Engraved temporal cosmic runes that glow with crimson starlight
         ctx.strokeStyle = '#ff3366';
-        ctx.shadowColor = '#ef4444';
-        ctx.shadowBlur = 8;
         ctx.lineWidth = 1.8;
         ctx.beginPath();
         ctx.arc(0, -2, 9, 0, Math.PI * 2);
@@ -1991,8 +1945,6 @@ export class Hazard {
 
         // Radiant crimson danger beacon at obelisk apex
         ctx.fillStyle = '#ff2555';
-        ctx.shadowColor = '#ef4444';
-        ctx.shadowBlur = 14;
         ctx.beginPath();
         ctx.arc(0, -50, 4.5, 0, Math.PI * 2);
         ctx.fill();

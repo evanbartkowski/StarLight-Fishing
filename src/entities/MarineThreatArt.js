@@ -24,8 +24,6 @@ function drawVoidOrbitingStardust(ctx, r, t) {
     const sx = Math.cos(angle) * radX;
     const sy = Math.sin(angle) * radY;
     ctx.fillStyle = i % 2 === 0 ? '#38bdf8' : '#f472b6';
-    ctx.shadowColor = '#c084fc';
-    ctx.shadowBlur = 10;
     drawStar4(ctx, sx, sy, 3.2, 1.2);
   }
   ctx.restore();
@@ -38,8 +36,6 @@ function drawLavaMegalodon(ctx, threat, r, t) {
   ctx.save();
   // Underbelly heat haze / fiery glow
   ctx.save();
-  ctx.shadowColor = '#f97316';
-  ctx.shadowBlur = 18;
   const underGlow = ctx.createLinearGradient(0, -r * 0.3, 0, r * 0.5);
   underGlow.addColorStop(0, 'rgba(239, 68, 68, 0)');
   underGlow.addColorStop(0.7, 'rgba(249, 115, 22, 0.45)');
@@ -110,8 +106,6 @@ function drawLavaMegalodon(ctx, threat, r, t) {
   // Branching molten lava veins across flank
   ctx.save();
   ctx.strokeStyle = '#f97316';
-  ctx.shadowColor = '#ea580c';
-  ctx.shadowBlur = 10;
   ctx.lineWidth = 2.5;
   ctx.beginPath();
   ctx.moveTo(r * 0.75, 0);
@@ -180,8 +174,6 @@ function drawLavaMegalodon(ctx, threat, r, t) {
 
   // Searing volcanic magma eye with blazing sulfur iris
   ctx.save();
-  ctx.shadowColor = '#f97316';
-  ctx.shadowBlur = 14;
   ctx.fillStyle = '#facc15';
   ctx.beginPath();
   ctx.arc(r * 0.72, -r * 0.14, Math.max(3, r * 0.065), 0, Math.PI * 2);
@@ -213,8 +205,6 @@ function drawVoidMegalodon(ctx, threat, r, t) {
 
   // 1. Luminous Celestial Danger Crimson Halo / Shimmer
   ctx.save();
-  ctx.shadowColor = '#ef4444';
-  ctx.shadowBlur = 28;
   const auroraGlow = ctx.createLinearGradient(-r * 0.8, 0, r * 0.8, 0);
   auroraGlow.addColorStop(0, 'rgba(255, 30, 60, 0.70)');
   auroraGlow.addColorStop(0.5, 'rgba(239, 68, 68, 0.55)');
@@ -275,8 +265,6 @@ function drawVoidMegalodon(ctx, threat, r, t) {
 
   // Internal constellation nodes inside dorsal fin
   ctx.fillStyle = '#ffffff';
-  ctx.shadowColor = '#38bdf8';
-  ctx.shadowBlur = 8;
   for (let c = 0; c < 3; c++) {
     const cx = -r * 0.05 + c * r * 0.06;
     const cy = -r * (0.65 - c * 0.18);
@@ -319,8 +307,6 @@ function drawVoidMegalodon(ctx, threat, r, t) {
 
   // Glowing diamond star markers
   ctx.fillStyle = '#ffffff';
-  ctx.shadowColor = '#38bdf8';
-  ctx.shadowBlur = 10;
   for (let s = 0; s < 6; s++) {
     const sx = r * (0.7 - s * 0.22);
     const sy = Math.sin(s * 1.2) * (r * 0.06);
@@ -331,8 +317,6 @@ function drawVoidMegalodon(ctx, threat, r, t) {
   // 6. Ethereal Luminous Gill Ribbons
   ctx.strokeStyle = '#38bdf8';
   ctx.lineWidth = 2;
-  ctx.shadowColor = '#38bdf8';
-  ctx.shadowBlur = 6;
   for (let g = 0; g < 4; g++) {
     const gx = r * (0.28 + g * 0.075);
     ctx.beginPath();
@@ -352,8 +336,6 @@ function drawVoidMegalodon(ctx, threat, r, t) {
 
   // Glistening Diamond Crystal Teeth (Upper & Lower)
   ctx.fillStyle = '#ffffff';
-  ctx.shadowColor = '#38bdf8';
-  ctx.shadowBlur = 8;
   for (let tooth = 0; tooth < 7; tooth++) {
     const tx = r * (0.5 + tooth * 0.07);
     ctx.beginPath();
@@ -375,8 +357,6 @@ function drawVoidMegalodon(ctx, threat, r, t) {
 
   // 8. Supernova Star Eye with Radiant 4-Point Lens Flare
   ctx.fillStyle = '#38bdf8';
-  ctx.shadowColor = '#38bdf8';
-  ctx.shadowBlur = 16;
   ctx.beginPath();
   ctx.arc(r * 0.74, -r * 0.13, Math.max(3.5, r * 0.07), 0, Math.PI * 2);
   ctx.fill();
@@ -389,8 +369,6 @@ function drawVoidMegalodon(ctx, threat, r, t) {
     const ox = Math.cos(angle) * (r * 0.95);
     const oy = Math.sin(angle) * (r * 0.55);
     ctx.fillStyle = p % 2 === 0 ? '#fbcfe8' : '#a5f3fc';
-    ctx.shadowColor = '#c084fc';
-    ctx.shadowBlur = 8;
     drawStar4(ctx, ox, oy, 2.5, 1.0);
   }
 
@@ -411,8 +389,6 @@ function drawHourglassJelly(ctx, threat, r, t) {
     tentGrad.addColorStop(1, 'rgba(244, 114, 182, 0.9)');
     ctx.strokeStyle = tentGrad;
     ctx.lineWidth = 2.2;
-    ctx.shadowColor = '#38bdf8';
-    ctx.shadowBlur = 8;
     ctx.beginPath();
     ctx.moveTo(x, r * 0.1);
     ctx.bezierCurveTo(x + tentWave1, r * 0.45, x - tentWave2, r * 0.8, x + tentWave1 * 0.8, r * 1.25);
@@ -428,8 +404,6 @@ function drawHourglassJelly(ctx, threat, r, t) {
 
   // 2. Translucent Glass Hourglass Bell
   ctx.save();
-  ctx.shadowColor = '#c084fc';
-  ctx.shadowBlur = 18;
   const glassGrad = ctx.createRadialGradient(0, -r * 0.25, r * 0.1, 0, -r * 0.25, r * 0.75);
   glassGrad.addColorStop(0, 'rgba(224, 231, 255, 0.85)');
   glassGrad.addColorStop(0.5, 'rgba(168, 85, 247, 0.45)');
@@ -453,8 +427,6 @@ function drawHourglassJelly(ctx, threat, r, t) {
 
   // 3. Cosmic Chrono Sand flowing through the hourglass waist
   ctx.fillStyle = '#fef08a';
-  ctx.shadowColor = '#facc15';
-  ctx.shadowBlur = 10;
   // Upper chamber sand
   ctx.beginPath();
   ctx.ellipse(0, -r * 0.45, r * 0.35, r * 0.12, 0, 0, Math.PI * 2);
@@ -474,8 +446,6 @@ function drawChronovoreNautilus(ctx, threat, r, t) {
   ctx.save();
   // 1. Gilded cosmic spiral shell
   ctx.save();
-  ctx.shadowColor = '#c084fc';
-  ctx.shadowBlur = 14;
   const shellGrad = ctx.createRadialGradient(-r * 0.1, 0, r * 0.1, 0, 0, r * 0.75);
   shellGrad.addColorStop(0, '#fef08a');
   shellGrad.addColorStop(0.35, '#c084fc');
@@ -514,8 +484,6 @@ function drawChronovoreNautilus(ctx, threat, r, t) {
 
   ctx.strokeStyle = '#a5f3fc';
   ctx.lineWidth = 2.2;
-  ctx.shadowColor = '#38bdf8';
-  ctx.shadowBlur = 8;
   for (let i = 0; i < 7; i++) {
     const yOff = (i - 3) * r * 0.08 + r * 0.1;
     const wave = Math.sin(t * 3 + i * 0.7) * (r * 0.18);
@@ -553,8 +521,6 @@ function drawCelestialSerpent(ctx, threat, r, t) {
 
   // 1. Cosmic body ribbon
   ctx.save();
-  ctx.shadowColor = '#a855f7';
-  ctx.shadowBlur = 20;
   const serpentGrad = ctx.createLinearGradient(r * 0.5, 0, -r * 1.3, 0);
   serpentGrad.addColorStop(0, '#38bdf8');
   serpentGrad.addColorStop(0.35, '#7c3aed');
@@ -575,8 +541,6 @@ function drawCelestialSerpent(ctx, threat, r, t) {
     const sx = -r * 0.95 + s * r * 0.24;
     const sy = Math.sin(t * 2.5 + s * 0.8) * (r * 0.2) - r * 0.18;
     ctx.fillStyle = s % 2 === 0 ? '#38bdf8' : '#f472b6';
-    ctx.shadowColor = '#c084fc';
-    ctx.shadowBlur = 10;
     ctx.beginPath();
     ctx.moveTo(sx, sy);
     ctx.lineTo(sx - r * 0.08, sy - r * 0.35);
@@ -622,8 +586,6 @@ function drawCelestialSerpent(ctx, threat, r, t) {
 
   // Diamond crystal fangs
   ctx.fillStyle = '#ffffff';
-  ctx.shadowColor = '#38bdf8';
-  ctx.shadowBlur = 8;
   ctx.beginPath();
   ctx.moveTo(r * 0.65, -r * 0.07); ctx.lineTo(r * 0.68, r * 0.06); ctx.lineTo(r * 0.72, -r * 0.07);
   ctx.moveTo(r * 0.76, -r * 0.04); ctx.lineTo(r * 0.79, r * 0.06); ctx.lineTo(r * 0.83, -r * 0.04);
@@ -631,8 +593,6 @@ function drawCelestialSerpent(ctx, threat, r, t) {
 
   // Brilliant Supernova Star Eye
   ctx.fillStyle = '#38bdf8';
-  ctx.shadowColor = '#38bdf8';
-  ctx.shadowBlur = 14;
   ctx.beginPath();
   ctx.arc(r * 0.62, -r * 0.12, Math.max(3, r * 0.06), 0, Math.PI * 2);
   ctx.fill();
@@ -649,8 +609,6 @@ function drawCelestialEel(ctx, threat, r, t) {
 
   // Sinuous cosmic ribbon
   ctx.save();
-  ctx.shadowColor = '#38bdf8';
-  ctx.shadowBlur = 16;
   const eelGrad = ctx.createLinearGradient(r * 0.5, 0, -r * 1.1, 0);
   eelGrad.addColorStop(0, '#38bdf8');
   eelGrad.addColorStop(0.45, '#818cf8');
@@ -688,8 +646,6 @@ function drawCelestialEel(ctx, threat, r, t) {
 
   // Crystal needle fangs
   ctx.fillStyle = '#ffffff';
-  ctx.shadowColor = '#38bdf8';
-  ctx.shadowBlur = 8;
   for (let f = 0; f < 4; f++) {
     const fx = r * (0.58 + f * 0.08);
     ctx.beginPath();
@@ -702,8 +658,6 @@ function drawCelestialEel(ctx, threat, r, t) {
 
   // Radiant star eye
   ctx.fillStyle = '#f472b6';
-  ctx.shadowColor = '#f472b6';
-  ctx.shadowBlur = 10;
   ctx.beginPath();
   ctx.arc(r * 0.62, -r * 0.09, Math.max(2.5, r * 0.05), 0, Math.PI * 2);
   ctx.fill();
@@ -737,8 +691,6 @@ export function drawMarineThreat(ctx, threat) {
   if (isVoidRealm) {
     ctx.save();
     const redPulse = 0.5 + 0.5 * Math.sin(t * 3.0);
-    ctx.shadowColor = '#ef4444';
-    ctx.shadowBlur = 24 + redPulse * 8;
     const aura = ctx.createRadialGradient(0, 0, r * 0.2, 0, 0, r * 1.35);
     aura.addColorStop(0, `rgba(255, 30, 60, ${0.50 + redPulse * 0.25})`);
     aura.addColorStop(0.45, `rgba(239, 68, 68, ${0.38 + redPulse * 0.20})`);
@@ -949,8 +901,6 @@ export function drawMarineThreat(ctx, threat) {
 
     // Piercing glowing red/magenta predatory star eye
     ctx.fillStyle = '#f43f5e';
-    ctx.shadowColor = '#f43f5e';
-    ctx.shadowBlur = 8;
     ctx.beginPath();
     ctx.arc(r * 0.44, -r * 0.28, Math.max(2.5, r * 0.045), 0, Math.PI * 2);
     ctx.fill();
@@ -958,7 +908,6 @@ export function drawMarineThreat(ctx, threat) {
     ctx.beginPath();
     ctx.arc(r * 0.44, -r * 0.28, Math.max(1, r * 0.02), 0, Math.PI * 2);
     ctx.fill();
-    ctx.shadowBlur = 0;
   } else if (threat.marineKind === 'monster' || threat.marineKind === 'eel') {
     const monster = threat.marineKind === 'monster';
     const form = threat.behavior.monsterForm;
@@ -979,8 +928,6 @@ export function drawMarineThreat(ctx, threat) {
       // 2. Pulsing Molten Lava Veins running through cracked basalt carapace
       ctx.save();
       ctx.strokeStyle = threat.glow || '#f97316';
-      ctx.shadowColor = threat.glow || '#f97316';
-      ctx.shadowBlur = 12;
       ctx.lineWidth = r * 0.09;
       ctx.beginPath();
       ctx.moveTo(r * 0.45, -r * 0.08);
@@ -1030,8 +977,6 @@ export function drawMarineThreat(ctx, threat) {
       ctx.fill();
       // Molten liquid flame core
       ctx.fillStyle = '#f97316';
-      ctx.shadowColor = '#f97316';
-      ctx.shadowBlur = 10;
       ctx.beginPath();
       ctx.ellipse(r * 0.7, r * 0.04, r * 0.16, r * 0.12, 0, 0, Math.PI * 2);
       ctx.fill();
@@ -1051,8 +996,6 @@ export function drawMarineThreat(ctx, threat) {
 
       // Searing volcanic magma eye
       ctx.fillStyle = '#facc15';
-      ctx.shadowColor = '#f97316';
-      ctx.shadowBlur = 12;
       ctx.beginPath();
       ctx.arc(r * 0.62, -r * 0.14, Math.max(3, r * 0.06), 0, Math.PI * 2);
       ctx.fill();
@@ -1060,7 +1003,6 @@ export function drawMarineThreat(ctx, threat) {
       ctx.beginPath();
       ctx.arc(r * 0.64, -r * 0.14, Math.max(1.5, r * 0.025), 0, Math.PI * 2);
       ctx.fill();
-      ctx.shadowBlur = 0;
     } else if (monster && form === 'kraken') {
       // Colossal Kraken: Immense mantle, 8 thick writhing tentacles with suction cups & hypnotic eye
       ctx.fillStyle = threat.color || '#0284c7';
@@ -1120,29 +1062,98 @@ export function drawMarineThreat(ctx, threat) {
       if (isVoidRealm) {
         drawCelestialSerpent(ctx, threat, r, t);
       } else {
-        // Colossal Sea Serpent: Long undulating sinuous coils, armored crest, horned dragon head
+        // Colossal Sea Serpent: Long undulating sinuous coils, anchored dorsal fin-crest spines, armored dragon head
+        const sway1 = Math.sin(t * 2.2) * (r * 0.2);
+        const sway2 = Math.sin(t * 2.2 - 1) * (r * 0.25);
+        const p0 = [r * 0.5, 0];
+        const p1 = [r * 0.1, -r * 0.55];
+        const p2 = [-r * 0.25, r * 0.65];
+        const p3 = [-r * 0.65, -r * 0.35 + sway1];
+        const p4 = [-r * 0.85, -r * 0.1];
+        const p5 = [-r * 1.05, r * 0.4];
+        const p6 = [-r * 1.3, sway2];
+        const evalCubic = (a, b, c, d, u) => {
+          const m = 1 - u;
+          return {
+            x: m * m * m * a[0] + 3 * m * m * u * b[0] + 3 * m * u * u * c[0] + u * u * u * d[0],
+            y: m * m * m * a[1] + 3 * m * m * u * b[1] + 3 * m * u * u * c[1] + u * u * u * d[1],
+            dx: 3 * m * m * (b[0] - a[0]) + 6 * m * u * (c[0] - b[0]) + 3 * u * u * (d[0] - c[0]),
+            dy: 3 * m * m * (b[1] - a[1]) + 6 * m * u * (c[1] - b[1]) + 3 * u * u * (d[1] - c[1]),
+          };
+        };
+        const sampleSpine = (s) => (s <= 0.55 ? evalCubic(p0, p1, p2, p3, s / 0.55) : evalCubic(p3, p4, p5, p6, (s - 0.55) / 0.45));
+        const spineSamples = [];
+        for (let s = 0; s < 8; s++) {
+          const u = 0.08 + s * 0.105;
+          const pt = sampleSpine(u);
+          const mag = Math.hypot(pt.dx, pt.dy) || 1;
+          let nx = pt.dy / mag, ny = -pt.dx / mag;
+          if (ny > 0) { nx = -nx; ny = -ny; }
+          const tx = -pt.dx / mag, ty = -pt.dy / mag;
+          const halfThick = r * (0.18 - u * 0.05);
+          const height = r * (0.28 - u * 0.11) * (s % 2 === 0 ? 1.08 : 0.88);
+          spineSamples.push({
+            bx: pt.x + nx * (halfThick * 0.72),
+            by: pt.y + ny * (halfThick * 0.72),
+            tipX: pt.x + nx * (halfThick + height) + tx * (height * 0.48),
+            tipY: pt.y + ny * (halfThick + height) + ty * (height * 0.48),
+            tx, ty, nx, ny, height,
+          });
+        }
+        ctx.save();
+        ctx.fillStyle = threat.glow || '#34d399';
+        ctx.globalAlpha = 0.34;
+        ctx.beginPath();
+        for (let i = 0; i < spineSamples.length - 1; i++) {
+          const cur = spineSamples[i], nxt = spineSamples[i + 1];
+          const midX = (cur.tipX + nxt.tipX) * 0.5 - cur.nx * (cur.height * 0.22);
+          const midY = (cur.tipY + nxt.tipY) * 0.5 - cur.ny * (cur.height * 0.22);
+          ctx.moveTo(cur.bx, cur.by);
+          ctx.lineTo(cur.tipX, cur.tipY);
+          ctx.quadraticCurveTo(midX, midY, nxt.tipX, nxt.tipY);
+          ctx.lineTo(nxt.bx, nxt.by);
+          ctx.closePath();
+        }
+        ctx.fill();
+        ctx.restore();
+
         ctx.strokeStyle = body;
         ctx.lineWidth = r * 0.38;
         ctx.lineCap = 'round';
         ctx.beginPath();
-        ctx.moveTo(r * 0.5, 0);
-        ctx.bezierCurveTo(r * 0.1, -r * 0.55, -r * 0.25, r * 0.65, -r * 0.65, -r * 0.35 + Math.sin(t * 2.2) * (r * 0.2));
-        ctx.bezierCurveTo(-r * 0.85, -r * 0.1, -r * 1.05, r * 0.4, -r * 1.3, Math.sin(t * 2.2 - 1) * (r * 0.25));
+        ctx.moveTo(p0[0], p0[1]);
+        ctx.bezierCurveTo(p1[0], p1[1], p2[0], p2[1], p3[0], p3[1]);
+        ctx.bezierCurveTo(p4[0], p4[1], p5[0], p5[1], p6[0], p6[1]);
         ctx.stroke();
 
-        // Glowing spine spikes along serpent body
-        ctx.fillStyle = threat.glow || '#34d399';
-        for (let s = 0; s < 6; s++) {
-          const sx = -r * 0.9 + s * r * 0.24;
-          const sy = Math.sin(t * 2.2 + s * 0.8) * (r * 0.18) - r * 0.15;
+        for (let i = 0; i < spineSamples.length; i++) {
+          const sp = spineSamples[i];
+          const baseHalf = r * 0.052;
+          const leadX = sp.bx - sp.tx * baseHalf, leadY = sp.by - sp.ty * baseHalf;
+          const trailX = sp.bx + sp.tx * baseHalf, trailY = sp.by + sp.ty * baseHalf;
+          const midCtrlX = (sp.bx + sp.tipX) * 0.5 - sp.tx * (sp.height * 0.14);
+          const midCtrlY = (sp.by + sp.tipY) * 0.5 - sp.ty * (sp.height * 0.14);
+          const spineGrad = ctx.createLinearGradient(sp.bx, sp.by, sp.tipX, sp.tipY);
+          spineGrad.addColorStop(0, '#064e3b');
+          spineGrad.addColorStop(0.55, threat.color || '#059669');
+          spineGrad.addColorStop(1, '#d1fae5');
+          ctx.fillStyle = spineGrad;
+          ctx.strokeStyle = '#065f46';
+          ctx.lineWidth = 1.4;
           ctx.beginPath();
-          ctx.moveTo(sx, sy);
-          ctx.lineTo(sx - r * 0.08, sy - r * 0.32);
-          ctx.lineTo(sx + r * 0.08, sy);
+          ctx.moveTo(leadX, leadY);
+          ctx.quadraticCurveTo(midCtrlX, midCtrlY, sp.tipX, sp.tipY);
+          ctx.quadraticCurveTo((trailX + sp.tipX) * 0.5 + sp.tx * (sp.height * 0.06), (trailY + sp.tipY) * 0.5 + sp.ty * (sp.height * 0.06), trailX, trailY);
           ctx.closePath();
           ctx.fill();
+          ctx.stroke();
+          ctx.strokeStyle = '#a7f3d0';
+          ctx.lineWidth = 0.9;
+          ctx.beginPath();
+          ctx.moveTo(sp.bx, sp.by);
+          ctx.quadraticCurveTo(midCtrlX, midCtrlY, sp.tipX, sp.tipY);
+          ctx.stroke();
         }
-
         // Horned serpent head
         ctx.fillStyle = threat.color || '#059669';
         ctx.beginPath();
@@ -1176,8 +1187,6 @@ export function drawMarineThreat(ctx, threat) {
 
         // Glowing predatory serpent eye
         ctx.fillStyle = threat.glow || '#34d399';
-        ctx.shadowColor = threat.glow || '#34d399';
-        ctx.shadowBlur = 8;
         ctx.beginPath();
         ctx.arc(r * 0.58, -r * 0.11, Math.max(2.5, r * 0.055), 0, Math.PI * 2);
         ctx.fill();
@@ -1185,7 +1194,6 @@ export function drawMarineThreat(ctx, threat) {
         ctx.beginPath();
         ctx.ellipse(r * 0.58, -r * 0.11, Math.max(1, r * 0.02), Math.max(2, r * 0.05), 0, 0, Math.PI * 2);
         ctx.fill();
-        ctx.shadowBlur = 0;
       }
     } else {
       if (isVoidRealm && threat.marineKind === 'eel') {
@@ -1240,11 +1248,9 @@ export function drawMarineThreat(ctx, threat) {
       }
     }
   }
-  if (!['jelly', 'plesiosaur', 'mosasaur', 'siren'].includes(threat.marineKind) && !['siren', 'kraken', 'serpent', 'magma_maw', 'void_megalodon', 'lava_megalodon'].includes(threat.behavior?.monsterForm)) {
+  if (!['jelly', 'plesiosaur', 'mosasaur', 'siren', 'crab', 'nautilus'].includes(threat.marineKind) && !['siren', 'kraken', 'serpent', 'magma_maw', 'void_megalodon', 'lava_megalodon'].includes(threat.behavior?.monsterForm)) {
     if (isVoidRealm) {
       ctx.fillStyle = '#38bdf8';
-      ctx.shadowColor = '#38bdf8';
-      ctx.shadowBlur = 10;
       ctx.beginPath(); ctx.arc(r * .57, -r * .1, Math.max(2.5, r * .06), 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#ffffff';
       drawStar4(ctx, r * .57, -r * .1, Math.max(3.5, r * .08), Math.max(1, r * .025));

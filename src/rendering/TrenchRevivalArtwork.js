@@ -104,7 +104,12 @@ export function drawMutantThreat(c,threat,r,t){
    for(const side of[-1,1])for(let i=0;i<4;i++){const x=-30+i*17,a={x,y:side*27},b={x:x-9+Math.sin(t+i)*2,y:side*(42+i*.8)},d={x:x-5,y:side*(54+i*.6)};muscle(c,a,b,8,5,'#547a7e','#284754','#8aa99b');muscle(c,b,d,5,1.5,'#41656f','#284754','#8aa99b');}
    for(const side of[-1,1]){muscle(c,{x:28,y:side*17},{x:47,y:side*34},10,7,'#41656f','#284754','#8aa99b');c.save();c.translate(49,side*35);c.scale(1.7,1.7);drawPincer(c,0,0,side,.12+(.5+.5*Math.sin(t*.8))*.5,'#466f79','#a7ca9a','#3b626e');c.restore();}
    path(c,p=>{p.moveTo(-47,0);p.quadraticCurveTo(-48,-30,-12,-36);p.quadraticCurveTo(27,-36,43,-10);p.lineTo(38,19);p.quadraticCurveTo(-13,44,-47,0);},gradient(c,0,-35,0,33,'#547680','#273e58'),'#87aaa0',1.6);
-   for(let i=0;i<4;i++){const x=-34+i*18;path(c,p=>{p.moveTo(x,-20);p.lineTo(x+4,-46-i%2*8);p.lineTo(x+12,-18);},'#7bac83','#c5e7a3',1);path(c,p=>{p.moveTo(x+4,-32);p.lineTo(x+7,-23);},null,'#e1f1bd',1);}
+   // Sculpted socketed mineral-carapace dorsal spines angled naturally along the shell arch
+   for(const [x,y,lean,h] of [[-32,-22,-9,22],[-14,-31,-4,27],[6,-30,2,25],[23,-22,8,19]]){
+    oval(c,x,y+2,6.5,3.2,'#26404d','#6e968f',.9);
+    path(c,p=>{p.moveTo(x-5,y+1);p.quadraticCurveTo(x+lean*.45-2,y-h*.55,x+lean,y-h);p.quadraticCurveTo(x+lean*.45+4,y-h*.45,x+5.5,y+2);p.closePath();},gradient(c,x,y-h,x,y+2,'#c7f0a6','#3b6e5c'),'#1e3b46',1.1);
+    path(c,p=>{p.moveTo(x-1,y-1);p.quadraticCurveTo(x+lean*.45,y-h*.55,x+lean,y-h);},null,'#e8f8cf',1.1);
+   }
    for(const x of [24,37]){path(c,p=>{p.moveTo(x,-15);p.lineTo(x+2,-28);},null,'#729d9c',3);eye(c,x+2,-29,4,'#d1ea8d');}
    oval(c,-6,-2,16,12,'#587b64','#9ed19f',1);for(let i=0;i<3;i++)path(c,p=>{p.arc(-6,-2,9,-1+i*TAU/3,-.25+i*TAU/3);},null,'#cceaaa',2);
   }else if(form==='axolotl'){

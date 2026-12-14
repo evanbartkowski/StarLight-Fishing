@@ -209,8 +209,8 @@ export const FANTASY_SEAS = [
     lore: 'Where time curves back upon itself. Reaching the Chrono Tide is the crowning triumph of only the most patient masters of the rod.',
     gates: {
       reqLevel: 18,
-      reqVessel: 4, // Mythic Celestial Ketch
-      reqTackle: { id: 'fishingRod', level: 4, label: 'Gilded Sovereign Rod+' },
+      reqVessel: 4, // Expedition Trawler
+      reqTackle: { id: 'fishingRod', level: 4, label: 'Carbon Weave Pro Rod (Lv. 4+)' },
       unlockFee: 12000,
     },
     hotspots: [

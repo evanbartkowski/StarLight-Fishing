@@ -96,8 +96,13 @@ try {
       save.save();
       window.smokeUI.openInventory('crates');
     });
+    assert.equal(await page.locator('.crate-purchase-grid button').count(), 0, 'Crate purchases belong in the Starlight Emporium');
+    assert.equal(await page.locator('#btn-inv-visit-emporium-crates').count(), 1);
+    await page.locator('#btn-inv-visit-emporium-crates').click();
+    assert.equal(await page.locator('.emp-crate-card').count(), 5);
     assert.equal(await page.locator('.crate-purchase-grid button').count(), 8);
     await page.locator('.crate-purchase-grid button').first().click();
+    await page.evaluate(() => window.smokeUI.openInventory('crates'));
     assert.equal(await page.locator('.btn-inv-open-crate').count(), 1);
     assert.equal(await page.evaluate(() => window.smokeUI.saveSystem.data.gems), 48);
     await page.evaluate(() => {
@@ -228,11 +233,12 @@ try {
     await page.evaluate(() => window.smokeUI.openDailyLogin());
     assert.equal(await page.locator('.daily-reward-day').count(), 30);
     assert.equal(await page.locator('.daily-reward-day.milestone').count(), 5);
-    // Guest purchase uses earned Gems; no external services or wallets involved.
-    await page.evaluate(() => { window.smokeUI.saveSystem.data.gems = 50; window.smokeUI.openInventory('crates'); });
+    // Guest purchase uses earned Gems via the Emporium Crates tab; no external services or wallets involved.
+    await page.evaluate(() => { window.smokeUI.saveSystem.data.gems = 50; window.smokeUI.saveSystem.gemShop.open('crates'); });
     const beforeCrates = await page.evaluate(() => window.smokeUI.saveSystem.data.inventory.filter(item => item.isCrate).length);
     await page.locator('.crate-purchase-grid button').first().click();
     await page.waitForFunction(before => window.smokeUI.saveSystem.data.inventory.filter(item => item.isCrate).length === before + 1, beforeCrates);
+    await page.evaluate(() => window.smokeUI.openInventory('crates'));
     const borders = await page.locator('.inventory-card').first().evaluate(node => {
       const style = getComputedStyle(node); return [style.borderTopColor, style.borderRightColor, style.borderBottomColor, style.borderLeftColor];
     });

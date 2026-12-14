@@ -18,23 +18,26 @@ export function specimenThumbnail(item) {
   if(isSalvageSpecies({id}))return treasureSvg({...item,speciesId:id})||'';
   const key = JSON.stringify([item.speciesId || item.species?.id || item.id,item.name,item.primaryColor,item.finColor,!!item.isShiny,item.mutation,item.geneticMutation,!!item.isAberration,item.hairColor,hasCloudkissedAppearance(item),hasCelestialAppearance(item),item.rareTrait || null]);
   if (!cache.has(key)) {
-    const canvas = document.createElement('canvas'); canvas.width = 224; canvas.height = 144;
+    const isMermaidLike = /mermaid|roseveil/i.test(String(id || item.name || ''));
+    const scratchW = isMermaidLike ? 256 : 224;
+    const scratchH = isMermaidLike ? 160 : 144;
+    const canvas = document.createElement('canvas'); canvas.width = scratchW; canvas.height = scratchH;
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
-    const fish = specimen(item, 112, 72);
+    const fish = specimen(item, scratchW / 2, scratchH / 2);
     if (!fish) return '';
-    fish.scale = 1.2; fish.direction = 1; fish.facingScale = 1; fish.crown = null; fish.wiggleTimer = .9;
+    const isMermaid = fish.species?.shape === 'mermaid';
+    fish.scale = isMermaid ? 1.0 : 1.2; fish.direction = 1; fish.facingScale = 1; fish.crown = null; fish.wiggleTimer = .9;
     if(item.hairColor)fish.hairColor=item.hairColor;
     fish.render(ctx);
-    const pixels = ctx.getImageData(0, 0, 224, 144).data;
-    let left=224, top=144, right=0, bottom=0;
-    for(let y=0;y<144;y++)for(let x=0;x<224;x++)if(pixels[(y*224+x)*4+3]>12){left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);}
+    const pixels = ctx.getImageData(0, 0, scratchW, scratchH).data;
+    let left=scratchW, top=scratchH, right=0, bottom=0;
+    for(let y=0;y<scratchH;y++)for(let x=0;x<scratchW;x++)if(pixels[(y*scratchW+x)*4+3]>12){left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);}
     const thumb=document.createElement('canvas');thumb.width=144;thumb.height=96;
     if(right>=left){
-      const width=right-left+9,height=bottom-top+9,scale=Math.min(136/width,88/height);
-      thumb.getContext('2d').drawImage(canvas,left-4,top-4,width,height,(144-width*scale)/2,(96-height*scale)/2,width*scale,height*scale);
+      const width=right-left+10,height=bottom-top+10,scale=Math.min(134/width,86/height);
+      thumb.getContext('2d').drawImage(canvas,Math.max(0,left-5),Math.max(0,top-5),Math.min(scratchW,width),Math.min(scratchH,height),(144-width*scale)/2,(96-height*scale)/2,width*scale,height*scale);
     }
     const dataUrl = thumb.toDataURL();
-    const isMermaid = fish.species?.shape === 'mermaid';
     if (isMermaid && !isMermaidAssetReady(fish.species.id)) {
       preloadMermaidAssets([fish.species.id]);
       return `<img class="specimen-thumbnail" src="${dataUrl}" width="144" height="96" alt="${escape(item.name || item.species?.name || 'Fish specimen')}" decoding="async">`;

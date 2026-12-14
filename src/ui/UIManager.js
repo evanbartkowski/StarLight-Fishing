@@ -9,7 +9,7 @@ import {renderCrewCompanionCollection,bindCrewCompanionCollection} from './Compa
 import {updateProgressionUI,decorateCustomization,bindProgressionReview,bindProfileMotion} from './ProgressionUI.js';
 import {equipmentArtwork,profileMeta} from './ProfileArtwork.js';
 import {aquariumLinkTarget} from '../systems/FleetLinks.js';
-import {playCrateCelebration,stopCrateCelebration} from './CrateCelebration.js';
+import { playCrateCelebration, playCrateOpeningBeat, crateSeaTheme, crateMaterialKind, stopCrateCelebration } from './CrateCelebration.js';
 import {canUnlockLegacy} from '../../functions/shared/EndgameCatalog.js';
 import {playTreasureCosmetic,stopCosmeticPresentation} from './CosmeticPresentation.js';
 import {premiumLook} from '../rendering/GemShopArt.js';
@@ -46,6 +46,8 @@ import { chestThumbnail, drawChest } from '../rendering/ChestArtwork.js';
 import { displaySpeciesName } from '../systems/CatchTraits.js';
 import { getRareTraitMeta } from '../data/RareVisualTraits.js';
 import { openCatchCard, specimen } from './CatchCard.js';
+import { showCompanionArrivalCard } from './CompanionArrival.js';
+import { sortDiveLootByRarity, getLootRarityLabel } from './DiveSummaryHelpers.js';
 import { openIslandCasinoModal } from './IslandCasino.js';
 import { shareAquarium, visitAquarium, getAquariumReactionSummary } from './AquariumSocial.js';
 import { premiumPurchase } from '../systems/PremiumPurchases.js';
@@ -130,6 +132,9 @@ const fishingHints = {
 export class UIManager {
   constructor(saveSystem, onCastTrigger, onStartDive, trapSystem = null, questSystem = null) {
     this.saveSystem = saveSystem;
+    if (this.saveSystem && !this.saveSystem.onPetUnlocked) {
+      this.saveSystem.onPetUnlocked = (petId) => this.showCompanionArrival(petId);
+    }
     this.onCastTrigger = onCastTrigger;
     this.onStartDive = onStartDive;
     this.trapSystem = trapSystem;
@@ -1492,6 +1497,7 @@ export class UIManager {
 
   openModal(title, contentHtml, layout = '') {
     stopCosmeticPresentation();stopCrateCelebration();
+    document.getElementById('dive-loot-zoom-overlay')?.remove?.();
     if (this.aquariumOpen) {
       const intendedModal = this.activeModal;
       this.sanctuaryPage?.close(true);
@@ -1537,6 +1543,7 @@ export class UIManager {
 
   closeModal() {
     stopCosmeticPresentation();stopCrateCelebration();
+    document.getElementById('dive-loot-zoom-overlay')?.remove?.();
     if (this.aquariumOpen) { this.sanctuaryPage?.close(); return; }
     if (this.activeModal === 'sunkenPage' && this._sunkenPageReturnAction) {
       const returnAction = this._sunkenPageReturnAction;
@@ -1601,6 +1608,10 @@ export class UIManager {
     }
   }
 
+  showCompanionArrival(petId, options = {}) {
+    return showCompanionArrivalCard(petId, { save: this.saveSystem, ...options });
+  }
+
   showNPCModal(npc, onOptionChosen, onDismiss = null) {
     this.activeModal = 'npc_encounter';
     let resolved = false;
@@ -1618,7 +1629,10 @@ export class UIManager {
       `;
     });
 
-    const portraitArt = NPC_PORTRAITS[npc.id] || NPC_PORTRAITS.drifting_merchant;
+    const portraitArt = NPC_PORTRAITS[npc.id] || (npc.id === 'lantern_keeper' ? NPC_PORTRAITS.lantern_keeper : NPC_PORTRAITS.drifting_merchant);
+    const dismissButtonHtml = npc.dismissLabel
+      ? `<button type="button" class="btn btn-outline npc-dismiss-btn" id="btn-npc-dismiss" style="margin-top: 14px; width: 100%;">${escapeScoreboardText(npc.dismissLabel)}</button>`
+      : '';
     const contentHtml = `
       <div class="npc-encounter-modal">
         <div class="npc-header-bar" style="border-bottom: 2px solid ${npc.themeColor || '#38bdf8'};">
@@ -1640,12 +1654,12 @@ export class UIManager {
           <div class="npc-options-list">
             ${optionsHtml}
           </div>
-          <button type="button" class="btn btn-outline npc-dismiss-btn" id="btn-npc-dismiss" style="margin-top: 14px; width: 100%;">${escapeScoreboardText(npc.dismissLabel || 'Take your leave')}</button>
+          ${dismissButtonHtml}
         </div>
       </div>
     `;
 
-    this.openModal(`Harbor Encounter: ${npc.name}`, contentHtml);
+    this.openModal(`Event: ${npc.name}`, contentHtml);
     this._activeModalCleanup = (isReplacing) => {
       if (!isReplacing && !resolved && typeof onDismiss === 'function') {
         resolved = true;
@@ -1881,7 +1895,8 @@ export class UIManager {
         </div>
       `;
     } else {
-      hook.caughtItems.forEach((item, itemIdx) => {
+      const sortedCaught = sortDiveLootByRarity(hook.caughtItems);
+      sortedCaught.forEach(({ item, origIdx: itemIdx }) => {
         if (item.isSunkenPage) return; // Display archived manuscripts in their own opening-paper cards.
         const isCrate = !!item.isCrate || item.category === 'crate';
         const isRelic = !!item.isRelic || item.category === 'relic';
@@ -1904,7 +1919,7 @@ export class UIManager {
         const isFish = !isCrate && !isRelic && !isFossil && !isTreasure && !isSafe;
 
         const itemRarity = item.rarity || item.species?.rarity || 'common';
-        const rarityBadge = `<span class="rarity-tag rarity-${itemRarity}">${item.isGodTier ? 'GOD TIER' : itemRarity.toUpperCase()}</span>`;
+        const rarityBadge = `<span class="rarity-tag rarity-${itemRarity}">${getLootRarityLabel(item)}</span>`;
         const shinyTag = (item.isShiny ? `<span class="shiny-tag"><svg viewBox="0 0 24 24" width="11" height="11" fill="#1e1b4b" style="vertical-align:middle;margin-right:2px;"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"/></svg>SHINY</span>` : '') + (item.isEcho ? '<span class="endgame-catch-tag">ABYSS ECHO</span>' : '');
         const fossilTag = isFossil ? `<span class="fossil-tag"><span style="display:inline-block;width:11px;height:11px;vertical-align:middle;margin-right:2px;">${JOURNAL_TAB_ART.fossils}</span>FOSSIL</span>` : '';
         const relicTag = isRelic ? `<span class="relic-tag" style="background:#854d0e;color:#fef08a;padding:2px 6px;border-radius:4px;font-size:10px;font-weight:700;"><span style="display:inline-block;width:11px;height:11px;vertical-align:middle;margin-right:2px;">${JOURNAL_TAB_ART.relics}</span>${item.restored ? 'RESTORED' : 'RELIC'}</span>` : '';
@@ -1960,7 +1975,7 @@ export class UIManager {
 
         listHtml += `
           <div class="catch-item-card rarity-border-${itemRarity}" id="catch-card-${instId}">
-            <div class="catch-item-icon">
+            <div class="catch-item-icon is-zoomable" role="button" tabindex="0" data-zoom-idx="${itemIdx}" title="Click to inspect" aria-label="Inspect ${escapeScoreboardText(item.name)}">
               ${iconHtml}
             </div>
             <div class="catch-item-details">
@@ -2147,6 +2162,9 @@ export class UIManager {
         revealFish = specimen(entry, (revealCanvas?.width || 220) / 2, (revealCanvas?.height || 136) / 2);
         if (revealFish) {
           revealFish.scale = Math.min(3.2, Math.max(2.15, (sp.scaleFactor || 1) * 2.15));
+          if (sp.shape === 'mermaid' && revealCanvas) {
+            revealFish.scale = Math.min(revealFish.scale, (revealCanvas.width - 18) / 148, (revealCanvas.height - 20) / 92);
+          }
           if (sp.previewBounds && revealCanvas) revealFish.scale = Math.min(revealFish.scale,
             (revealCanvas.width - 12) / sp.previewBounds.width, (revealCanvas.height - 20) / sp.previewBounds.height);
           revealFish.direction = 1;
@@ -2209,6 +2227,81 @@ export class UIManager {
       };
     }
 
+    // Helper to render any specimen neatly fitted & centered inside a target canvas without clipping
+    const drawFittedSpecimen = (targetCanvas, targetCtx, item, pad = 6) => {
+      const fish = specimen(item, targetCanvas.width / 2, targetCanvas.height / 2);
+      if (!fish) return false;
+      const isMermaid = fish.species?.shape === 'mermaid';
+      const pb = fish.species?.previewBounds;
+      fish.direction = 1;
+      fish.facingScale = 1;
+      fish.crown = null;
+      fish.wiggleTimer = 0.9;
+      if (item.hairColor) fish.hairColor = item.hairColor;
+      if (item.tailColor) fish.tailColor = item.tailColor;
+
+      // Try pixel-accurate bounding-box crop fit via offscreen scratch canvas (falls back cleanly in headless Node)
+      if (typeof document !== 'undefined' && typeof document.createElement === 'function') {
+        try {
+          const sw = isMermaid ? 260 : 224;
+          const sh = isMermaid ? 168 : 144;
+          const scratch = document.createElement('canvas');
+          scratch.width = sw;
+          scratch.height = sh;
+          const sctx = scratch.getContext?.('2d', { willReadFrequently: true });
+          if (sctx && typeof sctx.getImageData === 'function') {
+            fish.x = sw / 2;
+            fish.y = sh / 2;
+            fish.scale = isMermaid ? 1.0 : 1.15;
+            if (pb) fish.scale = Math.min(fish.scale, (sw - 16) / pb.width, (sh - 16) / pb.height);
+            fish.render(sctx, 0);
+            const data = sctx.getImageData(0, 0, sw, sh)?.data;
+            if (data && data.length) {
+              let left = sw, top = sh, right = -1, bottom = -1;
+              for (let y = 0; y < sh; y++) {
+                const row = y * sw;
+                for (let x = 0; x < sw; x++) {
+                  if (data[(row + x) * 4 + 3] > 12) {
+                    if (x < left) left = x;
+                    if (x > right) right = x;
+                    if (y < top) top = y;
+                    if (y > bottom) bottom = y;
+                  }
+                }
+              }
+              if (right >= left && bottom >= top) {
+                const bw = right - left + 8;
+                const bh = bottom - top + 8;
+                const sx = Math.max(0, left - 4);
+                const sy = Math.max(0, top - 4);
+                const availW = Math.max(16, targetCanvas.width - pad * 2);
+                const availH = Math.max(16, targetCanvas.height - pad * 2);
+                const fit = Math.min(availW / bw, availH / bh);
+                const dw = bw * fit;
+                const dh = bh * fit;
+                targetCtx.drawImage(scratch, sx, sy, Math.min(sw - sx, bw), Math.min(sh - sy, bh), (targetCanvas.width - dw) / 2, (targetCanvas.height - dh) / 2, dw, dh);
+                return true;
+              }
+            }
+          }
+        } catch {
+          // Fall through to direct scale-fitted draw
+        }
+      }
+
+      fish.x = targetCanvas.width / 2;
+      fish.y = targetCanvas.height / 2;
+      let fitScale = isMermaid
+        ? Math.min((targetCanvas.width - pad * 2) / 148, (targetCanvas.height - pad * 2) / 92)
+        : 1.15;
+      if (pb) {
+        fitScale = Math.min(fitScale, (targetCanvas.width - pad * 2) / pb.width, (targetCanvas.height - pad * 2) / pb.height);
+      }
+      fish.scale = Math.max(0.35, fitScale);
+      fish.render(targetCtx, 0);
+      return true;
+    };
+
     // Render authentic fish previews onto summary canvases with bulletproof fallback icon
     hook.caughtItems.forEach((item, itemIdx) => {
       const canvas = document.getElementById(`catch-summary-canvas-${itemIdx}`);
@@ -2230,13 +2323,7 @@ export class UIManager {
             drawn = true;
           }
         } else {
-          const fish = specimen(item, canvas.width / 2, canvas.height / 2);
-          if (fish) {
-            fish.scale = 1.35;
-            fish.direction = 1;
-            fish.render(ctx, 0);
-            drawn = true;
-          }
+          drawn = drawFittedSpecimen(canvas, ctx, item, 6);
         }
       } catch (err) {
         console.warn('Error drawing catch summary specimen canvas:', err);
@@ -2247,6 +2334,23 @@ export class UIManager {
         ctx.textBaseline = 'middle';
         ctx.fillText(getSpeciesIcon(item), canvas.width / 2, canvas.height / 2);
       }
+    });
+
+    // Click-to-zoom on Dive Completed loot images with Catch Card button
+    document.querySelectorAll('.catch-item-icon.is-zoomable').forEach((iconEl) => {
+      const openZoom = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const idx = Number(iconEl.dataset.zoomIdx);
+        const targetItem = hook.caughtItems[idx];
+        if (targetItem) {
+          this.openDiveLootZoom(targetItem, hook, onContinue, storageOverflow, drawFittedSpecimen);
+        }
+      };
+      iconEl.addEventListener('click', openZoom);
+      iconEl.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') openZoom(e);
+      });
     });
 
     if (hasUnrestoredRelic) {
@@ -2469,6 +2573,130 @@ export class UIManager {
     });
   }
 
+  openDiveLootZoom(item, hook, onContinue, storageOverflow = false, drawFittedSpecimen = null) {
+    if (typeof document === 'undefined' || !document.body || !item) return;
+    document.getElementById('dive-loot-zoom-overlay')?.remove();
+
+    const isCrate = !!item.isCrate || item.category === 'crate';
+    const isRelic = !!item.isRelic || item.category === 'relic';
+    const isSafe = !!item.isSunkenSafe || item.category === 'safe' || item.id === 'sunken_safe';
+    const isFossil = item.category === 'fossil' || item.type === 'fossil';
+    const isTreasure = (item.isTreasure || item.category === 'treasure') && !isCrate && !isSafe;
+    const isFish = !isCrate && !isRelic && !isFossil && !isTreasure && !isSafe;
+    const canMakeCatchCard = Boolean(item.species || (isFish && specimen(item, 100, 100)));
+
+    const itemRarity = item.rarity || item.species?.rarity || 'common';
+    const rarityLabel = getLootRarityLabel(item);
+    const metaParts = [];
+    if (isFish) {
+      if (item.size) metaParts.push(`${item.size} cm`);
+      if (item.weight) metaParts.push(`${item.weight} kg`);
+    } else if (isCrate) {
+      metaParts.push(`Rank ${item.crateRank || 1} Supply Crate`);
+    } else if (isRelic) {
+      metaParts.push(item.restored ? 'Restored Relic' : 'Unrestored Relic');
+    } else if (isFossil) {
+      metaParts.push('Prehistoric Specimen');
+    } else if (isTreasure) {
+      metaParts.push('Sunken Treasure');
+    }
+    const lore = item.lore || item.species?.lore || (isCrate ? crateDescription(item) : '');
+
+    let stageHtml = '';
+    if (isFish || isRelic) {
+      stageHtml = `<canvas id="dive-loot-zoom-canvas" width="360" height="230"></canvas>`;
+    } else if (isCrate) {
+      stageHtml = `<img class="dive-loot-zoom-img" src="${chestThumbnail(item)}" alt="${escapeScoreboardText(item.name)}" width="216" height="180">`;
+    } else if (treasureSvg(item)) {
+      stageHtml = `<div class="dive-loot-zoom-svg">${treasureSvg(item)}</div>`;
+    } else if (isFossil) {
+      stageHtml = `<div class="dive-loot-zoom-svg">${FOSSIL_ART.boneFragment || JOURNAL_TAB_ART.fossils}</div>`;
+    } else if (isTreasure) {
+      stageHtml = `<div class="dive-loot-zoom-svg">${getTreasureArt(item) || ''}</div>`;
+    }
+
+    const overlay = document.createElement('div');
+    overlay.id = 'dive-loot-zoom-overlay';
+    overlay.className = 'dive-loot-zoom-overlay';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-label', `${item.name || 'Loot'} enlarged preview`);
+    overlay.innerHTML = `
+      <div class="dive-loot-zoom-card rarity-border-${itemRarity}">
+        <div class="dive-loot-zoom-header">
+          <div class="dive-loot-zoom-title-wrap">
+            <span class="rarity-tag rarity-${itemRarity}">${rarityLabel}</span>
+            <h3 class="dive-loot-zoom-title">${escapeScoreboardText(item.name || 'Catch')}</h3>
+          </div>
+          <button type="button" class="dive-loot-zoom-close" id="btn-dive-loot-zoom-close" aria-label="Close preview">&times;</button>
+        </div>
+        <div class="dive-loot-zoom-stage">
+          ${stageHtml}
+        </div>
+        ${metaParts.length ? `<div class="dive-loot-zoom-meta">${escapeScoreboardText(metaParts.join(' • '))}</div>` : ''}
+        ${lore ? `<p class="dive-loot-zoom-lore">${escapeScoreboardText(lore)}</p>` : ''}
+        <div class="dive-loot-zoom-actions">
+          ${canMakeCatchCard ? `<button type="button" class="btn btn-primary" id="btn-zoom-create-catch-card"><span class="catch-action-art">${MISC_ART.trophyCup}</span> Create Catch Card</button>` : ''}
+          <button type="button" class="btn btn-secondary" id="btn-zoom-done">Close</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(overlay);
+
+    const closeZoom = () => {
+      document.removeEventListener('keydown', onKeyDown);
+      overlay.remove();
+    };
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        closeZoom();
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    overlay.addEventListener('click', (e) => {
+      if (e.target === overlay) closeZoom();
+    });
+    overlay.querySelector('#btn-dive-loot-zoom-close')?.addEventListener('click', closeZoom);
+    overlay.querySelector('#btn-zoom-done')?.addEventListener('click', closeZoom);
+
+    if (canMakeCatchCard) {
+      overlay.querySelector('#btn-zoom-create-catch-card')?.addEventListener('click', () => {
+        closeZoom();
+        openCatchCard(this, item, accountManager.getCurrentUser() || 'Guest', () => this.openCatchSummary(hook, onContinue, storageOverflow));
+      });
+    }
+
+    const zoomCanvas = overlay.querySelector('#dive-loot-zoom-canvas');
+    if (zoomCanvas && typeof zoomCanvas.getContext === 'function') {
+      const zctx = zoomCanvas.getContext('2d');
+      if (zctx) {
+        zctx.clearRect(0, 0, zoomCanvas.width, zoomCanvas.height);
+        if (isRelic) {
+          const relicType = item.relicType || RELIC_TYPES.find(r => r.id === (item.relicId || item.id) || r.name === item.name);
+          if (relicType?.drawRestored) {
+            zctx.save();
+            zctx.translate(zoomCanvas.width / 2, zoomCanvas.height / 2);
+            zctx.scale(2.4, 2.4);
+            drawRelicArtifact(zctx, relicType, 0, !item.restored);
+            zctx.restore();
+          }
+        } else if (typeof drawFittedSpecimen === 'function') {
+          drawFittedSpecimen(zoomCanvas, zctx, item, 14);
+        } else {
+          const fish = specimen(item, zoomCanvas.width / 2, zoomCanvas.height / 2);
+          if (fish) {
+            fish.scale = fish.species?.shape === 'mermaid' ? 1.8 : 2.1;
+            fish.direction = 1;
+            fish.facingScale = 1;
+            fish.render(zctx, 0);
+          }
+        }
+      }
+    }
+  }
+
   // Mystery Loot Crate Unboxing Modal & Drop Preview
   // Mystery Loot Crate Unboxing Modal
   openCratesModal(crates, hook, onContinue) {
@@ -2499,6 +2727,7 @@ export class UIManager {
             ${crateArtwork(rank, currentCrate)}
           </span>
         </div>
+        <div id="crate-beat-banner" class="crate-beat-banner" aria-live="polite"></div>
 
         <!-- CS:GO Horizontal Spinning Reel Stage -->
         <div class="gacha-reel-container" id="gacha-reel-viewport">
@@ -2519,14 +2748,14 @@ export class UIManager {
 
         <div class="crate-actions">
           <button class="btn btn-primary" id="btn-crack-crate" style="padding: 12px 28px; font-size: 1.05rem; font-weight: 800; background: #eab308; color: #1e293b; border-color: #ca8a04; cursor: pointer; transition: all 0.2s ease;">
-            🔓 Unlock & Open Crate!
+            Unlatch &amp; Open Crate
           </button>
         </div>
         <details class="crate-preview"><summary>Potential rewards</summary>${crateRewardGallery(rank, this.saveSystem)}</details><details class="crate-preview crate-drop-inspect"><summary>Inspect drop table</summary><div class="crate-odds-table"><table><thead><tr><th>Reward</th><th>Chance</th><th>Gold</th><th>XP</th></tr></thead><tbody>${Object.values(preview.tables).flatMap(items=>items.map(item=>`<tr><td>${item.name}</td><td>${item.chance.toFixed(4)}%</td><td>${item.coins.toLocaleString()}</td><td>${item.xp}</td></tr>`)).join('')}</tbody></table></div></details>
       </div>
     `;
 
-    this.openModal(`🎁 Opening ${rankInfo.name}`, modalBody);
+    this.openModal(`Opening ${rankInfo.name}`, modalBody);
 
     document.getElementById('btn-inspect-crate-drops')?.addEventListener('click', () => {
       this.openCrateDropPreviewModal(rankInfo.rank, () => {
@@ -2628,7 +2857,7 @@ export class UIManager {
           }).join('');
         }
 
-        // Animate the horizontal reel
+        // Animate the horizontal reel after a short deck-opening beat (latch -> sea light -> themed flourish)
         const winner = track?.querySelector('[data-winning]');
         const cards = track?.querySelectorAll('.gacha-reel-card');
         const cardWidth = cards?.length > 1 ? cards[1].getBoundingClientRect().left - cards[0].getBoundingClientRect().left : 110;
@@ -2636,14 +2865,36 @@ export class UIManager {
         const winnerCenter = winner && track ? winner.getBoundingClientRect().left - track.getBoundingClientRect().left + winner.getBoundingClientRect().width / 2 : winningIndex * cardWidth;
         const targetScroll = winnerCenter - viewportWidth / 2;
 
+        const reducedMotion = Boolean(globalThis.__starlightSettings?.reducedMotion)
+          || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const beatBanner = document.getElementById('crate-beat-banner');
+        const seaTheme = crateSeaTheme(currentCrate, rank);
+        const material = crateMaterialKind(rank);
+        const stageEl = document.getElementById('crate-display-stage');
+        if (stageEl) {
+          stageEl.style.background = `radial-gradient(circle, ${seaTheme.beam}44 0%, rgba(15, 23, 42, 0) 70%)`;
+        }
+        const materialBeatNote = material === 'wood'
+          ? 'The latch snaps — sand and a cork bobber spill across the deck.'
+          : material === 'iron'
+          ? 'The iron clasp clinks loose in a bright shower of sparks.'
+          : material === 'celestial'
+          ? 'The seal parts and opens onto a bright star.'
+          : seaTheme.label;
+        if (beatBanner) beatBanner.textContent = materialBeatNote;
+        playCrateOpeningBeat(currentCrate, rank, iconEl || stageEl, soundManager);
+
+        let spinInterval = null;
+        const startSpin = () => {
+        if (!track?.isConnected) return;
         document.getElementById('gacha-reel-viewport')?.classList.add('crate-spinning');
         soundManager.playCast();
         let scrollPos = 0;
         let lastTickCard = -1;
         const startTime = Date.now();
-        const spinDuration = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 5400;
+        const spinDuration = reducedMotion ? 1 : 5000;
 
-        const spinInterval = setInterval(() => {
+        spinInterval = setInterval(() => {
           const elapsed = Date.now() - startTime;
           if (!track?.isConnected) { clearInterval(spinInterval); return; }
           const progress = Math.min(1, elapsed / spinDuration);
@@ -2666,7 +2917,7 @@ export class UIManager {
             clearInterval(spinInterval);
 
             document.getElementById('gacha-reel-viewport')?.classList.remove('crate-spinning');
-            playCrateCelebration(loot,rank,winner);
+            playCrateCelebration(loot, rank, winner, currentCrate);
             winner?.classList.add('gacha-winning-card');
             // Reel stopped on winner!
             const isJackpot = loot.grade === 'super_good';
@@ -2675,20 +2926,25 @@ export class UIManager {
             playTreasureCosmetic(this.saveSystem,winner||document.getElementById('crate-icon-anim'));
 
             if (descEl) descEl.style.display = 'none';
+            if (beatBanner) {
+              beatBanner.textContent = isBad
+                ? 'Brine splashes across the deck as the lid rattles wide!'
+                : seaTheme.label;
+            }
 
             let gradeTag = '';
             let borderColor = 'rgba(255, 255, 255, 0.15)';
             let bgGlow = 'rgba(15, 23, 42, 0.8)';
             if(loot.isDivine){gradeTag='<span class="crate-divine-title">DIVINE STARLIGHT</span>';borderColor='#f6df9b';bgGlow='rgba(199,170,90,.2)';}else if (isJackpot) {
-              gradeTag = '<span style="background: #eab308; color: #1e293b; font-weight: 800; padding: 4px 14px; border-radius: 999px; font-size: 0.85rem; letter-spacing: 0.5px;">⭐ SUPER GOOD LOOT! ⭐</span>';
+              gradeTag = '<span style="background: #eab308; color: #1e293b; font-weight: 800; padding: 4px 14px; border-radius: 999px; font-size: 0.85rem; letter-spacing: 0.5px;">SUPER GOOD LOOT</span>';
               borderColor = '#f59e0b';
               bgGlow = 'rgba(245, 158, 11, 0.18)';
             } else if (isBad) {
-              gradeTag = '<span style="background: #ef4444; color: #ffffff; font-weight: 800; padding: 4px 14px; border-radius: 999px; font-size: 0.85rem; letter-spacing: 0.5px;">⚠️ BUMMER! SUPER BAD LOOT!</span>';
+              gradeTag = '<span style="background: #ef4444; color: #ffffff; font-weight: 800; padding: 4px 14px; border-radius: 999px; font-size: 0.85rem; letter-spacing: 0.5px;">SEA MISCHIEF</span>';
               borderColor = '#ef4444';
               bgGlow = 'rgba(239, 68, 68, 0.18)';
             } else {
-              gradeTag = '<span style="background: #38bdf8; color: #0f172a; font-weight: 800; padding: 4px 14px; border-radius: 999px; font-size: 0.85rem; letter-spacing: 0.5px;">✨ FAIR SALVAGE</span>';
+              gradeTag = '<span style="background: #38bdf8; color: #0f172a; font-weight: 800; padding: 4px 14px; border-radius: 999px; font-size: 0.85rem; letter-spacing: 0.5px;">FAIR SALVAGE</span>';
               borderColor = '#38bdf8';
               bgGlow = 'rgba(56, 189, 248, 0.12)';
             }
@@ -2703,15 +2959,15 @@ export class UIManager {
                 <p style="margin: 0 0 14px 0; font-size: 0.88rem; color: #94a3b8; font-style: italic; line-height: 1.4;">"${loot.flavor}"</p>
                 <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; font-size: 0.95rem; font-weight: 700;">
                   <span style="background: rgba(16, 185, 129, 0.15); border: 1px solid ${loot.coins >= 0 ? '#4ade80' : '#ef4444'}; color: ${loot.coins >= 0 ? '#4ade80' : '#ef4444'}; padding: 4px 12px; border-radius: 999px;">
-                    ${loot.coins >= 0 ? `+${loot.coins.toLocaleString()}` : `-${Math.abs(loot.coins)}`} Coins ${loot.gems ? ` · 💎 +${loot.gems}` : ''}
+                    ${loot.coins >= 0 ? `+${loot.coins.toLocaleString()}` : `-${Math.abs(loot.coins)}`} Coins ${loot.gems ? ` · +${loot.gems} Gems` : ''}
                   </span>
                   <span style="background: rgba(56, 189, 248, 0.15); border: 1px solid #38bdf8; color: #38bdf8; padding: 4px 12px; border-radius: 999px;">
                     +${loot.xp} XP
                   </span>
-                  ${loot.bonusBuff ? `<span style="background: rgba(250, 204, 21, 0.18); border: 1px solid #fde047; color: #fef08a; padding: 4px 12px; border-radius: 999px;">⏱️ ${loot.bonusBuff.label} Activated!</span>` : ''}
-                  ${loot.bonusBobber ? `<span style="background: rgba(234, 179, 8, 0.15); border: 1px solid #facc15; color: #fde047; padding: 4px 12px; border-radius: 999px;">🎣 Unlocked ${loot.bonusBobber.name}!</span>` : ''}
-                  ${loot.bonusFossil ? `<span style="background: rgba(168, 85, 247, 0.15); border: 1px solid #c084fc; color: #e9d5ff; padding: 4px 12px; border-radius: 999px;">🏛️ Museum: ${loot.bonusFossil.name}!</span>` : ''}
-                  ${loot.bonusSkeleton ? `<span style="background: rgba(249, 115, 22, 0.15); border: 1px solid #fb923c; color: #fed7aa; padding: 4px 12px; border-radius: 999px;">🦴 +1 ${loot.bonusSkeleton.name}!</span>` : ''}
+                  ${loot.bonusBuff ? `<span style="background: rgba(250, 204, 21, 0.18); border: 1px solid #fde047; color: #fef08a; padding: 4px 12px; border-radius: 999px;">${loot.bonusBuff.label} Activated</span>` : ''}
+                  ${loot.bonusBobber ? `<span style="background: rgba(234, 179, 8, 0.15); border: 1px solid #facc15; color: #fde047; padding: 4px 12px; border-radius: 999px;">Unlocked ${loot.bonusBobber.name}</span>` : ''}
+                  ${loot.bonusFossil ? `<span style="background: rgba(168, 85, 247, 0.15); border: 1px solid #c084fc; color: #e9d5ff; padding: 4px 12px; border-radius: 999px;">Fossil: ${loot.bonusFossil.name}</span>` : ''}
+                  ${loot.bonusSkeleton ? `<span style="background: rgba(249, 115, 22, 0.15); border: 1px solid #fb923c; color: #fed7aa; padding: 4px 12px; border-radius: 999px;">+1 ${loot.bonusSkeleton.name}</span>` : ''}
                 </div>
               </div>
             `;
@@ -2720,18 +2976,18 @@ export class UIManager {
             // Next button
             if (crates.length > 0) {
               crackBtn.disabled = false;
-              crackBtn.textContent = `Open Next Crate (${crates.length} Remaining) 🎁`;
+              crackBtn.textContent = `Open Next Crate (${crates.length} Remaining)`;
               crackBtn.onclick = () => {
                 this.openCratesModal(crates, hook, onContinue);
               };
             } else {
               crackBtn.disabled = false;
-              crackBtn.textContent = 'Continue ⛵';
+              crackBtn.textContent = 'Continue';
               crackBtn.onclick = () => {
                 this._currentCrateContext = null;
                 this.updateHUD?.();
                 if (loot && Number.isFinite(loot.coins)) {
-                  this.showToast(`🎁 Claimed crate reward: ${loot.coins >= 0 ? `+$${loot.coins.toLocaleString()}` : `-$${Math.abs(loot.coins)}`} Gold!`);
+                  this.showToast(`Claimed crate reward: ${loot.coins >= 0 ? `+$${loot.coins.toLocaleString()}` : `-$${Math.abs(loot.coins)}`} Gold`);
                 }
                 if (hook) this.openCatchSummary(hook, onContinue);
                 else this.openInventory();
@@ -2739,7 +2995,14 @@ export class UIManager {
             }
           }
         }, 16);
-        this._activeModalCleanup = () => {clearInterval(spinInterval);stopCrateCelebration();};
+        };
+        const beatTimer = reducedMotion ? null : setTimeout(startSpin, 620);
+        if (reducedMotion) startSpin();
+        this._activeModalCleanup = () => {
+          if (beatTimer) clearTimeout(beatTimer);
+          if (spinInterval) clearInterval(spinInterval);
+          stopCrateCelebration();
+        };
       };
     }
   }
@@ -4664,34 +4927,24 @@ export class UIManager {
       storeSection.innerHTML = `
         <div class="crates-store-banner">
           <div class="crates-banner-info">
-            <span class="crates-banner-icon">🎁</span>
+            <span class="crates-banner-icon"><img class="chest-small-art" src="${chestThumbnail({ rank: 4, isCrate: true, crateRank: 4 })}" alt="" width="44" height="36"></span>
             <div>
-              <h4 style="margin:0 0 4px 0; color:#f8fafc; font-size:1.05rem;">Deepsea Mystery Supply Crates</h4>
-              <p style="margin:0; font-size:0.82rem; color:#94a3b8;">Dredge up valuable gold, high-grade tackle, rare curios, or ancient fossils!</p>
+              <h4 style="margin:0 0 4px 0; color:#f8fafc; font-size:1.05rem;">Your Sealed Crate Vault</h4>
+              <p style="margin:0; font-size:0.82rem; color:#94a3b8;">Unbox sealed crates dredged from the deep below, or visit the Starlight Emporium for Mystery &amp; Supply Crates.</p>
             </div>
           </div>
-          <div class="crates-gem-pill">
-            <span>💎 Your Gems:</span>
-            <strong style="color:#67e8f9; font-size:1.05rem;">${(this.saveSystem.data.gems || 0).toLocaleString()}</strong>
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <div class="crates-gem-pill">
+              <span>◈ Your Gems:</span>
+              <strong style="color:#67e8f9; font-size:1.05rem;">${(this.saveSystem.getGemBalance?.() ?? this.saveSystem.data.gems ?? 0).toLocaleString()}</strong>
+            </div>
+            <button type="button" class="btn btn-buy" id="btn-inv-visit-emporium-crates">Mystery Crates Shop ↗</button>
           </div>
         </div>
       `;
-      const shop = document.createElement('div');
-      shop.className = 'crate-purchase-grid';
-      CRATE_RANKS.forEach(crate => {
-        const button = document.createElement('button');
-        button.className = 'btn btn-secondary crate-store-buy-btn';
-        button.innerHTML = `
-          <div class="crate-btn-icon">${crate.icon || '📦'}</div>
-          <div class="crate-btn-meta">
-            <span class="crate-btn-name">${crate.name}</span>
-            <span class="crate-btn-price">💎 ${CRATE_GEM_PRICES[crate.rank]} Gems</span>
-          </div>
-        `;
-        button.onclick = async () => { button.disabled = true; if (await premiumPurchase(this, { kind: 'crate', rank: crate.rank })) this.openInventory('crates'); else button.disabled = false; };
-        shop.appendChild(button);
+      storeSection.querySelector('#btn-inv-visit-emporium-crates')?.addEventListener('click', () => {
+        this.saveSystem.gemShop?.open('crates');
       });
-      storeSection.appendChild(shop);
       body?.prepend(storeSection);
     }
     document.querySelectorAll('.btn-inv-open-crate').forEach(button => {
@@ -4931,7 +5184,7 @@ export class UIManager {
           if (liveFish) {
             let animHandle = null;
             const animateSpecimen = () => {
-              if (this.activeModal !== 'inspectItem' || !document.getElementById('inspect-specimen-canvas')) {
+              if (this.activeModal !== 'inspectItem' || !canvas.isConnected) {
                 if (animHandle) cancelAnimationFrame(animHandle);
                 return;
               }
@@ -4947,6 +5200,10 @@ export class UIManager {
               liveFish.y = 70;
               liveFish.render(ctx, 0);
               animHandle = requestAnimationFrame(animateSpecimen);
+            };
+            this._activeModalCleanup = () => {
+              if (animHandle) cancelAnimationFrame(animHandle);
+              animHandle = null;
             };
             animateSpecimen();
           }

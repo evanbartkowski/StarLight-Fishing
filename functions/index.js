@@ -5,7 +5,8 @@ import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 import { getAuth } from 'firebase-admin/auth';
 import Stripe from 'stripe';
 import { checkoutInput, fulfillCheckout } from './checkout.js';
-import { readShop, createShopCheckout, fulfillShopCheckout, claimShopRewards, purchaseStyles, claimDailyShopGift } from './gemShop.js';
+import { readShop, createShopCheckout, fulfillShopCheckout, claimShopRewards, purchaseStyles, claimDailyShopGift, claimMonthlyGemPass } from './gemShop.js';
+import { openEmporiumCrate as resolveEmporiumCrate } from './emporiumCrates.js';
 import { onDocumentCreated, onDocumentWritten } from 'firebase-functions/v2/firestore';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { pruneFleetMessages } from './chatRetention.js';
@@ -48,6 +49,14 @@ export const buyGemStyles = onCall(options, async request => {
 export const claimGemShopGift = onCall(options, async request => {
   const uid=shopUid(request);
   try{return await claimDailyShopGift(getFirestore(),uid,request.data,FieldValue);}catch(error){throw shopError(error);}
+});
+export const claimGemPassDaily = onCall(options, async request => {
+  const uid = shopUid(request);
+  try { return await claimMonthlyGemPass(getFirestore(), uid, request.data, FieldValue); } catch (error) { throw shopError(error); }
+});
+export const openEmporiumCrate = onCall(options, async request => {
+  const uid = shopUid(request);
+  try { return await resolveEmporiumCrate(getFirestore(), uid, request.data, FieldValue); } catch (error) { throw shopError(error); }
 });
 
 export const serverClock = onCall(options, () => ({ now: Date.now() }));

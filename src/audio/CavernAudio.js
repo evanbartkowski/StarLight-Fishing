@@ -91,9 +91,9 @@ const CAVE_WORLD_DUCK_FLOOR = 0.2;
 
 function fadeCaveMusicTo(sound, audio, targetVol, durationMs, pauseOnZero = false) {
   if (!audio) return;
-  if (sound._caveMusicFade && typeof cancelAnimationFrame === 'function') {
-    cancelAnimationFrame(sound._caveMusicFade);
-    sound._caveMusicFade = null;
+  if (audio._caveFadeRaf && typeof cancelAnimationFrame === 'function') {
+    cancelAnimationFrame(audio._caveFadeRaf);
+    audio._caveFadeRaf = null;
   }
   if (typeof window === 'undefined' || typeof requestAnimationFrame !== 'function' || durationMs <= 0) {
     audio.volume = targetVol;
@@ -111,13 +111,13 @@ function fadeCaveMusicTo(sound, audio, targetVol, durationMs, pauseOnZero = fals
     const liveTarget = (sound.isMuted || sound.isSanctuaryActive || sound.isEndgameActive || sound.activeStation) ? 0 : targetVol;
     audio.volume = Math.max(0, Math.min(1, startVol + (liveTarget - startVol) * ease));
     if (p < 1) {
-      sound._caveMusicFade = requestAnimationFrame(tick);
+      audio._caveFadeRaf = requestAnimationFrame(tick);
     } else {
-      sound._caveMusicFade = null;
+      audio._caveFadeRaf = null;
       if (pauseOnZero && liveTarget <= 0.001) audio.pause?.();
     }
   };
-  sound._caveMusicFade = requestAnimationFrame(tick);
+  audio._caveFadeRaf = requestAnimationFrame(tick);
 }
 
 function fadeWorldDuckTo(sound, targetDuck, durationMs) {

@@ -1078,7 +1078,10 @@ export class OceanWorld {
     if (this.entities.hazards.some(h => h.expired)) {
       this.entities.hazards = this.entities.hazards.filter(h => !h.expired);
     }
-    this.entities.treasures.forEach((treasure) => treasure.update(dt, this.worldWidth, hook));
+    this.entities.treasures.forEach((treasure) => treasure.update(dt, this.worldWidth, hook, particles, soundManager));
+    if (this.entities.treasures.some(t => t.mimicState === 'GONE')) {
+      this.entities.treasures = this.entities.treasures.filter(t => t.mimicState !== 'GONE');
+    }
     this.entities.flora?.forEach((flora) => flora.update(dt));
     this.caverns.update(dt, hook, particles);
     this.coralReefs.update(dt, hook, particles);
@@ -1291,10 +1294,12 @@ export class OceanWorld {
         ctx.closePath();
         ctx.fill();
 
-        // Glowing molten crater rim
+        // Glowing molten crater rim (layered glow avoids shadowBlur overhead)
+        ctx.fillStyle = 'rgba(239, 68, 68, 0.28)';
+        ctx.beginPath();
+        ctx.ellipse(v.x, vY - v.h, v.cr + 4, 8, 0, 0, Math.PI * 2);
+        ctx.fill();
         ctx.fillStyle = '#f3412c';
-        ctx.shadowColor = '#ef4444';
-        ctx.shadowBlur = 8;
         ctx.beginPath();
         ctx.ellipse(v.x, vY - v.h, v.cr, 5, 0, 0, Math.PI * 2);
         ctx.fill();
@@ -1311,8 +1316,6 @@ export class OceanWorld {
         // Erupting lava burst fountains
         if (eruptPower > 0.05) {
           ctx.fillStyle = '#ff4d31';
-          ctx.shadowColor = '#ffb45c';
-          ctx.shadowBlur = 12;
           for (let p = 0; p < 7; p++) {
             const spread = (p - 3) * (v.cr * 0.45);
             const burstH = eruptPower * (v.h * 0.85 + (p % 3) * 15);
@@ -1359,8 +1362,6 @@ export class OceanWorld {
         const emberY = (this.surfaceY - 20) - ((this.waveTimer * 30 + seed * 23) % (skyHeight + 40)) - cameraY;
         const alpha = .18 + .12 * Math.sin(this.waveTimer * .35 + seed);
         ctx.fillStyle = i % 2 === 0 ? `rgba(255, 89, 56, ${alpha})` : `rgba(255, 196, 120, ${alpha})`;
-        ctx.shadowColor = '#f3412c';
-        ctx.shadowBlur = 4;
         ctx.beginPath();
         ctx.arc(emberX, emberY, 2 + (i % 3), 0, Math.PI * 2);
         ctx.fill();
@@ -1783,12 +1784,9 @@ export class OceanWorld {
     // Ancient glowing Orichalcum Atlantean inscription / runes on the frieze
     const runePulse = 0.6 + 0.4 * Math.sin(t * 2.2);
     ctx.fillStyle = `rgba(250, 204, 21, ${runePulse})`;
-    ctx.shadowColor = '#2dd4bf';
-    ctx.shadowBlur = 8 * runePulse;
     ctx.fillRect(-28, -archH - 14, 8, 3.5);
     ctx.fillRect(-14, -archH - 15, 6, 5);
     ctx.fillRect(-2, -archH - 14, 10, 3.5);
-    ctx.shadowBlur = 0;
 
     // Hanging ivy & sea vines drooping from the ruined archway
     ctx.strokeStyle = '#047857';
@@ -1812,8 +1810,6 @@ export class OceanWorld {
       const my = (this.surfaceY - 10) - ((t * 22 + seed * 23) % (skyHeight + 30)) - cameraY;
       const alpha = 0.35 + 0.45 * Math.sin(t * 2.8 + seed);
       ctx.fillStyle = m % 2 === 0 ? `rgba(45, 212, 191, ${alpha})` : `rgba(251, 191, 36, ${alpha})`;
-      ctx.shadowColor = '#2dd4bf';
-      ctx.shadowBlur = 6;
       ctx.beginPath();
       ctx.arc(mx, my, 2 + (m % 2), 0, Math.PI * 2);
       ctx.fill();
@@ -2280,25 +2276,23 @@ export class OceanWorld {
         const sy = Math.sin(spiralAng) * (sr * 0.30);
         const sHue = (t * 90 + s * 45) % 360;
         ctx.fillStyle = `hsl(${sHue}, 100%, 82%)`;
-        ctx.shadowColor = `hsl(${sHue}, 100%, 70%)`;
-        ctx.shadowBlur = 6;
         ctx.beginPath();
         ctx.arc(sx, sy, 2.0, 0, Math.PI * 2);
         ctx.fill();
-        ctx.shadowBlur = 0;
       }
       ctx.restore();
 
-      // 1d. Event Horizon & Photon Sphere
-      // Searing photon ring orbit (1.5 Rs)
+      // 1d. Event Horizon & Photon Sphere (layered halo replaces shadowBlur)
+      ctx.strokeStyle = `hsla(${(t * 80) % 360}, 100%, 75%, 0.35)`;
+      ctx.lineWidth = 6.0;
+      ctx.beginPath();
+      ctx.arc(0, 0, 22, 0, Math.PI * 2);
+      ctx.stroke();
       ctx.strokeStyle = '#ffffff';
-      ctx.shadowColor = `hsla(${(t * 80) % 360}, 100%, 75%, 0.9)`;
-      ctx.shadowBlur = 12;
       ctx.lineWidth = 2.0;
       ctx.beginPath();
       ctx.arc(0, 0, 22, 0, Math.PI * 2);
       ctx.stroke();
-      ctx.shadowBlur = 0;
 
       // Deep obsidian void shadow
       const voidGrad = ctx.createRadialGradient(0, 0, 10, 0, 0, 21);
