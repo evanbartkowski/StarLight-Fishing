@@ -56,46 +56,52 @@ export class SoundManager {
     this.underwaterMusic.loop = false;
 
     // Realm 1 (Dawnkissed Shores) alternates between its main theme and the former Divine Aether Sea song in a loop
-    this.underwaterMusic.addEventListener?.('ended', () => {
-      if (this.currentSeaId === 1 && this.currentMusicMode === 'underwater' && !this.isMuted && !this.activeStation && !this.isSanctuaryActive) {
-        const curSrc = this.underwaterMusic.src || '';
-        const nextSrc = curSrc.includes('faespencer-island-heartbeat-211013.mp3')
-          ? '/sprites/oceanmusic2.mp3'
-          : '/music/faespencer-island-heartbeat-211013.mp3';
-        this.underwaterMusic.src = nextSrc;
-        this.underwaterMusic.currentTime = 0;
-        this.applyVolumes();
-        this.underwaterMusic.play?.()?.catch?.(() => {});
-      }
-    });
-    this.surfaceMusic.addEventListener?.('ended', () => {
-      if (this.currentSeaId === 1 && this.currentMusicMode === 'surface' && !this.isMuted && !this.activeStation && !this.isSanctuaryActive) {
-        const curSrc = this.surfaceMusic.src || '';
-        const nextSrc = curSrc.includes('faespencer-island-heartbeat-211013.mp3')
-          ? '/sprites/seamusic.mp3'
-          : '/music/faespencer-island-heartbeat-211013.mp3';
-        this.surfaceMusic.src = nextSrc;
-        this.surfaceMusic.currentTime = 0;
-        this.applyVolumes();
-        this.surfaceMusic.play?.()?.catch?.(() => {});
-      }
-    });
-    this.underwaterMusic.addEventListener?.('error', () => {
-      if (this.currentSeaId === 1 && this.currentMusicMode === 'underwater' && !this.isMuted && !this.activeStation && !this.isSanctuaryActive) {
-        try {
-          this.underwaterMusic.src = '/sprites/oceanmusic2.mp3';
-          this.underwaterMusic.load?.();
-          this.underwaterMusic.play?.()?.catch?.(() => {});
-        } catch (_) {}
-      }
-    });
+    const attachRealm1Loop = (track, primarySrc, altSrc, modeName) => {
+      if (!track) return;
+      track._isPlaylistTrack = true;
+      const advance = () => {
+        if (this.currentSeaId !== 1 || this.currentMusicMode !== modeName || this.activeStation || this.isSanctuaryActive || this.isEndgameActive) return;
+        const curSrc = track.src || '';
+        const nextSrc = curSrc.includes('faespencer-island-heartbeat-211013.mp3') ? primarySrc : altSrc;
+        this._swapAndPlayTrack(track, nextSrc, modeName);
+      };
+      track._advanceTrack = advance;
+      track.addEventListener?.('ended', advance);
+      track.addEventListener?.('error', () => {
+        if (this.currentSeaId !== 1 || this.currentMusicMode !== modeName || this.activeStation || this.isSanctuaryActive || this.isEndgameActive) return;
+        if ((track.src || '').includes(altSrc)) {
+          this._swapAndPlayTrack(track, primarySrc, modeName);
+        }
+      });
+      track.addEventListener?.('stalled', () => {
+        if (this.currentSeaId === 1 && this.currentMusicMode === modeName && !this.isMuted && !this.activeStation && !this.isSanctuaryActive && !this.isEndgameActive) {
+          this._recoverStalledTrack(track, modeName);
+        }
+      });
+    };
+    attachRealm1Loop(this.underwaterMusic, '/sprites/oceanmusic2.mp3', '/music/faespencer-island-heartbeat-211013.mp3', 'underwater');
+    attachRealm1Loop(this.surfaceMusic, '/sprites/seamusic.mp3', '/music/faespencer-island-heartbeat-211013.mp3', 'surface');
 
     this.currentMusicMode = null; // 'surface' | 'underwater' | 'none'
     this.initialized = false;
+    this._fadeInterval = null;
+    this._musicFade = null;
 
-    // Ambient procedural noise nodes
+    // Independent Web Audio channel buses (environmental ambience stays isolated from music/SFX)
+    this.ambienceChannel = null;
+    this.sfxChannel = null;
     this.ambientRainGain = null;
     this.ambientSurfGain = null;
+
+    if (typeof document !== 'undefined' && !this._visibilityResumeBound) {
+      this._visibilityResumeBound = true;
+      document.addEventListener?.('visibilitychange', () => {
+        if (!document.hidden) {
+          this.unlockActiveMusicOnGesture();
+          this.keepAliveMusic();
+        }
+      });
+    }
 
     // Coastal Radio & procedural stations
     this.activeStation = null;
@@ -299,6 +305,54 @@ export class SoundManager {
     updateCaveVolume(this);
   }
 
+  _swapAndPlayTrack(audio, nextSrc, mode = this.currentMusicMode || 'surface') {
+    if (!audio || !nextSrc) return;
+    try {
+      const sameSrc = (audio.src || '').endsWith(nextSrc) || audio.src === nextSrc;
+      if (!sameSrc) {
+        audio.src = nextSrc;
+        audio.preload = 'auto';
+        audio.load?.();
+      } else {
+        audio.currentTime = 0;
+      }
+    } catch (_) {}
+    audio._watchdogTime = 0;
+    audio._watchdogCheckedAt = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    this.applyVolumes();
+    if (!this.isMuted) {
+      const p = audio.play?.();
+      if (p && typeof p.catch === 'function') {
+        p.catch(() => { this._pendingTrackToResume = audio; });
+      }
+    }
+  }
+
+  _recoverStalledTrack(track, mode = this.currentMusicMode || 'surface') {
+    if (!track || this.isMuted || this.activeStation || this.isSanctuaryActive || this.isEndgameActive) return;
+    const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    if (track._lastRecoverAt && now - track._lastRecoverAt < 3500) return;
+    track._lastRecoverAt = now;
+    try {
+      if (track.ended || (!track.loop && Number.isFinite(track.duration) && track.duration > 1 && track.currentTime >= track.duration - 0.15)) {
+        if (typeof track._advanceTrack === 'function') {
+          track._advanceTrack();
+          return;
+        }
+        track.currentTime = 0;
+      } else if (track.readyState === 0 || (track.error && track.src)) {
+        const resumeAt = Number.isFinite(track.currentTime) ? track.currentTime : 0;
+        track.load?.();
+        if (resumeAt > 0.5 && track.readyState >= 1) track.currentTime = resumeAt;
+      }
+      this.applyVolumes();
+      const p = track.play?.();
+      if (p && typeof p.catch === 'function') {
+        p.catch(() => { this._pendingTrackToResume = track; });
+      }
+    } catch (_) {}
+  }
+
   getTrackForMode(seaId, mode) {
     const id = Number(seaId) || 1;
     const isUnderwater = mode === 'underwater';
@@ -323,57 +377,57 @@ export class SoundManager {
         6: '/music/desifreemusic-ocean-documentary-background-music-with-calm-cinematic-ambience-569283.mp3',
         7: '/music/alexrockbeat-angel-595640.mp3',
       };
+      const modeName = isUnderwater ? 'underwater' : 'surface';
       const primarySrc = isUnderwater ? (fishingTracks[id] || '/music/alexrockbeat-angel-595640.mp3') : (surfaceTracks[id] || '/music/aquarain.mp3');
       const audio = createAudioElement(primarySrc);
-      // Multi-track realms (Realm 2, 5, and Realm 7 surface & fishing) loop by alternating between playlist tracks
-      audio.loop = id !== 2 && id !== 5 && id !== 7;
+      const isMultiTrack = id === 2 || id === 5 || id === 7;
+      // Multi-track realms (Realm 2, 5, and Realm 7 surface & fishing) alternate between playlist tracks; all others loop natively
+      audio.loop = !isMultiTrack;
       audio.preload = 'none';
-      audio.addEventListener?.('error', () => {
-        console.warn(`[SoundManager] Audio load error on track: ${primarySrc}`);
-      });
+      audio._isPlaylistTrack = isMultiTrack;
       const advanceMultiTrack = () => {
-        if (this.currentMusicMode === (isUnderwater ? 'underwater' : 'surface') && this.currentSeaId === id && !this.isMuted && !this.activeStation && !this.isSanctuaryActive) {
-          if (id === 2) {
-            const curSrc = audio.src || '';
-            audio.src = curSrc.includes('realm2-second-song.mp3')
-              ? primarySrc
-              : '/music/realm2-second-song.mp3';
-            audio.load?.();
-            this.applyVolumes();
-          } else if (id === 5) {
-            const curSrc = audio.src || '';
-            audio.src = curSrc.includes('aether-ethereal-1.mp3')
-              ? '/music/aether-ethereal-2.mp3'
-              : '/music/aether-ethereal-1.mp3';
-            audio.load?.();
-            this.applyVolumes();
-          } else if (id === 7) {
-            if (isUnderwater) {
-              // Only alexrockbeat-angel and deltax music angel play while fishing in Eternal Horizon
-              const curSrc = audio.src || '';
-              audio.src = (curSrc.includes('alexrockbeat') || curSrc.includes('595640'))
-                ? '/music/deltax-music-angel-love-539731.mp3'
-                : '/music/alexrockbeat-angel-595640.mp3';
-            } else {
-              // Surface: loop through angel songs (Angel Spirit -> Angel Choir)
-              const curSrc = audio.src || '';
-              audio.src = (curSrc.includes('angel-spirit') || curSrc.includes('450168'))
-                ? '/music/juliush-ambient-christmas-angel-choir-9293.mp3'
-                : '/music/megisss-epic-angel-spirit-450168.mp3';
-            }
-            audio.load?.();
-            this.applyVolumes();
-          }
-          const p = audio.play?.();
-          if (p && typeof p.catch === 'function') {
-            p.catch(() => { this._pendingTrackToResume = audio; });
+        if (this.currentMusicMode !== modeName || this.currentSeaId !== id || this.activeStation || this.isSanctuaryActive || this.isEndgameActive) return;
+        let nextSrc = primarySrc;
+        if (id === 2) {
+          const curSrc = audio.src || '';
+          nextSrc = curSrc.includes('realm2-second-song.mp3') ? primarySrc : '/music/realm2-second-song.mp3';
+        } else if (id === 5) {
+          const curSrc = audio.src || '';
+          nextSrc = curSrc.includes('aether-ethereal-1.mp3') ? '/music/aether-ethereal-2.mp3' : '/music/aether-ethereal-1.mp3';
+        } else if (id === 7) {
+          const curSrc = audio.src || '';
+          if (isUnderwater) {
+            nextSrc = (curSrc.includes('alexrockbeat') || curSrc.includes('595640'))
+              ? '/music/deltax-music-angel-love-539731.mp3'
+              : '/music/alexrockbeat-angel-595640.mp3';
+          } else {
+            nextSrc = (curSrc.includes('angel-spirit') || curSrc.includes('450168'))
+              ? '/music/juliush-ambient-christmas-angel-choir-9293.mp3'
+              : '/music/megisss-epic-angel-spirit-450168.mp3';
           }
         }
+        this._swapAndPlayTrack(audio, nextSrc, modeName);
       };
-      // Multi-track realms alternate through their songs on ended
-      if (id === 2 || id === 5 || id === 7) {
+      if (isMultiTrack) {
+        audio._advanceTrack = advanceMultiTrack;
         audio.addEventListener?.('ended', advanceMultiTrack);
       }
+      audio.addEventListener?.('error', () => {
+        console.warn(`[SoundManager] Audio load error on track: ${audio.src || primarySrc}`);
+        if (this.currentMusicMode === modeName && this.currentSeaId === id && !this.activeStation && !this.isSanctuaryActive && !this.isEndgameActive) {
+          if ((audio.src || '') !== primarySrc) {
+            this._swapAndPlayTrack(audio, primarySrc, modeName);
+          } else {
+            audio.loop = true;
+            this._recoverStalledTrack(audio, modeName);
+          }
+        }
+      });
+      audio.addEventListener?.('stalled', () => {
+        if (this.currentMusicMode === modeName && this.currentSeaId === id && !this.isMuted && !this.activeStation && !this.isSanctuaryActive && !this.isEndgameActive) {
+          this._recoverStalledTrack(audio, modeName);
+        }
+      });
       // Realm 5 (Divine Aether Sea) tracks have silent fade-out tails; hand off before dead air
       if (id === 5) {
         let swappingTail = false;
@@ -420,10 +474,12 @@ export class SoundManager {
     if(!track||!['surface','underwater'].includes(mode)||typeof window==='undefined'){this.setMusicMode('none');return;}
     const from=this._musicFade?.track===track?this._musicFade.level:1;
     clearInterval(this._fadeInterval);const start=performance.now();this._musicFade={track,level:from,mode,sea:this.currentSeaId,station:this.activeStation};
+    this._fadeIntervalStartedAt=start;
     this._fadeInterval=setInterval(()=>{
+      if(this.currentMusicMode!==mode){clearInterval(this._fadeInterval);this._fadeInterval=null;if(this._musicFade?.track===track)this._musicFade=null;return;}
       const progress=Math.min(1,(performance.now()-start)/duration);
       this._musicFade.level=from*(1-progress*progress*(3-2*progress));this.applyVolumes();
-      if(progress===1||this.currentMusicMode!==mode){clearInterval(this._fadeInterval);this._fadeInterval=null;this.setMusicMode('none');this._musicFade=null;}
+      if(progress===1){clearInterval(this._fadeInterval);this._fadeInterval=null;this.setMusicMode('none');this._musicFade=null;}
     },25);
   }
 
@@ -431,6 +487,7 @@ export class SoundManager {
     const mode=this.currentMusicMode,track=this.radioTrack||this.getTrackForMode(this.currentSeaId,mode);
     if(!track||!['surface','underwater'].includes(mode)||typeof window==='undefined')return;
     clearInterval(this._fadeInterval);const start=performance.now();this._musicFade={track,level:0,mode,sea:this.currentSeaId,station:this.activeStation};track.volume=0;
+    this._fadeIntervalStartedAt=start;
     this._fadeInterval=setInterval(()=>{
       const progress=Math.min(1,(performance.now()-start)/duration);
       this._musicFade.level=progress*progress*(3-2*progress);this.applyVolumes();
@@ -483,20 +540,27 @@ export class SoundManager {
     const duration = 1200;
     const startFromVol = fromTrack.volume || 0;
     const targetSeaId = Number(seaId) || 1;
+    this._fadeIntervalStartedAt = startTime;
 
     this._fadeInterval = setInterval(() => {
-      if (this.isEndgameActive || this.currentMusicMode !== toMode || this.currentSeaId !== targetSeaId) {
+      if (this.isEndgameActive || this.isSanctuaryActive || this.activeStation || this.currentMusicMode !== toMode || this.currentSeaId !== targetSeaId) {
         clearInterval(this._fadeInterval);
         this._fadeInterval = null;
+        if (!this.isEndgameActive && !this.isSanctuaryActive) {
+          fromTrack.pause?.();
+          this.applyVolumes();
+        }
         return;
       }
       const elapsed = performance.now() - startTime;
       const progress = Math.min(1, elapsed / duration);
       const ease = 0.5 - 0.5 * Math.cos(progress * Math.PI);
+      const liveDuck = typeof this._caveWorldDuck === 'number' ? this._caveWorldDuck : (this.caveActive ? 0.16 : 1);
+      const liveTarget = this.isMuted ? 0 : Math.max(0, Math.min(1, this.musicVolume * liveDuck * this.getTrackScale(toTrack.src, toMode)));
 
       if (!this.isMuted) {
         fromTrack.volume = Math.max(0, startFromVol * (1 - ease));
-        toTrack.volume = targetVol * ease;
+        toTrack.volume = liveTarget * ease;
       }
 
       if (progress >= 1) {
@@ -504,7 +568,7 @@ export class SoundManager {
         this._fadeInterval = null;
         fromTrack.pause?.();
         if (!this.isMuted) {
-          toTrack.volume = targetVol;
+          toTrack.volume = liveTarget;
           if (toTrack.paused && !this.activeStation) {
             toTrack.play?.()?.catch?.(() => {});
           }
@@ -514,30 +578,63 @@ export class SoundManager {
   }
 
   keepAliveMusic() {
-    if(this.currentMusicMode==='menu'){this.menuMusic.resume();return;}
-    if(this.isSanctuaryActive)return;
+    if (this.currentMusicMode === 'menu') { this.menuMusic.resume(); return; }
+    if (this.isSanctuaryActive) return;
     if (this.isEndgameActive) return;
-    if (this._fadeInterval) return;
-    if (this.isMuted || this.activeStation) return;
+    const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    if (this._fadeInterval) {
+      if (this._fadeIntervalStartedAt && now - this._fadeIntervalStartedAt > 12000 && !this._musicFade) {
+        clearInterval(this._fadeInterval);
+        this._fadeInterval = null;
+      } else {
+        return;
+      }
+    }
+    if (!this.caveActive && typeof this._caveWorldDuck === 'number' && this._caveWorldDuck < 1 && !this._caveDuckFade) {
+      this._caveWorldDuck = 1;
+      this.applyVolumes();
+    }
+    if (this.isMuted) return;
+    if (this.activeStation) {
+      if (this.radioTrack && this.radioTrack.paused) {
+        this.radioTrack.volume = Math.max(0, Math.min(1, this.musicVolume * this.getTrackScale(this.radioTrack.src, 'surface')));
+        this.radioTrack.play?.()?.catch?.(() => {});
+      }
+      return;
+    }
     const mode = this.currentMusicMode || 'surface';
     if (mode === 'underwater' || mode === 'surface') {
       const track = this.getTrackForMode(this.currentSeaId, mode);
       if (!track) return;
       const caveDuck = typeof this._caveWorldDuck === 'number' ? this._caveWorldDuck : (this.caveActive ? 0.16 : 1);
       const vol = Math.max(0, Math.min(1, this.musicVolume * caveDuck * this.getTrackScale(track?.src, mode)));
+      const atEnd = Boolean(track.ended || (!track.loop && Number.isFinite(track.duration) && track.duration > 1 && track.currentTime >= track.duration - 0.15));
+      if (atEnd) {
+        if (typeof track._advanceTrack === 'function') track._advanceTrack();
+        else { track.currentTime = 0; track.volume = vol; track.play?.()?.catch?.(() => {}); }
+        return;
+      }
       if (track.paused) {
-        const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
         if (!this._lastKeepAliveAttempt || (now - this._lastKeepAliveAttempt > 1500)) {
           this._lastKeepAliveAttempt = now;
           track.volume = vol;
           const p = track.play?.();
           if (p && typeof p.catch === 'function') {
-            p.catch((err) => {
-              this._pendingTrackToResume = track;
-            });
+            p.catch(() => { this._pendingTrackToResume = track; });
           }
         }
-      } else if (track.volume <= 0.05 && vol > 0.05) {
+        return;
+      }
+      // Extended-play stall detection: unpaused <audio> whose currentTime stopped advancing for > 5 seconds
+      const curPos = Number.isFinite(track.currentTime) ? track.currentTime : 0;
+      if (track._watchdogTime !== curPos) {
+        track._watchdogTime = curPos;
+        track._watchdogCheckedAt = now;
+      } else if (track._watchdogCheckedAt && now - track._watchdogCheckedAt > 5000 && vol > 0.01) {
+        track._watchdogCheckedAt = now;
+        this._recoverStalledTrack(track, mode);
+      }
+      if (!this._musicFade && vol > 0.01 && Math.abs((track.volume || 0) - vol) > 0.04) {
         track.volume = vol;
       }
     }
@@ -602,6 +699,11 @@ export class SoundManager {
         output[i] = (b0 + b1 + b2) * 0.08;
       }
 
+      // Dedicated environmental ambience channel bus (surf waves + rain)
+      this.ambienceChannel = ctx.createGain();
+      this.ambienceChannel.gain.setValueAtTime(1, ctx.currentTime);
+      this.ambienceChannel.connect(ctx.destination);
+
       // 1. Gentle Ocean Surf Waves (Lowpass filtered noise with LFO)
       const surfSource = ctx.createBufferSource();
       surfSource.buffer = noiseBuffer;
@@ -625,7 +727,7 @@ export class SoundManager {
 
       surfSource.connect(surfFilter);
       surfFilter.connect(this.ambientSurfGain);
-      this.ambientSurfGain.connect(ctx.destination);
+      this.ambientSurfGain.connect(this.ambienceChannel);
 
       surfSource.start();
       surfLfo.start();
@@ -645,7 +747,7 @@ export class SoundManager {
 
       rainSource.connect(rainFilter);
       rainFilter.connect(this.ambientRainGain);
-      this.ambientRainGain.connect(ctx.destination);
+      this.ambientRainGain.connect(this.ambienceChannel);
 
       rainSource.start();
     } catch (e) {
@@ -1607,6 +1709,14 @@ export class SoundManager {
     const id = Number(seaId) || 1;
     this.ensureAudio();
     const changed = this.currentSeaId !== id;
+    if (changed) {
+      if (this._fadeInterval) {
+        clearInterval(this._fadeInterval);
+        this._fadeInterval = null;
+      }
+      this._musicFade = null;
+      if (!this.caveActive) this._caveWorldDuck = 1;
+    }
     const mode = this.currentMusicMode || 'surface';
     const key = `${id}_${mode}`;
     const existingTrack = id === 1

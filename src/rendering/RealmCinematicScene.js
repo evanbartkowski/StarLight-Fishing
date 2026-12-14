@@ -10,7 +10,7 @@ const random=seed=>()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return see
 const canvas=(w,h)=>{const c=document.createElement('canvas');c.width=Math.ceil(w);c.height=Math.ceil(h);return c;};
 export const REALM_AURORA_THEMES = Object.freeze({
   1: Object.freeze({ main: [56, 214, 198], shifts: [[250, 208, 134], [251, 160, 178], [104, 232, 224]] }),   // Dawnkissed Shores: sunlit turquoise + dawn gold & rose
-  2: Object.freeze({ main: [34, 211, 238], shifts: [[52, 211, 153], [167, 139, 250], [125, 211, 252]] }),   // Stellara Expanse: biolum cyan + emerald & mystic violet
+  2: Object.freeze({ main: [34, 211, 238], shifts: [[52, 211, 153], [167, 139, 250], [125, 211, 252]] }),   // Bioluminescent Expanse: biolum cyan + emerald & mystic violet
   3: Object.freeze({ main: [152, 162, 255], shifts: [[103, 232, 249], [232, 121, 249], [254, 240, 138]] }), // Astral Shimmerfall: starlit indigo + cyan & orchid
   4: Object.freeze({ main: [36, 196, 152], shifts: [[246, 204, 96], [45, 212, 191], [153, 246, 228]] }),    // Forgotten Throne of Atlantis: royal emerald + imperial gold
   5: Object.freeze({ main: [232, 168, 252], shifts: [[147, 197, 253], [251, 207, 232], [254, 243, 199]] }), // Divine Aether Sea: celestial lilac + sky blue & blush
@@ -322,7 +322,7 @@ export class RealmCinematicScene{
     p.restore();
    }
   } else if(this.config.scene==='bioluminescence'){
-   // Stellara Expanse aurora arches & rising cyan/lavender spores
+   // Bioluminescent Expanse aurora arches & rising cyan/lavender spores
    for(let i=0;i<3;i++){
     const ay=hh*(.22+i*.16)+Math.sin(t*.28+i)*10;
     p.globalAlpha=.07+.03*Math.sin(t*.6+i);

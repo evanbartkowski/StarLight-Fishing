@@ -7,7 +7,7 @@ import { CompanionBehavior } from '../entities/CompanionBehavior.js';
 import { discoverySVG, drawCompanionAction } from '../rendering/CompanionLifeVFX.js';
 import { playCompanionCue } from '../audio/CompanionAudio.js';
 const escape = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
-const realms = ['Dawnkissed Shores','Stellara Expanse','Astral Shimmerfall','Forgotten Throne of Atlantis','Divine Aether Sea','Hellfire Abyss','Eternal Horizon'];
+const realms = ['Dawnkissed Shores','Bioluminescent Expanse','Astral Shimmerfall','Forgotten Throne of Atlantis','Divine Aether Sea','Hellfire Abyss','Eternal Horizon'];
 export function companionBenefit(state) {
   const v=companionVariant(state?.variantId), pet=v && COMPANION_SPECIES[v.speciesId];
   if(!pet)return '';

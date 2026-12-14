@@ -715,7 +715,7 @@ const ORIGINAL_SPECIES = [
   },
 
   // ==========================================
-  // SEA 2: Stellara Expanse (45 - 105m)
+  // SEA 2: Bioluminescent Expanse (45 - 105m)
   // Neon-Cyan Abyss, Glow Plankton & Jellies
   // ==========================================
   {

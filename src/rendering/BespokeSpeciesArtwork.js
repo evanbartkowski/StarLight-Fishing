@@ -47,6 +47,8 @@ export const BESPOKE_SPECIES_IDS = new Set([
   'chrono_whale',               // Chrono-Tide Whale
   'realm_7_eternity_sail_emperor', // Eternity Sail Emperor
   'realm_7_unwritten_starfish', // Unwritten Starfish
+  'realm_4_temple_bell_puffer', // Temple Bell Puffer
+  'realm_4_royal_seal_octopus', // Royal Seal Octopus
 ]);
 
 export function isBespokeSpecies(species) {
@@ -1159,6 +1161,223 @@ export function drawBespokeSpecies(ctx, species, primary, secondary, finColor, t
       ctx.beginPath();
       ctx.arc(0, 0, 2.5, 0, TAU);
       ctx.fill();
+      return true;
+    }
+
+    // 14. Temple Bell Puffer (Ornate Atlantean bronze-bell puffer with cupola crest, verdigris filigree & swaying chime-bells)
+    if (id === 'realm_4_temple_bell_puffer') {
+      const puffBreath = 1 + Math.sin(time * 2.1) * 0.045;
+      const tailFlick = Math.sin(time * 3.6) * 2.4;
+      const chimeSwing = Math.sin(time * 2.8) * 1.8;
+
+      // Ornate temple-banner tail fan
+      ctx.fillStyle = '#facc15';
+      ctx.strokeStyle = '#0f766e';
+      ctx.lineWidth = 1.05;
+      ctx.beginPath();
+      ctx.moveTo(-14, -3);
+      ctx.bezierCurveTo(-22, -10, -29, -8 + tailFlick, -26, tailFlick * 0.4);
+      ctx.bezierCurveTo(-29, 8 + tailFlick, -22, 10, -14, 3);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Tiny hanging golden temple chime bells under throat & flanks
+      for (const [bx, by, off] of [[5, 11.5, 0], [-4, 12.2, 0.8]]) {
+        ctx.save();
+        ctx.translate(bx, by);
+        ctx.rotate((chimeSwing + off) * 0.08);
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 0.95;
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 3.8); ctx.stroke();
+        ctx.fillStyle = '#fde047';
+        ctx.strokeStyle = '#92400e';
+        ctx.lineWidth = 0.7;
+        ctx.beginPath();
+        ctx.moveTo(-2.2, 7.2); ctx.quadraticCurveTo(-2.4, 3.6, 0, 3.4);
+        ctx.quadraticCurveTo(2.4, 3.6, 2.2, 7.2);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        ctx.restore();
+      }
+
+      // Sculpted bronze & seafoam-jade temple-bell dome carapace
+      ctx.save();
+      ctx.scale(1, puffBreath);
+      let bellGrad = pCol || '#14b8a6';
+      try {
+        bellGrad = ctx.createRadialGradient(4, -5, 2, 0, 0, 20);
+        bellGrad.addColorStop(0, '#fef08a');
+        bellGrad.addColorStop(0.38, '#2dd4bf');
+        bellGrad.addColorStop(0.76, '#0f766e');
+        bellGrad.addColorStop(1, '#164e63');
+      } catch { /* fallback */ }
+      ctx.fillStyle = bellGrad;
+      ctx.strokeStyle = '#083344';
+      ctx.lineWidth = 1.25;
+      ctx.beginPath();
+      ctx.moveTo(-15.5, 2);
+      ctx.bezierCurveTo(-16, -15, -3, -19.5, 9, -14.5);
+      ctx.bezierCurveTo(18.5, -10.5, 20, 4, 15.5, 10.5);
+      ctx.bezierCurveTo(8, 15.2, -9, 14.5, -15.5, 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Ornate gilded temple spire finial & Atlantean pearl orb atop dorsal crown
+      ctx.fillStyle = '#fbbf24';
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      ctx.moveTo(-4, -15.5);
+      ctx.quadraticCurveTo(1, -24.5, 6, -14.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#67e8f9';
+      ctx.beginPath(); ctx.arc(1, -23.5, 2.2, 0, TAU); ctx.fill();
+
+      // Fluted golden bronze bell rings & delicate puffer spines along rim
+      ctx.strokeStyle = 'rgba(253, 224, 71, 0.86)';
+      ctx.lineWidth = 1.15;
+      ctx.beginPath();
+      ctx.moveTo(-14, 1); ctx.quadraticCurveTo(1, -3, 16, 1.5);
+      ctx.moveTo(-11, -6.5); ctx.quadraticCurveTo(1, -10, 12.5, -5.5);
+      ctx.stroke();
+
+      // Delicate emerald-gold diamond frieze dots between bell bands
+      ctx.fillStyle = '#fef9c3';
+      for (let i = -2; i <= 2; i++) {
+        ctx.beginPath();
+        ctx.arc(i * 4.5, -3.5 + Math.abs(i) * 0.4, 1.05, 0, TAU);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // Fluttering translucent golden-teal pectoral fin
+      ctx.fillStyle = 'rgba(103, 232, 249, 0.78)';
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 0.85;
+      ctx.beginPath();
+      ctx.moveTo(2, 2.5);
+      ctx.bezierCurveTo(-4, 4.5, -5, 10.5, 1, 9.5 + tailFlick * 0.25);
+      ctx.bezierCurveTo(6.5, 8.5, 7, 4.5, 2, 2.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      drawEye(ctx, 11.2, -3.0, 2.9, '#fef08a', true);
+      // Cute sculpted puffer mouth
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath(); ctx.ellipse(17.5, 2.2, 1.4, 1.8, 0, 0, TAU); ctx.fill();
+      return true;
+    }
+
+    // 15. Royal Seal Octopus (Regal Atlantean cephalopod with domed velvet mantle, signet seal crest, trident tiara & 6 graceful sucker-lined arms)
+    if (id === 'realm_4_royal_seal_octopus') {
+      const t = time * 1.45;
+      const pulse = Math.sin(t * 1.4) * 0.9;
+
+      // 6 undulating regal tentacles flowing cleanly from collar in layered front/back pairs
+      for (let i = 0; i < 6; i++) {
+        const isFront = i >= 2 && i <= 4;
+        const baseY = -6.5 + i * 2.6;
+        const reach = 27 + (i % 2) * 5;
+        const tipWave = Math.sin(t * 1.8 + i * 0.88) * (4.2 + (i % 3) * 1.1);
+        const midWave = Math.cos(t * 1.5 + i * 0.75) * 3.0;
+        const startX = -10;
+        const endX = -10 - reach;
+        const endY = baseY + tipWave + (i - 2.5) * 2.1;
+
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = isFront ? '#581c87' : '#3b0764';
+        ctx.lineWidth = isFront ? 3.8 : 3.0;
+        ctx.beginPath();
+        ctx.moveTo(startX, baseY);
+        ctx.bezierCurveTo(startX - reach * 0.35, baseY + midWave, startX - reach * 0.7, endY - tipWave * 0.5, endX, endY);
+        ctx.stroke();
+
+        ctx.strokeStyle = isFront ? '#c084fc' : '#7e22ce';
+        ctx.lineWidth = isFront ? 2.1 : 1.6;
+        ctx.beginPath();
+        ctx.moveTo(startX, baseY);
+        ctx.bezierCurveTo(startX - reach * 0.35, baseY + midWave, startX - reach * 0.7, endY - tipWave * 0.5, endX, endY);
+        ctx.stroke();
+
+        // Pale gold/ivory sucker beads along outer arm underside
+        if (isFront) {
+          ctx.fillStyle = '#fef3c7';
+          for (let s = 1; s <= 3; s++) {
+            const u = s * 0.24;
+            const sx = startX - reach * u;
+            const sy = baseY + (endY - baseY) * u + midWave * (1 - u) + 1.4;
+            ctx.beginPath(); ctx.arc(sx, sy, 0.9, 0, TAU); ctx.fill();
+          }
+        }
+        ctx.restore();
+      }
+
+      // Gilded Royal Orichalcum Trident-Crown perched cleanly atop the mantle crest
+      ctx.fillStyle = '#fde047';
+      ctx.strokeStyle = '#92400e';
+      ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      ctx.moveTo(-4, -13);
+      ctx.lineTo(-7, -21);
+      ctx.lineTo(-2, -16.5);
+      ctx.lineTo(1.5, -23.5);
+      ctx.lineTo(4.5, -16.5);
+      ctx.lineTo(9.5, -20.5);
+      ctx.lineTo(7, -12.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Domed royal velvet-indigo & plum muscular octopus mantle
+      let mantleG = pCol || '#7e22ce';
+      try {
+        mantleG = ctx.createRadialGradient(5, -5, 3, 0, 0, 22);
+        mantleG.addColorStop(0, '#f0abfc');
+        mantleG.addColorStop(0.45, '#7e22ce');
+        mantleG.addColorStop(0.85, '#3b0764');
+        mantleG.addColorStop(1, '#1e1b4b');
+      } catch { /* fallback */ }
+      ctx.fillStyle = mantleG;
+      ctx.strokeStyle = '#fef08a';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(-12, 0);
+      ctx.bezierCurveTo(-13, -14 - pulse * 0.3, 6, -18 - pulse * 0.4, 16, -6);
+      ctx.bezierCurveTo(21, 0, 19, 10, 8, 12);
+      ctx.bezierCurveTo(-4, 13, -12, 8, -12, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Embossed Royal Signet Wax/Gold Seal Emblem on the upper flank
+      ctx.save();
+      ctx.translate(-1, -2);
+      ctx.fillStyle = '#f59e0b';
+      ctx.strokeStyle = '#fef08a';
+      ctx.lineWidth = 0.9;
+      ctx.beginPath(); ctx.arc(0, 0, 5.2, 0, TAU); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#059669';
+      ctx.beginPath();
+      ctx.moveTo(0, -3.2); ctx.lineTo(2.8, 0); ctx.lineTo(0, 3.2); ctx.lineTo(-2.8, 0);
+      ctx.closePath(); ctx.fill();
+      ctx.restore();
+
+      // Sculpted regal collar & expressive cephalopod golden eyes
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(-9, -7); ctx.quadraticCurveTo(-5, 0, -9, 7);
+      ctx.stroke();
+
+      drawEye(ctx, 11.5, -2.5, 3.1, '#facc15', true);
+      drawEye(ctx, 11.5, 4.5, 2.7, '#fde047', true);
       return true;
     }
   } finally {

@@ -84,3 +84,108 @@ test('Journal UI & Aquarium resume regression checks', () => {
     'Clicking - during edit mode must finish editing and resume the aquarium',
   );
 });
+
+test('SoundManager recovers multi-track playlists, avoids fade clobbering, and keeps music active across extended loops & realm switches', async () => {
+  const { SoundManager } = await import('../src/audio/SoundManager.js');
+  const makeMockTrack = (src) => {
+    const handlers = new Map();
+    return {
+      src,
+      volume: 0,
+      loop: false,
+      paused: true,
+      ended: false,
+      currentTime: 0,
+      duration: 120,
+      readyState: 4,
+      addEventListener(evt, fn) {
+        if (!handlers.has(evt)) handlers.set(evt, []);
+        handlers.get(evt).push(fn);
+      },
+      emit(evt) { (handlers.get(evt) || []).forEach(fn => fn()); },
+      play() { this.paused = false; this.ended = false; return Promise.resolve(); },
+      pause() { this.paused = true; },
+      load() { this.currentTime = 0; this.ended = false; },
+    };
+  };
+  const origAudio = globalThis.Audio;
+  globalThis.Audio = function MockAudio(src) { return makeMockTrack(src); };
+  try {
+    const sm = new SoundManager();
+
+    sm.setMusicMode('surface');
+    assert.equal(sm.surfaceMusic.paused, false);
+
+    // Extended playlist cycling in Realm 2 (surface & underwater) never gets stuck
+    sm.setSeaTrack(2);
+    const r2Surf = sm.getTrackForMode(2, 'surface');
+    assert.ok(!r2Surf.paused);
+    for (let cycle = 0; cycle < 6; cycle++) {
+      r2Surf.currentTime = r2Surf.duration - 0.05;
+      r2Surf.ended = true;
+      r2Surf.paused = true;
+      if (cycle % 2 === 0) r2Surf.emit('ended');
+      else sm.keepAliveMusic();
+      assert.equal(r2Surf.paused, false, `Realm 2 surface track must keep playing on cycle ${cycle}`);
+      assert.equal(r2Surf.ended, false);
+    }
+
+    // Simulated extended-play frozen currentTime stall recovers cleanly
+    r2Surf.currentTime = 42;
+    r2Surf._watchdogTime = 42;
+    r2Surf._watchdogCheckedAt = performance.now() - 6500;
+    sm.keepAliveMusic();
+    assert.equal(r2Surf.paused, false);
+
+    // Rapid mode switch & realm switch never strand fade locks or clobber active mode
+    sm.setMusicMode('underwater');
+    sm.setSeaTrack(4);
+    assert.equal(sm.currentSeaId, 4);
+    assert.equal(sm._fadeInterval, null);
+    assert.equal(sm.getTrackForMode(4, 'underwater').paused, false);
+  } finally {
+    globalThis.Audio = origAudio;
+  }
+});
+
+test('Sunken Iron Anchor, Temple Bell Puffer, Royal Seal Octopus artwork and Bioluminescent Expanse rename', async () => {
+  const { Hazard } = await import('../src/entities/Hazard.js');
+  const { Fish } = await import('../src/entities/Fish.js');
+  const { BESPOKE_SPECIES_IDS } = await import('../src/rendering/BespokeSpeciesArtwork.js');
+  const { FANTASY_SEAS } = await import('../src/entities/SeasData.js');
+  const { ZONE_ALMANAC_DATA } = await import('../src/data/almanac.config.js');
+  const { SANCTUARY_REALMS } = await import('../functions/shared/SanctuaryCatalog.js');
+  const { FISH_SPECIES } = await import('../src/data/FishData.js');
+
+  assert.ok(BESPOKE_SPECIES_IDS.has('realm_4_temple_bell_puffer'));
+  assert.ok(BESPOKE_SPECIES_IDS.has('realm_4_royal_seal_octopus'));
+
+  const gradient = { addColorStop() {} };
+  let drawCalls = 0;
+  const ctx = new Proxy({ globalAlpha: 1, lineWidth: 1, fillStyle: '#000', strokeStyle: '#000' }, {
+    get(target, key) {
+      if (key in target) return target[key];
+      if (String(key).startsWith('create')) return () => gradient;
+      return (...args) => {
+        drawCalls++;
+        for (const v of args) if (typeof v === 'number') assert.ok(Number.isFinite(v), `Non-finite ${String(key)} arg`);
+      };
+    },
+  });
+
+  const anchor = new Hazard({ id: 'anchor', name: 'Sunken Iron Anchor', minDepth: 95, maxDepth: 150, damage: 2, knockback: 32, color: '#475569', glow: '#64748b' }, 300, 400);
+  anchor.render(ctx, 0);
+
+  const pufferSp = FISH_SPECIES.find(s => s.id === 'realm_4_temple_bell_puffer');
+  const octoSp = FISH_SPECIES.find(s => s.id === 'realm_4_royal_seal_octopus');
+  assert.ok(pufferSp && octoSp);
+  new Fish(pufferSp, 300, 400).render(ctx, 0);
+  new Fish(octoSp, 300, 400).render(ctx, 0);
+  assert.ok(drawCalls > 60);
+
+  assert.equal(FANTASY_SEAS.find(s => s.id === 2)?.name, 'Bioluminescent Expanse');
+  assert.equal(ZONE_ALMANAC_DATA.sea_2?.name, 'Bioluminescent Expanse');
+  assert.equal(SANCTUARY_REALMS[2]?.name, 'Bioluminescent Expanse');
+  assert.equal(CAVE_JOURNAL_PAGES.find(p => p.realm === 2)?.realmName, 'Bioluminescent Expanse');
+});
+

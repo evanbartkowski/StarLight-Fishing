@@ -25,7 +25,7 @@ const collectionSpecs = [
     ],
   },
 
-  // Realm 2: Stellara Expanse
+  // Realm 2: Bioluminescent Expanse
   {
     id: 'lantern_age',
     name: 'Lantern Age',

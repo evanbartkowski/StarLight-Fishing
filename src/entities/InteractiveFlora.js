@@ -161,7 +161,7 @@ function drawShoalsKelp(ctx, r, motion, seed) {
   defs.forEach((d, idx) => { if (d.front) drawBlade(d, idx); });
 }
 
-// 2. Stellara Expanse — Rooted gorgonian sea fan on a short trunk, reticulated ribs, attached cups & few lit polyps
+// 2. Bioluminescent Expanse — Rooted gorgonian sea fan on a short trunk, reticulated ribs, attached cups & few lit polyps
 function drawTrenchSporeFan(ctx, r, motion, seed) {
   const baseY = r * 0.78;
   drawRootedBase(ctx, {

@@ -154,7 +154,7 @@ function drawShoalsSeagrassAnemone(ctx, r, motion, seed) {
 }
 
 // =========================================================================
-// SEA 2 — STELLARA EXPANSE (Bioluminescent)
+// SEA 2 — BIOLUMINESCENT EXPANSE (Bioluminescent)
 // =========================================================================
 function drawTrenchLanternCaps(ctx, r, motion, seed) {
   const baseY = r * 0.72;

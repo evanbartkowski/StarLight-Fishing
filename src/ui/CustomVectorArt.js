@@ -499,7 +499,7 @@ export const REALM_ART = {
     <path d="M0 40c8-1.2 16 1.5 24 0s16 1.5 24-0.5" fill="none" stroke="#67e8f9" stroke-width="1.1" opacity="0.65"/>
   `),
 
-  // Sea 2: Stellara Expanse — Midnight abyssal chasm walls, bioluminescent jellyfish & lantern spore glow
+  // Sea 2: Bioluminescent Expanse — Midnight abyssal chasm walls, bioluminescent jellyfish & lantern spore glow
   2: svgWrap(`
     <defs>
       <linearGradient id="sea2Deep" x1="0" y1="0" x2="0" y2="48" gradientUnits="userSpaceOnUse">

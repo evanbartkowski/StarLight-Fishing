@@ -1402,7 +1402,7 @@ export class OceanWorld {
       }
       ctx.restore();
     } else if (sea.id === 2) {
-      // Stellara Expanse: Floating neon plankton spores in twilight air
+      // Bioluminescent Expanse: Floating neon plankton spores in twilight air
       ctx.save();
       for (let i = 0; i < 20; i++) {
         const seed = i * 31.7;
@@ -2903,7 +2903,7 @@ export class OceanWorld {
       this.renderSunlitReefFlora(ctx, cameraY, screenHeight);
     }
 
-    // Sea 2: Stellara Expanse Plankton, Flora & Giant Background Titans (45 - 105m)
+    // Sea 2: Bioluminescent Expanse Plankton, Flora & Giant Background Titans (45 - 105m)
     if (this.currentSeaId === 2) {
       this.renderBioluminescentPlankton(ctx, cameraY, screenHeight);
       this.renderBioluminescentFlora(ctx, cameraY, screenHeight);
@@ -3085,7 +3085,7 @@ export class OceanWorld {
       time:this.causticTimer||0, reducedMotion:!!globalThis.__starlightSettings?.reducedMotion});
   }
 
-  // Sea 2: Stellara Expanse Luminous Flora, Rooted Gorgonian Fans, Wall Bracket Shelves & Shelf-Rooted Tendrils
+  // Sea 2: Bioluminescent Expanse Luminous Flora, Rooted Gorgonian Fans, Wall Bracket Shelves & Shelf-Rooted Tendrils
   renderBioluminescentFlora(ctx, cameraY, screenHeight) {
     ctx.save();
     const time = this.causticTimer || 0;
@@ -3337,7 +3337,7 @@ export class OceanWorld {
     ctx.restore();
   }
 
-  // Sea 2: Stellara Expanse Rare Giant Background Behemoths
+  // Sea 2: Bioluminescent Expanse Rare Giant Background Behemoths
   // Visual-only, uncatchable, scary & cool deep-sea titans that rarely swim across the trench background
   renderBioluminescentTrenchTitans(ctx, cameraY, screenHeight) {
     const time = this.causticTimer || 0;
@@ -3568,7 +3568,7 @@ export class OceanWorld {
           ctx.stroke();
         }
 
-        // 5. Ventral Luminous Photophore Dots (Stellara Expanse Lantern Constellation)
+        // 5. Ventral Luminous Photophore Dots (Bioluminescent Expanse Lantern Constellation)
         for (let vp = 0; vp < 9; vp++) {
           const vpx = 120 - vp * 34;
           const vpy = 18 + Math.sin(time * 1.2 + vp * 0.5) * 4;
@@ -3584,7 +3584,7 @@ export class OceanWorld {
     }
   }
 
-  // Sea 2: Stellara Expanse Plankton & Jellies
+  // Sea 2: Bioluminescent Expanse Plankton & Jellies
   renderBioluminescentPlankton(ctx, cameraY, screenHeight) {
     ctx.save();
     const time = this.causticTimer;

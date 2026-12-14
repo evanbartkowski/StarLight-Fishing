@@ -11,7 +11,7 @@ export const SANCTUARY_TIERS = [
 ];
 export const SANCTUARY_REALMS = {
   1: { name: 'Dawnkissed Shores', colors: ['#58c8bd', '#edcf8c', '#dc8d9a'], stone: '#c7bba2', plant: '#399f89' },
-  2: { name: 'Stellara Expanse', colors: ['#81d7d8', '#a89bdc', '#9fd8a6'], stone: '#627d91', plant: '#6499a2' },
+  2: { name: 'Bioluminescent Expanse', colors: ['#81d7d8', '#a89bdc', '#9fd8a6'], stone: '#627d91', plant: '#6499a2' },
   3: { name: 'Astral Shimmerfall', colors: ['#a7b9e7', '#e4d6b2', '#cab1e3'], stone: '#8794bb', plant: '#8e9bc7' },
   4: { name: 'Forgotten Throne of Atlantis', colors: ['#d6ba75', '#8ac4b0', '#93c4d9'], stone: '#c7c9b5', plant: '#609e94' },
   5: { name: 'Divine Aether Sea', colors: ['#d3bfdc', '#addbe5', '#f1d7cb'], stone: '#cbc4dc', plant: '#a7b9d2' },

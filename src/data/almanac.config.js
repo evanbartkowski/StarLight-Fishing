@@ -119,7 +119,7 @@ export const ZONE_ALMANAC_DATA = {
   sea_2: {
     id: 'sea_2',
     numId: 2,
-    name: 'Stellara Expanse',
+    name: 'Bioluminescent Expanse',
     subtitle: 'Life Beyond the Last Light',
     icon: '🔮',
     depthRange: '45 - 105m',

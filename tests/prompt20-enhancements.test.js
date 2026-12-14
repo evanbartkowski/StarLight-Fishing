@@ -86,10 +86,10 @@ test('Aetherial Siphonophore Web has no bottom half-ellipse, Skyroot Tangle has 
   assert.equal(recCave.getDepth(), 0);
 });
 
-test('Luminara Abyss is renamed to Stellara Expanse and realm art matches across Treasure Chart and Field Journal', () => {
-  assert.equal(FANTASY_SEAS.find(s => s.id === 2)?.name, 'Stellara Expanse');
-  assert.equal(ZONE_ALMANAC_DATA.sea_2?.name, 'Stellara Expanse');
-  assert.equal(SANCTUARY_REALMS[2]?.name, 'Stellara Expanse');
+test('Luminara Abyss is renamed to Bioluminescent Expanse and realm art matches across Treasure Chart and Field Journal', () => {
+  assert.equal(FANTASY_SEAS.find(s => s.id === 2)?.name, 'Bioluminescent Expanse');
+  assert.equal(ZONE_ALMANAC_DATA.sea_2?.name, 'Bioluminescent Expanse');
+  assert.equal(SANCTUARY_REALMS[2]?.name, 'Bioluminescent Expanse');
   const minimapSrc = fs.readFileSync('src/ui/MinimapUI.js', 'utf8');
   const uiSrc = fs.readFileSync('src/ui/UIManager.js', 'utf8');
   assert.ok(minimapSrc.includes('REALM_ART[sea.id]'));

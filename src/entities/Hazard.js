@@ -1503,14 +1503,114 @@ export class Hazard {
         ctx.lineTo(22, -8);
         ctx.stroke();
       } else if (this.type === 'anchor') {
-        // Heavy Rusted Anchor
-        ctx.fillStyle = '#475569';
-        ctx.fillRect(-3, -16, 6, 28); // Stock
-        ctx.fillRect(-12, -12, 24, 4); // Crossbar
-        ctx.beginPath();
-        ctx.arc(0, 8, 14, 0, Math.PI); // Flukes
-        ctx.lineWidth = 5;
+        // Corroded Sunken Iron Anchor with shackle ring, bolted wooden/iron stock, forged arms, palm flukes & marine growth
+        const ironGrad = ctx.createLinearGradient(-14, -22, 16, 22);
+        ironGrad.addColorStop(0, '#64748b');
+        ironGrad.addColorStop(0.38, '#334155');
+        ironGrad.addColorStop(0.75, '#78350f');
+        ironGrad.addColorStop(1, '#1e293b');
+
+        // Upper mooring chain links rising cleanly from shackle
         ctx.strokeStyle = '#475569';
+        ctx.lineWidth = 2.0;
+        for (let l = 0; l < 3; l++) {
+          ctx.beginPath();
+          ctx.ellipse(0, -24 - l * 5.2, 2.8, 3.6, l % 2 === 0 ? 0.15 : -0.15, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // Heavy crown shackle & forged top eye-ring
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        ctx.arc(0, -18.5, 4.8, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = '#78350f';
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.arc(0.4, -18.5, 4.8, 0.3, Math.PI * 1.1);
+        ctx.stroke();
+
+        // Cross-stock timber/iron bar with oxidized collars & riveted ball tips
+        ctx.fillStyle = '#451a03';
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.roundRect ? ctx.roundRect(-14.5, -14.2, 29, 4.8, 2) : ctx.rect(-14.5, -14.2, 29, 4.8);
+        ctx.fill();
+        ctx.stroke();
+        for (const sx of [-15, 15]) {
+          ctx.fillStyle = '#64748b';
+          ctx.beginPath(); ctx.arc(sx, -11.8, 2.7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        }
+
+        // Tapered forged iron shank (vertical spine with corrosion pitting)
+        ctx.fillStyle = ironGrad;
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.moveTo(-2.6, -15);
+        ctx.lineTo(2.6, -15);
+        ctx.lineTo(3.8, 12);
+        ctx.lineTo(0, 17);
+        ctx.lineTo(-3.8, 12);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Curved twin anchor arms & sharp triangular beveled palm flukes
+        ctx.strokeStyle = ironGrad;
+        ctx.lineWidth = 4.6;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(0, 5.5, 15.2, 0.16, Math.PI - 0.16);
+        ctx.stroke();
+        // Metallic rim highlight along lower crown curve
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.55)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(0, 5.5, 13.8, 0.28, Math.PI - 0.28);
+        ctx.stroke();
+
+        // Twin pointed barbed palm flukes
+        for (const s of [-1, 1]) {
+          ctx.fillStyle = '#475569';
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 1.05;
+          ctx.beginPath();
+          ctx.moveTo(s * 11.5, 7.5);
+          ctx.lineTo(s * 17.5, 2.2);
+          ctx.lineTo(s * 18.8, 9.8);
+          ctx.lineTo(s * 13.8, 11.2);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          // Rust bleed on fluke edge
+          ctx.fillStyle = 'rgba(180, 83, 9, 0.62)';
+          ctx.beginPath();
+          ctx.arc(s * 15.2, 6.8, 2.1, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Rust-patina blotches, pale barnacle cluster & trailing sea-moss kelp frond
+        ctx.fillStyle = 'rgba(146, 64, 14, 0.65)';
+        for (const [rx, ry, rr] of [[-1.2, -4, 1.9], [1.4, 3, 2.2], [-8, -11.5, 1.8]]) {
+          ctx.beginPath(); ctx.arc(rx, ry, rr, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.fillStyle = '#cbd5e1';
+        ctx.strokeStyle = '#475569';
+        ctx.lineWidth = 0.6;
+        for (const [bx, by, br] of [[2.8, 9.5, 1.7], [4.6, 11.0, 1.3], [-4.2, -10.5, 1.5]]) {
+          ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        }
+        const mossSway = Math.sin(this.timer * 1.9) * 3;
+        ctx.strokeStyle = '#0f766e';
+        ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        ctx.moveTo(-7.5, -10.5);
+        ctx.quadraticCurveTo(-11 + mossSway * 0.5, -2, -8.5 + mossSway, 7);
+        ctx.moveTo(6.5, -10.0);
+        ctx.quadraticCurveTo(9.5 - mossSway * 0.4, -3, 7.5 - mossSway * 0.7, 4.5);
         ctx.stroke();
       } else if (this.type === 'jellyfish') {
         const pulse = 1 + Math.sin(this.timer * 3) * 0.15;
