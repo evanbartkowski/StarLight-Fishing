@@ -2,7 +2,7 @@ import { SANCTUARY_TIERS, SANCTUARY_DECOR, SANCTUARY_BACKGROUNDS, SANCTUARY_FOOD
 import { AQUARIUM_SPECIES } from './AquariumSpecies.js';
 
 export const HOUR = 3600000;
-export const TIP_JAR_CAPACITIES = Object.freeze([250, 250, 600, 1400, 3000, 6500, 14000]);
+export const TIP_JAR_CAPACITIES = Object.freeze([1000, 1500, 4000, 9000, 18000, 32000, 50000]);
 const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
 const own = (object, key) => Object.hasOwn(object || {}, String(key));
 export const LEGACY_COMFORT = {substrate:['sand','pebbles','obsidian','pearl'],lighting:['daylight','moonlight','sunset','rose'],bubbles:['off','gentle','normal']};
@@ -266,6 +266,7 @@ function hatchNursery(snapshot, state, now) {
       primaryColor: meta.primaryColor, secondaryColor: meta.secondaryColor, finColor: meta.finColor, scaleFactor: meta.scaleFactor,
     };
     if (meta.hairColors?.length) item.hairColor = meta.hairColors[0];
+    if (meta.tailColors?.length) item.tailColor = meta.tailColors[0];
     state.offspring.push(item); state.fish[item.instanceId] = freshCare(item, nest.hatchesAt);
     recordLifeEvent(state,'birth',item,state.fish[item.instanceId],nest.hatchesAt);
     state.nests.splice(i, 1); state.stats.born++;

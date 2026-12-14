@@ -8,6 +8,120 @@ const clamp=n=>Math.max(0,Math.min(1,n));
 const ease=n=>{n=clamp(n);return n*n*(3-2*n);};
 const random=seed=>()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
 const canvas=(w,h)=>{const c=document.createElement('canvas');c.width=Math.ceil(w);c.height=Math.ceil(h);return c;};
+export const REALM_AURORA_THEMES = Object.freeze({
+  1: Object.freeze({ main: [56, 214, 198], shifts: [[250, 208, 134], [251, 160, 178], [104, 232, 224]] }),   // Dawnkissed Shores: sunlit turquoise + dawn gold & rose
+  2: Object.freeze({ main: [34, 211, 238], shifts: [[52, 211, 153], [167, 139, 250], [125, 211, 252]] }),   // Stellara Expanse: biolum cyan + emerald & mystic violet
+  3: Object.freeze({ main: [152, 162, 255], shifts: [[103, 232, 249], [232, 121, 249], [254, 240, 138]] }), // Astral Shimmerfall: starlit indigo + cyan & orchid
+  4: Object.freeze({ main: [36, 196, 152], shifts: [[246, 204, 96], [45, 212, 191], [153, 246, 228]] }),    // Forgotten Throne of Atlantis: royal emerald + imperial gold
+  5: Object.freeze({ main: [232, 168, 252], shifts: [[147, 197, 253], [251, 207, 232], [254, 243, 199]] }), // Divine Aether Sea: celestial lilac + sky blue & blush
+  6: Object.freeze({ main: [249, 126, 48], shifts: [[244, 63, 94], [250, 204, 21], [216, 132, 218]] }),     // Hellfire Abyss: molten ember + crimson & solar gold
+  7: Object.freeze({ main: [168, 85, 247], shifts: [[34, 211, 238], [244, 63, 94], [129, 140, 248]] }),     // Eternal Horizon: chrono violet + singularity cyan & rose
+});
+
+function mixRgb(a, b, k) {
+  return [
+    Math.round(a[0] + (b[0] - a[0]) * k),
+    Math.round(a[1] + (b[1] - a[1]) * k),
+    Math.round(a[2] + (b[2] - a[2]) * k),
+  ];
+}
+
+function rgbaStr(rgb, a) {
+  return `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${a.toFixed(3)})`;
+}
+
+export function drawRealmAuroraField(p, w, hh, t, realmId, reduced = false) {
+  const theme = REALM_AURORA_THEMES[realmId] || REALM_AURORA_THEMES[1];
+  const tm = reduced ? 0.6 : t;
+  const shiftPos = ((tm * 0.16) % theme.shifts.length + theme.shifts.length) % theme.shifts.length;
+  const idxA = Math.floor(shiftPos);
+  const idxB = (idxA + 1) % theme.shifts.length;
+  const frac = shiftPos - idxA;
+  const accentA = mixRgb(theme.shifts[idxA], theme.shifts[idxB], frac);
+  const accentB = mixRgb(theme.shifts[(idxA + 1) % theme.shifts.length], theme.shifts[(idxA + 2) % theme.shifts.length], frac);
+  // Keep the realm's primary theme color dominant while shifting gracefully through complementary aurora tones
+  const coreRgb = mixRgb(theme.main, accentA, 0.24 + 0.12 * Math.sin(tm * 0.45));
+  const crownRgb = mixRgb(theme.main, accentB, 0.56);
+
+  p.save();
+  p.globalCompositeOperation = 'screen';
+
+  // Soft wide luminous aurora backdrop bloom centered behind the realm title
+  const fieldGrad = p.createRadialGradient(w * 0.5, hh * 0.30, w * 0.04, w * 0.5, hh * 0.30, w * 0.46);
+  fieldGrad.addColorStop(0, rgbaStr(coreRgb, 0.20));
+  fieldGrad.addColorStop(0.55, rgbaStr(crownRgb, 0.10));
+  fieldGrad.addColorStop(1, rgbaStr(crownRgb, 0));
+  p.fillStyle = fieldGrad;
+  p.fillRect(0, 0, w, hh * 0.72);
+
+  // Three undulating translucent aurora borealis curtain ribbons sweeping behind the realm name
+  const ribbons = [
+    { baseY: hh * 0.34, height: hh * 0.24, speed: 0.38, freq: 2.3, phase: 0.2, alpha: 0.30, rgb: coreRgb, topRgb: crownRgb },
+    { baseY: hh * 0.27, height: hh * 0.21, speed: -0.29, freq: 3.1, phase: 2.1, alpha: 0.24, rgb: mixRgb(theme.main, accentA, 0.36), topRgb: accentB },
+    { baseY: hh * 0.40, height: hh * 0.18, speed: 0.22, freq: 1.8, phase: 4.3, alpha: 0.20, rgb: mixRgb(theme.main, accentB, 0.28), topRgb: accentA },
+  ];
+
+  const steps = 28;
+  for (let rIdx = 0; rIdx < ribbons.length; rIdx++) {
+    const rb = ribbons[rIdx];
+    const pts = [];
+    for (let i = 0; i <= steps; i++) {
+      const u = i / steps;
+      const x = w * (0.04 + u * 0.92);
+      const env = Math.sin(u * Math.PI);
+      const waveY = (
+        Math.sin(u * rb.freq * Math.PI + tm * rb.speed + rb.phase) * hh * 0.052 +
+        Math.cos(u * (rb.freq + 1.4) * Math.PI - tm * rb.speed * 0.7 + rb.phase) * hh * 0.024
+      ) * (0.35 + 0.65 * env);
+      const y = rb.baseY + waveY;
+      const colH = rb.height * (0.45 + 0.55 * env) * (0.85 + 0.15 * Math.sin(u * 9 + tm * 0.8 + rIdx));
+      pts.push({ x, y, colH, env, u });
+    }
+
+    // Flowing vertical-feathered aurora curtain fill
+    const g = p.createLinearGradient(0, rb.baseY + hh * 0.07, 0, rb.baseY - rb.height * 1.15);
+    g.addColorStop(0, rgbaStr(rb.rgb, 0));
+    g.addColorStop(0.18, rgbaStr(rb.rgb, rb.alpha));
+    g.addColorStop(0.55, rgbaStr(rb.topRgb, rb.alpha * 0.72));
+    g.addColorStop(1, rgbaStr(rb.topRgb, 0));
+    p.fillStyle = g;
+    p.beginPath();
+    p.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < pts.length; i++) p.lineTo(pts[i].x, pts[i].y);
+    for (let i = pts.length - 1; i >= 0; i--) p.lineTo(pts[i].x, pts[i].y - pts[i].colH);
+    p.closePath();
+    p.fill();
+
+    // Glowing lower aurora fold rim
+    p.strokeStyle = rgbaStr(mixRgb(rb.rgb, [255, 255, 255], 0.35), rb.alpha * 0.68);
+    p.lineWidth = 1.6;
+    p.beginPath();
+    p.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < pts.length; i++) p.lineTo(pts[i].x, pts[i].y);
+    p.stroke();
+
+    // Delicate vertical aurora light rays dancing inside the ribbon fold
+    if (rIdx < 2) {
+      for (let i = 2; i < pts.length - 2; i += 2) {
+        const pt = pts[i];
+        const shimmer = 0.4 + 0.6 * Math.pow(0.5 + 0.5 * Math.sin(tm * 1.35 + i * 0.9 + rIdx * 2.1), 2);
+        const rg = p.createLinearGradient(pt.x, pt.y, pt.x, pt.y - pt.colH * 0.92);
+        rg.addColorStop(0, rgbaStr(rb.rgb, 0));
+        rg.addColorStop(0.25, rgbaStr(rb.rgb, rb.alpha * 0.62 * shimmer * pt.env));
+        rg.addColorStop(1, rgbaStr(rb.topRgb, 0));
+        p.strokeStyle = rg;
+        p.lineWidth = Math.max(2, w * 0.0045);
+        p.beginPath();
+        p.moveTo(pt.x, pt.y);
+        p.lineTo(pt.x + Math.sin(tm * 0.4 + i) * 6, pt.y - pt.colH * 0.92);
+        p.stroke();
+      }
+    }
+  }
+
+  p.restore();
+}
+
 export function createCutsceneMeteors(rand, colors) {
   const [, , gold, light] = colors;
   const templates = [
@@ -191,6 +305,9 @@ export class RealmCinematicScene{
    if(point.r>.96)star(p,sx,sy,2.4+pulse*.9,light);
   }
   p.globalAlpha=1;
+
+  // Color-shifting luminous aurora field anchored to the realm's primary theme behind the realm name
+  drawRealmAuroraField(p,w,hh,t,this.config.id,this.reduced);
 
   // Realm-tailored live sky phenomenon layers
   if(this.config.scene==='shoals'){

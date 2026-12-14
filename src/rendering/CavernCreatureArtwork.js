@@ -538,11 +538,21 @@ export function drawCavernFish(c, s, time = 0, item = {}) {
   }
 
   if (shape === 'geode_nautilus') {
-    for (let i = 0; i < 8; i++) {
-      line(c, i % 2 ? edge : light, 1.5, () => {
-        c.moveTo(8, 8);
-        c.quadraticCurveTo(25 + i * 2, 13 + Math.sin(t + i) * 5, 31 + i * 1.8, 3 + i);
-      });
+    for (let i = 0; i < 7; i++) {
+      const u = i / 6 - 0.5;
+      const bx = 17 - Math.abs(u) * 2.2, by = 9.5 + u * 8.2, len = 17.5 - Math.abs(u) * 3.2;
+      const sway = Math.sin(t * 1.5 - i * 0.55) * 2.4;
+      const tipX = bx + len, tipY = by + u * 7.5 + sway;
+      c.fillStyle = i % 2 ? edge : light;
+      c.strokeStyle = 'rgba(30, 27, 75, 0.55)';
+      c.lineWidth = 0.6;
+      c.beginPath();
+      c.moveTo(bx, by - 1.25);
+      c.bezierCurveTo(bx + len * 0.42, by - 0.9 + u * 2.5 + sway * 0.35, tipX - 3.5, tipY - 0.85, tipX, tipY);
+      c.bezierCurveTo(tipX - 3.3, tipY + 0.85, bx + len * 0.4, by + 1.15 + u * 2.7 + sway * 0.35, bx, by + 1.25);
+      c.closePath();
+      c.fill();
+      c.stroke();
     }
     oval(c, -6, -2, 23, 22, body);
     // Sparkling amethyst geode crystal cluster along top ridge
@@ -612,10 +622,20 @@ export function drawCavernFish(c, s, time = 0, item = {}) {
 
   if (shape === 'nautilus') {
     for (let i = 0; i < 7; i++) {
-      line(c, i % 2 ? edge : light, 1.5, () => {
-        c.moveTo(8, 9);
-        c.quadraticCurveTo(25 + i * 2, 14 + Math.sin(t + i) * 5, 30 + i * 2, 4 + i);
-      });
+      const u = i / 6 - 0.5;
+      const bx = 17 - Math.abs(u) * 2.0, by = 10 + u * 8.0, len = 16.5 - Math.abs(u) * 3.0;
+      const sway = Math.sin(t * 1.45 - i * 0.58) * 2.2;
+      const tipX = bx + len, tipY = by + u * 7.0 + sway;
+      c.fillStyle = i % 2 ? edge : light;
+      c.strokeStyle = 'rgba(30, 41, 59, 0.5)';
+      c.lineWidth = 0.6;
+      c.beginPath();
+      c.moveTo(bx, by - 1.2);
+      c.bezierCurveTo(bx + len * 0.42, by - 0.9 + u * 2.4 + sway * 0.35, tipX - 3.4, tipY - 0.8, tipX, tipY);
+      c.bezierCurveTo(tipX - 3.2, tipY + 0.8, bx + len * 0.4, by + 1.1 + u * 2.6 + sway * 0.35, bx, by + 1.2);
+      c.closePath();
+      c.fill();
+      c.stroke();
     }
     oval(c, -7, -3, 24, 23, body);
     line(c, '#665c68', 1.25, () => {

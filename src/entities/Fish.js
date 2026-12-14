@@ -146,9 +146,13 @@ export class Fish {
     this.isShiny = shinyRoll < shinyThreshold;
 
     if (species.shape === 'mermaid') {
-      const hairPalette = species.hairColors || getMermaidDesign(species).hairColors;
+      const design = getMermaidDesign(species);
+      const hairPalette = species.hairColors || design.hairColors;
+      const tailPalette = species.tailColors || design.tailColors || [design.tail];
       const seed = Math.abs((Math.round(this.x * 13 + this.y * 29) || (species.name?.length || 1) * 7) % hairPalette.length);
+      const tailSeed = Math.abs((Math.round(this.x * 19 + this.y * 37 + 3) || (species.name?.length || 1) * 11) % tailPalette.length);
       this.hairColor = options.hairColor || hairPalette[seed];
+      this.tailColor = options.tailColor || tailPalette[tailSeed];
     }
 
     if (species.shape === 'unicorn' || species.shape === 'sea_unicorn') {
@@ -434,24 +438,27 @@ export class Fish {
         vy = (Math.sin(this.glideTimer * 1.35) * 26 + Math.cos(this.glideTimer * 0.62) * 11) * realmBoost * deltaSec;
         this.swimAngle = Math.sin(this.glideTimer * 1.1) * 0.11;
       }else if(this.species.shape==='mermaid'){
-        // Organic horizontal swimming with smooth behavioral changes (graceful cruise, sweeping arch glide, serene hover)
+        // Organic horizontal swimming with smooth dolphin-kick glide surges and natural behavioral transitions
         this._mermaidMode = this._mermaidMode || 'cruise';
-        this._mermaidStateTimer = (this._mermaidStateTimer ?? (3.0 + Math.random() * 3.5)) - deltaSec;
+        this._mermaidStateTimer = (this._mermaidStateTimer ?? (3.2 + Math.random() * 3.6)) - deltaSec;
         if (this._mermaidStateTimer <= 0) {
-          const modes = ['cruise', 'arch_glide', 'serene_drift'].filter(m => m !== this._mermaidMode);
+          const modes = ['cruise', 'arch_glide', 'playful_wave', 'serene_drift'].filter(m => m !== this._mermaidMode);
           this._mermaidMode = modes[Math.floor(Math.random() * modes.length)];
-          this._mermaidStateTimer = this._mermaidMode === 'serene_drift' ? (2.2 + Math.random() * 1.8) : (3.6 + Math.random() * 3.8);
+          this._mermaidStateTimer = this._mermaidMode === 'serene_drift' ? (2.4 + Math.random() * 1.9) : (3.8 + Math.random() * 4.0);
         }
         const mode = this._mermaidMode || 'cruise';
-        const targetEffort = mode === 'arch_glide' ? 1.26 : mode === 'serene_drift' ? 0.58 : 1.0;
-        this._mermaidEffort = (this._mermaidEffort ?? 1) + (targetEffort - (this._mermaidEffort ?? 1)) * Math.min(1, deltaSec * 2.2);
-        this.glideTimer += deltaSec * (0.78 * this._mermaidEffort);
-        const kickSurge = 1 + Math.sin(this.glideTimer * 1.45) * 0.16;
-        const speedPx = Math.min(68, Math.max(18, this.speed * 38)) * this._mermaidEffort * kickSurge;
+        const targetEffort = mode === 'arch_glide' ? 1.24 : mode === 'playful_wave' ? 1.12 : mode === 'serene_drift' ? 0.62 : 0.98;
+        this._mermaidEffort = (this._mermaidEffort ?? 1) + (targetEffort - (this._mermaidEffort ?? 1)) * Math.min(1, deltaSec * 1.8);
+        this.glideTimer += deltaSec * (0.92 * this._mermaidEffort);
+        // Couple subtle forward glide impulse to her tail stroke phase so propulsion matches visual kick
+        const kickSurge = 0.88 + 0.24 * Math.pow(0.5 + 0.5 * Math.sin(this.wiggleTimer * 1.85 * this._mermaidEffort - 0.5), 1.4);
+        const speedPx = Math.min(72, Math.max(18, this.speed * 40)) * this._mermaidEffort * kickSurge;
         vx = this.direction * speedPx * deltaSec;
-        const vertAmp = mode === 'arch_glide' ? 18 : mode === 'serene_drift' ? 7 : 12;
-        vy = (Math.cos(this.glideTimer) * vertAmp + Math.sin(this.glideTimer * 0.45) * 3.5) * deltaSec;
-        this.swimAngle = Math.max(-0.135, Math.min(0.135, Math.atan2(vy, Math.max(0.01, Math.abs(vx))) * 0.44 + Math.cos(this.glideTimer) * 0.04));
+        const vertAmp = mode === 'arch_glide' ? 20 : mode === 'playful_wave' ? 16 : mode === 'serene_drift' ? 6.5 : 11.5;
+        const waveFreq = mode === 'playful_wave' ? 1.35 : 0.92;
+        vy = (Math.cos(this.glideTimer * waveFreq) * vertAmp + Math.sin(this.glideTimer * 0.42) * 3.8) * deltaSec;
+        const desiredAngle = Math.max(-0.14, Math.min(0.14, Math.atan2(vy, Math.max(0.01, Math.abs(vx))) * 0.36 + Math.cos(this.glideTimer * waveFreq) * 0.032));
+        this.swimAngle = (this.swimAngle || 0) + (desiredAngle - (this.swimAngle || 0)) * Math.min(1, deltaSec * 4.5);
       }else if (this.isCephalopod || this.movementType === 'jet_burst') {
         this.jetTimer = (this.jetTimer || (Math.random() * 2.2)) + deltaSec;
         const cycle = 2.2;

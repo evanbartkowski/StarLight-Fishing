@@ -85,8 +85,8 @@ export function buildRealmFish(originals) {
       rarity: i === 0 ? 'epic' : 'legendary', minDepth: [380, 800, 1400][i], maxDepth: 3000,
       isSpecialDeep: i === 2, isLeviathan: i === 2, spawnChance: i === 2 ? .24 : undefined,
       baseValue: profile.commonValue * [35, 75, 180][i], xpMultiplier: profile.xpMultiplier * (1.3 + i * .3),
-      baseWeight: [8, 65, 720][i], sizeRange: [[40, 100], [220, 440], [880, 1950]][i],
-      scaleFactor: [1.3, 3.7, 6.4][i], shape: i === 2 ? (sea.id % 2 ? 'world_serpent' : 'megalodon_behemoth') : i === 1 ? deepOneShapes[sea.id - 1] : deepZeroShapes[sea.id - 1],
+      baseWeight: [8, 65, sea.id === 1 ? 860 : 720][i], sizeRange: [[40, 100], [220, 440], sea.id === 1 ? [1080, 2320] : [880, 1950]][i],
+      scaleFactor: [1.3, 3.7, sea.id === 1 ? 7.4 : 6.4][i], shape: i === 2 ? (sea.id % 2 ? 'world_serpent' : 'megalodon_behemoth') : i === 1 ? deepOneShapes[sea.id - 1] : deepZeroShapes[sea.id - 1],
       ...(sea.id === 7 && i === 1 ? { previewBounds: { width: 84, height: 66 } } : {}),
       primaryColor: profile.colors[(i + 1) % 5], secondaryColor: profile.colors[(i + 3) % 5],
       finColor: profile.colors[i], eyeColor: '#fef3c7', pattern: 'diamonds', fantasyTrail: profile.trail,
@@ -138,7 +138,7 @@ export function buildRealmFish(originals) {
       const mermaid = MERMAID_DESIGNS[fish.id];
       if (mermaid) {
         fish.baseValue = Math.round(fish.baseValue * VALUE_BY_RARITY[mermaid.rarity] / VALUE_BY_RARITY[fish.rarity]);
-        Object.assign(fish, { rarity: mermaid.rarity, hairColors: mermaid.hairColors, primaryColor: mermaid.tail,
+        Object.assign(fish, { rarity: mermaid.rarity, hairColors: mermaid.hairColors, tailColors: mermaid.tailColors, primaryColor: mermaid.tail,
           secondaryColor: mermaid.light, finColor: mermaid.fin, previewBounds: MERMAID_PREVIEW_BOUNDS });
       }
       fish.name = fish.name.replace(/^(?:sea|realm)[_ ]*\d+[_ :?-]+/i, '');

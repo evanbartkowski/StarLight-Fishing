@@ -3,16 +3,16 @@
 // via registerMermaidAsset() or globalThis.__STARLIGHT_MERMAID_ASSETS__ without modifying gameplay code.
 
 const defaultRig = (overrides = {}) => Object.freeze({
-  tailEndU: 0.54,
-  hairRegion: Object.freeze({ u0: 0.30, u1: 0.72, vSplit: 0.43 }),
-  tailAmp: 4.8,
-  flukeAmp: 6.4,
-  hairAmp: 3.2,
-  torsoBob: 1.0,
-  torsoPitch: 0.028,
-  waveSpeed: 1.55,
-  hairSpeed: 1.12,
-  slices: 22,
+  tailEndU: 0.58,
+  hairRegion: Object.freeze({ u0: 0.28, u1: 0.72, vSplit: 0.43 }),
+  tailAmp: 6.4,
+  flukeAmp: 9.2,
+  hairAmp: 4.8,
+  torsoBob: 2.0,
+  torsoPitch: 0.052,
+  waveSpeed: 1.85,
+  hairSpeed: 1.42,
+  slices: 28,
   ...overrides,
 });
 
@@ -28,6 +28,7 @@ const meshAsset = (id, rig = {}, extra = {}) => ({
   offsetX: extra.offsetX || 0,
   offsetY: extra.offsetY || 0,
   baseHairHex: extra.baseHairHex || null,
+  baseTailHex: extra.baseTailHex || null,
   auraTint: extra.auraTint || '#93c5fd',
   rig: defaultRig(rig),
 });
@@ -35,43 +36,43 @@ const meshAsset = (id, rig = {}, extra = {}) => ({
 export const MERMAID_ASSET_MANIFEST = {
   realm_4_sunken_coral_mermaid: meshAsset(
     'realm_4_sunken_coral_mermaid',
-    { tailEndU: 0.54, hairRegion: { u0: 0.38, u1: 0.73, vSplit: 0.42 }, tailAmp: 4.6, flukeAmp: 6.2, hairAmp: 3.1, waveSpeed: 1.5 },
-    { baseHairHex: '#1fe3c8', auraTint: '#5eead4' },
+    { tailEndU: 0.58, hairRegion: { u0: 0.36, u1: 0.73, vSplit: 0.42 }, tailAmp: 6.2, flukeAmp: 8.8, hairAmp: 4.6, waveSpeed: 1.82 },
+    { baseHairHex: '#1fe3c8', baseTailHex: '#1f8b9b', auraTint: '#5eead4' },
   ),
   realm_4_atlantean_royal_mermaid: meshAsset(
     'realm_4_atlantean_royal_mermaid',
-    { tailEndU: 0.53, hairRegion: { u0: 0.36, u1: 0.72, vSplit: 0.42 }, tailAmp: 5.0, flukeAmp: 6.8, hairAmp: 3.5, waveSpeed: 1.45 },
-    { baseHairHex: '#f59e0b', auraTint: '#f9a8d4' },
+    { tailEndU: 0.57, hairRegion: { u0: 0.34, u1: 0.72, vSplit: 0.42 }, tailAmp: 6.6, flukeAmp: 9.4, hairAmp: 5.0, waveSpeed: 1.78 },
+    { baseHairHex: '#f59e0b', baseTailHex: '#1d9470', auraTint: '#f9a8d4' },
   ),
   realm_4_gilded_pearl_mermaid: meshAsset(
     'realm_4_gilded_pearl_mermaid',
-    { tailEndU: 0.53, hairRegion: { u0: 0.38, u1: 0.73, vSplit: 0.42 }, tailAmp: 4.6, flukeAmp: 6.2, hairAmp: 3.1, waveSpeed: 1.52 },
-    { baseHairHex: '#7c4632', auraTint: '#6ee7b7' },
+    { tailEndU: 0.57, hairRegion: { u0: 0.36, u1: 0.73, vSplit: 0.42 }, tailAmp: 6.2, flukeAmp: 8.8, hairAmp: 4.6, waveSpeed: 1.86 },
+    { baseHairHex: '#7c4632', baseTailHex: '#17966d', auraTint: '#6ee7b7' },
   ),
   roseveil_pearl_siren: meshAsset(
     'roseveil_pearl_siren',
-    { tailEndU: 0.54, hairRegion: { u0: 0.32, u1: 0.74, vSplit: 0.44 }, tailAmp: 5.2, flukeAmp: 7.0, hairAmp: 3.8, waveSpeed: 1.4 },
-    { baseHairHex: '#ff3b7f', auraTint: '#fda4af', drawWidth: 136, drawHeight: 81 },
+    { tailEndU: 0.58, hairRegion: { u0: 0.30, u1: 0.74, vSplit: 0.44 }, tailAmp: 6.8, flukeAmp: 9.6, hairAmp: 5.3, waveSpeed: 1.72 },
+    { baseHairHex: '#ff3b7f', baseTailHex: '#f6d59a', auraTint: '#fda4af', drawWidth: 136, drawHeight: 81 },
   ),
   realm_7_starlight_void_mermaid: meshAsset(
     'realm_7_starlight_void_mermaid',
-    { tailEndU: 0.53, hairRegion: { u0: 0.38, u1: 0.73, vSplit: 0.42 }, tailAmp: 4.9, flukeAmp: 6.5, hairAmp: 3.4, waveSpeed: 1.42 },
-    { baseHairHex: '#a855f7', auraTint: '#c4b5fd' },
+    { tailEndU: 0.57, hairRegion: { u0: 0.36, u1: 0.73, vSplit: 0.42 }, tailAmp: 6.4, flukeAmp: 9.0, hairAmp: 4.9, waveSpeed: 1.76 },
+    { baseHairHex: '#a855f7', baseTailHex: '#5e64c4', auraTint: '#c4b5fd' },
   ),
   realm_7_chrono_song_mermaid: meshAsset(
     'realm_7_chrono_song_mermaid',
-    { tailEndU: 0.54, hairRegion: { u0: 0.32, u1: 0.72, vSplit: 0.44 }, tailAmp: 5.0, flukeAmp: 6.8, hairAmp: 3.6, waveSpeed: 1.48 },
-    { baseHairHex: '#ff4d9e', auraTint: '#7dd3fc' },
+    { tailEndU: 0.58, hairRegion: { u0: 0.30, u1: 0.72, vSplit: 0.44 }, tailAmp: 6.6, flukeAmp: 9.4, hairAmp: 5.1, waveSpeed: 1.80 },
+    { baseHairHex: '#ff4d9e', baseTailHex: '#2f97c4', auraTint: '#7dd3fc' },
   ),
   realm_7_celestial_nebula_mermaid: meshAsset(
     'realm_7_celestial_nebula_mermaid',
-    { tailEndU: 0.52, hairRegion: { u0: 0.30, u1: 0.72, vSplit: 0.44 }, tailAmp: 5.0, flukeAmp: 6.8, hairAmp: 3.7, waveSpeed: 1.38 },
-    { baseHairHex: '#1e293b', auraTint: '#a5b4fc', drawWidth: 134, drawHeight: 81 },
+    { tailEndU: 0.56, hairRegion: { u0: 0.28, u1: 0.72, vSplit: 0.44 }, tailAmp: 6.6, flukeAmp: 9.4, hairAmp: 5.2, waveSpeed: 1.70 },
+    { baseHairHex: '#1e293b', baseTailHex: '#3b4ca8', auraTint: '#a5b4fc', drawWidth: 134, drawHeight: 81 },
   ),
   chrono_void_mermaid: meshAsset(
     'chrono_void_mermaid',
-    { tailEndU: 0.53, hairRegion: { u0: 0.30, u1: 0.72, vSplit: 0.44 }, tailAmp: 5.2, flukeAmp: 7.0, hairAmp: 3.8, waveSpeed: 1.42 },
-    { baseHairHex: '#e879f9', auraTint: '#e879f9', drawWidth: 136, drawHeight: 81 },
+    { tailEndU: 0.57, hairRegion: { u0: 0.28, u1: 0.72, vSplit: 0.44 }, tailAmp: 6.8, flukeAmp: 9.6, hairAmp: 5.3, waveSpeed: 1.74 },
+    { baseHairHex: '#e879f9', baseTailHex: '#5084d4', auraTint: '#e879f9', drawWidth: 136, drawHeight: 81 },
   ),
 };
 

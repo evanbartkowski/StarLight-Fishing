@@ -946,18 +946,30 @@ export function drawMarineCreature(ctx, shape, primary, secondary, finColor, wig
       ctx.arc(10.5, 1.6, 0.7, 0, Math.PI * 2);
       ctx.fill();
 
-      // Calm, compact tentacle bundle with very gentle, soothing pulse
-      const calmWave = Math.sin(t * 1.2) * 0.6;
-      ctx.strokeStyle = finColor;
-      ctx.lineWidth = 1.4;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      for (let i = 0; i < 4; i++) {
-        const yOff = 1 + i * 1.8;
-        ctx.moveTo(14, yOff);
-        ctx.quadraticCurveTo(19, yOff + calmWave * 0.5, 22, yOff + calmWave);
+      // Layered organic crown of tapered nautilus cirri with subtle wave curls
+      const calmWave = Math.sin(t * 1.35) * 1.3;
+      for (let layer = 0; layer < 2; layer++) {
+        const count = layer === 0 ? 4 : 6;
+        for (let i = 0; i < count; i++) {
+          const u = i / (count - 1) - 0.5;
+          const bx = (layer === 0 ? 12.2 : 13.6) - Math.abs(u) * 1.4;
+          const by = 4.2 + u * (layer === 0 ? 6.8 : 7.8);
+          const len = (layer === 0 ? 11.2 : 14.2) - Math.abs(u) * 2.8;
+          const sway = calmWave + Math.sin(t * 1.55 - i * 0.6 - layer * 0.8) * 1.45;
+          const tipX = bx + len;
+          const tipY = by + u * 6.2 + sway;
+          ctx.fillStyle = layer === 0 ? primary : (i % 2 === 0 ? finColor : secondary);
+          ctx.strokeStyle = 'rgba(15, 23, 42, 0.36)';
+          ctx.lineWidth = 0.5;
+          ctx.beginPath();
+          ctx.moveTo(bx, by - (layer === 0 ? 0.95 : 1.15));
+          ctx.bezierCurveTo(bx + len * 0.42, by - 0.85 + u * 2.1 + sway * 0.35, bx + len * 0.78, tipY - 0.8, tipX, tipY);
+          ctx.bezierCurveTo(bx + len * 0.75, tipY + 0.75, bx + len * 0.4, by + 1.05 + u * 2.3 + sway * 0.35, bx, by + (layer === 0 ? 0.95 : 1.15));
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        }
       }
-      ctx.stroke();
 
       // Small peaceful siphon jet bubble
       ctx.fillStyle = 'rgba(224, 242, 254, 0.6)';

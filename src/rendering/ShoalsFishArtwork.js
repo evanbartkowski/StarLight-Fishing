@@ -43,10 +43,48 @@ export function drawShoalsFish(ctx,species,primary,secondary,finColor,time,appea
    eye(ctx,7,-3,3.0);eye(ctx,13,-1,2.2);return true;
   }
   if(kind==='nautilus'){
+   // Back row of shaded tapered nautilus cirri emerging smoothly beneath the fleshy hood
+   for(let i=0;i<5;i++){
+    const u=i/4-0.5,by=4.2+u*8.5,len=14.5+(i%2)*2.6;
+    const sway=Math.sin(time*1.5-i*0.65)*1.9;
+    const tipX=21.5+len,tipY=by+u*6.8+sway;
+    path(ctx,c=>{
+     c.moveTo(18,by-1.15);
+     c.bezierCurveTo(25,by-0.9+u*2.4+sway*0.4,tipX-4.5,tipY-0.8,tipX,tipY);
+     c.bezierCurveTo(tipX-4.2,tipY+0.9,25,by+1.1+u*2.8+sway*0.4,18,by+1.15);
+     c.closePath();
+    },'#9b7352','#69462f',.55);
+   }
+   // Sculpted spiral chambered shell
    oval(ctx,-4,0,22,23,'#f2dcaf','#9c6845');ctx.save();ctx.beginPath();ctx.ellipse(-4,0,21,22,0,0,tau);ctx.clip();
    ctx.strokeStyle='#ac6748';ctx.lineWidth=5;for(let i=0;i<10;i++){const a=i*tau/10;ctx.beginPath();ctx.moveTo(-4+Math.cos(a)*13,Math.sin(a)*13);ctx.lineTo(-4+Math.cos(a+.15)*25,Math.sin(a+.15)*25);ctx.stroke();}ctx.restore();
    ctx.strokeStyle='#8a6c4a';ctx.lineWidth=1.2;ctx.beginPath();for(let a=0;a<Math.PI*5;a+=.2){const r=1+a*1.22,x=-4+Math.cos(a)*r,y=Math.sin(a)*r;if(a===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}ctx.stroke();
-   path(ctx,c=>{c.moveTo(9,-15);c.quadraticCurveTo(25,-16,29,0);c.lineTo(14,8);},'#b99b74');for(let i=0;i<8;i++){ctx.strokeStyle=i%2?'#f0d8b8':'#bc9d81';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(20,i-1);ctx.quadraticCurveTo(36+wave,16-i*3,40+i*.5,7-i*2);ctx.stroke();}eye(ctx,23,-1,2.7);return true;
+   // Rounded fleshy mantle collar & muscular siphon beneath hood
+   path(ctx,c=>{c.moveTo(11,0);c.quadraticCurveTo(24,0,26,6);c.quadraticCurveTo(21,12,12,10);c.closePath();},'#e5c6a0','#8c6244',.75);
+   // Front tiered crown of 7 tapered, banded organic nautilus cirri with curled tips
+   for(let i=0;i<7;i++){
+    const u=i/6-0.5;
+    const bx=22.5-Math.abs(u)*2.2,by=4.8+u*8.8;
+    const len=17.5-Math.abs(u)*4.2;
+    const sway=Math.sin(time*1.65-i*0.58)*2.2;
+    const tipX=bx+len,tipY=by+u*7.8+sway;
+    path(ctx,c=>{
+     c.moveTo(bx,by-1.3);
+     c.bezierCurveTo(bx+len*0.42,by-1.05+u*2.6+sway*0.35,bx+len*0.78,tipY-1.0,tipX,tipY);
+     c.bezierCurveTo(bx+len*0.76,tipY+0.85,bx+len*0.4,by+1.2+u*3.0+sway*0.35,bx,by+1.3);
+     c.closePath();
+    },i%2?'#f6e3c6':'#ddb992','#7b5438',.55);
+    // Subtle cream-sienna band accents along each cirrus
+    ctx.strokeStyle='#a76e4b';ctx.lineWidth=.65;
+    ctx.beginPath();
+    ctx.moveTo(bx+len*0.42,by+u*2.5+sway*0.3-0.7);ctx.lineTo(bx+len*0.42,by+u*2.5+sway*0.3+0.7);
+    ctx.moveTo(bx+len*0.7,by+u*5.4+sway*0.7-0.5);ctx.lineTo(bx+len*0.7,by+u*5.4+sway*0.7+0.5);
+    ctx.stroke();
+   }
+   // Textured fleshy protective hood over the eyes & tentacles
+   path(ctx,c=>{c.moveTo(9,-15);c.bezierCurveTo(20,-16,29,-9,29,0);c.quadraticCurveTo(22,3,13,2);c.closePath();},'#c59f75','#785134',.9);
+   oval(ctx,18,-9,2.2,1.1,'#e8cea8');oval(ctx,23,-6,1.8,.9,'#e8cea8');oval(ctx,15,-5,1.6,.9,'#e8cea8');
+   eye(ctx,22.5,-0.5,2.7);return true;
   }
   if(kind==='jelly'){
    for(let i=0;i<7;i++){ctx.strokeStyle=i%2?'#d9c1e7aa':'#93ddd4aa';ctx.lineWidth=i%2?1.3:.8;ctx.beginPath();ctx.moveTo(-16+i*5,5);for(let j=1;j<7;j++)ctx.lineTo(-16+i*5+Math.sin(time+i+j*.8)*3,5+j*(i%2?5:7));ctx.stroke();}

@@ -542,9 +542,16 @@ export class SanctuaryScene {
         a.fish.direction = a.vx >= 0 ? 1 : -1;
       }
       a.fish.facingScale += (a.fish.direction - a.fish.facingScale) * Math.min(1, safeDt * 4.5);
-      a.fish.wiggleTimer += safeDt * (2.2 + Math.abs(a.vx) * 0.036);
+      a.fish.wiggleTimer += safeDt * (isMermaid ? (2.5 + Math.abs(a.vx) * 0.045) : (2.2 + Math.abs(a.vx) * 0.036));
       a.fish.auraTime += safeDt;
-      a.fish.swimAngle = isMermaid ? clamp(a.vy * 0.0025, -0.08, 0.08) : clamp(a.vy * 0.004, -0.12, 0.12);
+      if (isMermaid) {
+        const speedNorm = clamp(Math.hypot(a.vx, a.vy) / 36, 0.55, 1.35);
+        a.fish._mermaidEffort = (a.fish._mermaidEffort ?? 1) + (speedNorm - (a.fish._mermaidEffort ?? 1)) * Math.min(1, safeDt * 3.0);
+        const targetAngle = clamp(Math.atan2(a.vy, Math.max(12, Math.abs(a.vx))) * 0.34, -0.11, 0.11);
+        a.fish.swimAngle = (a.fish.swimAngle || 0) + (targetAngle - (a.fish.swimAngle || 0)) * Math.min(1, safeDt * 4.2);
+      } else {
+        a.fish.swimAngle = clamp(a.vy * 0.004, -0.12, 0.12);
+      }
     }
 
     for (const f of this.food) {
@@ -741,7 +748,7 @@ export class SanctuaryScene {
         c.translate(x, y);
         const size = Math.max(1.12, Math.min(1.6, w / Math.max(1, this.displayWidth) * 1.12));
         c.scale(size, size);
-        drawSanctuaryReward(c, reward, this.reduced ? 0 : t);
+        drawSanctuaryReward(c, reward, this.reduced ? 0 : t, Boolean(this.hoveredRewardId && this.hoveredRewardId === reward.id));
         c.restore();
       }
 

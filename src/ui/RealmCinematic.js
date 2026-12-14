@@ -1,4 +1,4 @@
-import {playRealmImpact} from '../audio/RealmImpact.js';
+import {playRealmImpact,preloadRealmImpact} from '../audio/RealmImpact.js';
 import {REALM_CINEMATICS} from '../data/RealmCinematics.js';
 import {RealmCinematicScene} from '../rendering/RealmCinematicScene.js';
 import {VoyageNarration} from '../audio/VoyageNarration.js';
@@ -38,7 +38,7 @@ export function playRealmCinematic({realmId,muted=false,musicVolume=.5,sfxVolume
    const storyOpacity=started?smooth((time-.7)/1.15)*(1-smooth((time-config.titleFadeAt)/1.1)):0;
    title.style.opacity=String(storyOpacity);quote.style.opacity=String(smooth((time-1.8)/1.15));
    const reveal=started?smooth((time-config.revealAt)/.28):0;perk.style.opacity=String(reveal);perk.style.transform='';perk.setAttribute('aria-hidden',String(reveal===0));
-   const revealed=started&&time>=config.revealAt;if(revealed&&!impactPlayed){impactPlayed=true;dialog.classList.add('realm-impact');impactSound=playRealmImpact(audioContext,{muted,volume:sfxVolume});}dialog.classList.toggle('realm-perk-visible',revealed);if(started)dialog.dataset.phase=revealed?'perk':'story';
+   const revealed=started&&time>=config.revealAt;if(revealed&&!impactPlayed){impactPlayed=true;dialog.classList.add('realm-impact');impactSound=playRealmImpact(audioContext,{muted,volume:sfxVolume,realmId});}dialog.classList.toggle('realm-perk-visible',revealed);if(started)dialog.dataset.phase=revealed?'perk':'story';
    if(started&&time>=config.duration-2){void finish('ended');return;}
    score.tick();raf=requestAnimationFrame(draw);
   };
@@ -71,6 +71,6 @@ export function playRealmCinematic({realmId,muted=false,musicVolume=.5,sfxVolume
   requestAnimationFrame(()=>{dialog.classList.add('realm-cinematic-open');mute.focus({preventScroll:true});});raf=requestAnimationFrame(draw);
   // An unavailable display font must not hold a completed voyage indefinitely.
   const fonts=Promise.race([document.fonts?.ready,wait(3000)]);
-  void Promise.allSettled([score.load(),scene?.ready,fonts]).then(()=>{loaded=true;if(!finished)void run();});
+  void Promise.allSettled([score.load(),preloadRealmImpact(audioContext,realmId),scene?.ready,fonts]).then(()=>{loaded=true;if(!finished)void run();});
  });
 }

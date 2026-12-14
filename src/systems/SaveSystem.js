@@ -1259,6 +1259,7 @@ export class SaveSystem {
       isAncient: !!item.isAncient,
       isEcho: !!item.isEcho,
       hairColor: item.hairColor || null,
+      tailColor: item.tailColor || null,
       isAberration: !!item.isAberration,
       isCloudkissed: !!item.isCloudkissed,
       cloudValueMultiplier: item.cloudValueMultiplier || 1,

@@ -508,132 +508,200 @@ export function drawRareEncounterCreature(ctx, species, primary, secondary, finC
       return true;
     }
 
-    // 3. Hermit-Crab Village — gentle colossus carrying a lantern-lit coastal hamlet & spinning harbor beacon
+    // 3. Hermit-Crab Village — colossal hermit crab carrying a richly detailed lantern-lit coastal hamlet & spinning lighthouse
     if (sh === 'hermit_village') {
       const reduced = !!globalThis.__starlightSettings?.reducedMotion;
       const t = reduced ? 0 : time;
-      const gait = Math.sin(t * 2.4);
-      const bob = Math.sin(t * 1.4) * 0.8;
+      const gait = Math.sin(t * 2.15);
+      const bob = Math.sin(t * 1.25) * 0.9;
 
       ctx.save();
-      ctx.translate(0, bob);
+      ctx.translate(0, bob + 3);
+      ctx.scale(1.18, 1.18);
 
-      // 1. Back walking legs (darker coral depth layer behind carapace)
-      for (let i = 0; i < 2; i++) {
-        const phase = gait * (i === 0 ? 1 : -1);
-        const hipX = 2 + i * 7;
-        const kneeX = hipX + 6 + phase * 1.6;
-        const kneeY = 17 + phase * 1.4;
-        const tipX = hipX + 2 + phase * 2.2;
-        const tipY = 26 + Math.max(0, -phase) * 1.8;
-        ctx.strokeStyle = '#9a3412';
-        ctx.lineWidth = 3.1;
+      // 1. Rear walking legs (3 deep-shaded coral legs behind the conch & carapace)
+      for (let i = 0; i < 3; i++) {
+        const phase = Math.sin(t * 2.15 + i * 2.1 + 1.1);
+        const hipX = 0 + i * 5.8;
+        const hipY = 12 + i * 0.6;
+        const kneeX = hipX + 6.8 + phase * 1.7;
+        const kneeY = 18.8 + phase * 1.4;
+        const tipX = hipX + 2.8 + phase * 2.3;
+        const tipY = 27.6 + Math.max(0, -phase) * 1.8;
+        ctx.strokeStyle = '#7c2d12';
+        ctx.lineWidth = 3.5;
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
         ctx.beginPath();
-        ctx.moveTo(hipX, 11);
+        ctx.moveTo(hipX, hipY);
+        ctx.lineTo(kneeX, kneeY);
+        ctx.lineTo(tipX, tipY);
+        ctx.stroke();
+        ctx.strokeStyle = '#9a3412';
+        ctx.lineWidth = 1.9;
+        ctx.beginPath();
+        ctx.moveTo(hipX, hipY);
         ctx.lineTo(kneeX, kneeY);
         ctx.lineTo(tipX, tipY);
         ctx.stroke();
       }
 
-      // 2. Sculpted pearlescent spiral conch shell (tiered whorls from tapered apex to wide aperture)
-      const shellGrad = ctx.createLinearGradient(-28, -8, 18, 18);
-      shellGrad.addColorStop(0, '#f3d5a5');
-      shellGrad.addColorStop(0.32, '#fff7e0');
-      shellGrad.addColorStop(0.68, '#e8c48d');
-      shellGrad.addColorStop(1, '#b87d43');
+      // 2. Sculpted Grand Pearlescent Spiral Conch Shell (4 cascading whorls, barnacles, kelp & coral tufts)
+      const shellGrad = ctx.createLinearGradient(-34, -10, 20, 20);
+      shellGrad.addColorStop(0, '#e8bc82');
+      shellGrad.addColorStop(0.28, '#fff7e2');
+      shellGrad.addColorStop(0.62, '#e6be83');
+      shellGrad.addColorStop(1, '#a96b34');
 
-      // Tapered spiral apex tail at left
-      ctx.fillStyle = '#cfa067';
-      ctx.strokeStyle = '#854d1b';
-      ctx.lineWidth = 1.1;
+      // Far-left pointed spiral apex tip
+      ctx.fillStyle = '#bd884c';
+      ctx.strokeStyle = '#713f12';
+      ctx.lineWidth = 1.0;
       ctx.beginPath();
-      ctx.moveTo(-22, 6);
-      ctx.bezierCurveTo(-30, 3, -33, 9, -27, 13);
-      ctx.bezierCurveTo(-24, 15, -19, 13, -17, 10);
+      ctx.moveTo(-28, 7.5);
+      ctx.bezierCurveTo(-37, 4.5, -40, 10.5, -34, 14.2);
+      ctx.bezierCurveTo(-30, 16.5, -24, 14.5, -22, 11.5);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
 
-      // Secondary middle whorl
+      // Rear spiral whorl 2
+      ctx.fillStyle = '#d5a36a';
+      ctx.beginPath();
+      ctx.ellipse(-24, 8.8, 9.5, 8.0, -0.25, 0, TAU);
+      ctx.fill();
+      ctx.stroke();
+
+      // Middle spiral whorl 3
       ctx.fillStyle = '#e5bc84';
       ctx.beginPath();
-      ctx.ellipse(-16, 7.5, 11.5, 9.5, -0.22, 0, TAU);
+      ctx.ellipse(-16.5, 8.0, 12.2, 10.0, -0.2, 0, TAU);
       ctx.fill();
       ctx.stroke();
 
       // Main grand pearlescent conch chamber
       ctx.fillStyle = shellGrad;
-      ctx.strokeStyle = '#92400e';
-      ctx.lineWidth = 1.3;
+      ctx.strokeStyle = '#854d0e';
+      ctx.lineWidth = 1.25;
       ctx.beginPath();
-      ctx.moveTo(-21, 5);
-      ctx.bezierCurveTo(-19, -9, 3, -11, 16, -2);
-      ctx.bezierCurveTo(22, 3, 21, 14, 11, 18);
-      ctx.bezierCurveTo(-1, 22, -18, 17, -21, 5);
+      ctx.moveTo(-22, 5.5);
+      ctx.bezierCurveTo(-20, -10.5, 3, -12.5, 17.5, -2.5);
+      ctx.bezierCurveTo(23.5, 2.8, 22.5, 15.2, 11.5, 19.2);
+      ctx.bezierCurveTo(-1.5, 23.2, -19.5, 18.2, -22, 5.5);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
 
-      // Sculpted spiral rib bands, pearlescent sheen & subtle sea-moss patches
-      ctx.strokeStyle = 'rgba(146, 64, 14, 0.55)';
-      ctx.lineWidth = 1.0;
+      // Sculpted spiral ribs, calcium growth ridges & subtle mother-of-pearl sheen
+      ctx.strokeStyle = 'rgba(133, 77, 14, 0.5)';
+      ctx.lineWidth = 0.95;
       for (const [cx, cy, r, a0, a1] of [
-        [-15, 7, 7.5, 0.55, 3.7],
-        [-7, 6.5, 12.2, 0.45, 3.5],
-        [2, 6, 14.5, 0.6, 2.7],
+        [-23, 8.8, 5.4, 0.5, 3.8],
+        [-15.5, 7.8, 8.4, 0.5, 3.7],
+        [-7.5, 7.0, 12.8, 0.45, 3.55],
+        [2.2, 6.2, 15.2, 0.58, 2.75],
       ]) {
         ctx.beginPath();
         ctx.arc(cx, cy, r, a0, a1);
         ctx.stroke();
       }
-      // Subtle turquoise moss/lichen accents along lower shell lip
-      ctx.fillStyle = 'rgba(45, 212, 191, 0.36)';
+      // Subtle pearlescent ridge glint & iridescent lilac-gold blush
+      ctx.strokeStyle = 'rgba(255, 253, 245, 0.72)';
+      ctx.lineWidth = 1.15;
       ctx.beginPath();
-      ctx.ellipse(-12, 14, 6.5, 2.5, 0.15, 0, TAU);
-      ctx.ellipse(-2, 16.5, 5, 2, -0.05, 0, TAU);
-      ctx.fill();
-      // Pearlescent ridge highlight
-      ctx.strokeStyle = 'rgba(255, 253, 245, 0.65)';
-      ctx.lineWidth = 1.1;
-      ctx.beginPath();
-      ctx.moveTo(-13, -1);
-      ctx.quadraticCurveTo(-2, -6, 10, -2);
+      ctx.moveTo(-14.5, -1.2);
+      ctx.quadraticCurveTo(-2, -7.2, 11.5, -2.2);
       ctx.stroke();
 
-      // Dark shadowed shell opening where the crab emerges
-      ctx.fillStyle = '#431407';
+      // Sea-moss garlands, tiny pale barnacle clusters & pink coral sprig clinging to lower shell
+      ctx.fillStyle = 'rgba(20, 184, 166, 0.42)';
       ctx.beginPath();
-      ctx.ellipse(14.5, 9, 6.2, 8.2, 0.25, 0, TAU);
+      ctx.ellipse(-16, 15.0, 7.0, 2.4, 0.16, 0, TAU);
+      ctx.ellipse(-4.5, 17.6, 6.2, 2.2, -0.04, 0, TAU);
+      ctx.ellipse(5.5, 17.2, 4.2, 1.7, -0.15, 0, TAU);
       ctx.fill();
+      // Gently swaying kelp tendrils hanging beneath the rear whorl
+      ctx.strokeStyle = '#0d9488';
+      ctx.lineWidth = 1.1;
+      for (let k = 0; k < 3; k++) {
+        const kx = -26 + k * 5.2;
+        const sway = Math.sin(t * 1.9 + k * 1.4) * 2.1;
+        ctx.beginPath();
+        ctx.moveTo(kx, 14.5 + (k === 1 ? 1.2 : 0));
+        ctx.quadraticCurveTo(kx - 1.5 + sway * 0.5, 19.5, kx + sway, 24.0 - k * 1.2);
+        ctx.stroke();
+      }
+      // Barnacle cluster near lower lip
+      for (const [bx, by, br] of [[-12.5, 13.8, 1.6], [-10.2, 15.2, 1.3], [-14.2, 15.4, 1.15], [3.5, 15.8, 1.45], [5.8, 16.4, 1.1]]) {
+        ctx.fillStyle = '#e2e8f0';
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 0.55;
+        ctx.beginPath();
+        ctx.arc(bx, by, br, 0, TAU);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#475569';
+        ctx.beginPath();
+        ctx.arc(bx, by, br * 0.4, 0, TAU);
+        ctx.fill();
+      }
 
-      // 3. Giant Hermit Crab body, segmented front walking legs, articulated claws, & expressive eye stalks
-      const crabGrad = ctx.createLinearGradient(8, 2, 24, 18);
-      crabGrad.addColorStop(0, '#fb923c');
-      crabGrad.addColorStop(0.55, pCol || '#ea580c');
+      // Recessed shadowed conch aperture with warm inner nacre rim
+      ctx.fillStyle = '#3b1006';
+      ctx.strokeStyle = '#fde68a';
+      ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      ctx.ellipse(15.2, 9.6, 6.6, 8.8, 0.24, 0, TAU);
+      ctx.fill();
+      ctx.stroke();
+
+      // 3. Giant Hermit Crab — speckled coral carapace, 3 foreground segmented legs, feeder claw, heavy crusher claw, eye stalks & antennae
+      const crabGrad = ctx.createLinearGradient(9, 2, 26, 19);
+      crabGrad.addColorStop(0, '#fdba74');
+      crabGrad.addColorStop(0.42, pCol || '#ea580c');
       crabGrad.addColorStop(1, '#9a3412');
 
-      // Armored hermit carapace peeking out of aperture
+      // Secondary smaller feeder claw tucked beneath the aperture
+      ctx.save();
+      ctx.translate(15.5, 15.2);
+      ctx.rotate(0.18 + Math.sin(t * 2.4) * 0.08);
+      ctx.fillStyle = '#c2410c';
+      ctx.strokeStyle = '#7c2d12';
+      ctx.lineWidth = 0.95;
+      ctx.beginPath();
+      ctx.moveTo(0, -1.2);
+      ctx.quadraticCurveTo(6.5, -3.2, 10.5, -0.2);
+      ctx.quadraticCurveTo(6.5, 3.0, 0, 1.6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      // Armored speckled hermit carapace emerging from conch
       ctx.fillStyle = crabGrad;
       ctx.strokeStyle = '#7c2d12';
       ctx.lineWidth = 1.1;
       ctx.beginPath();
-      ctx.ellipse(16, 9.5, 7.2, 6.4, 0.1, 0, TAU);
+      ctx.ellipse(17.2, 9.8, 7.6, 6.8, 0.1, 0, TAU);
       ctx.fill();
       ctx.stroke();
+      // Subtle carapace speckles & armor ridge
+      ctx.fillStyle = 'rgba(255, 237, 213, 0.55)';
+      for (const [sx, sy, sr] of [[14.5, 7.2, 0.9], [16.8, 6.2, 0.75], [18.5, 8.4, 0.85], [15.8, 10.4, 0.7]]) {
+        ctx.beginPath(); ctx.arc(sx, sy, sr, 0, TAU); ctx.fill();
+      }
 
-      // Articulated front segmented walking legs (femur + tibia + pointed tarsus)
+      // 3 Articulated foreground segmented walking legs (coxa + femur + tibia + sharp cream-tipped tarsus)
       for (let i = 0; i < 3; i++) {
-        const legPhase = Math.sin(t * 2.4 + i * 2.05);
-        const hx = 10 + i * 4.2;
-        const hy = 13 + i * 0.5;
-        const kx = hx + 5.5 + legPhase * 1.8;
-        const ky = 20.5 + legPhase * 1.6;
-        const fx = kx - 3.2 + legPhase * 2.2;
-        const fy = 27.5 + Math.max(0, -legPhase) * 2.0;
+        const legPhase = Math.sin(t * 2.15 + i * 2.05);
+        const hx = 10.8 + i * 4.3;
+        const hy = 13.4 + i * 0.55;
+        const kx = hx + 6.0 + legPhase * 1.9;
+        const ky = 21.2 + legPhase * 1.6;
+        const fx = kx - 3.6 + legPhase * 2.4;
+        const fy = 28.8 + Math.max(0, -legPhase) * 2.1;
         ctx.strokeStyle = '#7c2d12';
-        ctx.lineWidth = 4.0;
+        ctx.lineWidth = 4.3;
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
         ctx.beginPath();
@@ -642,23 +710,23 @@ export function drawRareEncounterCreature(ctx, species, primary, secondary, finC
         ctx.lineTo(fx, fy);
         ctx.stroke();
         ctx.strokeStyle = i === 1 ? '#fb923c' : (pCol || '#ea580c');
-        ctx.lineWidth = 2.3;
+        ctx.lineWidth = 2.5;
         ctx.beginPath();
         ctx.moveTo(hx, hy);
         ctx.lineTo(kx, ky);
         ctx.lineTo(fx, fy);
         ctx.stroke();
-        // Joint highlight dot
-        ctx.fillStyle = '#fed7aa';
-        ctx.beginPath();
-        ctx.arc(kx, ky, 1.1, 0, TAU);
-        ctx.fill();
+        // Cream joint ring & sharp tip accent
+        ctx.fillStyle = '#ffedd5';
+        ctx.beginPath(); ctx.arc(kx, ky, 1.2, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#fef3c7';
+        ctx.beginPath(); ctx.arc(fx, fy, 0.85, 0, TAU); ctx.fill();
       }
 
-      // Massive articulated crusher pincer claw with subtle rhythmic pinch
-      const pinch = Math.max(0, Math.sin(t * 1.9)) * 0.18;
+      // Massive articulated crusher pincer claw with embossed tubercules & animated rhythmic pinch
+      const pinch = Math.max(0, Math.sin(t * 1.85)) * 0.2;
       ctx.save();
-      ctx.translate(18, 12.5);
+      ctx.translate(19.2, 12.8);
       ctx.fillStyle = crabGrad;
       ctx.strokeStyle = '#7c2d12';
       ctx.lineWidth = 1.15;
@@ -666,15 +734,20 @@ export function drawRareEncounterCreature(ctx, species, primary, secondary, finC
       ctx.save();
       ctx.rotate(-0.14 - pinch);
       ctx.beginPath();
-      ctx.moveTo(0, -2);
-      ctx.bezierCurveTo(7, -7, 15, -5.5, 17.5, -0.5);
-      ctx.quadraticCurveTo(11.5, 2.2, 4, 0.5);
+      ctx.moveTo(0, -2.2);
+      ctx.bezierCurveTo(7.5, -7.8, 16.5, -6.0, 19.2, -0.6);
+      ctx.quadraticCurveTo(12.5, 2.5, 4.2, 0.6);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
-      ctx.fillStyle = 'rgba(255, 237, 213, 0.55)';
+      // Serrated inner claw teeth & glossy dorsal ridge
+      ctx.fillStyle = '#fef3c7';
+      for (const tx of [8.2, 11.4, 14.2]) {
+        ctx.beginPath(); ctx.arc(tx, 0.4, 0.85, 0, TAU); ctx.fill();
+      }
+      ctx.fillStyle = 'rgba(255, 237, 213, 0.6)';
       ctx.beginPath();
-      ctx.ellipse(8.5, -3.4, 3.8, 1.2, 0.1, 0, TAU);
+      ctx.ellipse(9.2, -3.8, 4.2, 1.3, 0.1, 0, TAU);
       ctx.fill();
       ctx.restore();
       // Lower hinged pincer jaw
@@ -682,144 +755,249 @@ export function drawRareEncounterCreature(ctx, species, primary, secondary, finC
       ctx.rotate(0.12 + pinch * 0.85);
       ctx.fillStyle = '#c2410c';
       ctx.beginPath();
-      ctx.moveTo(1, 0.5);
-      ctx.quadraticCurveTo(10, 6.2, 16, 2.4);
-      ctx.quadraticCurveTo(10, 1.0, 4, 0);
+      ctx.moveTo(1, 0.6);
+      ctx.quadraticCurveTo(11, 6.8, 17.6, 2.6);
+      ctx.quadraticCurveTo(10.8, 1.0, 4.2, 0);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
       ctx.restore();
       ctx.restore();
 
-      // Delicate swaying antennae & stalked eyes
+      // Long graceful dual swaying antennae
       ctx.strokeStyle = '#fdba74';
       ctx.lineWidth = 0.85;
       ctx.beginPath();
-      ctx.moveTo(21, 7);
-      ctx.quadraticCurveTo(28, 1 + Math.sin(t * 3) * 2.2, 33, 3 + Math.sin(t * 3) * 2.5);
-      ctx.moveTo(21.5, 9);
-      ctx.quadraticCurveTo(28, 5 + Math.cos(t * 2.7) * 1.8, 32, 7 + Math.cos(t * 2.7) * 2);
+      ctx.moveTo(22.2, 7.2);
+      ctx.quadraticCurveTo(30, 0.5 + Math.sin(t * 2.8) * 2.4, 36, 2.8 + Math.sin(t * 2.8) * 2.8);
+      ctx.moveTo(22.8, 9.2);
+      ctx.quadraticCurveTo(30, 5.2 + Math.cos(t * 2.5) * 2.0, 35, 7.4 + Math.cos(t * 2.5) * 2.3);
       ctx.stroke();
-
-      // Eye stalks + bright expressive eyes
-      ctx.strokeStyle = '#ea580c';
-      ctx.lineWidth = 1.6;
+      // Fine short inner antennules
+      ctx.strokeStyle = '#fed7aa';
+      ctx.lineWidth = 0.6;
       ctx.beginPath();
-      ctx.moveTo(18.5, 6); ctx.lineTo(20.5, 2.2);
-      ctx.moveTo(21, 7.5); ctx.lineTo(24, 4.4);
+      ctx.moveTo(23.2, 8.2);
+      ctx.quadraticCurveTo(26.5, 6.2 + Math.sin(t * 3.8) * 1.1, 28.5, 7.0);
       ctx.stroke();
-      drawEye(ctx, 20.8, 2.0, 2.1, '#fef08a');
-      drawEye(ctx, 24.2, 4.2, 1.95, '#fef08a');
 
-      // 4. Lantern-Lit Coastal Hamlet perched gracefully along the shell summit
-      // Stone retaining foundation & timber harbor boardwalk hugging the shell curve
+      // Expressive banded eye stalks + luminous eyes
+      ctx.strokeStyle = '#ea580c';
+      ctx.lineWidth = 1.75;
+      ctx.beginPath();
+      ctx.moveTo(19.5, 6.0); ctx.lineTo(21.6, 1.8);
+      ctx.moveTo(22.2, 7.6); ctx.lineTo(25.4, 4.2);
+      ctx.stroke();
+      drawEye(ctx, 21.8, 1.6, 2.25, '#fef08a');
+      drawEye(ctx, 25.6, 4.0, 2.05, '#fef08a');
+
+      // 4. Bustling Lantern-Lit Coastal Hamlet — terraced stone seawall, wharf pier, 3 distinct cottages, moored skiff & harbor details
+      // Curved carved masonry retaining wall hugging the conch ridge
       ctx.fillStyle = '#64748b';
       ctx.strokeStyle = '#334155';
-      ctx.lineWidth = 0.8;
+      ctx.lineWidth = 0.75;
       ctx.beginPath();
-      ctx.moveTo(-19, -3.5);
-      ctx.quadraticCurveTo(-3, -8.5, 14, -4.5);
-      ctx.lineTo(13, -1.5);
-      ctx.quadraticCurveTo(-3, -5.2, -18, -0.5);
+      ctx.moveTo(-24.5, -2.0);
+      ctx.quadraticCurveTo(-4, -9.2, 16.5, -4.4);
+      ctx.lineTo(15.2, -1.0);
+      ctx.quadraticCurveTo(-4, -5.4, -23.0, 1.2);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
-
-      // Wooden pier planks & pilings
-      ctx.fillStyle = '#92400e';
-      ctx.fillRect(-16, -6.5, 28, 2.4);
-      ctx.strokeStyle = '#78350f';
-      ctx.lineWidth = 1.1;
-      for (const px of [-14, -8, -2, 4, 10]) {
+      // Individual stone masonry seams along seawall
+      ctx.strokeStyle = 'rgba(30, 41, 59, 0.55)';
+      ctx.lineWidth = 0.55;
+      for (const mx of [-19, -13, -7, -1, 5, 11]) {
         ctx.beginPath();
-        ctx.moveTo(px, -4.2);
-        ctx.lineTo(px, -1.0);
+        ctx.moveTo(mx, -6.2 + Math.abs(mx + 3) * 0.14);
+        ctx.lineTo(mx + 0.4, -2.5 + Math.abs(mx + 3) * 0.14);
         ctx.stroke();
       }
 
-      // Cozy Cottage 1 (left, timber-framed plaster + steeply pitched slate-blue roof + chimney)
-      ctx.fillStyle = '#94a3b8';
-      ctx.fillRect(-15.5, -18.5, 2.2, 5.2); // tiny stone chimney
-      // Subtle rising chimney bubbles/wisps
-      for (let w = 0; w < 2; w++) {
-        const wp = ((t * 0.65 + w * 0.5) % 1);
-        ctx.fillStyle = `rgba(226, 232, 240, ${(1 - wp) * 0.45})`;
-        ctx.beginPath();
-        ctx.arc(-14.4 + Math.sin(t * 2 + w * 3) * 1.5 - wp * 2.5, -19.5 - wp * 8, 1.1 + wp * 1.4, 0, TAU);
-        ctx.fill();
-      }
-      ctx.fillStyle = '#f1f5f9';
-      ctx.strokeStyle = '#475569';
-      ctx.lineWidth = 0.7;
-      ctx.fillRect(-16, -14.5, 10.5, 8.2);
-      ctx.strokeRect(-16, -14.5, 10.5, 8.2);
-      // Slate-teal gabled roof
-      ctx.fillStyle = '#0f766e';
-      ctx.beginPath();
-      ctx.moveTo(-17.8, -14.2);
-      ctx.lineTo(-10.75, -20.5);
-      ctx.lineTo(-3.8, -14.2);
-      ctx.closePath();
-      ctx.fill();
-      ctx.strokeStyle = '#134e4a';
-      ctx.stroke();
-
-      // Cozy Cottage 2 (center, warm cream wall + terracotta roof + arched harbor doorway)
-      ctx.fillStyle = '#fef3c7';
+      // Timber harbor pier deck, pilings, rope bollards & stacked harbor barrels
+      ctx.fillStyle = '#92400e';
+      ctx.strokeStyle = '#451a03';
+      ctx.lineWidth = 0.65;
+      ctx.fillRect(-22.5, -6.6, 37.0, 2.5);
+      ctx.strokeRect(-22.5, -6.6, 37.0, 2.5);
       ctx.strokeStyle = '#78350f';
-      ctx.fillRect(-5.2, -13.2, 10.2, 7.0);
-      ctx.strokeRect(-5.2, -13.2, 10.2, 7.0);
-      ctx.fillStyle = '#b91c1c';
+      ctx.lineWidth = 1.15;
+      for (const px of [-20.5, -14.5, -8.5, -2.5, 3.5, 9.5, 13.5]) {
+        ctx.beginPath();
+        ctx.moveTo(px, -4.1);
+        ctx.lineTo(px, -0.6);
+        ctx.stroke();
+      }
+      // Tiny wooden barrels & harbor crate on the pier
+      ctx.fillStyle = '#b45309';
+      ctx.fillRect(-22.0, -9.2, 2.2, 2.6);
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(-22.0, -8.3, 2.2, 0.5);
+      ctx.fillStyle = '#d97706';
+      ctx.fillRect(-19.5, -8.6, 2.0, 2.0);
+
+      // Miniature wooden harbor skiff gently bobbing on a mooring line off the rear pier!
+      const skiffBob = Math.sin(t * 2.3 + 0.8) * 1.1;
+      const skiffX = -29.8, skiffY = -2.2 + skiffBob;
+      ctx.strokeStyle = 'rgba(226, 232, 240, 0.65)';
+      ctx.lineWidth = 0.55;
       ctx.beginPath();
-      ctx.moveTo(-6.6, -13.0);
-      ctx.lineTo(-0.1, -18.8);
-      ctx.lineTo(6.4, -13.0);
+      ctx.moveTo(-22.2, -5.6);
+      ctx.quadraticCurveTo(-25.8, -3.0 + skiffBob * 0.4, skiffX + 4.2, skiffY - 0.5);
+      ctx.stroke();
+      ctx.save();
+      ctx.translate(skiffX, skiffY);
+      ctx.rotate(Math.sin(t * 1.9) * 0.08);
+      ctx.fillStyle = '#9a3412';
+      ctx.strokeStyle = '#431407';
+      ctx.lineWidth = 0.65;
+      ctx.beginPath();
+      ctx.moveTo(-5.2, -1.2);
+      ctx.lineTo(4.8, -1.2);
+      ctx.quadraticCurveTo(3.5, 1.8, -3.8, 1.8);
       ctx.closePath();
       ctx.fill();
-      ctx.strokeStyle = '#7f1d1d';
       ctx.stroke();
+      // Tiny glowing bow lantern on the skiff
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath(); ctx.arc(3.8, -2.0, 1.0, 0, TAU); ctx.fill();
+      ctx.restore();
 
-      // Warm glowing amber village windows & doorway
-      const glowPulse = 0.82 + 0.18 * Math.sin(t * 2.8);
-      const winGlow = ctx.createRadialGradient(-8, -11, 1, -8, -11, 12);
-      winGlow.addColorStop(0, `rgba(253, 224, 71, ${(0.28 * glowPulse).toFixed(2)})`);
+      // Warm ambient village window light wash
+      const glowPulse = 0.82 + 0.18 * Math.sin(t * 2.6);
+      const winGlow = ctx.createRadialGradient(-7, -12, 1, -7, -12, 17);
+      winGlow.addColorStop(0, `rgba(253, 224, 71, ${(0.3 * glowPulse).toFixed(2)})`);
+      winGlow.addColorStop(0.55, `rgba(251, 146, 60, ${(0.12 * glowPulse).toFixed(2)})`);
       winGlow.addColorStop(1, 'rgba(253, 224, 71, 0)');
       ctx.fillStyle = winGlow;
       ctx.beginPath();
-      ctx.arc(-8, -11, 12, 0, TAU);
+      ctx.arc(-7, -12, 17, 0, TAU);
       ctx.fill();
 
-      ctx.fillStyle = '#fef08a';
-      ctx.fillRect(-13.8, -12.4, 2.5, 3.0);
-      ctx.fillRect(-9.4, -12.4, 2.5, 3.0);
-      ctx.fillRect(-3.0, -11.2, 2.4, 2.6);
-      ctx.fillRect(1.0, -11.2, 2.4, 2.6);
-      // Warm little arch door on cottage 1
-      ctx.fillStyle = '#92400e';
+      // Cottage 1 (Far-left upper whorl cottage — blue-slate steep roof, stone chimney puffing rising water-bubbles)
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(-20.2, -20.5, 2.0, 5.5);
+      for (let w = 0; w < 3; w++) {
+        const wp = ((t * 0.55 + w * 0.33) % 1);
+        ctx.fillStyle = `rgba(226, 232, 240, ${(1 - wp) * 0.42})`;
+        ctx.beginPath();
+        ctx.arc(-19.2 + Math.sin(t * 2 + w * 2.4) * 1.5 - wp * 3.0, -21.2 - wp * 9.5, 0.95 + wp * 1.4, 0, TAU);
+        ctx.fill();
+      }
+      ctx.fillStyle = '#e2e8f0';
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 0.65;
+      ctx.fillRect(-21.2, -15.2, 8.8, 8.6);
+      ctx.strokeRect(-21.2, -15.2, 8.8, 8.6);
+      // Timber cross-beams
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 0.55;
       ctx.beginPath();
-      ctx.roundRect(-11.8, -9.2, 2.4, 3.0, [1.2, 1.2, 0, 0]);
+      ctx.moveTo(-21.2, -11.0); ctx.lineTo(-12.4, -11.0);
+      ctx.moveTo(-16.8, -15.2); ctx.lineTo(-16.8, -6.6);
+      ctx.stroke();
+      // Slate-teal gabled roof with overhanging eaves
+      ctx.fillStyle = '#0f766e';
+      ctx.strokeStyle = '#134e4a';
+      ctx.lineWidth = 0.7;
+      ctx.beginPath();
+      ctx.moveTo(-22.8, -14.9);
+      ctx.lineTo(-16.8, -21.4);
+      ctx.lineTo(-10.8, -14.9);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Warm mullioned windows & arched timber door
+      ctx.fillStyle = '#fef08a';
+      ctx.fillRect(-19.8, -13.8, 2.2, 2.4);
+      ctx.fillRect(-15.6, -13.8, 2.2, 2.4);
+      ctx.fillStyle = '#78350f';
+      ctx.beginPath();
+      ctx.roundRect(-18.0, -9.8, 2.4, 3.2, [1.2, 1.2, 0, 0]);
       ctx.fill();
 
-      // 5. Tapered Red-and-Cream Striped Lighthouse Tower + Rotating Harbor Beacon!
-      const lhX = 9.0, lhBaseY = -5.8, lhTopY = -23.5;
-      // Rotating golden harbor beacon sweep beam (behind lantern glass)
-      const beamSweep = Math.sin(t * 1.45);
+      // Cottage 2 (Center-left Grand Two-Story Harbor Inn — cream plaster, crimson tiled roof, dormer, hanging tavern sign)
+      ctx.fillStyle = '#fef3c7';
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 0.7;
+      ctx.fillRect(-12.2, -16.8, 11.4, 10.2);
+      ctx.strokeRect(-12.2, -16.8, 11.4, 10.2);
+      // Half-timber framing
+      ctx.strokeStyle = '#92400e';
+      ctx.lineWidth = 0.6;
+      ctx.beginPath();
+      ctx.moveTo(-12.2, -11.8); ctx.lineTo(-0.8, -11.8);
+      ctx.moveTo(-6.5, -16.8); ctx.lineTo(-6.5, -6.6);
+      ctx.stroke();
+      // Terracotta-crimson pitched roof + rooftop dormer
+      ctx.fillStyle = '#b91c1c';
+      ctx.strokeStyle = '#7f1d1d';
+      ctx.lineWidth = 0.75;
+      ctx.beginPath();
+      ctx.moveTo(-13.8, -16.5);
+      ctx.lineTo(-6.5, -23.6);
+      ctx.lineTo(0.8, -16.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Roof ridge tiles & dormer window
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath(); ctx.arc(-6.5, -19.2, 1.5, 0, TAU); ctx.fill();
+      ctx.strokeStyle = '#7f1d1d'; ctx.lineWidth = 0.55; ctx.stroke();
+      // Glowing inn windows + green window-box + arched tavern doorway
+      ctx.fillStyle = '#fef08a';
+      ctx.fillRect(-10.6, -15.2, 2.6, 2.5);
+      ctx.fillRect(-4.8, -15.2, 2.6, 2.5);
+      ctx.fillRect(-10.6, -10.5, 2.6, 2.4);
+      ctx.fillStyle = '#15803d';
+      ctx.fillRect(-10.8, -12.8, 3.0, 0.85);
+      ctx.fillStyle = '#78350f';
+      ctx.beginPath();
+      ctx.roundRect(-4.9, -10.4, 2.8, 3.8, [1.4, 1.4, 0, 0]);
+      ctx.fill();
+      // Tiny golden lantern hanging by the tavern door
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath(); ctx.arc(-1.8, -10.2, 0.9, 0, TAU); ctx.fill();
+
+      // Cottage 3 (Center-right Quay House — coastal sapphire roof, warm sandstone wall, stone step-arch)
+      ctx.fillStyle = '#fde68a';
+      ctx.strokeStyle = '#92400e';
+      ctx.lineWidth = 0.65;
+      ctx.fillRect(-0.6, -13.6, 8.2, 7.0);
+      ctx.strokeRect(-0.6, -13.6, 8.2, 7.0);
+      ctx.fillStyle = '#1d4ed8';
+      ctx.strokeStyle = '#1e3a8a';
+      ctx.beginPath();
+      ctx.moveTo(-1.8, -13.4);
+      ctx.lineTo(3.5, -18.8);
+      ctx.lineTo(8.8, -13.4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#fef08a';
+      ctx.fillRect(0.9, -11.8, 2.1, 2.4);
+      ctx.fillRect(4.2, -11.8, 2.1, 2.4);
+
+      // 5. Grand Red-and-Cream Striped Lighthouse Tower + Iron Balcony + Rotating Harbor Beacon!
+      const lhX = 10.6, lhBaseY = -6.0, lhTopY = -26.8;
+      // Rotating golden harbor beacon sweep beam (dual soft cone behind lantern glass)
+      const beamSweep = Math.sin(t * 1.4);
       const beamDir = beamSweep >= 0 ? 1 : -1;
-      const beamStrength = Math.pow(Math.abs(beamSweep), 0.55);
+      const beamStrength = Math.pow(Math.abs(beamSweep), 0.52);
       if (beamStrength > 0.08) {
-        const beamLen = 28 + beamStrength * 18;
+        const beamLen = 34 + beamStrength * 22;
         const bx = lhX + beamDir * beamLen;
-        const by = lhTopY - 2.2 + Math.sin(t * 1.45) * 4;
-        const bGrad = ctx.createLinearGradient(lhX, lhTopY - 2.2, bx, by);
-        bGrad.addColorStop(0, `rgba(254, 249, 195, ${(0.58 * beamStrength).toFixed(2)})`);
-        bGrad.addColorStop(0.5, `rgba(253, 224, 71, ${(0.22 * beamStrength).toFixed(2)})`);
+        const by = lhTopY - 2.6 + Math.sin(t * 1.4) * 4.5;
+        const bGrad = ctx.createLinearGradient(lhX, lhTopY - 2.6, bx, by);
+        bGrad.addColorStop(0, `rgba(254, 249, 195, ${(0.62 * beamStrength).toFixed(2)})`);
+        bGrad.addColorStop(0.48, `rgba(253, 224, 71, ${(0.24 * beamStrength).toFixed(2)})`);
         bGrad.addColorStop(1, 'rgba(253, 224, 71, 0)');
         ctx.fillStyle = bGrad;
         ctx.beginPath();
-        ctx.moveTo(lhX, lhTopY - 3.6);
-        ctx.lineTo(bx, by - 6.5);
-        ctx.lineTo(bx, by + 6.5);
-        ctx.lineTo(lhX, lhTopY - 0.8);
+        ctx.moveTo(lhX, lhTopY - 4.2);
+        ctx.lineTo(bx, by - 7.8);
+        ctx.lineTo(bx, by + 7.8);
+        ctx.lineTo(lhX, lhTopY - 1.0);
         ctx.closePath();
         ctx.fill();
       }
@@ -829,63 +1007,90 @@ export function drawRareEncounterCreature(ctx, species, primary, secondary, finC
       ctx.strokeStyle = '#334155';
       ctx.lineWidth = 0.8;
       ctx.beginPath();
-      ctx.moveTo(lhX - 3.6, lhBaseY);
-      ctx.lineTo(lhX - 2.5, lhTopY);
-      ctx.lineTo(lhX + 2.5, lhTopY);
-      ctx.lineTo(lhX + 3.6, lhBaseY);
+      ctx.moveTo(lhX - 4.0, lhBaseY);
+      ctx.lineTo(lhX - 2.6, lhTopY);
+      ctx.lineTo(lhX + 2.6, lhTopY);
+      ctx.lineTo(lhX + 4.0, lhBaseY);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
 
-      // Classic crimson stripes along lighthouse shaft
+      // Classic crimson stripes & tiny porthole slits along lighthouse shaft
       ctx.fillStyle = '#dc2626';
-      ctx.beginPath();
-      ctx.moveTo(lhX - 3.25, lhBaseY - 4.2); ctx.lineTo(lhX + 3.25, lhBaseY - 4.2);
-      ctx.lineTo(lhX + 3.05, lhBaseY - 7.6); ctx.lineTo(lhX - 3.05, lhBaseY - 7.6);
-      ctx.closePath();
-      ctx.fill();
-      ctx.beginPath();
-      ctx.moveTo(lhX - 2.8, lhBaseY - 11.4); ctx.lineTo(lhX + 2.8, lhBaseY - 11.4);
-      ctx.lineTo(lhX + 2.65, lhBaseY - 14.4); ctx.lineTo(lhX - 2.65, lhBaseY - 14.4);
-      ctx.closePath();
-      ctx.fill();
-
-      // Gallery deck, lantern glass room & crimson cupola cap
-      ctx.fillStyle = '#1e293b';
-      ctx.fillRect(lhX - 3.4, lhTopY - 0.8, 6.8, 1.5);
+      for (const [y0, y1, w0, w1] of [
+        [lhBaseY - 3.6, lhBaseY - 7.2, 3.7, 3.45],
+        [lhBaseY - 10.6, lhBaseY - 14.0, 3.2, 2.95],
+        [lhBaseY - 17.0, lhBaseY - 19.6, 2.8, 2.65],
+      ]) {
+        ctx.beginPath();
+        ctx.moveTo(lhX - w0, y0); ctx.lineTo(lhX + w0, y0);
+        ctx.lineTo(lhX + w1, y1); ctx.lineTo(lhX - w1, y1);
+        ctx.closePath();
+        ctx.fill();
+      }
       ctx.fillStyle = '#fef08a';
-      ctx.fillRect(lhX - 2.1, lhTopY - 4.2, 4.2, 3.4);
+      ctx.fillRect(lhX - 0.7, lhBaseY - 9.4, 1.4, 1.6);
+      ctx.fillRect(lhX - 0.7, lhBaseY - 16.0, 1.4, 1.5);
+
+      // Gallery deck, iron railing posts, leaded lantern glass room & crimson cupola finial
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(lhX - 3.9, lhTopY - 0.9, 7.8, 1.6);
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 0.55;
+      ctx.beginPath();
+      ctx.moveTo(lhX - 3.7, lhTopY - 2.2); ctx.lineTo(lhX + 3.7, lhTopY - 2.2);
+      for (const rx of [-3.6, -1.8, 0, 1.8, 3.6]) {
+        ctx.moveTo(lhX + rx, lhTopY - 0.9); ctx.lineTo(lhX + rx, lhTopY - 2.2);
+      }
+      ctx.stroke();
+      ctx.fillStyle = '#fef08a';
+      ctx.fillRect(lhX - 2.2, lhTopY - 4.8, 4.4, 3.9);
       ctx.fillStyle = '#991b1b';
       ctx.beginPath();
-      ctx.moveTo(lhX - 3.0, lhTopY - 4.2);
-      ctx.lineTo(lhX, lhTopY - 7.4);
-      ctx.lineTo(lhX + 3.0, lhTopY - 4.2);
+      ctx.moveTo(lhX - 3.2, lhTopY - 4.8);
+      ctx.lineTo(lhX, lhTopY - 8.4);
+      ctx.lineTo(lhX + 3.2, lhTopY - 4.8);
       ctx.closePath();
       ctx.fill();
+      // Tiny brass weathervane finial
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath(); ctx.arc(lhX, lhTopY - 8.9, 0.95, 0, TAU); ctx.fill();
 
       // Warm beacon core halo
-      const lampHalo = ctx.createRadialGradient(lhX, lhTopY - 2.4, 0.5, lhX, lhTopY - 2.4, 9.5);
+      const lampHalo = ctx.createRadialGradient(lhX, lhTopY - 2.8, 0.5, lhX, lhTopY - 2.8, 11.5);
       lampHalo.addColorStop(0, '#ffffff');
-      lampHalo.addColorStop(0.35, 'rgba(254, 240, 138, 0.78)');
+      lampHalo.addColorStop(0.32, 'rgba(254, 240, 138, 0.82)');
       lampHalo.addColorStop(1, 'rgba(254, 240, 138, 0)');
       ctx.fillStyle = lampHalo;
       ctx.beginPath();
-      ctx.arc(lhX, lhTopY - 2.4, 9.5, 0, TAU);
+      ctx.arc(lhX, lhTopY - 2.8, 11.5, 0, TAU);
       ctx.fill();
 
-      // Draped string of warm harbor festoon lanterns connecting cottage roof to lighthouse
-      ctx.strokeStyle = 'rgba(203, 213, 225, 0.55)';
-      ctx.lineWidth = 0.65;
+      // Draped string of warm harbor festoon lanterns & swaying maritime pennants across the rooftops
+      ctx.strokeStyle = 'rgba(226, 232, 240, 0.6)';
+      ctx.lineWidth = 0.6;
       ctx.beginPath();
-      ctx.moveTo(-10.5, -19.8);
-      ctx.quadraticCurveTo(-1, -14.5 + Math.sin(t * 2) * 0.7, lhX - 2.6, lhTopY + 3.5);
+      ctx.moveTo(-16.8, -21.0);
+      ctx.quadraticCurveTo(-11.6, -18.5 + Math.sin(t * 2.1) * 0.5, -6.5, -23.0);
+      ctx.quadraticCurveTo(1.8, -17.5 + Math.sin(t * 1.9 + 1) * 0.7, lhX - 2.8, lhTopY + 3.6);
       ctx.stroke();
-      for (const [lx, ly] of [[-6.2, -17.3], [-1.2, -16.6], [3.6, -18.0]]) {
-        const swayY = ly + Math.sin(t * 2 + lx) * 0.45;
-        ctx.fillStyle = 'rgba(253, 224, 71, 0.35)';
-        ctx.beginPath(); ctx.arc(lx, swayY, 2.5, 0, TAU); ctx.fill();
+      const pennantColors = ['#f43f5e', '#38bdf8', '#facc15', '#34d399'];
+      let pIdx = 0;
+      for (const [lx, ly] of [[-14.0, -19.8], [-9.2, -20.6], [-2.2, -20.2], [2.4, -20.2], [6.2, -21.8]]) {
+        const swayY = ly + Math.sin(t * 2 + lx * 0.4) * 0.45;
+        // Tiny colorful bunting flag between lanterns
+        ctx.fillStyle = pennantColors[pIdx++ % pennantColors.length];
+        ctx.beginPath();
+        ctx.moveTo(lx - 1.1, swayY);
+        ctx.lineTo(lx + 1.1, swayY);
+        ctx.lineTo(lx + Math.sin(t * 2.8 + pIdx) * 0.5, swayY + 2.2);
+        ctx.closePath();
+        ctx.fill();
+        // Glowing warm festoon bulb
+        ctx.fillStyle = 'rgba(253, 224, 71, 0.36)';
+        ctx.beginPath(); ctx.arc(lx, swayY, 2.3, 0, TAU); ctx.fill();
         ctx.fillStyle = '#fef08a';
-        ctx.beginPath(); ctx.arc(lx, swayY, 1.05, 0, TAU); ctx.fill();
+        ctx.beginPath(); ctx.arc(lx, swayY, 0.95, 0, TAU); ctx.fill();
       }
 
       ctx.restore();

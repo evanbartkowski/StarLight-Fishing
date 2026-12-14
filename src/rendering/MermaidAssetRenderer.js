@@ -174,15 +174,18 @@ function isWarmSkinPixel(r, g, b, h, s, l) {
   return warmHue && r >= 145 && r >= g + 4 && g >= b - 8 && (r - b) <= 112 && s <= 0.50 && l >= 0.44 && l <= 0.96;
 }
 
-function getProcessedSprite(img, cfg, hairColor, isShiny) {
+function getProcessedSprite(img, cfg, hairColor, tailColor, isShiny) {
   const normalizeHex = (h) => (typeof h === 'string' ? h.trim().toLowerCase() : '');
   const customHair = normalizeHex(hairColor);
   const baseHair = normalizeHex(cfg.baseHairHex);
   const needsHairAccent = Boolean(customHair && baseHair && customHair !== baseHair && /^#[0-9a-f]{6}$/.test(customHair));
-  if (!needsHairAccent && !isShiny) return img;
+  const customTail = normalizeHex(tailColor);
+  const baseTail = normalizeHex(cfg.baseTailHex);
+  const needsTailAccent = Boolean(customTail && baseTail && customTail !== baseTail && /^#[0-9a-f]{6}$/.test(customTail));
+  if (!needsHairAccent && !needsTailAccent && !isShiny) return img;
   if (typeof document === 'undefined') return img;
 
-  const key = `${cfg.src}|${needsHairAccent ? customHair : ''}|${isShiny ? '1' : '0'}`;
+  const key = `${cfg.src}|${needsHairAccent ? customHair : ''}|${needsTailAccent ? customTail : ''}|${isShiny ? '1' : '0'}`;
   if (tintedCache.has(key)) return tintedCache.get(key);
 
   const w = img.naturalWidth || img.width || cfg.width || 640;
@@ -195,17 +198,20 @@ function getProcessedSprite(img, cfg, hairColor, isShiny) {
   const octx = off.getContext('2d', { willReadFrequently: true });
   octx.drawImage(img, 0, 0, w, h);
 
-  // Skin-safe, luminance-preserving HSL hair harmonization scoped strictly to flowing hair strands
-  if (needsHairAccent || isShiny) {
+  // Skin-safe, luminance-preserving HSL colorization for both hair varieties & tail/fin varieties
+  if (needsHairAccent || needsTailAccent || isShiny) {
     try {
       const imgData = octx.getImageData(0, 0, w, h);
       const data = imgData.data;
       const hr = cfg.rig?.hairRegion || { u0: 0.30, u1: 0.74, vSplit: 0.44 };
       const [tr, tg, tb] = needsHairAccent ? hexToRgb(customHair) : [0, 0, 0];
       const [targetH, targetS] = needsHairAccent ? rgbToHsl(tr, tg, tb) : [0, 0];
-      const uMin = Math.max(0.18, hr.u0 - 0.12);
-      const uMax = 0.86;
-      const vMax = Math.min(0.47, hr.vSplit + 0.04);
+      const [tlr, tlg, tlb] = needsTailAccent ? hexToRgb(customTail) : [0, 0, 0];
+      const [tailH, tailS] = needsTailAccent ? rgbToHsl(tlr, tlg, tlb) : [0, 0];
+      const uMin = Math.max(0.14, hr.u0 - 0.14);
+      const uMax = 0.90;
+      const vMax = Math.min(0.52, hr.vSplit + 0.08);
+      const tailEnd = cfg.rig?.tailEndU ?? 0.58;
 
       for (let y = 0; y < h; y++) {
         const v = y / h;
@@ -222,26 +228,45 @@ function getProcessedSprite(img, cfg, hairColor, isShiny) {
           const [ph, ps, pl] = rgbToHsl(r, g, b);
           const skin = isWarmSkinPixel(r, g, b, ph, ps, pl);
 
-          // Protective face/neck/bust exclusion ovals so facial features & skin never pick up tint
-          const fdx = (u - 0.745) / 0.068;
-          const fdy = (v - 0.245) / 0.115;
+          // Protective face/eyes/neck/bust exclusion ovals so facial features, eyes & skin remain pristine and cute
+          const fdx = (u - 0.755) / 0.056;
+          const fdy = (v - 0.255) / 0.095;
           const inFace = fdx * fdx + fdy * fdy < 1.0;
           const cdx = (u - 0.695) / 0.115;
-          const cdy = (v - 0.405) / 0.115;
+          const cdy = (v - 0.415) / 0.112;
           const inChest = cdx * cdx + cdy * cdy < 1.0;
 
           if (needsHairAccent && u >= uMin && u <= uMax && v <= vMax && !skin && !inFace && !inChest) {
-            // Preserve crisp dark outlines/eyes and bright white speculars
-            if (pl > 0.16 && pl < 0.92 && ps > 0.08) {
-              // Smooth spatial mask feathering near edges
-              const edgeU = Math.min(1, (u - uMin) / 0.06, (uMax - u) / 0.08);
-              const edgeV = Math.min(1, (vMax - v) / 0.08);
-              const headFade = u > 0.66 ? Math.max(0, 1 - (u - 0.66) / 0.16) : 1;
-              const mask = Math.max(0, Math.min(1, edgeU * edgeV * (0.45 + 0.55 * headFade)));
+            // Preserve crisp dark lineart/eyes and bright specular glints; recolor full hair crown + flowing locks uniformly
+            if (pl > 0.13 && pl < 0.94 && ps > 0.06) {
+              const edgeU = Math.min(1, (u - uMin) / 0.05, (uMax - u) / 0.05);
+              const edgeV = Math.min(1, (vMax - v) / 0.07);
+              const mask = Math.max(0, Math.min(1, edgeU * edgeV));
               if (mask > 0.02) {
-                const newS = Math.min(0.88, ps * 0.42 + Math.max(0.28, targetS) * 0.58);
+                const newS = Math.min(0.92, ps * 0.25 + Math.max(0.36, targetS) * 0.75);
                 const [nr, ng, nb] = hslToRgb(targetH, newS, pl);
-                const mix = 0.56 * mask;
+                const mix = 0.84 * mask;
+                r = Math.round(r * (1 - mix) + nr * mix);
+                g = Math.round(g * (1 - mix) + ng * mix);
+                b = Math.round(b * (1 - mix) + nb * mix);
+              }
+            }
+          }
+
+          // Smooth iridescent tail & fluke colorization strictly below hair seam / along rear tail
+          const inTailZone = u <= tailEnd + 0.05 && (v >= hr.vSplit + 0.01 || u <= 0.36);
+          if (needsTailAccent && inTailZone && !skin && !inFace && !inChest) {
+            if (pl > 0.14 && pl < 0.93 && ps > 0.07) {
+              const edgeRight = Math.min(1, Math.max(0, (tailEnd + 0.05 - u) / 0.08));
+              const edgeTop = u <= 0.34 ? 1 : Math.min(1, Math.max(0, (v - (hr.vSplit - 0.01)) / 0.08));
+              const tMask = Math.max(0, Math.min(1, edgeRight * edgeTop));
+              if (tMask > 0.02) {
+                // Subtle hue shift toward complementary shimmer near fluke tips (u < 0.22)
+                const tipHueShift = u < 0.22 ? ((0.22 - u) / 0.22) * 0.055 : 0;
+                const newH = (tailH + tipHueShift) % 1;
+                const newS = Math.min(0.90, ps * 0.34 + Math.max(0.34, tailS) * 0.66);
+                const [nr, ng, nb] = hslToRgb(newH, newS, pl);
+                const mix = 0.76 * tMask;
                 r = Math.round(r * (1 - mix) + nr * mix);
                 g = Math.round(g * (1 - mix) + ng * mix);
                 b = Math.round(b * (1 - mix) + nb * mix);
@@ -272,7 +297,7 @@ function getProcessedSprite(img, cfg, hairColor, isShiny) {
     }
   }
 
-  if (tintedCache.size > 48) {
+  if (tintedCache.size > 64) {
     tintedCache.delete(tintedCache.keys().next().value);
   }
   tintedCache.set(key, off);
@@ -281,9 +306,9 @@ function getProcessedSprite(img, cfg, hairColor, isShiny) {
 
 /**
  * 2D Skeletal Mesh Strip Deformation renderer for full-body horizontal fantasy RPG illustrations.
- * - Rear tail & fluke slices follow a smooth traveling dolphin-kick wave with tangent rotation.
- * - Upper flowing hair zone ripples independently on a secondary slower phase.
- * - Face, eyes, bust/seashell top, and torso remain unwarped and crisp.
+ * - Rear tail & fluke slices follow a supple traveling dolphin-kick wave with gentle foreshortening & tangent rotation.
+ * - Upper flowing hair zone billows independently on a lush 2-harmonic underwater current wave.
+ * - Torso breathes and counter-pitches naturally with each kick while keeping face, eyes & shell bust crisp.
  */
 function drawMeshAnimatedMermaid(ctx, sprite, cfg, t, reduced, effort = 1) {
   const rig = cfg.rig;
@@ -293,47 +318,67 @@ function drawMeshAnimatedMermaid(ctx, sprite, cfg, t, reduced, effort = 1) {
   const sh = sprite.naturalHeight || sprite.height || cfg.height || 384;
   if (!sw || !sh) return;
 
-  const slices = Math.max(12, Math.min(32, rig.slices || 22));
-  const tailEndU = rig.tailEndU ?? 0.54;
-  const hr = rig.hairRegion || { u0: 0.32, u1: 0.72, vSplit: 0.43 };
-  const phase = reduced ? 0 : t * (rig.waveSpeed || 1.5) * effort;
-  const hairPhase = reduced ? 0 : t * (rig.hairSpeed || 1.1) * (0.85 + 0.15 * effort);
+  const slices = Math.max(16, Math.min(34, rig.slices || 28));
+  const tailEndU = rig.tailEndU ?? 0.58;
+  const hr = rig.hairRegion || { u0: 0.28, u1: 0.72, vSplit: 0.43 };
+  const phase = reduced ? 0 : t * (rig.waveSpeed || 1.85) * effort;
+  const hairPhase = reduced ? 0 : t * (rig.hairSpeed || 1.42) * (0.85 + 0.15 * effort);
 
-  const bob = reduced ? 0 : Math.sin(phase * 0.72) * (rig.torsoBob || 1.0);
-  const torsoPitch = reduced ? 0 : Math.cos(phase * 0.72) * (rig.torsoPitch || 0.026);
+  // Natural dolphin-kick body rhythm: gentle vertical buoyancy lift coupled with subtle chest counter-pitch
+  const bob = reduced ? 0 : Math.sin(phase - 0.55) * (rig.torsoBob || 2.0);
+  const torsoPitch = reduced ? 0 : Math.cos(phase - 0.4) * (rig.torsoPitch || 0.052);
+  const breatheScaleY = reduced ? 1 : 1 + Math.sin(phase * 0.5) * 0.016;
   const halfW = dw * 0.5;
   const halfH = dh * 0.5;
   const ox = cfg.offsetX || 0;
   const oy = (cfg.offsetY || 0) + bob;
 
+  const smoothstep = (x) => {
+    const c = Math.max(0, Math.min(1, x));
+    return c * c * (3 - 2 * c);
+  };
+
   const tailOffset = (u) => {
-    if (reduced || u >= tailEndU) return 0;
-    const norm = (tailEndU - u) / Math.max(0.01, tailEndU); // 0 at hips -> 1 at fluke tips
-    const env = Math.pow(norm, 1.45);
-    const amp = (rig.tailAmp || 4.8) + (rig.flukeAmp - rig.tailAmp || 1.6) * norm;
-    return Math.sin(phase - norm * 3.4) * amp * env;
+    if (reduced || u >= tailEndU) return { dx: 0, dy: 0 };
+    const norm = (tailEndU - u) / Math.max(0.01, tailEndU); // 0 at waist -> 1 at fluke tips
+    const env = smoothstep(norm) * Math.pow(norm, 0.72);
+    const amp = (rig.tailAmp || 6.4) + ((rig.flukeAmp || 9.2) - (rig.tailAmp || 6.4)) * norm;
+    const wave = Math.sin(phase - norm * 3.85);
+    const whip = Math.sin(phase * 2 - norm * 5.2) * 0.12 * norm;
+    const dy = (wave + whip) * amp * env;
+    // Slight natural foreshortening toward hips at kick peaks so the tail flexes organically
+    const dx = Math.abs(wave) * 1.4 * env;
+    return { dx, dy };
   };
 
   const hairOffset = (u) => {
     if (reduced || u >= hr.u1) return { dx: 0, dy: 0 };
     const span = Math.max(0.05, hr.u1 - hr.u0);
     const norm = Math.max(0, Math.min(1, (hr.u1 - u) / span));
-    const env = Math.pow(norm, 1.25);
-    const amp = rig.hairAmp || 3.2;
+    const env = smoothstep(norm) * Math.pow(norm, 0.55);
+    const amp = rig.hairAmp || 4.8;
     return {
-      dx: Math.cos(hairPhase - norm * 2.5) * amp * 0.38 * env,
-      dy: (Math.sin(hairPhase - norm * 3.0) * amp + Math.cos(hairPhase * 0.65 + norm * 1.4) * amp * 0.35) * env,
+      dx: (Math.cos(hairPhase - norm * 2.6) * amp * 0.44 - Math.sin(phase) * 0.65) * env,
+      dy: (Math.sin(hairPhase - norm * 3.2) * amp + Math.cos(hairPhase * 0.68 + norm * 1.7) * amp * 0.38) * env,
     };
+  };
+
+  // Delicate forward arm/hand buoyancy sway on the leading fingers (u > 0.80) without touching the face
+  const armWave = (u) => {
+    if (reduced || u <= 0.80) return 0;
+    const norm = (u - 0.80) / 0.20;
+    return Math.sin(phase * 0.85 + 0.9) * 1.65 * smoothstep(norm);
   };
 
   ctx.save();
   ctx.translate(ox, oy);
   ctx.rotate(torsoPitch);
+  ctx.scale(1, breatheScaleY);
   ctx.imageSmoothingEnabled = true;
   if ('imageSmoothingQuality' in ctx) ctx.imageSmoothingQuality = 'high';
 
-  const overlapSrc = 1.4;
-  const overlapDst = 0.55;
+  const overlapSrc = 1.6;
+  const overlapDst = 0.65;
 
   for (let i = 0; i < slices; i++) {
     const u0 = i / slices;
@@ -360,7 +405,7 @@ function drawMeshAnimatedMermaid(ctx, sprite, cfg, t, reduced, effort = 1) {
       const hOff = hairOffset(uMid);
       const hPrev = hairOffset(Math.max(hr.u0, u0));
       const hNext = hairOffset(Math.min(hr.u1, u1));
-      const hTilt = Math.atan2(hNext.dy - hPrev.dy, Math.max(2, dWidth)) * 0.32;
+      const hTilt = Math.atan2(hNext.dy - hPrev.dy, Math.max(2, dWidth)) * 0.36;
       ctx.save();
       ctx.translate(dx + dWidth * 0.5 + hOff.dx, (-halfH + splitDstY) * 0.5 + hOff.dy);
       ctx.rotate(hTilt);
@@ -372,13 +417,13 @@ function drawMeshAnimatedMermaid(ctx, sprite, cfg, t, reduced, effort = 1) {
       ctx.restore();
 
       // 2) Lower tail/body sub-slice
-      const dy = tailOffset(uMid);
-      const dy0 = tailOffset(u0);
-      const dy1 = tailOffset(u1);
-      const tilt = Math.atan2(dy1 - dy0, Math.max(2, dWidth)) * 0.36;
+      const tOff = tailOffset(uMid);
+      const t0 = tailOffset(u0);
+      const t1 = tailOffset(u1);
+      const tilt = Math.atan2(t1.dy - t0.dy, Math.max(2, dWidth)) * 0.40;
       const lowerH = halfH - splitDstY;
       ctx.save();
-      ctx.translate(dx + dWidth * 0.5, splitDstY + lowerH * 0.5 + dy);
+      ctx.translate(dx + dWidth * 0.5 + tOff.dx, splitDstY + lowerH * 0.5 + tOff.dy);
       ctx.rotate(tilt);
       ctx.drawImage(
         sprite,
@@ -387,13 +432,16 @@ function drawMeshAnimatedMermaid(ctx, sprite, cfg, t, reduced, effort = 1) {
       );
       ctx.restore();
     } else {
-      // Unified vertical slice (either pure tail/fluke left of hair, or crisp head/face/arms right of hair)
-      const dy = tailOffset(uMid);
-      const dy0 = tailOffset(u0);
-      const dy1 = tailOffset(u1);
-      const tilt = uMid < tailEndU ? Math.atan2(dy1 - dy0, Math.max(2, dWidth)) * 0.38 : 0;
+      // Unified vertical slice (pure tail/fluke left of hair, or crisp head/face/arms right of hair)
+      const tOff = tailOffset(uMid);
+      const t0 = tailOffset(u0);
+      const t1 = tailOffset(u1);
+      const aDy = armWave(uMid);
+      const tilt = uMid < tailEndU
+        ? Math.atan2(t1.dy - t0.dy, Math.max(2, dWidth)) * 0.44
+        : (uMid > 0.80 ? Math.sin(phase * 0.85 + 0.9) * 0.035 : 0);
       ctx.save();
-      ctx.translate(dx + dWidth * 0.5, dy);
+      ctx.translate(dx + dWidth * 0.5 + tOff.dx, tOff.dy + aDy);
       if (tilt) ctx.rotate(tilt);
       ctx.drawImage(
         sprite,
@@ -483,8 +531,8 @@ function drawSpritesheetMermaid(ctx, cfg, t, reduced, effort = 1) {
 function drawPreloadFallback(ctx, species, t, reduced, fish) {
   const d = getMermaidDesign(species);
   const hair = fish?.hairColor || d.hairColors[0];
-  const tail = fish?.isShiny && fish?.shinyColors?.[0] ? fish.shinyColors[0] : d.tail;
-  const fin = fish?.isShiny && fish?.shinyColors?.[2] ? fish.shinyColors[2] : d.fin;
+  const tail = fish?.isShiny && fish?.shinyColors?.[0] ? fish.shinyColors[0] : (fish?.tailColor || d.tail);
+  const fin = fish?.isShiny && fish?.shinyColors?.[2] ? fish.shinyColors[2] : (fish?.tailColor || d.fin);
   const p = mermaidPose(reduced ? 0.9 : t, fish?._mermaidEffort || 1);
 
   ctx.save();
@@ -555,7 +603,7 @@ export function drawAssetMermaid(ctx, species, time = 0, fish = null) {
     } else if (cfg?.src) {
       const entry = loadMermaidImage(cfg.src);
       if (entry?.status === 'ready' && entry.img) {
-        const sprite = getProcessedSprite(entry.img, cfg, fish?.hairColor, Boolean(fish?.isShiny));
+        const sprite = getProcessedSprite(entry.img, cfg, fish?.hairColor, fish?.tailColor, Boolean(fish?.isShiny));
         drawMeshAnimatedMermaid(ctx, sprite, cfg, t, reduced, effort);
         drewAsset = true;
       }
@@ -565,15 +613,63 @@ export function drawAssetMermaid(ctx, species, time = 0, fish = null) {
       drawPreloadFallback(ctx, species, t, reduced, fish);
     }
 
-    // Subtle delicate starlight glints strictly inside the character footprint for celestial / legendary mermaids
-    if (!reduced && (species.zone === 7 || species.rarity === 'legendary' || fish?.isShiny)) {
-      const tint = cfg?.auraTint || '#e0f2fe';
+    // Subtle animated underwater cohesion: silky current ribbons, delicate fluke-kick micro-bubbles, and iridescent scale glints
+    if (!reduced) {
+      const design = getMermaidDesign(species);
+      const ribbonCol = fish?.hairColor || cfg?.auraTint || design.light || '#bae6fd';
+      const tailTint = fish?.tailColor || cfg?.baseTailHex || design.fin || '#7dd3fc';
+      const wavePhase = t * (cfg?.rig?.waveSpeed || 1.85) * effort;
+
+      // Soft translucent water-current ribbon trailing gracefully from fluke & hair tips
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = tailTint;
+      ctx.globalAlpha = 0.24;
+      ctx.lineWidth = 1.6;
+      const tailY = Math.sin(wavePhase - 3.6) * 5.2;
+      ctx.beginPath();
+      ctx.moveTo(-54, 4 + tailY * 0.7);
+      ctx.quadraticCurveTo(-63, 4 - tailY * 0.5, -70, 5 + tailY * 0.35);
+      ctx.stroke();
+
+      ctx.strokeStyle = ribbonCol;
+      ctx.globalAlpha = 0.22;
+      ctx.lineWidth = 1.3;
+      const hairY = Math.sin(t * 1.42 - 2.6) * 3.8;
+      ctx.beginPath();
+      ctx.moveTo(-26, -15 + hairY * 0.7);
+      ctx.quadraticCurveTo(-40, -18 - hairY * 0.5, -52, -13 + hairY * 0.45);
+      ctx.stroke();
+
+      // Tiny buoyant pearl-bubbles released gently from her tail kick
+      for (let b = 0; b < 3; b++) {
+        const bp = ((t * 0.52 + b * 0.34) % 1 + 1) % 1;
+        const bx = -48 - bp * 19 + Math.sin(t * 2.1 + b * 2.4) * 2.5;
+        const by = 6 + (b - 1) * 5.5 - bp * 13;
+        const br = (1.05 + (b % 2) * 0.45) * (1 - bp * 0.45);
+        ctx.globalAlpha = Math.sin(bp * Math.PI) * 0.45;
+        ctx.strokeStyle = '#e0f2fe';
+        ctx.lineWidth = 0.75;
+        ctx.beginPath();
+        ctx.arc(bx, by, br, 0, TAU);
+        ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(bx - br * 0.3, by - br * 0.3, br * 0.32, 0, TAU);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // Delicate starlight glints inside the character footprint (brighter for celestial/legendary/shiny, subtle scale shimmer for all)
+      const glintCount = (species.zone === 7 || species.rarity === 'legendary' || fish?.isShiny) ? 4 : 2;
+      const tint = (species.zone === 7 || species.rarity === 'legendary' || fish?.isShiny) ? (cfg?.auraTint || '#e0f2fe') : '#fffdf5';
       ctx.fillStyle = tint;
-      for (let i = 0; i < 3; i++) {
-        const sx = -26 + i * 24 + Math.sin(t * 1.2 + i * 2.1) * 4;
-        const sy = -10 + (i % 2 ? 14 : -8) + Math.cos(t * 1.4 + i) * 3;
-        const sr = 1.1 + 0.7 * (0.5 + 0.5 * Math.sin(t * 2.8 + i * 1.9));
-        ctx.globalAlpha = 0.35 + 0.45 * (0.5 + 0.5 * Math.sin(t * 2.8 + i * 1.9));
+      for (let i = 0; i < glintCount; i++) {
+        const sx = -32 + i * 20 + Math.sin(t * 1.3 + i * 2.1) * 4;
+        const sy = -8 + (i % 2 ? 15 : -7) + Math.cos(t * 1.5 + i) * 3;
+        const twinkle = 0.5 + 0.5 * Math.sin(t * 3.1 + i * 1.9);
+        const sr = 0.95 + 0.7 * twinkle;
+        ctx.globalAlpha = (glintCount > 2 ? 0.32 : 0.18) + 0.44 * twinkle;
         ctx.beginPath();
         ctx.moveTo(sx, sy - sr * 2.2);
         ctx.lineTo(sx + sr * 0.55, sy - sr * 0.55);

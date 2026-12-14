@@ -298,11 +298,18 @@ export function drawCoralReefCreature(ctx, species, primary, secondary, finColor
     }
 
     if (rs === 'reef_nautilus') {
-      // Atoll Gold Nautilus: spiral mother-of-pearl shell with rose-gold tiger ribs
-      for (let i = -3; i <= 3; i++) {
-        strokePath(ctx, secondary, 2.0, () => {
-          ctx.moveTo(10, i * 2); ctx.quadraticCurveTo(18, i * 3 + Math.sin(t * 2.5 + i) * 2.5, 24, i * 4);
-        });
+      // Atoll Gold Nautilus: spiral mother-of-pearl shell with rose-gold tiger ribs & graceful tapered cirri
+      for (let i = 0; i < 6; i++) {
+        const u = i / 5 - 0.5;
+        const by = 2.5 + u * 8.5, bx = 11.5 - Math.abs(u) * 1.8, len = 14.5 - Math.abs(u) * 2.5;
+        const sway = Math.sin(t * 2.1 - i * 0.65) * 2.0;
+        const tipX = bx + len, tipY = by + u * 7.2 + sway;
+        shape(ctx, p => {
+          p.moveTo(bx, by - 1.2);
+          p.bezierCurveTo(bx + len * 0.42, by - 0.9 + u * 2.4 + sway * 0.35, tipX - 3.5, tipY - 0.8, tipX, tipY);
+          p.bezierCurveTo(tipX - 3.2, tipY + 0.8, bx + len * 0.4, by + 1.1 + u * 2.6 + sway * 0.35, bx, by + 1.2);
+          p.closePath();
+        }, i % 2 ? secondary : finColor, INK, 0.55);
       }
       oval(ctx, -2, 0, 16, 14, secondary);
       ctx.save();
