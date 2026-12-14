@@ -2,6 +2,7 @@ import { SANCTUARY_TIERS, SANCTUARY_DECOR, SANCTUARY_BACKGROUNDS, SANCTUARY_FOOD
 import { AQUARIUM_SPECIES } from './AquariumSpecies.js';
 
 export const HOUR = 3600000;
+export const TIP_JAR_INTERVAL_MS = 45000;
 export const TIP_JAR_CAPACITIES = Object.freeze([1000, 1500, 4000, 9000, 18000, 32000, 50000]);
 const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
 const own = (object, key) => Object.hasOwn(object || {}, String(key));
@@ -75,19 +76,23 @@ function accrueTipJar(snapshot, state, now, options = {}) {
   const jar = ensureTipJar(state, effectiveNow);
   const cap = tipJarCapacity(state);
   const elapsed = Math.min(AQUARIUM_LIMITS.offlineMs, Math.max(0, effectiveNow - jar.lastAt));
-  if (elapsed > 0 && jar.gold < cap) {
+  if (jar.gold >= cap) {
+    jar.gold = cap;
+    jar.remainder = 0;
+    jar.lastAt = Math.max(jar.lastAt, effectiveNow);
+    return jar;
+  }
+  const ticks = Math.floor(elapsed / TIP_JAR_INTERVAL_MS);
+  if (ticks > 0) {
     const rate = aquariumGoldPerMinute(snapshot, state, now);
     if (rate > 0) {
-      const gained = (rate * elapsed) / 60000 + jar.remainder;
+      const gained = (rate * ticks * TIP_JAR_INTERVAL_MS) / 60000 + jar.remainder;
       const whole = Math.floor(gained);
       jar.gold = Math.min(cap, jar.gold + whole);
       jar.remainder = jar.gold >= cap ? 0 : Math.max(0, gained - whole);
     }
-  } else if (jar.gold >= cap) {
-    jar.gold = cap;
-    jar.remainder = 0;
+    jar.lastAt = jar.gold >= cap ? Math.max(jar.lastAt, effectiveNow) : jar.lastAt + ticks * TIP_JAR_INTERVAL_MS;
   }
-  jar.lastAt = Math.max(jar.lastAt, effectiveNow);
   return jar;
 }
 
@@ -99,11 +104,15 @@ export function liveTipJarSnapshot(snapshot, state, now = Date.now(), rewardNow 
   const lastAt = Number.isFinite(jar?.lastAt) ? jar.lastAt : rewardNow;
   const rate = aquariumGoldPerMinute(snapshot, state, now);
   const elapsed = Math.min(AQUARIUM_LIMITS.offlineMs, Math.max(0, rewardNow - lastAt));
-  const projected = rate > 0 ? Math.min(cap, baseGold + Math.floor(baseRem + (rate * elapsed) / 60000)) : Math.min(cap, baseGold);
+  const ticks = Math.floor(elapsed / TIP_JAR_INTERVAL_MS);
+  const projected = (rate > 0 && ticks > 0)
+    ? Math.min(cap, baseGold + Math.floor(baseRem + (rate * ticks * TIP_JAR_INTERVAL_MS) / 60000))
+    : Math.min(cap, baseGold);
   return {
     gold: projected,
     capacity: cap,
     ratePerMin: rate,
+    intervalMs: TIP_JAR_INTERVAL_MS,
     totalCollected: Math.max(0, Math.floor(Number(jar?.totalCollected) || 0)),
   };
 }

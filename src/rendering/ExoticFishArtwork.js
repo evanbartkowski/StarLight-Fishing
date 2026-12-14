@@ -93,34 +93,38 @@ function glassNautilus(c,t,fish){
  for(let i=0;i<8;i++){const a=i*TAU/8;oval(c,-7+Math.cos(a)*22,-1+Math.sin(a)*23,1.3,1.3,'#f3efe0','#9eabb9',.4);}
  shape(c,p=>{p.moveTo(-24,-11);p.quadraticCurveTo(-17,-25,-6,-23);p.lineTo(-15,-3);p.quadraticCurveTo(-21,2,-24,-11);},'#e2faff44',null);
  line(c,p=>{p.moveTo(-22,-14);p.quadraticCurveTo(-16,-22,-10,-20);},'#efffffcc',1.2);
- // Back row of translucent tapered opalescent cirri
- for(let i=0;i<5;i++){
-  const spread=(i-2)*3.1,sway=Math.sin(t*1.15-i*0.6)*2.4;
-  const bx=22,by=3+spread*0.55,len=17+(i%2)*4;
+ // Back row of longer, squiggly swimming opalescent cirri (dot-free tapered ribbons)
+ const drawSquigglyArm=(bx,by,u,len,baseW,phaseOff,fillCol,strokeCol)=>{
+  const pts=[];
+  const segs=12;
+  for(let s=0;s<=segs;s++){
+   const f=s/segs;
+   const wave1=Math.sin(t*2.4 - f*4.6 - phaseOff)*(1.2 + f*4.4);
+   const wave2=Math.cos(t*1.6 - f*7.2 + phaseOff*0.7)*(f*1.4);
+   const px=bx + len*f;
+   const py=by + u*11.5*f + wave1 + wave2;
+   const hw=Math.max(0.18, baseW*(1 - Math.pow(f, 0.85)*0.88));
+   pts.push({x:px,y:py,hw});
+  }
   shape(c,p=>{
-   p.moveTo(bx,by-1.15);
-   p.bezierCurveTo(bx+len*0.42,by-1.0+spread*0.22+sway*0.4,bx+len*0.8,by+spread*0.48+sway,bx+len,by+spread*0.55+sway*1.1);
-   p.bezierCurveTo(bx+len*0.76,by+1.1+spread*0.52+sway,bx+len*0.38,by+1.2+spread*0.24+sway*0.4,bx,by+1.15);
+   p.moveTo(pts[0].x,pts[0].y-pts[0].hw);
+   for(let s=1;s<pts.length;s++)p.lineTo(pts[s].x,pts[s].y-pts[s].hw);
+   for(let s=pts.length-1;s>=0;s--)p.lineTo(pts[s].x,pts[s].y+pts[s].hw);
    p.closePath();
-  },'rgba(99,141,186,0.72)','#385374',0.45);
+  },fillCol,strokeCol,0.48);
+ };
+ for(let i=0;i<5;i++){
+  const u=i/4-0.5;
+  drawSquigglyArm(21.5, 3.2+u*8.8, u, 31+(i%2)*6.5, 1.25, i*0.9+1.1, 'rgba(99,141,186,0.72)', '#385374');
  }
  // Soft pearlescent mantle & fleshy collar sheath
  shape(c,p=>{p.moveTo(10,-6);p.quadraticCurveTo(25,-9,29,0);p.quadraticCurveTo(29,10,14,12);p.lineTo(9,5);},linear(c,10,-5,27,10,'#b5ede6','#638dba'),rim,.7);
- // Front layered crown of graceful tapered sapphire-pearl tentacles with delicate curls
+ // Front layered crown of long, squiggly swimming sapphire-pearl tentacles (no dots at ends)
  for(let i=0;i<7;i++){
   const u=i/6-0.5;
-  const by=3.5+u*10.5,bx=24.5-Math.abs(u)*2.5;
-  const len=21-Math.abs(u)*5.5;
-  const sway=Math.sin(t*1.25-i*0.55)*2.6;
-  const tipX=bx+len,tipY=by+u*9.5+sway;
-  const fillCol=i%2?'#e0d7f5':'#c2f0ee';
-  shape(c,p=>{
-   p.moveTo(bx,by-1.35);
-   p.bezierCurveTo(bx+len*0.4,by-1.1+u*3.2+sway*0.35,bx+len*0.76,tipY-1.1,tipX,tipY);
-   p.bezierCurveTo(bx+len*0.75,tipY+0.9,bx+len*0.38,by+1.3+u*3.6+sway*0.35,bx,by+1.35);
-   p.closePath();
-  },fillCol,'#405b78',0.55);
-  oval(c,tipX,tipY,0.85,0.85,'#fffdf2');
+  const bx=24.2-Math.abs(u)*2.4, by=3.6+u*10.2;
+  const len=42-Math.abs(u)*11+(i%2)*3.5;
+  drawSquigglyArm(bx, by, u, len, 1.48, i*0.72, i%2?'#e0d7f5':'#c2f0ee', '#405b78');
  }
  shape(c,p=>{p.moveTo(11,-10);p.quadraticCurveTo(16,-24,29,-20+w);p.quadraticCurveTo(28,-12,20,-5);},'#b6dce366',rim,.6);
  eye(c,24,-1,3,'#557bb9');oval(c,25,-2,.6,.6,'#fff');

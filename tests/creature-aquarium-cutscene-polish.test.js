@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { access } from 'node:fs/promises';
+import { access, readFile } from 'node:fs/promises';
 import path from 'node:path';
 
 const storage = new Map();
@@ -22,7 +22,7 @@ const { drawLegendaryOrGodTier } = await import('../src/rendering/LegendaryArtwo
 const { drawSanctuaryReward } = await import('../src/rendering/SanctuaryRewardArtwork.js');
 const { drawRealmAuroraField, REALM_AURORA_THEMES } = await import('../src/rendering/RealmCinematicScene.js');
 const { REALM_PERK_VOOSH_ASSETS, pickRealmVooshAsset, playRealmImpact } = await import('../src/audio/RealmImpact.js');
-const { TIP_JAR_CAPACITIES, tipJarCapacity } = await import('../functions/shared/SanctuaryModel.js');
+const { TIP_JAR_CAPACITIES, TIP_JAR_INTERVAL_MS, tipJarCapacity, createSanctuary, advanceSanctuary } = await import('../functions/shared/SanctuaryModel.js');
 const { Fish } = await import('../src/entities/Fish.js');
 const { specimen } = await import('../src/ui/CatchCard.js');
 
@@ -146,3 +146,33 @@ test('Realm completion cutscenes provide all 3 voosh audio assets and themed col
     }
   }
 });
+
+test('Tip Jar deposits less often in larger batches, cutscene quote pauses after realm name, and Treasure Chart drops map icons & yellow dot', async () => {
+  assert.ok(TIP_JAR_INTERVAL_MS >= 30000, `Tip Jar batch interval should be >= 30s (got ${TIP_JAR_INTERVAL_MS})`);
+  const now = Date.UTC(2026, 11, 13, 12, 0, 0);
+  const save = {
+    coins: 0, gems: 0, upgrades: { personalAquarium: 2 },
+    aquarium: { slottedItemIds: ['f1'] },
+    inventory: [{ instanceId: 'f1', speciesId: 'star_weaver', type: 'fish' }],
+    stats: {},
+  };
+  const state = createSanctuary(save, now);
+  // Short 10s elapsed should not trigger a tiny +1 drip
+  advanceSanctuary(save, state, now + 10000, { allowGems: false });
+  assert.equal(state.tipJar.gold, 0, 'sub-interval elapsed time must wait for a full chunky deposit');
+  // Full batch interval drops a larger chunk all at once
+  advanceSanctuary(save, state, now + TIP_JAR_INTERVAL_MS, { allowGems: false });
+  assert.ok(state.tipJar.gold >= 10, `single batch deposit should be chunky (got ${state.tipJar.gold})`);
+
+  const cinematicSrc = await readFile(path.resolve('src/ui/RealmCinematic.js'), 'utf8');
+  assert.ok(cinematicSrc.includes('time-3.35'), 'quote text should pause after the realm name appears');
+
+  const minimapSrc = await readFile(path.resolve('src/ui/MinimapUI.js'), 'utf8');
+  assert.ok(!minimapSrc.includes('chart-medallion-clip'), 'Treasure Chart map islands must not render icon medallions on top');
+  assert.ok(!minimapSrc.includes('realm-glow-'), 'Treasure Chart must not render an extra radial disc behind islands');
+
+  const cssSrc = await readFile(path.resolve('src/style.css'), 'utf8');
+  assert.ok(!cssSrc.includes('.charted-current circle'), 'Treasure Chart must not render a yellow dot on the current realm');
+  assert.ok(cssSrc.includes('.charted-current') && cssSrc.includes('.chart-island:hover'), 'Treasure Chart must distinguish current realm glow and hover glow');
+});
+

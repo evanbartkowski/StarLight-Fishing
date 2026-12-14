@@ -542,7 +542,7 @@ export class SanctuaryScene {
         a.fish.direction = a.vx >= 0 ? 1 : -1;
       }
       a.fish.facingScale += (a.fish.direction - a.fish.facingScale) * Math.min(1, safeDt * 4.5);
-      a.fish.wiggleTimer += safeDt * (isMermaid ? (2.5 + Math.abs(a.vx) * 0.045) : (2.2 + Math.abs(a.vx) * 0.036));
+      a.fish.wiggleTimer += safeDt * (isMermaid ? 1.0 : (2.2 + Math.abs(a.vx) * 0.036));
       a.fish.auraTime += safeDt;
       if (isMermaid) {
         const speedNorm = clamp(Math.hypot(a.vx, a.vy) / 36, 0.55, 1.35);

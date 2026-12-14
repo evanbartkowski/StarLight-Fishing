@@ -4004,13 +4004,14 @@ canvas.journal-fish-preview { width: 240px; height: 100px; max-width: 100%; obje
 .treasure-chart { margin: 18px 0; padding: 20px 10px 12px; background: radial-gradient(ellipse at 35% 20%, #f6e8bb, #ddc392 65%, #ad8250); border: 5px double #926b40; border-radius: 18px 7px 22px 9px; box-shadow: inset 0 0 40px #7a492740, 0 8px 20px #0004; }
 .treasure-chart svg { display: block; width: 100%; height: auto; }
 .treasure-chart p { color: #6b4b30; text-align: center; font-family: Georgia, serif; font-size: .85rem; }
-.chart-island { cursor: pointer; transition: filter .2s; }
-.chart-island:hover, .chart-island:focus, .charted-current { filter: drop-shadow(0 0 8px #facc15); outline: none; }
-.charted-current circle { fill: #facc15; stroke-width: 3.5; stroke: #ca8a04; animation: chartBeaconGlow 2s ease-in-out infinite alternate; }
+.chart-island { cursor: pointer; transition: filter .22s ease; }
+.charted-current { filter: drop-shadow(0 0 9px rgba(250, 204, 21, 0.92)) drop-shadow(0 0 18px rgba(245, 158, 11, 0.55)); animation: chartCurrentGlow 2.4s ease-in-out infinite alternate; }
+.chart-island:hover, .chart-island:focus-visible { filter: drop-shadow(0 0 10px rgba(56, 189, 248, 0.96)) drop-shadow(0 0 20px rgba(14, 165, 233, 0.58)); outline: none; }
+.charted-current:hover, .charted-current:focus-visible { animation: none; filter: drop-shadow(0 0 11px rgba(56, 189, 248, 0.96)) drop-shadow(0 0 20px rgba(250, 204, 21, 0.52)); outline: none; }
 
-@keyframes chartBeaconGlow {
-  0% { filter: drop-shadow(0 0 3px #fde047); r: 13px; }
-  100% { filter: drop-shadow(0 0 10px #facc15); r: 15px; }
+@keyframes chartCurrentGlow {
+  0% { filter: drop-shadow(0 0 7px rgba(250, 204, 21, 0.78)) drop-shadow(0 0 14px rgba(245, 158, 11, 0.42)); }
+  100% { filter: drop-shadow(0 0 13px rgba(254, 240, 138, 0.98)) drop-shadow(0 0 22px rgba(245, 158, 11, 0.68)); }
 }
 
 .realm-radar-pulse {

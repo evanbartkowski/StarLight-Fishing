@@ -249,6 +249,9 @@ export class Fish {
       this.wiggleFreq = Math.min(this.wiggleFreq, 1.35);
       this.baseSpeed = Math.min(this.baseSpeed, 0.38);
       this.speed = this.baseSpeed;
+    } else if (shape === 'mermaid') {
+      // Smooth real-time swim cadence so mermaid animation never shakes rapidly
+      this.wiggleFreq = 1.0;
     }
 
     // Entity state
@@ -450,8 +453,8 @@ export class Fish {
         const targetEffort = mode === 'arch_glide' ? 1.24 : mode === 'playful_wave' ? 1.12 : mode === 'serene_drift' ? 0.62 : 0.98;
         this._mermaidEffort = (this._mermaidEffort ?? 1) + (targetEffort - (this._mermaidEffort ?? 1)) * Math.min(1, deltaSec * 1.8);
         this.glideTimer += deltaSec * (0.92 * this._mermaidEffort);
-        // Couple subtle forward glide impulse to her tail stroke phase so propulsion matches visual kick
-        const kickSurge = 0.88 + 0.24 * Math.pow(0.5 + 0.5 * Math.sin(this.wiggleTimer * 1.85 * this._mermaidEffort - 0.5), 1.4);
+        // Couple subtle forward glide impulse smoothly to her real-time dolphin kick (never wiggleTimer!)
+        const kickSurge = 0.90 + 0.18 * Math.pow(0.5 + 0.5 * Math.sin(this.auraTime * 1.50 * this._mermaidEffort - 0.5), 1.4);
         const speedPx = Math.min(72, Math.max(18, this.speed * 40)) * this._mermaidEffort * kickSurge;
         vx = this.direction * speedPx * deltaSec;
         const vertAmp = mode === 'arch_glide' ? 20 : mode === 'playful_wave' ? 16 : mode === 'serene_drift' ? 6.5 : 11.5;
@@ -851,9 +854,9 @@ export class Fish {
       if (!Number.isFinite(this.facingScale)) this.facingScale = targetFacing;
       const turnDiff = targetFacing - this.facingScale;
       if (Math.abs(turnDiff) > 0.02) {
-        this.facingScale += turnDiff * Math.min(1, deltaSec * 6.5);
-        this.turnTilt = (1 - Math.abs(this.facingScale)) * 0.22 * -targetFacing;
-        this.wiggleTimer += this.wiggleFreq * deltaSec * 0.7; // Brisker fin beat while turning
+        this.facingScale += turnDiff * Math.min(1, deltaSec * (this.species.shape === 'mermaid' ? 4.2 : 6.5));
+        this.turnTilt = (1 - Math.abs(this.facingScale)) * (this.species.shape === 'mermaid' ? 0.05 : 0.22) * -targetFacing;
+        if (this.species.shape !== 'mermaid') this.wiggleTimer += this.wiggleFreq * deltaSec * 0.7; // Brisker fin beat while turning
       } else {
         this.facingScale = targetFacing;
         this.turnTilt *= Math.max(0, 1 - deltaSec * 8);
@@ -864,7 +867,7 @@ export class Fish {
       this.deflectWave = 0;
 
       positionLineAttachment(this);
-      this.wiggleFreq = this.species.wiggleSpeed * 2.2;
+      this.wiggleFreq = this.species.shape === 'mermaid' ? 1.35 : this.species.wiggleSpeed * 2.2;
     }
   }
 

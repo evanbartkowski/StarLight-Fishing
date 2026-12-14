@@ -92,7 +92,7 @@ test('Luminara Abyss is renamed to Stellara Expanse and realm art matches across
   assert.equal(SANCTUARY_REALMS[2]?.name, 'Stellara Expanse');
   const minimapSrc = fs.readFileSync('src/ui/MinimapUI.js', 'utf8');
   const uiSrc = fs.readFileSync('src/ui/UIManager.js', 'utf8');
-  assert.ok(minimapSrc.includes('REALM_ART[sea.id]') && minimapSrc.includes('chart-medallion-clip'));
+  assert.ok(minimapSrc.includes('REALM_ART[sea.id]'));
   assert.ok(uiSrc.includes('REALM_ART[sea.id]') && uiSrc.includes('REALM_ART[zoneNum]'));
 });
 

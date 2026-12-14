@@ -259,15 +259,26 @@ export function drawLegendaryOrGodTier(ctx, species, primary, secondary, finColo
   try {
     switch (archetype) {
       case 'royal_glass_nautilus': {
-        // Stained-glass iridescent prism shell with golden spire ribs, pearl tentacles & sapphire crown
+        // Stained-glass iridescent prism shell with golden spire ribs & long squiggly dot-free swimming tentacles
         const shellG = makeGrad(ctx, -18, -18, 16, 16, [[0, appearance?.isShiny ? secondary : '#e0f2fe'], [0.45, appearance?.isShiny ? primary : '#38bdf8'], [1, appearance?.isShiny ? finColor : '#a855f7']], '#38bdf8');
-        // Shimmering crystal tentacles streaming outward
-        for (let i = -3; i <= 3; i++) {
-          ctx.strokeStyle = i % 2 === 0 ? '#7dd3fc' : '#f0abfc';
-          ctx.lineWidth = 2.1;
+        for (let i = 0; i < 7; i++) {
+          const u = i / 6 - 0.5;
+          const bx = 13, by = 1 + u * 11, len = 34 - Math.abs(u) * 8;
+          ctx.fillStyle = i % 2 === 0 ? '#7dd3fc' : '#f0abfc';
+          ctx.strokeStyle = 'rgba(30, 58, 138, 0.5)';
+          ctx.lineWidth = 0.55;
+          const pts = [];
+          for (let s = 0; s <= 10; s++) {
+            const f = s / 10;
+            const sq = Math.sin(time * 2.6 - f * 4.4 - i * 0.75) * (1.4 + f * 3.8);
+            pts.push({ x: bx + len * f, y: by + u * 10 * f + sq, w: Math.max(0.22, 1.45 * (1 - f * 0.85)) });
+          }
           ctx.beginPath();
-          ctx.moveTo(10, i * 2.2);
-          ctx.quadraticCurveTo(22, i * 3 + wave * 3, 30, i * 3.8 - wave * 2.5);
+          ctx.moveTo(pts[0].x, pts[0].y - pts[0].w);
+          for (let s = 1; s < pts.length; s++) ctx.lineTo(pts[s].x, pts[s].y - pts[s].w);
+          for (let s = pts.length - 1; s >= 0; s--) ctx.lineTo(pts[s].x, pts[s].y + pts[s].w);
+          ctx.closePath();
+          ctx.fill();
           ctx.stroke();
         }
         ctx.fillStyle = shellG;
@@ -384,45 +395,62 @@ export function drawLegendaryOrGodTier(ctx, species, primary, secondary, finColo
       }
 
       case 'seraphic_ribbon_eel': {
-        // Six sculpted feathered celestial angel wings along a graceful seraphic ribbon body with floating golden halo
+        // Six sculpted feathered angel wings firmly anchored directly to the exact cubic-bezier spine
         const reduced = !!globalThis.__starlightSettings?.reducedMotion;
         const tm = reduced ? 0 : time;
+        const sw = Math.sin(tm * 2.1);
         const rG = makeGrad(ctx, -38, 0, 26, 0, [[0, '#f5d0fe'], [0.48, '#c084fc'], [1, '#fef08a']], '#e879f9');
-        const drawAngelWing = (ox, oy, dir, scaleW, phaseOff) => {
-          const flap = Math.sin(tm * 2.2 - phaseOff) * 0.15;
+
+        // Exact cubic bezier spine shared by BOTH the body stroke and every wing root (so wings NEVER detach!)
+        const p0 = { x: -38, y: sw * 4.8 };
+        const p1 = { x: -20, y: -10.5 + sw * 2.8 };
+        const p2 = { x: -2, y: 9.5 - sw * 2.8 };
+        const p3 = { x: 21, y: -1 };
+        const sampleSpine = (u) => {
+          const m = 1 - u;
+          const x = m * m * m * p0.x + 3 * m * m * u * p1.x + 3 * m * u * u * p2.x + u * u * u * p3.x;
+          const y = m * m * m * p0.y + 3 * m * m * u * p1.y + 3 * m * u * u * p2.y + u * u * u * p3.y;
+          const dx = 3 * m * m * (p1.x - p0.x) + 6 * m * u * (p2.x - p1.x) + 3 * u * u * (p3.x - p2.x);
+          const dy = 3 * m * m * (p1.y - p0.y) + 6 * m * u * (p2.y - p1.y) + 3 * u * u * (p3.y - p2.y);
+          return { x, y, ang: Math.atan2(dy, dx) * 0.45 };
+        };
+
+        const drawAngelWing = (pt, dir, scaleW, phaseOff) => {
+          const strokeBeat = Math.sin(tm * 2.4 - phaseOff);
+          const sweepRot = -0.18 + strokeBeat * 0.20;
+          const liftScaleY = 0.88 + 0.16 * Math.cos(tm * 2.4 - phaseOff);
           ctx.save();
-          ctx.translate(ox, oy);
-          ctx.scale(scaleW, dir * scaleW);
-          ctx.rotate(-0.14 + flap);
-          // Graceful sweeping angel wing silhouette with arched leading shoulder and layered overlapping flight feathers
+          // Root embedded cleanly into the spine centerline so zero gap can ever appear
+          ctx.translate(pt.x, pt.y + dir * 0.8);
+          ctx.rotate(pt.ang);
+          ctx.scale(scaleW, dir * scaleW * liftScaleY);
+          ctx.rotate(sweepRot);
           const wingG = makeGrad(ctx, -24, 0, 8, 28, [[0, '#ffffff'], [0.45, '#fdf4ff'], [0.85, '#e9d5ff'], [1, '#d8b4fe']], '#ffffff');
           ctx.fillStyle = wingG;
           ctx.strokeStyle = '#c084fc';
           ctx.lineWidth = 0.8;
-          // Main arched upper wing sail + scalloped trailing flight feather tips
           ctx.beginPath();
-          ctx.moveTo(2.5, 0);
-          ctx.bezierCurveTo(6.5, 6.5, 3.5, 17.5, -4.5, 25.5);
-          ctx.quadraticCurveTo(-8.2, 24.5, -7.8, 20.5);
-          ctx.quadraticCurveTo(-11.8, 23.0, -14.2, 20.8);
-          ctx.quadraticCurveTo(-13.4, 17.5, -12.6, 15.8);
-          ctx.quadraticCurveTo(-17.4, 17.2, -19.2, 14.8);
-          ctx.quadraticCurveTo(-17.5, 12.2, -15.8, 10.6);
-          ctx.quadraticCurveTo(-20.4, 10.8, -21.2, 8.2);
-          ctx.quadraticCurveTo(-17.0, 5.2, -11.5, 3.8);
-          ctx.quadraticCurveTo(-5.5, 1.5, 2.5, 0);
+          ctx.moveTo(2.4, -1.2);
+          ctx.bezierCurveTo(6.4, 6.2, 3.4, 17.2, -4.6, 25.0);
+          ctx.quadraticCurveTo(-8.2, 24.2, -7.8, 20.2);
+          ctx.quadraticCurveTo(-11.8, 22.8, -14.2, 20.5);
+          ctx.quadraticCurveTo(-13.4, 17.2, -12.6, 15.6);
+          ctx.quadraticCurveTo(-17.4, 17.0, -19.2, 14.5);
+          ctx.quadraticCurveTo(-17.5, 12.0, -15.8, 10.4);
+          ctx.quadraticCurveTo(-20.4, 10.6, -21.2, 8.0);
+          ctx.quadraticCurveTo(-16.8, 4.8, -11.2, 3.4);
+          ctx.quadraticCurveTo(-5.2, 0.8, 2.4, -1.2);
           ctx.closePath();
           ctx.fill();
           ctx.stroke();
 
-          // Delicate sculpted inner feather separation lines & warm golden-pearl covert tier
           ctx.strokeStyle = 'rgba(192, 132, 252, 0.55)';
           ctx.lineWidth = 0.65;
           for (const [fx, fy, cx, cy, tx, ty] of [
-            [1.0, 2.5, 1.8, 13.0, -4.5, 23.5],
-            [-1.2, 3.2, -2.5, 13.0, -11.8, 19.8],
-            [-3.5, 3.8, -7.2, 11.2, -16.8, 14.4],
-            [-6.2, 4.2, -11.5, 8.2, -19.2, 8.4],
+            [0.8, 1.8, 1.6, 12.6, -4.5, 23.0],
+            [-1.4, 2.6, -2.6, 12.6, -11.8, 19.5],
+            [-3.6, 3.2, -7.2, 11.0, -16.8, 14.2],
+            [-6.4, 3.6, -11.5, 8.0, -19.2, 8.2],
           ]) {
             ctx.beginPath();
             ctx.moveTo(fx, fy);
@@ -430,60 +458,55 @@ export function drawLegendaryOrGodTier(ctx, species, primary, secondary, finColo
             ctx.stroke();
           }
 
-          // Soft sunlit-ivory covert cape hugging the wing arch
           ctx.fillStyle = '#fffdf9';
           ctx.strokeStyle = '#f59e0b';
           ctx.lineWidth = 0.75;
           ctx.beginPath();
-          ctx.moveTo(2.6, 0.2);
-          ctx.bezierCurveTo(4.2, 4.8, 0.6, 11.2, -4.8, 13.6);
-          ctx.quadraticCurveTo(-7.2, 10.6, -10.8, 10.2);
-          ctx.quadraticCurveTo(-11.8, 7.2, -14.0, 5.6);
-          ctx.quadraticCurveTo(-6.2, 2.5, 2.6, 0.2);
+          ctx.moveTo(2.4, -0.8);
+          ctx.bezierCurveTo(4.0, 4.4, 0.5, 10.8, -4.8, 13.2);
+          ctx.quadraticCurveTo(-7.2, 10.2, -10.8, 9.8);
+          ctx.quadraticCurveTo(-11.8, 6.8, -14.0, 5.2);
+          ctx.quadraticCurveTo(-6.2, 2.0, 2.4, -0.8);
           ctx.closePath();
           ctx.fill();
           ctx.stroke();
           ctx.restore();
         };
 
-        // Back upper wing layer (3 graduated seraphic pairs: grand shoulder wings, mid wings, delicate tail wings)
         const wingPairs = [
-          { x: 10, y: Math.sin(tm * 2.4) * 1.6, s: 1.08, ph: 0 },
-          { x: -6, y: Math.sin(tm * 2.4 - 0.9) * 2.4, s: 0.82, ph: 0.75 },
-          { x: -20, y: Math.sin(tm * 2.4 - 1.8) * 3.0, s: 0.58, ph: 1.5 },
+          { pt: sampleSpine(0.79), s: 1.06, ph: 0 },
+          { pt: sampleSpine(0.55), s: 0.80, ph: 0.65 },
+          { pt: sampleSpine(0.32), s: 0.58, ph: 1.3 },
         ];
-        for (const wp of wingPairs) {
-          drawAngelWing(wp.x, wp.y - 1.5, -1, wp.s, wp.ph);
-        }
+        // Upper wing row behind body
+        for (const wp of wingPairs) drawAngelWing(wp.pt, -1, wp.s, wp.ph);
 
-        // Translucent flowing ribbon fin veil trailing behind body
-        ctx.fillStyle = 'rgba(245, 208, 254, 0.42)';
+        // Translucent flowing ribbon fin veil hugging the exact spine
+        ctx.fillStyle = 'rgba(245, 208, 254, 0.40)';
         ctx.beginPath();
-        ctx.moveTo(-40, wave * 5.2);
-        ctx.bezierCurveTo(-24, -15 + wave * 3.2, -2, 13 - wave * 3.2, 19, -2);
-        ctx.lineTo(19, 3);
-        ctx.bezierCurveTo(-2, 17 - wave * 2.8, -24, -6 + wave * 3.2, -40, wave * 5.2);
+        ctx.moveTo(p0.x - 2, p0.y);
+        ctx.bezierCurveTo(p1.x - 2, p1.y - 4.5, p2.x, p2.y - 4.5, p3.x - 2, p3.y - 2);
+        ctx.lineTo(p3.x - 2, p3.y + 3);
+        ctx.bezierCurveTo(p2.x, p2.y + 6.5, p1.x - 2, p1.y + 5.5, p0.x - 2, p0.y);
         ctx.closePath();
         ctx.fill();
 
-        // Luminous pearlescent seraphic ribbon eel body
+        // Luminous pearlescent seraphic ribbon eel body on the exact same bezier
         ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 7.4; ctx.lineCap = 'round';
         ctx.beginPath();
-        ctx.moveTo(-38, wave * 5);
-        ctx.bezierCurveTo(-20, -11 + wave * 3, -2, 10 - wave * 3, 21, -1);
+        ctx.moveTo(p0.x, p0.y);
+        ctx.bezierCurveTo(p1.x, p1.y, p2.x, p2.y, p3.x, p3.y);
         ctx.stroke();
         ctx.strokeStyle = rG; ctx.lineWidth = 5.6;
         ctx.beginPath();
-        ctx.moveTo(-38, wave * 5);
-        ctx.bezierCurveTo(-20, -11 + wave * 3, -2, 10 - wave * 3, 21, -1);
+        ctx.moveTo(p0.x, p0.y);
+        ctx.bezierCurveTo(p1.x, p1.y, p2.x, p2.y, p3.x, p3.y);
         ctx.stroke();
 
-        // Foreground lower angel wings for rich 3D seraphim silhouette
-        for (const wp of wingPairs) {
-          drawAngelWing(wp.x, wp.y + 1.8, 1, wp.s * 0.92, wp.ph + 0.35);
-        }
+        // Foreground lower angel wings firmly rooted to the same spine points
+        for (const wp of wingPairs) drawAngelWing(wp.pt, 1, wp.s * 0.90, wp.ph + 0.25);
 
-        // Graceful pearlescent eel head, delicate cheek fins & tilted golden halo
+        // Graceful pearlescent eel head & tilted golden halo
         ctx.fillStyle = '#fffbeb'; ctx.strokeStyle = '#a855f7'; ctx.lineWidth = 1.15;
         ctx.beginPath(); ctx.ellipse(22, -1, 7.2, 4.6, 0, 0, TAU); ctx.fill(); ctx.stroke();
         halo(ctx, 21, -11.5, 8.5, 2.6, '#fde047', -0.1, 1.5);
@@ -566,193 +589,237 @@ export function drawLegendaryOrGodTier(ctx, species, primary, secondary, finColo
 
       // ── COLOSSAL LEVIATHANS & MYTHIC ARCHETYPES ─────────────────────────
       case 'lev_crowned_reef': {
-        // Crowned Reef Leviathan — menacing armored deep-reef sea dragon with jagged razor-coral crown, fanged hinged jaws & serrated obsidian-crimson war-fins
+        // Crowned Reef Leviathan — terrifying abyssal reef-dragon tyrant with cavernous saber-fanged jaws, sunken hell-lit eyes, bone-coral antler crown & dark obsidian armor
         const reduced = !!globalThis.__starlightSettings?.reducedMotion;
         const tm = reduced ? 0 : time;
-        const w = Math.sin(tm * 2.2);
-        const jawOpen = 0.14 + Math.max(0, Math.sin(tm * 1.55)) * 0.14;
+        const w = Math.sin(tm * 2.1);
+        const jawOpen = 0.28 + Math.max(0, Math.sin(tm * 1.45)) * 0.22;
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
 
-        // Sweeping serrated crimson-coral dorsal & ventral war-fin membranes behind coiled body
-        const finG = makeGrad(ctx, -46, -24, 18, 22, [[0, '#7f1d1d'], [0.45, '#e11d48'], [1, '#fb923c']], '#e11d48');
+        // Tattered, spiked abyssal-crimson & obsidian dorsal/caudal war-fins + venomous barbed tail flail
+        const finG = makeGrad(ctx, -56, -26, 18, 24, [[0, '#1c0510'], [0.45, '#7f1d1d'], [0.85, '#be123c'], [1, '#450a0a']], '#7f1d1d');
         ctx.fillStyle = finG;
-        ctx.strokeStyle = '#450a0a';
-        ctx.lineWidth = 1.2;
+        ctx.strokeStyle = '#09090b';
+        ctx.lineWidth = 1.3;
         ctx.beginPath();
-        ctx.moveTo(-46, w * 4.5);
-        ctx.lineTo(-56, -15 + w * 4);
-        ctx.lineTo(-43, -9 + w * 3.5);
-        ctx.lineTo(-34, -22 + w * 2.5);
-        ctx.lineTo(-24, -14 + w * 1.8);
-        ctx.lineTo(-14, -24 - w * 1.2);
-        ctx.lineTo(-3, -15 - w * 1.5);
-        ctx.lineTo(8, -22 - w * 1.2);
-        ctx.lineTo(15, -9);
-        ctx.lineTo(12, 8);
-        ctx.lineTo(-4, 19 - w * 1.5);
-        ctx.lineTo(-14, 12);
-        ctx.lineTo(-28, 19 + w * 2);
-        ctx.lineTo(-40, 9 + w * 3);
-        ctx.lineTo(-55, 16 + w * 4.5);
+        ctx.moveTo(-45, w * 4.5);
+        ctx.lineTo(-61, -19 + w * 4.5);
+        ctx.lineTo(-48, -10 + w * 3.8);
+        ctx.lineTo(-55, -2 + w * 4.2);
+        ctx.lineTo(-46, 5 + w * 3.5);
+        ctx.lineTo(-60, 19 + w * 4.8);
+        ctx.lineTo(-40, 11 + w * 3.2);
+        ctx.lineTo(-30, 22 + w * 2.0);
+        ctx.lineTo(-19, 13);
+        ctx.lineTo(-7, 23 - w * 1.4);
+        ctx.lineTo(12, 10);
+        ctx.lineTo(14, -10);
+        ctx.lineTo(5, -26 - w * 1.2);
+        ctx.lineTo(-4, -15 - w * 1.5);
+        ctx.lineTo(-16, -27 - w * 1.0);
+        ctx.lineTo(-25, -14 + w * 1.6);
+        ctx.lineTo(-36, -25 + w * 2.8);
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
 
-        // Heavy armored serpentine leviathan body (deep abyssal crimson-teal armor plating + warm ember belly)
-        const bodyG = makeGrad(ctx, -44, -12, 24, 12, [[0, '#134e4a'], [0.38, '#1e293b'], [0.72, '#881337'], [1, '#9f1239']], '#881337');
-        ctx.strokeStyle = '#0f172a';
-        ctx.lineWidth = 14.5;
+        // Thick, menacing dark-obsidian & blood-reef armored serpentine trunk
+        const bodyG = makeGrad(ctx, -46, -13, 22, 13, [[0, '#090d16'], [0.35, '#18181b'], [0.7, '#4c0519'], [1, '#7f1d1d']], '#18181b');
+        ctx.strokeStyle = '#020617';
+        ctx.lineWidth = 16.0;
         ctx.beginPath();
-        ctx.moveTo(-44, w * 4.8);
-        ctx.bezierCurveTo(-24, -15 + w * 3, -4, 13 - w * 3, 18, -2);
+        ctx.moveTo(-46, w * 4.8);
+        ctx.bezierCurveTo(-25, -16 + w * 3.2, -5, 14 - w * 3.2, 16, -2);
         ctx.stroke();
         ctx.strokeStyle = bodyG;
-        ctx.lineWidth = 11.4;
+        ctx.lineWidth = 12.6;
         ctx.beginPath();
-        ctx.moveTo(-44, w * 4.8);
-        ctx.bezierCurveTo(-24, -15 + w * 3, -4, 13 - w * 3, 18, -2);
+        ctx.moveTo(-46, w * 4.8);
+        ctx.bezierCurveTo(-25, -16 + w * 3.2, -5, 14 - w * 3.2, 16, -2);
         ctx.stroke();
 
-        // Armored overlapping dorsal osteoderm plates & jagged coral-bone spikes along the spine
+        // Jagged bone-coral & obsidian ridge blades + glowing volcanic-crimson gill scars along the flank
         for (let i = 0; i < 6; i++) {
-          const sx = -32 + i * 8.2;
-          const sy = Math.sin(i * 1.05 + tm * 2.2) * 3.8 - 6.8;
-          ctx.fillStyle = i % 2 === 0 ? '#be123c' : '#d97706';
-          ctx.strokeStyle = '#1e1b4b';
-          ctx.lineWidth = 0.85;
+          const sx = -34 + i * 8.2;
+          const sy = Math.sin(i * 1.05 + tm * 2.1) * 3.8 - 7.2;
+          ctx.fillStyle = i % 2 === 0 ? '#e7e5e4' : '#9f1239';
+          ctx.strokeStyle = '#09090b';
+          ctx.lineWidth = 0.95;
           ctx.beginPath();
-          ctx.moveTo(sx - 3.6, sy + 2.2);
-          ctx.lineTo(sx - 1.2, sy - 9.5 - (i % 2) * 3.2);
-          ctx.lineTo(sx + 3.4, sy + 1.8);
+          ctx.moveTo(sx - 3.6, sy + 2.6);
+          ctx.lineTo(sx - 2.6, sy - 11.8 - (i % 2) * 3.5);
+          ctx.lineTo(sx + 3.4, sy + 2.0);
           ctx.closePath();
           ctx.fill();
           ctx.stroke();
-          // Glowing predatory bioluminescent flank slit beneath each armor plate
-          ctx.fillStyle = '#fde047';
+          // Glowing crimson-orange abyssal battle-scar gill slits
+          ctx.strokeStyle = '#f97316';
+          ctx.lineWidth = 1.25;
           ctx.beginPath();
-          ctx.ellipse(sx, sy + 7.2, 2.3, 0.9, -0.25, 0, TAU);
+          ctx.moveTo(sx - 1.5, sy + 6.5);
+          ctx.lineTo(sx + 2.2, sy + 9.2);
+          ctx.stroke();
+          ctx.fillStyle = '#fef08a';
+          ctx.beginPath();
+          ctx.arc(sx, sy + 7.6, 0.9, 0, TAU);
           ctx.fill();
         }
 
-        // Sweeping razor pectoral war-fin
-        ctx.fillStyle = '#9f1239';
-        ctx.strokeStyle = '#fde047';
+        // Clawed razor-spined pectoral fin
+        ctx.fillStyle = '#4c0519';
+        ctx.strokeStyle = '#e7e5e4';
         ctx.lineWidth = 0.95;
         ctx.beginPath();
         ctx.moveTo(8, 4);
-        ctx.quadraticCurveTo(-2, 18 + w * 2, -13, 21 + w * 2.2);
-        ctx.quadraticCurveTo(0, 14, 14, 7);
+        ctx.lineTo(-14, 22 + w * 2.4);
+        ctx.lineTo(-4, 15 + w * 1.8);
+        ctx.lineTo(-10, 26 + w * 2.4);
+        ctx.lineTo(4, 15 + w * 1.2);
+        ctx.lineTo(14, 8);
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
 
-        // Menacing Crowned Predator Head — hinged fanged lower jaw, armored upper skull, jagged Gold & Living Razor-Coral Crown!
+        // NIGHTMARE CROWNED APEX HEAD — cavernous gaping double-hinged jaws, saber fangs, sunken multi-eye pits & shattered bone-gold crown
         ctx.save();
-        ctx.translate(16, -2);
+        ctx.translate(14, -2);
 
-        // Hinged lower fanged jaw
-        ctx.save();
-        ctx.translate(2, 4);
-        ctx.rotate(jawOpen);
-        ctx.fillStyle = '#4c0519';
-        ctx.strokeStyle = '#0f172a';
-        ctx.lineWidth = 1.2;
+        // Dark gaping inner abyssal maw + eerie crimson bio-glow throat
+        ctx.fillStyle = '#140308';
         ctx.beginPath();
-        ctx.moveTo(-4, 0);
-        ctx.lineTo(17, 2.2);
-        ctx.lineTo(13, 6.2);
-        ctx.quadraticCurveTo(3, 7.5, -5, 4.5);
+        ctx.moveTo(-2, 0);
+        ctx.lineTo(22, -2);
+        ctx.lineTo(20, 12 + jawOpen * 14);
+        ctx.lineTo(-4, 8);
+        ctx.closePath();
+        ctx.fill();
+        const mawGrad = ctx.createRadialGradient(8, 5, 1, 8, 5, 11);
+        mawGrad.addColorStop(0, 'rgba(239, 68, 68, 0.92)');
+        mawGrad.addColorStop(0.55, 'rgba(153, 27, 27, 0.55)');
+        mawGrad.addColorStop(1, 'rgba(20, 3, 8, 0)');
+        ctx.fillStyle = mawGrad;
+        ctx.beginPath();
+        ctx.ellipse(9, 4.8, 9.5, 4.5 + jawOpen * 5, 0.08, 0, TAU);
+        ctx.fill();
+
+        // Hinged lower predator mandible bristling with needle-sharp curved lower fangs
+        ctx.save();
+        ctx.translate(0, 5.2);
+        ctx.rotate(jawOpen);
+        ctx.fillStyle = '#270a14';
+        ctx.strokeStyle = '#020617';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(-5, 0);
+        ctx.lineTo(22, 1.8);
+        ctx.lineTo(24.5, -1.6); // hooked chin fang spur!
+        ctx.lineTo(18, 7.6);
+        ctx.quadraticCurveTo(4, 9.5, -6, 5.5);
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
-        // Lower razor ivory fangs
-        ctx.fillStyle = '#fefce8';
-        for (const tx of [3, 7.2, 11.4, 15.0]) {
+        // Long jagged upward-curving lower saber fangs (outer + inner jagged teeth)
+        ctx.fillStyle = '#f8fafc';
+        for (const [tx, h] of [[2.5, 4.5], [6.5, 5.8], [10.8, 6.4], [15.2, 7.2], [19.6, 8.2]]) {
           ctx.beginPath();
-          ctx.moveTo(tx - 1.2, 1.4);
-          ctx.lineTo(tx + 0.2, -3.2);
-          ctx.lineTo(tx + 1.3, 1.8);
+          ctx.moveTo(tx - 1.3, 1.8);
+          ctx.quadraticCurveTo(tx + 0.6, 1.8 - h * 0.6, tx - 0.5, 1.8 - h);
+          ctx.lineTo(tx + 1.4, 1.9);
           ctx.closePath();
           ctx.fill();
         }
         ctx.restore();
 
-        // Glowing molten-crimson inner throat maw
-        ctx.fillStyle = '#dc2626';
+        // Heavy scarred obsidian & crimson upper cranium with hooked predatory snout
+        const skullG = makeGrad(ctx, -8, -14, 26, 6, [[0, '#0f172a'], [0.42, '#4c0519'], [0.8, '#881337'], [1, '#1c1917']], '#4c0519');
+        ctx.fillStyle = skullG;
+        ctx.strokeStyle = '#020617';
+        ctx.lineWidth = 1.5;
         ctx.beginPath();
-        ctx.ellipse(10, 3.2, 7.5, 2.6 + jawOpen * 4, 0.08, 0, TAU);
-        ctx.fill();
-
-        // Heavy armored upper snout & furrowed predator brow
-        const headG = makeGrad(ctx, -6, -12, 22, 6, [[0, '#881337'], [0.55, '#be123c'], [1, '#fb7185']], '#be123c');
-        ctx.fillStyle = headG;
-        ctx.strokeStyle = '#0f172a';
-        ctx.lineWidth = 1.35;
-        ctx.beginPath();
-        ctx.moveTo(-6, -8.5);
-        ctx.lineTo(6, -11.5);
-        ctx.lineTo(20, -5.2);
-        ctx.lineTo(23, 0.2);
-        ctx.lineTo(17, 2.8);
-        ctx.lineTo(-4, 3.6);
+        ctx.moveTo(-8, -9.5);
+        ctx.lineTo(4, -13.2);
+        ctx.lineTo(17, -9.2);
+        ctx.lineTo(26.5, -3.5);
+        ctx.lineTo(28.5, 1.8); // hooked raptor beak snout!
+        ctx.lineTo(22.5, 2.2);
+        ctx.lineTo(16, 1.2);
+        ctx.lineTo(-5, 3.2);
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
 
-        // Gleaming serrated upper fangs projecting downward
+        // Long razor-sharp curving upper saber fangs hanging across the dark gaping maw
         ctx.fillStyle = '#ffffff';
-        for (const [tx, len] of [[4.5, 3.8], [9.2, 4.4], [14.0, 4.8], [18.4, 4.0]]) {
+        for (const [tx, h] of [[3.0, 4.8], [7.2, 6.2], [11.8, 7.4], [16.6, 8.6], [21.4, 9.4], [25.2, 7.0]]) {
           ctx.beginPath();
-          ctx.moveTo(tx - 1.3, 1.8);
-          ctx.lineTo(tx + 0.3, 1.8 + len);
-          ctx.lineTo(tx + 1.5, 1.5);
+          ctx.moveTo(tx - 1.35, 1.2);
+          ctx.quadraticCurveTo(tx + 0.8, 1.2 + h * 0.55, tx - 0.6, 1.2 + h);
+          ctx.lineTo(tx + 1.45, 1.0);
           ctx.closePath();
           ctx.fill();
         }
 
-        // Jagged Sovereign Crown of Living Razor-Coral & Forged Gold Spires sweeping fiercely back from skull
-        ctx.fillStyle = '#f59e0b';
-        ctx.strokeStyle = '#78350f';
-        ctx.lineWidth = 1.05;
+        // Jagged Shattered-Bone & Cursed Gold Sovereign Crown jutting violently backward from skull
+        ctx.fillStyle = '#d97706';
+        ctx.strokeStyle = '#1c1917';
+        ctx.lineWidth = 1.15;
         ctx.beginPath();
-        ctx.moveTo(-4, -8.5);
-        ctx.lineTo(-14, -22.5);
-        ctx.lineTo(-5.5, -15.5);
-        ctx.lineTo(-3.5, -26.0);
-        ctx.lineTo(2.0, -15.2);
-        ctx.lineTo(9.5, -23.0);
-        ctx.lineTo(7.5, -11.2);
+        ctx.moveTo(-6, -9.5);
+        ctx.lineTo(-20, -26.5);
+        ctx.lineTo(-8, -17.5);
+        ctx.lineTo(-9, -31.5);
+        ctx.lineTo(-1, -17.0);
+        ctx.lineTo(5, -29.5);
+        ctx.lineTo(6.5, -15.5);
+        ctx.lineTo(15.5, -24.5);
+        ctx.lineTo(11.5, -10.8);
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
-        // Razor coral crimson-gold horn tips + blazing crown jewel
-        ctx.fillStyle = '#fef08a';
-        ctx.beginPath(); ctx.moveTo(0.8, -14.2); ctx.lineTo(3.6, -11.4); ctx.lineTo(0.8, -8.6); ctx.lineTo(-2.0, -11.4); ctx.closePath(); ctx.fill();
+        // Sharp blood-tipped bone crown inner spikes + burning ruby sovereign core
+        ctx.fillStyle = '#fef3c7';
+        ctx.beginPath(); ctx.moveTo(-7, -28); ctx.lineTo(-4.5, -18); ctx.lineTo(-9, -18); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(4.2, -26.5); ctx.lineTo(5.8, -16.8); ctx.lineTo(1.8, -17.2); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath(); ctx.moveTo(2, -15.5); ctx.lineTo(5.2, -12.2); ctx.lineTo(2, -8.8); ctx.lineTo(-1.2, -12.2); ctx.closePath(); ctx.fill();
 
-        // Fierce glowing golden-crimson slit predator eye beneath angled armored brow ridge
-        ctx.fillStyle = 'rgba(254, 240, 138, 0.38)';
-        ctx.beginPath(); ctx.arc(9.5, -4.5, 5.2, 0, TAU); ctx.fill();
-        ctx.fillStyle = '#fef08a';
+        // Deep sunken burning abyssal predator eye + twin eerie secondary brow eye-pits
+        ctx.fillStyle = 'rgba(239, 68, 68, 0.55)';
+        ctx.beginPath(); ctx.arc(11.5, -5.2, 6.2, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#09090b';
         ctx.beginPath();
-        ctx.moveTo(5.6, -5.2);
-        ctx.lineTo(13.2, -3.4);
-        ctx.lineTo(9.0, -1.6);
+        ctx.moveTo(6.2, -6.4);
+        ctx.lineTo(16.6, -4.0);
+        ctx.lineTo(11.2, -1.6);
         ctx.closePath();
         ctx.fill();
-        ctx.fillStyle = '#991b1b';
-        ctx.beginPath(); ctx.ellipse(9.8, -3.9, 0.85, 1.75, 0.15, 0, TAU); ctx.fill();
-        // Heavy scowling brow plate
-        ctx.strokeStyle = '#0f172a';
-        ctx.lineWidth = 1.8;
-        ctx.beginPath(); ctx.moveTo(4.2, -6.8); ctx.lineTo(14.5, -3.8); ctx.stroke();
-
-        // Sweeping sensory chin barbels
-        ctx.strokeStyle = '#fb923c';
-        ctx.lineWidth = 1.3;
+        // Glowing fiery yellow-crimson iris + razor vertical reptile slit pupil
+        ctx.fillStyle = '#fde047';
         ctx.beginPath();
-        ctx.moveTo(14, 5.5);
-        ctx.quadraticCurveTo(21, 12 + w * 2, 13, 18);
+        ctx.moveTo(7.4, -5.8);
+        ctx.lineTo(15.2, -4.1);
+        ctx.lineTo(11.2, -2.4);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#7f1d1d';
+        ctx.beginPath(); ctx.ellipse(11.6, -4.2, 0.75, 2.0, 0.12, 0, TAU); ctx.fill();
+        // Two eerie smaller glowing abyssal sensor eyes behind the brow
+        ctx.fillStyle = '#fb923c';
+        ctx.beginPath(); ctx.arc(4.2, -7.2, 1.35, 0, TAU); ctx.arc(0.4, -6.2, 1.05, 0, TAU); ctx.fill();
+        // Heavy scarred brow armor ridge overhanging the eye
+        ctx.strokeStyle = '#020617';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.moveTo(4.5, -8.4); ctx.lineTo(17.8, -4.4); ctx.stroke();
+
+        // Trailing barbed abyssal jaw tendrils
+        ctx.strokeStyle = '#be123c';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(14, 7.5);
+        ctx.quadraticCurveTo(22, 15 + w * 2.2, 12, 22);
+        ctx.moveTo(9, 8.2);
+        ctx.quadraticCurveTo(14, 17 - w * 1.8, 5, 21);
         ctx.stroke();
 
         ctx.restore();

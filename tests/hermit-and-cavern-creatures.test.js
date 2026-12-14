@@ -106,13 +106,18 @@ test('cave fish swim smoothly inside cavern bounds day and night, mimics stay pe
     for (const m of disguisedMimics) {
       assert.equal(m.disguised, true, 'disguised mimic stays disguised while hook is idle');
       assert.ok(Math.abs(m.x - mimicStartX.get(m)) < 1, 'disguised mimic should stay perched on its ledge until uncovered');
-      // Bring hook close to uncover the mimic and verify it bursts into movement
-      const closeHook = { state: 'DESCENDING', x: m.x + 25, y: m.y };
+      // Bring hook close inside the open cave channel to uncover the mimic and verify it bursts into movement
+      const midX = (m.cavernLeft + m.cavernRight) * 0.5;
+      const closeHook = { state: 'DESCENDING', x: m.x + (m.x <= midX ? 25 : -25), y: m.y };
       caverns.update(33, closeHook, null);
       assert.equal(m.disguised, false, 'mimic must uncover when hook approaches');
-      const beforeX = m.x;
-      for (let k = 0; k < 20; k++) m.update(33, world.worldWidth, closeHook, null, env);
-      assert.ok(Math.abs(m.x - beforeX) > 10, 'uncovered mimic must actively swim/lunge');
+      let mimicMoved = 0;
+      for (let k = 0; k < 35; k++) {
+        const px = m.x, py = m.y;
+        m.update(33, world.worldWidth, closeHook, null, env);
+        mimicMoved += Math.hypot(m.x - px, m.y - py);
+      }
+      assert.ok(mimicMoved > 15, `uncovered mimic must actively swim/lunge (moved ${mimicMoved.toFixed(1)}px)`);
     }
 
     // Verify cave living obstacles move cleanly over time

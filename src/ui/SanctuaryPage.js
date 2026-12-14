@@ -170,7 +170,7 @@ export class SanctuaryPage {
   this.tipJarTimer=setInterval(()=>{
    if(!this.root?.isConnected||document.hidden||this.preparing)return;
    this.renderTipJar(true);
-  },3000);
+  },5000);
  }
  actionFeedback(input,result,notice){
   if(input.op==='collectTipJar'){
