@@ -12,6 +12,8 @@ function crystal(c,x,y,s,palette){
  path(c,[[x,y-s],[x+s*.32,y-s*.7],[x+s*.24,y],[x,y-s*.14]],palette[1],'none');
  path(c,[[x-s*.2,y-s*.58],[x,y-s],[x+s*.06,y-s*.5]],'#ffffff55','none');
  line(c,q=>{q.moveTo(x,y-s);q.lineTo(x,y);},'#f1f5f999',.95);
+ line(c,q=>{q.moveTo(x-s*.27,y-s*.62);q.lineTo(x+s*.21,y-s*.21);q.moveTo(x+s*.29,y-s*.69);q.lineTo(x-s*.18,y-s*.15);},'#f2fcff49',.55);
+ oval(c,x-s*.06,y-s*.72,s*.035,s*.065,'#f5fcffbf');
 }
 function column(c,x,y,h,stone){
  rect(c,x-6.5,y-h,13,h,linear(c,x-6,y,x+6,y,stone,'#344f5e'));
@@ -19,6 +21,8 @@ function column(c,x,y,h,stone){
  rect(c,x-8,y-h+4.5,16,3,stone);
  rect(c,x-11,y-4.5,22,5.5,linear(c,x-11,y-4,x+11,y,stone,'#243a47'));
  for(let i=-1;i<2;i++)line(c,q=>{q.moveTo(x+i*3,y-h+9);q.lineTo(x+i*3,y-7);},i===0?'#ffffff4a':'#10263450',.8);
+ line(c,q=>{q.moveTo(x-5.5,y-h+7);q.lineTo(x-5.5,y-7);q.moveTo(x-9,y-3);q.lineTo(x+9,y-3);},'#f4e1bc66',.7);
+ for(let j=18;j<h-12;j+=19)line(c,q=>{q.moveTo(x-6,y-j);q.lineTo(x+6,y-j);},'#20394b50',.6);
 }
 function arch(c,x,y,w,h,stone){
  shape(c,q=>{q.moveTo(x-w/2,y);q.lineTo(x-w/2,y-h*.6);q.bezierCurveTo(x-w/2,y-h*1.15,x+w/2,y-h*1.15,x+w/2,y-h*.6);q.lineTo(x+w/2,y);q.lineTo(x+w/2-11,y);q.lineTo(x+w/2-11,y-h*.6);q.bezierCurveTo(x+w*.25,y-h*.88,x-w*.25,y-h*.88,x-w/2+11,y-h*.6);q.lineTo(x-w/2+11,y);q.closePath();},linear(c,x-w/2,y-h,x+w/2,y,stone,'#344f5e'),ink,1.1);
@@ -37,7 +41,8 @@ function plant(c,x,y,h,color,variant,t){
  const sway=Math.sin(t+variant)*h*.065;
  line(c,q=>{q.moveTo(x,y);q.bezierCurveTo(x-6,y-h*.3,x+sway,y-h*.7,x+sway*.8,y-h);},color,3.2);
  for(let i=1;i<7;i++){const yy=y-h*i/7,xx=x+sway*i/7,dir=i%2?1:-1;
-  shape(c,q=>{q.moveTo(xx,yy+5);q.quadraticCurveTo(xx+dir*h*.28,yy-2,xx+dir*h*.19,yy-h*.16);q.quadraticCurveTo(xx+dir*h*.03,yy-h*.16,xx,yy+5);},color,'#d8f5ea55',.65);
+  shape(c,q=>{q.moveTo(xx,yy+5);q.quadraticCurveTo(xx+dir*h*.28,yy-2,xx+dir*h*.19,yy-h*.16);q.quadraticCurveTo(xx+dir*h*.03,yy-h*.16,xx,yy+5);},linear(c,xx,yy,xx+dir*h*.2,yy-h*.16,color,'#b8d9b5'),'#d8f5ea55',.55);
+  line(c,q=>{q.moveTo(xx,yy+3);q.quadraticCurveTo(xx+dir*h*.1,yy-1,xx+dir*h*.19,yy-h*.16);},'#143d4945',.55);
  }
 }
 function castle(c,kind,stone,palette,t){
@@ -49,10 +54,24 @@ function castle(c,kind,stone,palette,t){
   if(kind==='fortress'){rect(c,x-12,-h,24,7,stone);for(let k=0;k<3;k++)rect(c,x-12+k*9,-h-5,5,6,stone);}
   else{path(c,[[x-13.5,-h],[x,-h-21],[x+13.5,-h]],linear(c,x-10,-h-20,x+10,-h,palette[0],palette[1]),'#fef3c770');diamond(c,x,-h-22,2.4,gold);}
   for(let j=15;j<h-8;j+=16){rect(c,x-3.2,-j,6.4,8.5,'#142f3e');rect(c,x-2.2,-j+1,4.4,5.5,`${palette[0]}cc`);}
+  line(c,q=>{q.moveTo(x-8.5,-h+3);q.lineTo(x-8.5,-4);},'#f0e9d55c',.8);
+  for(let j=9;j<h-8;j+=14)line(c,q=>{q.moveTo(x-8,-j);q.lineTo(x+8,-j);},'#172d3b44',.55);
  }
  arch(c,0,0,28,34,gold);rect(c,-9,-24,18,24,'#122736');for(let i=-2;i<3;i++)oval(c,i*22,-4,4.2,2.2,palette[0]);
 }
+const decorSprites=new Map(),staticArt=new Set(['castle','palace','fortress','eternity_castle','arch','rock_arch','gate','shipwreck','steps','stairs','geode','bell','relic_exhibit']);
 export function drawSanctuaryDecor(c,item,t=0,night=0){
+ if(typeof document==='undefined'||!staticArt.has(item.art))return drawSanctuaryDecorNative(c,item,t,night);
+ const key=item.id||`${item.realm}:${item.art}:${item.variant}`;let sprite=decorSprites.get(key);
+ if(!sprite){
+  const ratio=Math.min(2,384/Math.max(item.width||120,item.height||130)),pad=16;
+  const canvas=document.createElement('canvas');canvas.width=Math.ceil(((item.width||120)+pad*2)*ratio);canvas.height=Math.ceil(((item.height||130)+pad*2)*ratio);
+  const p=canvas.getContext('2d');p.scale(ratio,ratio);p.translate(canvas.width/(2*ratio),canvas.height/ratio-pad);drawSanctuaryDecorNative(p,item,0,0);
+  sprite={canvas,ratio,pad};if(decorSprites.size>=96)decorSprites.delete(decorSprites.keys().next().value);decorSprites.set(key,sprite);
+ }
+ c.drawImage(sprite.canvas,-sprite.canvas.width/(sprite.ratio*2),-sprite.canvas.height/sprite.ratio+sprite.pad,sprite.canvas.width/sprite.ratio,sprite.canvas.height/sprite.ratio);
+}
+export function drawSanctuaryDecorNative(c,item,t=0,night=0){
  if(drawInteractiveAquariumDecor(c,item,t,night))return;
  const r=SANCTUARY_REALMS[item.realm]||SANCTUARY_REALMS[1],p=r.colors,s=r.stone,art=item.art;
  c.save();c.lineCap='round';c.lineJoin='round';

@@ -36,6 +36,12 @@ export function tipJarCapacity(stateOrTier) {
   return TIP_JAR_CAPACITIES[clamp(Math.floor(tier), 0, TIP_JAR_CAPACITIES.length - 1)] || 250;
 }
 
+export function roundedTipGold(value){
+  const gold=Number.isFinite(value)?Math.max(0,Math.floor(value)):0;
+  const step=gold>=1000?100:gold>=100?10:1;
+  return Math.floor(gold/step)*step;
+}
+
 export function fishGoldPerMinute(item, care, now = Date.now()) {
   if (!isResidentFish(item)) return 0;
   const meta = speciesInfo(item);
@@ -109,7 +115,8 @@ export function liveTipJarSnapshot(snapshot, state, now = Date.now(), rewardNow 
     ? Math.min(cap, baseGold + Math.floor(baseRem + (rate * ticks * TIP_JAR_INTERVAL_MS) / 60000))
     : Math.min(cap, baseGold);
   return {
-    gold: projected,
+    gold: roundedTipGold(projected),
+    storedGold:projected,
     capacity: cap,
     ratePerMin: rate,
     intervalMs: TIP_JAR_INTERVAL_MS,
@@ -496,13 +503,12 @@ export function applySanctuaryAction(snapshot, state, input, now, options = {}) 
   } else if (op === 'collectTipJar') {
     const jar = ensureTipJar(state, now);
     const cap = tipJarCapacity(state);
-    const amount = clamp(Math.floor(jar.gold || 0), 0, cap);
+    const amount = roundedTipGold(clamp(Math.floor(jar.gold || 0), 0, cap));
     if (amount <= 0) return { changed: false, collectedGold: 0 };
     snapshot.coins = (snapshot.coins || 0) + amount;
     state.stats.collectedGold = (state.stats.collectedGold || 0) + amount;
     jar.totalCollected = (jar.totalCollected || 0) + amount;
-    jar.gold = 0;
-    jar.remainder = 0;
+    jar.gold -= amount;
     return { changed: true, collectedGold: amount };
   } else if (op === 'collect') {
     retireGoldRewards(state);

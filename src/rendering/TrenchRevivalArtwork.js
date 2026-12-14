@@ -3,6 +3,7 @@ import {muscle} from './ArticulatedLimbs.js';
 import {drawSalamanderArtwork} from './SalamanderArtwork.js';
 import {amphibianRig} from './CreatureKinematics.js';
 import {drawAmphibianLimb} from './ArticulatedLimbs.js';
+import {line} from './CreatureInk.js';
 // Original Canvas anatomy in fish-local coordinates; no external textures or timers.
 const TAU=Math.PI*2;
 function path(c,draw,fill,stroke='#163746',width=1){c.beginPath();draw(c);if(fill){c.fillStyle=fill;c.fill();}if(stroke){c.strokeStyle=stroke;c.lineWidth=width;c.stroke();}}
@@ -66,7 +67,7 @@ export function drawGoldenCoelacanth(c,time=0){
   path(c,body,bodyG,'#fef08a',.95);
   // Specular dorsal crown sheen & embossed scale lattice
   c.save();c.beginPath();body(c);c.clip();
-  path(c,p=>{p.moveTo(-24,-6);p.quadraticCurveTo(2,-16,28,-6);p.quadraticCurveTo(4,-9,-24,-3);p.closePath();},'rgba(255,253,235,0.42)');
+  path(c,p=>{p.moveTo(-24,-6);p.quadraticCurveTo(2,-16,28,-6);p.quadraticCurveTo(4,-9,-24,-3);p.closePath();},'rgba(255,253,235,0.42)',null);
   for(let row=0;row<4;row++)for(let col=0;col<6;col++){const x=-22+col*6+(row%2)*3,y=-11+row*6;path(c,p=>{p.moveTo(x-3,y);p.quadraticCurveTo(x-1,y+4,x+3,y+2);},null,row<2?'#fef9c3':'#b47e28',.6);}
   // Subtle inlaid turquoise-gold antiquity flecks along the flank
   for(const [jx,jy]of[[-16,-4],[-8,-6],[0,-4],[7,-6],[-4,4],[5,5]])shine(c,jx,jy,1.05,jy<0?'#fef9c3':'#a7f3d0');
@@ -76,28 +77,44 @@ export function drawGoldenCoelacanth(c,time=0){
   path(c,p=>{p.moveTo(14,-10);p.quadraticCurveTo(10.5,0,16,9);},null,'#fef08a',.45);
   // Lobed golden pectoral & pelvic fins
   fin(-11,7,-.25-flutter,17);fin(9,5,-.75+flutter,17);
-  eye(c,25,-3.6,2.8,'#5eead4');path(c,p=>{p.moveTo(26,4);p.quadraticCurveTo(31,4,32,.3);},null,'#713f12',.85);oval(c,30,-1.5,.6,.45,'#92400e');
+  oval(c,25,-3.6,3.4,3.3,'#d1a448');eye(c,25,-3.6,2.15,'#a6c8a4');
+  path(c,p=>{p.moveTo(22,-6.8);p.quadraticCurveTo(25,-8,28,-5.8);},null,'#fff0b8',.75);
+  path(c,p=>{p.moveTo(26,4);p.quadraticCurveTo(30,5,32,2);},null,'#a16c2b',.65);oval(c,30,-1.5,.5,.35,'#b57a2d');
+  // Fixed-count gilded motes drift out of the scales; no persistent particle allocation.
+  for(let i=0;i<12;i++){const life=(t*.18+i/12)%1;c.globalAlpha=Math.sin(life*Math.PI)*.75;const x=-10-life*55,y=Math.sin(i*2.399)*13-life*15;shine(c,x,y,.45+(i%3)*.25,i%2?'#fff5ca':'#eac46d');}
  }finally{c.restore();}
 }
 
 export function drawCrownedReefLeviathan(c,time=0){
- const wave=Math.sin(time*.85)*2;
+ const t=globalThis.__starlightSettings?.reducedMotion?0:time,wave=Math.sin(t*.75)*2;
  c.save();try{
-  path(c,p=>{p.moveTo(-29,4);p.bezierCurveTo(-39,1,-43,-13+wave,-53,-10+wave);p.lineTo(-45,2+wave);p.lineTo(-54,13+wave);p.quadraticCurveTo(-40,16,-29,9);},'#498d91','#c1dfca',.8);
-  path(c,p=>{p.moveTo(-39,6);p.bezierCurveTo(-18,-22,-8,-13,9,-7);p.bezierCurveTo(27,-14,41,-6,40,2);p.bezierCurveTo(36,14,22,15,8,8);p.bezierCurveTo(-9,0,-21,19,-39,6);},gradient(c,0,-16,0,16,'#5caca4','#224e67'),'#b4ddd2',1);
-  path(c,p=>{p.moveTo(-31,9);p.bezierCurveTo(-15,8,-9,-1,8,5);p.quadraticCurveTo(23,15,36,7);},null,'#e9e4bc',2.3);
-  // Its crown is a living reef crest: coral fans, anemones and pearl polyps.
-  for(let i=0;i<6;i++){
-   const x=-29+i*9,y=-4-Math.sin(i*.7)*7,h=8+i%3*3;
-   path(c,p=>{p.moveTo(x,y);p.quadraticCurveTo(x-2,y-h/2,x+1,y-h);p.moveTo(x,y-h*.45);p.lineTo(x-5,y-h*.75);p.moveTo(x,y-h*.65);p.lineTo(x+5,y-h*.9);},null,i%2?'#e6a8a0':'#bf929f',1.3);
-   oval(c,x+1,y-h,1,1,'#f2dbb8');
+  // Broad, armored reef-dragon silhouette: a low predatory brow and an articulated jaw.
+  const jaw=2+(.5+.5*Math.sin(t*.65))*1.4;
+  path(c,p=>{p.moveTo(-31,1);p.lineTo(-57,-17+wave);p.lineTo(-48,0);p.lineTo(-59,18+wave);p.quadraticCurveTo(-37,16,-26,9);p.closePath();},gradient(c,-45,-16,-45,18,'#54828a','#263e55'),'#b7c5b4',.7);
+  for(const side of[-1,1])for(let i=0;i<3;i++)path(c,p=>{p.moveTo(-33,4);p.lineTo(-48-i*3,side*(6+i*4)+wave);},null,'#bed5c577',.5);
+  path(c,p=>{p.moveTo(-38,2);p.bezierCurveTo(-22,-20,-10,-13,8,-14);p.bezierCurveTo(21,-20,34,-12,43,-4);p.lineTo(36,4);p.lineTo(14,6+jaw);p.bezierCurveTo(-7,1,-15,21,-38,8);p.closePath();},gradient(c,0,-17,0,17,'#517a7c','#19384d'),'#9ebbac',.85);
+  path(c,p=>{p.moveTo(-33,9);p.bezierCurveTo(-12,17,-5,-2,17,7);p.lineTo(36,5+jaw);p.lineTo(26,13+jaw);p.quadraticCurveTo(11,15+jaw,4,9);p.bezierCurveTo(-11,5,-20,20,-33,9);p.closePath();},gradient(c,12,5,12,19,'#b8c7ab','#687c74'),'#243f4d',.7);
+  path(c,p=>{p.moveTo(14,2);p.lineTo(43,-2);p.lineTo(34,8+jaw);p.lineTo(16,6+jaw);p.closePath();},'#152537',null);
+  for(let i=0;i<7;i++){const x=17+i*3.1;path(c,p=>{p.moveTo(x,1-i*.45);p.lineTo(x+1.1,5+(i%2)*2);p.lineTo(x+2.3,.7-i*.45);p.closePath();},'#e1ddbd',null);}
+  for(let i=0;i<4;i++){const x=22+i*3;path(c,p=>{p.moveTo(x,7+jaw);p.lineTo(x+1,4+jaw);p.lineTo(x+2,7+jaw);p.closePath();},'#d2d8bb',null);}
+  for(let i=0;i<7;i++){const x=-29+i*7,y=-5-Math.sin(i*.5)*5;path(c,p=>{p.moveTo(x-4,y+2);p.lineTo(x-2,y-6);p.lineTo(x+4,y-2);p.lineTo(x+3,y+5);p.closePath();},i%2?'#4e6f72':'#405e68','#819d9699',.5);line(c,p=>{p.moveTo(x,y+4);p.lineTo(x+2,y+7);},'#d4b59b99',.5);}
+  for(let i=0;i<5;i++){const x=-25+i*10,y=-10-Math.sin(i*.65)*4,h=10+(i%3)*4;path(c,p=>{p.moveTo(x-3,y+1);p.lineTo(x-4,y-h);p.lineTo(x+3,y-2);p.closePath();},gradient(c,x,y-h,x,y,'#ddd6b6','#8a9a90'),'#344a52',.6);}
+  for(const side of[-1,1]){
+   const x=13+side*8;
+   path(c,p=>{p.moveTo(12,-12);p.bezierCurveTo(x-3,-21,x+4,-23,x-2,-33);p.quadraticCurveTo(x+7,-27,x+3,-22);p.quadraticCurveTo(x+8,-25,x+10,-30);p.quadraticCurveTo(x+12,-20,x+2,-16);p.lineTo(19,-12);p.closePath();},gradient(c,x-2,-33,x+4,-12,'#e7d7a9','#879e90'),'#637f79',.6);
+   line(c,p=>{p.moveTo(15,-14);p.quadraticCurveTo(x+2,-21,x,-29);},'#fbebc077',.5);
   }
-  for(let i=0;i<7;i++)path(c,p=>p.arc(-25+i*7,1+Math.sin(i*.8)*3,2.5,0,Math.PI),null,'#abd3bd',.65);
-  path(c,p=>{p.moveTo(5,7);p.quadraticCurveTo(-1,25+wave,16,18);p.lineTo(24,8);},'#4c969b','#b4dccc',.8);
-  path(c,p=>{p.moveTo(11,11);p.lineTo(12,19);p.moveTo(15,11);p.lineTo(17,17);},null,'#94c5bd',.6);
-  path(c,p=>{p.moveTo(27,-6);p.quadraticCurveTo(24,0,29,9);},null,'#b2d6c2',.8);eye(c,32,-3,3.1,'#b8b873');
-  path(c,p=>{p.moveTo(34,6);p.quadraticCurveTo(46,10+wave,40,20+wave);p.moveTo(36,3);p.quadraticCurveTo(49,0,45,-7);},null,'#b9d7c0',.8);
-  oval(c,23,-10,2.7,2,'#ddc7b1','#81b8ad',.5);shine(c,21,2,1.2,'#d6e8d5');
+  path(c,p=>{p.moveTo(5,8);p.lineTo(-6,24+wave);p.lineTo(7,20);p.lineTo(19,9);p.closePath();},gradient(c,0,7,0,24,'#5a817e','#243c52'),'#a2b5a5',.65);
+  path(c,p=>{p.moveTo(25,-10);p.lineTo(35,-6);p.lineTo(28,-3);p.closePath();},'#182d3d',null);
+  path(c,p=>{p.moveTo(26,-8.2);p.lineTo(32,-6.1);p.lineTo(28,-4.8);p.closePath();},'#d9b964',null);oval(c,29,-6.3,.5,1.25,'#1c2e38');
+  line(c,p=>{p.moveTo(23,-11.6);p.lineTo(36,-7.5);},'#a9b8a0',1.1);
+  for(let i=0;i<3;i++)line(c,p=>{p.moveTo(17-i*2,-4);p.quadraticCurveTo(14-i*2,1,17-i*2,5);},'#d3b69b99',.75);
+  for(let row=0;row<2;row++)for(let i=0;i<8;i++){
+   const x=-27+i*5.2,y=2+row*3+Math.sin(i*.6)*2;
+   line(c,p=>p.arc(x,y,2.1,.2,2.4),row?'#79968b77':'#b7c9aa55',.45);
+  }
+  line(c,p=>{p.moveTo(-28,-8);p.bezierCurveTo(-10,-14,9,-11,21,-13);},'#b8d6bd70',.7);
+  oval(c,39,-3,.65,.4,'#101e2b');
  }finally{c.restore();}
 }
 

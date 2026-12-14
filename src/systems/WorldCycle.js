@@ -2,6 +2,7 @@
 // Synchronized global event cycle triggers every 35 minutes for 5 minutes duration
 import { renderFishConstellation } from './EasterEggs.js';
 import { CRATE_RANKS } from '../data/CrateData.js';
+import {AtmosphereBlend} from '../rendering/AtmosphereBlend.js';
 
 export const GLOBAL_EVENTS = [
   {
@@ -197,6 +198,7 @@ export class WorldCycle {
     this.weather = 'CLEAR'; // 'CLEAR' | 'FOG' | 'RAIN'
     this.targetWeather = 'CLEAR';
     this.weatherTransition = 1.0;
+    this.weatherMix={CLEAR:1,RAIN:0,FOG:0};
 
     // Localized/conditional special weather event (mutually exclusive with GLOBAL_EVENTS and RAIN/FOG)
     this.weatherEvent = null;
@@ -449,7 +451,11 @@ export class WorldCycle {
     const activeWeatherEv = this.getWeatherEvent(this.currentSeaId);
     const weatherEvId = activeWeatherEv.active ? activeWeatherEv.id : null;
     const isAbyssalStorm = activeEvent.active && activeEvent.id === 'abyssal_storm';
-    if (!weatherEvId && (this.weather === 'RAIN' || isAbyssalStorm)) {
+    const visualStep=1-Math.exp(-Math.min(1,deltaSec)/10);
+    for(const kind of ['CLEAR','RAIN','FOG'])this.weatherMix[kind]+=(((isAbyssalStorm?'RAIN':this.weather)===kind?1:0)-this.weatherMix[kind])*visualStep;
+    this._skyBlend ||= new AtmosphereBlend(this.getRawSkyColors());
+    this._skyBlend.update(this.getRawSkyColors(),Math.min(1,deltaSec));
+    if (!weatherEvId && (this.weather === 'RAIN' || isAbyssalStorm || this.weatherMix.RAIN>.005)) {
       const targetCount = isAbyssalStorm ? 145 : 105;
       while (this.rainDrops.length < targetCount) {
         this.rainDrops.push({
@@ -722,13 +728,18 @@ export class WorldCycle {
   }
 
   getSkyColors() {
+    this._skyBlend ||= new AtmosphereBlend(this.getRawSkyColors());
+    return this._skyBlend.value;
+  }
+
+  getRawSkyColors() {
     const event = this.getGlobalEvent();
     if (event.active && event.sky) {
-      return event.sky;
+      return {...event.sky,eventActive:true};
     }
     const localEv = this.getWeatherEvent();
     if (localEv.active && localEv.sky) {
-      return localEv.sky;
+      return {...localEv.sky,eventActive:true};
     }
     const t = this.getTimeOfDay();
     const progress = this.timer;
@@ -785,7 +796,7 @@ export class WorldCycle {
 
     // 1. Night Stars & Moon
     this.ensureNightConstellation(isNight);
-    if (isNight && cameraY < surfaceY) {
+    if (this.getSkyColors().nightMix>.005 && cameraY < surfaceY) {
       ctx.save();
       // Draw subtle twinkling stars in the sky
       ctx.fillStyle = '#ffffff';
@@ -793,18 +804,20 @@ export class WorldCycle {
         const sx = ((i * 127 + 53) % screenWidth);
         const sy = ((i * 91 + 17) % (surfaceY - cameraY));
         const twinkle = 0.4 + Math.sin(this.timer * 2 + i) * 0.4;
-        ctx.globalAlpha = twinkle;
+        ctx.globalAlpha = twinkle*this.getSkyColors().nightMix;
         ctx.fillRect(sx, sy, 2, 2);
       }
       ctx.restore();
-      renderFishConstellation(ctx, this.constellationState, screenWidth, surfaceY, cameraY, this.timer);
+      ctx.save();ctx.globalAlpha*=this.getSkyColors().nightMix;
+      renderFishConstellation(ctx, this.constellationState, screenWidth, surfaceY, cameraY, this.timer);ctx.restore();
     }
 
     // 2. Layered Rain & Abyssal Storm Downpour
     const activeEvent = this.getGlobalEvent();
     const isAbyssalStorm = activeEvent.active && activeEvent.id === 'abyssal_storm';
-    if ((this.weather === 'RAIN' || isAbyssalStorm) && this.rainDrops.length > 0 && cameraY < surfaceY) {
+    if (this.weatherMix.RAIN>.005 && this.rainDrops.length > 0 && cameraY < surfaceY) {
       ctx.save();
+      ctx.globalAlpha*=this.weatherMix.RAIN;
       const slant = isAbyssalStorm ? 7.2 : 3.2;
       // Soft atmospheric horizon rain haze above the waterline
       const hazeY = surfaceY - cameraY;
@@ -878,8 +891,9 @@ export class WorldCycle {
     }
 
     // 3. Layered Sea Mist / Rolling Coastal Fog clinging to the waterline
-    if (this.weather === 'FOG' && cameraY < surfaceY + 180) {
+    if (this.weatherMix.FOG>.005 && cameraY < surfaceY + 180) {
       ctx.save();
+      ctx.globalAlpha*=this.weatherMix.FOG;
       const mistY = surfaceY - cameraY;
       // Soft horizontal luminous mist veil across the horizon
       if (mistY > -60 && mistY < screenHeight + 80 && typeof ctx.createLinearGradient === 'function') {
@@ -914,9 +928,10 @@ export class WorldCycle {
     // 4. Night Bioluminescent Plankton (High performance dual-arc glow, boosted & vivid during Biolume Bloom)
     const activeLocalEv = this.getWeatherEvent(this.currentSeaId);
     const localEvId = activeLocalEv.active ? activeLocalEv.id : null;
-    if (isNight || localEvId === 'biolume_bloom') {
+    if (this.getSkyColors().nightMix>.005 || localEvId === 'biolume_bloom') {
       const isBloom = localEvId === 'biolume_bloom';
       ctx.save();
+      ctx.globalAlpha*=isBloom?1:this.getSkyColors().nightMix;
       for (let i = 0; i < this.bioPlankton.length; i++) {
         const mote = this.bioPlankton[i];
         const my = mote.y - cameraY;

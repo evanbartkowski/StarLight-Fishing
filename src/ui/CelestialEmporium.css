@@ -339,3 +339,25 @@
 @media(prefers-reduced-motion:reduce){
  .gem-pass-crystal,.gem-pass-star,.gem-pass-float-gain,.gem-pass-spark,.emp-opener-aura,.emp-opener-crate-wrap,.emp-opener-result{animation:none!important;transition:none!important}
 }
+/* Celestial shop polish: SVG motion stays inside the visible card, with no backdrop filters. */
+.emp-crate-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:18px;align-items:stretch}
+.emp-crate-card{content-visibility:auto;contain-intrinsic-size:auto 380px;isolation:isolate}
+.emp-crate-card-art{height:185px;background:radial-gradient(ellipse at 50% 72%,color-mix(in srgb,var(--crate-accent) 15%,transparent),transparent 67%),linear-gradient(160deg,#10273b,#081321)}
+.emp-crate-card-art .emp-crate-svg{width:206px;height:160px}
+.emp-crate-lid{transform-box:view-box;transform-origin:35px 63px;transition:transform .5s cubic-bezier(.2,.7,.3,1)}
+.emp-crate-card:is(:hover,:focus-within) .emp-crate-lid{transform:translateY(-3px) rotate(-3deg)}
+.emp-crate-crack{transform:translateY(5px) scaleY(.65);transition:opacity .4s ease,transform .6s cubic-bezier(.2,.7,.3,1)}
+.emp-crate-card:is(:hover,:focus-within) .emp-crate-crack{transform:translateY(-2px) scaleY(1.12)}
+.emp-crate-card-body{gap:3px}.emp-crate-actions{margin-top:auto;flex-wrap:wrap}.emp-crate-card-body h3{line-height:1.25}
+.celestial-gem-pass{border-color:#a7d9e77d;background:radial-gradient(ellipse at 17% 28%,#528caf30,transparent 50%),radial-gradient(ellipse at 85% 100%,#b8a3c322,transparent 55%),linear-gradient(120deg,#142f46,#102238 60%,#292e4c);box-shadow:0 16px 34px #040c1b55,inset 0 1px #e1eff526}
+.celestial-gem-pass-art{min-height:180px}.celestial-gem-pass-art .gem-pass-svg{width:190px}
+.celestial-pass-badge{letter-spacing:.12em}.gem-pass-dialog{border-color:#b7deed85;background:radial-gradient(ellipse at 50% 12%,#36587580,transparent 62%),linear-gradient(145deg,#142d46,#0b1b30 65%,#222a45)}
+.gem-pass-dialog.is-purchase .gem-pass-crest-wrap{animation:blessing-arrival 1.4s cubic-bezier(.2,.8,.25,1) both}
+.gem-pass-dialog.is-purchase .gem-pass-reward-pill{border-color:#efdbad;color:#fff2ca;box-shadow:0 4px 22px #e3c57e22}
+.gem-pass-meter-fill{box-shadow:0 0 9px #9ed7e74d}.gem-pass-dialog .gem-pass-star{opacity:.4}
+@keyframes blessing-arrival{from{opacity:0;transform:translateY(12px) scale(.94)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:600px){.celestial-gem-pass-art{min-height:145px}.celestial-gem-pass-art .gem-pass-svg{width:170px}.emp-crate-grid{gap:14px}.emp-crate-card-art{height:165px}}
+@media(prefers-reduced-motion:reduce){.emp-crate-lid,.emp-crate-crack,.emp-crate-card,.gem-pass-dialog.is-purchase .gem-pass-crest-wrap,.gem-pass-orbit,.gem-pass-halo,.gem-pass-twinkle,.celestial-gem-pass::before,.celestial-pass-star{animation:none!important;transition:none!important}}
+.gem-pass-dialog{position:fixed;inset:0;margin:auto;box-sizing:border-box;width:min(540px,calc(100vw - 28px));max-height:calc(100dvh - 28px);overflow-y:auto;overscroll-behavior:contain}
+.emp-crate-dialog{position:fixed;inset:0;margin:auto;box-sizing:border-box;max-height:calc(100dvh - 28px);overflow-y:auto;overscroll-behavior:contain}
+html[data-reduced-motion='true'] :is(.celestial-emporium,.gem-pass-dialog,.emp-crate-dialog) *,html[data-reduced-motion='true'] .celestial-gem-pass::before{animation:none!important;transition:none!important}

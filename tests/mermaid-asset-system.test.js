@@ -12,7 +12,7 @@ globalThis.localStorage = {
 
 const { MERMAID_DESIGNS } = await import('../src/data/MermaidDesigns.js');
 const { MERMAID_ASSET_MANIFEST, registerMermaidAsset, getMermaidAssetConfig } = await import('../src/data/MermaidAssetManifest.js');
-const { drawMermaid, setMermaidAssetImage, isMermaidAssetReady } = await import('../src/rendering/MermaidArtwork.js');
+const { drawAssetMermaid:drawMermaid, setMermaidAssetImage, isMermaidAssetReady } = await import('../src/rendering/MermaidAssetRenderer.js');
 const { FISH_SPECIES } = await import('../src/data/FishData.js');
 const { LEGENDARY_SPECIES } = await import('../src/data/legendaries.js');
 const { Fish } = await import('../src/entities/Fish.js');

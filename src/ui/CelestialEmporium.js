@@ -51,7 +51,7 @@ function monthlyPassHero(shop){
  const buyText=!signed?'Sign in to activate':!shop.authoritative?'Checking availability…':!shop.checkoutAvailable||ITCH_BUILD?'Purchases unavailable':!pass.canRenew?'Maximum 180 days active':pass.active?`Extend +30 Days · ${money(MONTHLY_GEM_PASS.amount)}`:`Activate 30-Day Pass · ${money(MONTHLY_GEM_PASS.amount)}`;
  const gemIco=(cls='')=>gemBadgeSvg(`emp-gem-ico ${cls}`.trim());
  return `<section class="celestial-gem-pass ${pass.active?'is-active':''}" aria-label="${escape(MONTHLY_GEM_PASS.name)}">
-  <div class="celestial-gem-pass-sky" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+  <div class="celestial-gem-pass-sky" aria-hidden="true">${Array.from({length:12},(_,i)=>`<i class="celestial-pass-star" style="--i:${i};left:${4+(i*23)%92}%;top:${10+(i*37)%78}%;font-size:${8+i%3*2}px">✦</i>`).join('')}</div>
   <div class="celestial-gem-pass-art">${monthlyPassArtwork('hero')}</div>
   <div class="celestial-gem-pass-copy">
    <span class="celestial-pass-badge">${pass.active?`Active Pass · ${pass.remainingDays} ${pass.remainingDays===1?'day':'days'} remaining`:'Ongoing 30-Day Value Pass'}</span>

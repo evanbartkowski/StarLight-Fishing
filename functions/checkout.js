@@ -1,3 +1,12 @@
+import { fulfillShopCheckout, reconcileShopRefund } from './gemShop.js';
+import {readStripeEvent,markStripeEvent} from './stripeEvents.js';
+
+export const checkoutAvailable = env => env.GEM_SHOP_CHECKOUT_ENABLED === 'true'
+  && /^txcd_[0-9]+$/.test(env.STRIPE_TAX_CODE || '') && ['exclusive', 'inclusive'].includes(env.STRIPE_TAX_BEHAVIOR)
+  && (env.STRIPE_MANAGED_PAYMENTS_ENABLED === 'true'
+    ? /^acct_[a-zA-Z0-9]+$/.test(env.STRIPE_ACCOUNT_ID || '') && ['test','live'].includes(env.STRIPE_MODE)
+    : /^pmc_[a-zA-Z0-9]+$/.test(env.STRIPE_PAYMENT_METHOD_CONFIGURATION || '') && env.STRIPE_TAX_ENABLED === 'true');
+
 export const GEM_PACKAGES = {
   pocket: { gems: 10, amount: 199, priceEnv: 'STRIPE_PRICE_POCKET' },
   chest: { gems: 35, amount: 499, priceEnv: 'STRIPE_PRICE_CHEST' },
@@ -26,7 +35,8 @@ export async function fulfillCheckout(db, session, eventId, fieldValue) {
     const receiptRef = db.doc(`stripeReceipts/${session.id}`);
     const orderRef = db.doc(`gemCheckouts/${session.id}`);
     const receipt = await tx.get(receiptRef);
-    if (receipt.exists) return 'duplicate';
+    const event = await readStripeEvent(tx,db,eventId,session.id);
+    if (receipt.exists) {markStripeEvent(tx,event,'duplicate',fieldValue);return 'duplicate';}
     const order = await tx.get(orderRef);
     if (!order.exists) throw new Error('Missing checkout order');
     const expected = order.data();
@@ -38,6 +48,48 @@ export async function fulfillCheckout(db, session, eventId, fieldValue) {
     tx.set(db.doc(`players/${expected.uid}`), { gems: fieldValue.increment(expected.gems), updatedAt: fieldValue.serverTimestamp() }, { merge: true });
     tx.create(receiptRef, { uid: expected.uid, gems: expected.gems, eventId, creditedAt: fieldValue.serverTimestamp() });
     tx.update(orderRef, { fulfilled: true });
+    markStripeEvent(tx,event,'credited',fieldValue);
     return 'credited';
   });
+}
+export function createStripeWebhookHandler({ getDb, getStripe, getWebhookSecret, fields, logger = console }) {
+  return async (req, res) => {
+    if (req.method !== 'POST') { res.set('Allow', 'POST').status(405).send('Method not allowed'); return; }
+    let event, stripe;
+    try {
+      stripe = getStripe();
+      event = stripe.webhooks.constructEvent(req.rawBody, req.get('stripe-signature'), getWebhookSecret());
+    } catch { res.status(400).send('Invalid Stripe signature'); return; }
+    try {
+      let result = 'ignored';
+      if (['checkout.session.completed', 'checkout.session.async_payment_succeeded'].includes(event.type)) {
+        const id = event.data.object.id;
+        if (!/^cs_[\w]+$/.test(id || '')) throw Error('Invalid session');
+        const session = await stripe.checkout.sessions.retrieve(id,{expand:['line_items.data.price']});
+        if (session.id !== id) throw Error('Session does not match event');
+        result = session.metadata?.shopVersion === '1'
+          ? await fulfillShopCheckout(getDb(), stripe, session, event.id, fields)
+          : await fulfillCheckout(getDb(), session, event.id, fields);
+      } else if (['refund.created', 'refund.updated', 'refund.failed'].includes(event.type)) {
+        const id = event.data.object.id;
+        if (!/^re_[\w]+$/.test(id || '')) throw Error('Invalid refund');
+        const refund = await stripe.refunds.retrieve(id);
+        if (refund.id !== id) throw Error('Refund does not match event');
+        result = await reconcileShopRefund(getDb(), refund, fields, event.id);
+      } else if (['charge.refunded', 'charge.dispute.created', 'charge.dispute.updated', 'charge.dispute.closed'].includes(event.type)) {
+        result = 'manual-review';
+        await getDb().runTransaction(async tx => {
+          const saved = await readStripeEvent(tx,getDb(),event.id,event.data.object.id);
+          markStripeEvent(tx,saved,result,fields);
+        });
+      }
+      if (['refund-pending', 'refund-failed', 'unmanaged-refund', 'manual-review'].includes(result)) {
+        logger.warn('Stripe payment requires follow-up', { eventId:event.id, objectId:event.data.object.id, eventType:event.type, result });
+      }
+      res.status(200).json({ received:true, result });
+    } catch (error) {
+      logger.error('Gem fulfillment failed', { eventId:event.id, reason:error.message });
+      res.status(500).send('Fulfillment pending; retry delivery');
+    }
+  };
 }

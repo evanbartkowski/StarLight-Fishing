@@ -33,7 +33,7 @@ test('only successfully accepting Alden creates a timed survey, and reload prese
 });
 function weatherContext(){const segments=[];let from;const ctx=new Proxy({segments,moveTo:(...p)=>{from=p;},lineTo:(...p)=>segments.push([from,p]),createRadialGradient:()=>({addColorStop(){}})},{get:(o,k)=>o[k]||(()=>{})});return ctx;}
 test('rain stops at the sea surface, including a streak that straddles the waterline',()=>{
- const c=new WorldCycle();c.weather='RAIN';c.rainDrops=[{x:100,y:216,len:25,speed:500}];
+ const c=new WorldCycle();c.weather='RAIN';c.weatherMix.RAIN=1;c.weatherMix.CLEAR=0;c.rainDrops=[{x:100,y:216,len:25,speed:500}];
  const ctx=weatherContext();c.renderWeatherEffects(ctx,0,390,844,220);
  assert.ok(ctx.segments.length>0);
  assert.ok(ctx.segments.every(([,end])=>end[1]<=220),'rain endpoints must stay above water');

@@ -1,4 +1,5 @@
 import {drawSunlitRays} from '../rendering/SunlitRays.js';
+import {blendColor} from '../rendering/AtmosphereBlend.js';
 import {drawCosmeticSky} from '../rendering/CosmeticEffects.js';
 import {OceanOptics,surfaceChop} from '../rendering/OceanOptics.js';
 import {drawDriftingCasino,CASINO_VISIT_SECONDS} from '../rendering/DriftingCasinoArt.js';
@@ -1285,19 +1286,10 @@ export class OceanWorld {
     // Dynamic Atmospheric Sky Gradient adapting to Active Global Event, Weather, Fantasy Sea Realm & Time of Day
     try {
       const skyGrad = ctx.createLinearGradient(0, -cameraY, 0, this.surfaceY - cameraY);
-      if (eventActive) {
-        skyGrad.addColorStop(0, sky.top);
-        skyGrad.addColorStop(0.55, sky.middle);
-        skyGrad.addColorStop(1, sky.horizon);
-      } else if (sky.isNight) {
-        skyGrad.addColorStop(0, sky.top);
-        skyGrad.addColorStop(0.55, sea.skyTop || sky.middle);
-        skyGrad.addColorStop(1, sea.skyHorizon || sky.horizon);
-      } else {
-        skyGrad.addColorStop(0, sea.skyTop || sky.top);
-        skyGrad.addColorStop(0.65, sea.skyMiddle || sky.middle);
-        skyGrad.addColorStop(1, sea.skyHorizon || sky.horizon);
-      }
+      const night=sky.nightMix??(sky.isNight?1:0),eventBlend=sky.eventMix||0;
+      skyGrad.addColorStop(0,blendColor(blendColor(sea.skyTop||sky.top,sky.top,night),sky.top,eventBlend));
+      skyGrad.addColorStop(.6,blendColor(blendColor(sea.skyMiddle||sky.middle,sea.skyTop||sky.middle,night),sky.middle,eventBlend));
+      skyGrad.addColorStop(1,blendColor(sea.skyHorizon||sky.horizon,sky.horizon,eventBlend));
       ctx.fillStyle = skyGrad;
     } catch (e) {
       ctx.fillStyle = eventActive ? sky.top : (sea.skyTop || sky.top);
@@ -1305,10 +1297,13 @@ export class OceanWorld {
     ctx.fillRect(-48, -48, this.worldWidth + 96, skyHeight + 52);
 
     // Weather sky veil (overcast slate for Rain, pearlescent coastal mist for Fog)
-    if (!eventActive && (weather === 'RAIN' || weather === 'FOG')) {
+    for(const visualWeather of ['RAIN','FOG']){
+    const weatherVeil=worldCycle.weatherMix[visualWeather];
+    if (weatherVeil>.005) {
+      ctx.save();ctx.globalAlpha*=weatherVeil*(1-(sky.eventMix||0));
       try {
         const wVeil = ctx.createLinearGradient(0, -cameraY, 0, this.surfaceY - cameraY);
-        if (weather === 'RAIN') {
+        if (visualWeather==='RAIN') {
           wVeil.addColorStop(0, 'rgba(15, 23, 42, 0.42)');
           wVeil.addColorStop(0.65, 'rgba(30, 41, 59, 0.34)');
           wVeil.addColorStop(1, 'rgba(71, 85, 105, 0.24)');
@@ -1320,15 +1315,17 @@ export class OceanWorld {
         ctx.fillStyle = wVeil;
         ctx.fillRect(-48, -48, this.worldWidth + 96, skyHeight + 52);
       } catch (e) {}
+      ctx.restore();
+    }
     }
 
     // Sun / Moon Orb (softly obscured during Abyssal Storm or thick Fog; replaced by sculpted Blood Moon during Blood Moon event)
     const orbY = 70 - cameraY * 0.4;
     if (!(eventActive && activeEvent.id === 'blood_moon')) {
       ctx.save();
-      const orbAlpha = isStormySky ? 0.34 : weather === 'FOG' ? 0.46 : 1;
+      const orbAlpha = 1-worldCycle.weatherMix.RAIN*.66-worldCycle.weatherMix.FOG*.54;
       ctx.globalAlpha = orbAlpha;
-      const orbR = sky.isNight ? 24 : 32;
+      const orbR = 32-(sky.nightMix||0)*8;
       const orbGlow = ctx.createRadialGradient(this.worldWidth * 0.2, orbY, orbR * 0.4, this.worldWidth * 0.2, orbY, orbR * 2.6);
       orbGlow.addColorStop(0, sky.sunGlow || sky.sunColor);
       orbGlow.addColorStop(1, 'rgba(255, 255, 255, 0)');
@@ -1369,6 +1366,10 @@ export class OceanWorld {
         ctx.fill();
       });
     } else {
+      const nightMix=sky.nightMix||0,rainMix=worldCycle.weatherMix.RAIN,fogMix=worldCycle.weatherMix.FOG;
+      const dayCloud=sea.id===6?'#fed7aa':sea.id===2?'#e9d5ff':sea.id===4?'#ccfbf1':sea.id===5?'#f3e8ff':'#ffffff';
+      const normalCloud=blendColor(blendColor(blendColor(dayCloud,sea.id===6?'#461414':'#1e293b',nightMix),'#334155',rainMix),'#e2e8f0',fogMix);
+      const normalAlpha=(.85-nightMix*.4)*(1-rainMix-fogMix)+rainMix*.76+fogMix*.56;
       const cloudColor = eventActive && activeEvent.id === 'abyssal_storm'
         ? 'rgba(30, 27, 75, 0.78)'
         : eventActive && activeEvent.id === 'blood_moon'
@@ -1385,23 +1386,17 @@ export class OceanWorld {
                     ? 'rgba(49, 46, 129, 0.52)'
                     : eventActive && activeEvent.id === 'heat_haze'
                       ? 'rgba(254, 243, 199, 0.62)'
-                      : weather === 'RAIN'
-              ? 'rgba(51, 65, 85, 0.76)'
-              : weather === 'FOG'
-                ? 'rgba(226, 232, 240, 0.56)'
-                : sky.isNight
-                  ? (sea.id === 6 ? 'rgba(70, 20, 20, 0.65)' : 'rgba(30, 41, 59, 0.45)')
-                  : (sea.id === 6 ? 'rgba(254, 215, 170, 0.75)' : sea.id === 2 ? 'rgba(233, 213, 255, 0.75)' : sea.id === 4 ? 'rgba(204, 251, 241, 0.8)' : sea.id === 5 ? 'rgba(243, 232, 255, 0.8)' : 'rgba(255, 255, 255, 0.85)');
+                      : normalCloud+Math.round(normalAlpha*255).toString(16).padStart(2,'0');
       const rimColor = eventActive && activeEvent.id === 'abyssal_storm'
         ? 'rgba(129, 140, 248, 0.34)'
         : eventActive && activeEvent.id === 'blood_moon'
           ? 'rgba(251, 113, 133, 0.34)'
-          : weather === 'RAIN'
-            ? 'rgba(148, 163, 184, 0.32)'
+          : rainMix>.005
+            ? `rgba(148, 163, 184, ${.32*rainMix})`
             : null;
       this.clouds.forEach((cloud) => {
         const cy = cloud.y - cameraY * 0.3;
-        const s = cloud.scale * (isStormySky ? 1.24 : 1);
+        const s = cloud.scale * (1+.24*rainMix);
         if (rimColor) {
           ctx.fillStyle = rimColor;
           ctx.beginPath();
@@ -2672,13 +2667,13 @@ export class OceanWorld {
     try {
       const reflSky = worldCycle.getSkyColors();
       const reflGrad = ctx.createLinearGradient(0, drawSurfaceY, 0, drawSurfaceY + 34);
-      reflGrad.addColorStop(0, reflSky.isNight ? 'rgba(148, 163, 184, 0.16)' : 'rgba(224, 242, 254, 0.22)');
+      reflGrad.addColorStop(0, blendColor('#e0f2fe','#94a3b8',reflSky.nightMix||0)+'33');
       reflGrad.addColorStop(1, 'rgba(15, 23, 42, 0)');
       ctx.fillStyle = reflGrad;
       ctx.fillRect(0, drawSurfaceY + 2, this.worldWidth, 32);
 
       const tWave = globalThis.__starlightSettings?.reducedMotion ? 0 : this.waveTimer || 0;
-      ctx.fillStyle = reflSky.isNight ? 'rgba(186, 230, 253, 0.12)' : 'rgba(255, 255, 255, 0.16)';
+      ctx.fillStyle = blendColor('#ffffff','#bae6fd',reflSky.nightMix||0)+'24';
       for (let r = 0; r < 6; r++) {
         const rx = ((r * 210 + Math.sin(tWave * 0.9 + r) * 35) % (this.worldWidth + 100)) - 50;
         const ry = drawSurfaceY + 6 + (r % 3) * 7 + Math.sin(tWave * 1.8 + r) * 1.5;
@@ -3206,7 +3201,7 @@ export class OceanWorld {
   // Surface-anchored light fades out with real depth instead of restarting at the camera.
   renderCaustics(ctx, surfaceScreenY) {
     drawSunlitRays(ctx,{surfaceY:surfaceScreenY,width:this.worldWidth,height:this.worldHeight,
-      time:this.causticTimer||0,night:worldCycle.getSkyColors().isNight,weather:worldCycle.weather,
+      time:this.causticTimer||0,nightMix:worldCycle.getSkyColors().nightMix,weatherMix:worldCycle.weatherMix,
       reduced:!!globalThis.__starlightSettings?.reducedMotion});
   }
 

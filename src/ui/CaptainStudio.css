@@ -81,3 +81,4 @@
 @media(max-width:700px){.crew-companion-collection{padding:14px}.crew-companion-stage{grid-template-columns:minmax(0,1fr);gap:12px;padding:12px}.crew-companion-stage-art{height:164px}.crew-companion-stage-copy h4{font-size:20px}.crew-companion-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.profile-art-tabs button{font-size:12px;padding:10px 6px}}
 @media(max-width:420px){.crew-companion-header{flex-direction:column;gap:8px}.crew-companion-grid{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){.realm-collection-art *{animation:none!important}}
+.captain-profile-page .captain-stat-value,.captain-casino-record>strong{text-shadow:0 0 7px #a4d7ef55,0 0 17px #6e8eb825}

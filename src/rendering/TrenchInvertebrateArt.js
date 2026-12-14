@@ -35,6 +35,7 @@ export function drawTrenchTardigrade(c,t=0){
  const legs=tardigradeLegs(t),ink='#2b475d';
  c.save();
  try{
+  c.scale(.72,.72);
   c.lineCap='round';c.lineJoin='round';
   c.scale(1+pulse*.65,1-pulse*.55);
   const drawLeg=l=>{
@@ -104,8 +105,8 @@ export function drawTrenchTardigrade(c,t=0){
   // Telescopic rim fold + protruding tubular mouth ring
   line(c,p=>{p.moveTo(22.4,-6.8);p.quadraticCurveTo(25.2,-1.5,23.2,5.6);},'#27445966',1.05);
   line(c,p=>{p.moveTo(23.5,-6.2);p.quadraticCurveTo(26.1,-1.5,24.1,5.2);},'#f2fbffaa',.7);
-  oval(c,28.2,.3,3.2,3.9,linear(c,25,-3,31,4,'#d9eef8','#698fa6'),ink,.75);
-  oval(c,28.7,.3,1.8,2.4,'#182d40','#b7dceba6',.55);
+  oval(c,27.4,.8,2.3,2.7,linear(c,25,-3,30,4,'#e5f4f9','#91b4c7'),'#52768c',.6);
+  oval(c,27.9,.8,1.05,1.5,'#304d62','#d1e7f1a6',.45);
   for(let j=0;j<6;j++){
    const ang=j*TAU/6;
    line(c,p=>{p.moveTo(28.5+Math.cos(ang)*1.7,.3+Math.sin(ang)*2.2);p.lineTo(28.5+Math.cos(ang)*2.9,.3+Math.sin(ang)*3.5);},'#f0f9ffaa',.45);
@@ -113,13 +114,13 @@ export function drawTrenchTardigrade(c,t=0){
 
   // Cute expressive tardigrade eye, far-eye hint & warm pearlescent blush
   oval(c,20.2,-3.2,2.1,1.15,'rgba(244,164,198,0.34)');
-  oval(c,20.8,-5.4,1.65,1.85,'#152538','#eefaff88',.45);
+  oval(c,20.8,-5.4,1.8,2.0,'#263c55','#eefaff88',.45);
   oval(c,20.25,-6,.62,.68,'#ffffff');
   oval(c,21.35,-4.8,.32,.35,'#bfefff');
   line(c,p=>{p.moveTo(19,-7.8);p.quadraticCurveTo(20.9,-8.7,22.5,-7.6);},'#2b475d99',.65);
   // Subtle peek of far eye for endearing 3/4 depth
-  oval(c,25.8,-5.2,.85,1.05,'#1c3248');
-  oval(c,25.55,-5.55,.32,.36,'#f4fcff');
+  oval(c,24.6,-5.2,.8,1.0,'#263c55');
+  oval(c,24.4,-5.55,.3,.34,'#f4fcff');
  }finally{c.restore();}
  return true;
 }

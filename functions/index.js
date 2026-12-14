@@ -1,11 +1,13 @@
 import { resolveAquariumVisit, publishAquarium } from './aquariumVisits.js';
 import { onCall, onRequest, HttpsError } from 'firebase-functions/v2/https';
+import * as logger from 'firebase-functions/logger';
 import { initializeApp } from 'firebase-admin/app';
 import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 import { getAuth } from 'firebase-admin/auth';
 import Stripe from 'stripe';
-import { checkoutInput, fulfillCheckout } from './checkout.js';
-import { readShop, createShopCheckout, fulfillShopCheckout, claimShopRewards, purchaseStyles, claimDailyShopGift, claimMonthlyGemPass } from './gemShop.js';
+import { createStripeWebhookHandler, checkoutAvailable } from './checkout.js';
+import {MANAGED_PAYMENTS_API_VERSION} from './managedPayments.js';
+import { readShop, createShopCheckout, claimShopRewards, purchaseStyles, claimDailyShopGift, claimMonthlyGemPass } from './gemShop.js';
 import { openEmporiumCrate as resolveEmporiumCrate } from './emporiumCrates.js';
 import { onDocumentCreated, onDocumentWritten } from 'firebase-functions/v2/firestore';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
@@ -20,7 +22,7 @@ import {readCaptainAppearances} from './profileAppearance.js';
 
 initializeApp();
 const options = { region: 'us-central1', maxInstances: 3 };
-const stripeClient = () => new Stripe(process.env.STRIPE_SECRET_KEY);
+const stripeClient = () => new Stripe(process.env.STRIPE_SECRET_KEY, { apiVersion:process.env.STRIPE_MANAGED_PAYMENTS_ENABLED === 'true' ? MANAGED_PAYMENTS_API_VERSION : '2026-11-18.endive' });
 const shopUid = request => {
   if (!request.auth?.uid || request.auth.token.firebase?.sign_in_provider === 'anonymous') throw new HttpsError('unauthenticated', 'Sign in to your captain account to purchase.');
   return request.auth.uid;
@@ -35,7 +37,7 @@ export const gemShopOffers = onCall(options, async request => {
   try {
     const uid = request.auth && request.auth.token.firebase?.sign_in_provider !== 'anonymous' ? request.auth.uid : null;
     const createdAt = uid ? (await getAuth().getUser(uid)).metadata.creationTime : null;
-    return { ...await readShop(getFirestore(), uid, request.data || {}, Date.now(), createdAt), checkoutAvailable: process.env.GEM_SHOP_CHECKOUT_ENABLED === 'true' };
+    return { ...await readShop(getFirestore(), uid, request.data || {}, Date.now(), createdAt), checkoutAvailable: checkoutAvailable(process.env), managedPayments:process.env.STRIPE_MANAGED_PAYMENTS_ENABLED === 'true', taxBehavior:process.env.STRIPE_TAX_BEHAVIOR||null };
   } catch (error) { throw shopError(error); }
 });
 export const claimGemShopRewards = onCall(options, async request => {
@@ -181,54 +183,16 @@ export const announceCatch = onDocumentWritten({ ...options, document: 'captainS
 });
 
 export const createGemCheckoutSession = onCall({ ...options, secrets: ['STRIPE_SECRET_KEY'] }, async request => {
-  if (request.data?.offerId) {
-    const uid = shopUid(request);
-    if (process.env.GEM_SHOP_CHECKOUT_ENABLED !== 'true') throw new HttpsError('failed-precondition', 'Purchases are currently unavailable. Please check back soon.');
-    try {
-      const createdAt = (await getAuth().getUser(uid)).metadata.creationTime;
-      return await createShopCheckout(getFirestore(), stripeClient(), uid, request.data, process.env, FieldValue, Date.now(), createdAt);
-    } catch (error) { throw shopError(error); }
-  }
-  let input;
-  try { input = checkoutInput(request.auth, request.data, process.env); }
-  catch (error) { throw new HttpsError(error.message, error.message === 'failed-precondition' ? 'Gem checkout is not configured yet.' : 'Sign in and choose a valid gem package for your own account.'); }
+  const uid = shopUid(request);
+  if (process.env.GEM_SHOP_CHECKOUT_ENABLED !== 'true') throw new HttpsError('failed-precondition', 'Purchases are currently unavailable. Please check back soon.');
+  if (!request.data?.offerId) throw new HttpsError('failed-precondition', 'Please refresh Starlight Fishing to use the current shop.');
+  if (!checkoutAvailable(process.env)) throw new HttpsError('failed-precondition', 'Purchases are currently unavailable. Please check back soon.');
   try {
-    const stripe = stripeClient();
-    const price = await stripe.prices.retrieve(input.price);
-    if (!price.active || price.recurring || price.currency !== 'usd' || price.unit_amount !== input.amount) throw new Error('Invalid one-time USD bundle price');
-    const session = await stripe.checkout.sessions.create({
-      mode: 'payment', payment_method_types: ['card'],
-      line_items: [{ price: input.price, quantity: 1 }],
-      client_reference_id: input.uid,
-      metadata: { uid: input.uid, packageId: input.packageId },
-      success_url: `${input.origin}/?checkout=success&session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${input.origin}/?checkout=cancelled`,
-    });
-    await getFirestore().doc(`gemCheckouts/${session.id}`).create({
-      uid: input.uid, packageId: input.packageId, gems: input.gems,
-      amountTotal: price.unit_amount, currency: price.currency, priceId: input.price,
-      fulfilled: false, createdAt: FieldValue.serverTimestamp(),
-    });
-    return { url: session.url };
-  } catch (error) {
-    console.error('Checkout creation failed', { type: error.type || error.code || 'configuration' });
-    throw new HttpsError('unavailable', 'Checkout is unavailable. Please try again later.');
-  }
+    const createdAt = (await getAuth().getUser(uid)).metadata.creationTime;
+    return await createShopCheckout(getFirestore(), stripeClient(), uid, request.data, process.env, FieldValue, Date.now(), createdAt);
+  } catch (error) { throw shopError(error); }
 });
 
-export const stripeWebhook = onRequest({ ...options, secrets: ['STRIPE_SECRET_KEY', 'STRIPE_WEBHOOK_SECRET'] }, async (req, res) => {
-  if (req.method !== 'POST') { res.set('Allow', 'POST').status(405).send('Method not allowed'); return; }
-  let event;
-  try { event = stripeClient().webhooks.constructEvent(req.rawBody, req.get('stripe-signature'), process.env.STRIPE_WEBHOOK_SECRET); }
-  catch { res.status(400).send('Invalid Stripe signature'); return; }
-  if (!['checkout.session.completed', 'checkout.session.async_payment_succeeded'].includes(event.type)) { res.status(200).json({ received: true }); return; }
-  try {
-    const result = event.data.object.metadata?.shopVersion === '1'
-      ? await fulfillShopCheckout(getFirestore(), stripeClient(), event.data.object, event.id, FieldValue)
-      : await fulfillCheckout(getFirestore(), event.data.object, event.id, FieldValue);
-    res.status(200).json({ received: true, result });
-  } catch (error) {
-    console.error('Gem fulfillment failed', { eventId: event.id, reason: error.message });
-    res.status(500).send('Fulfillment pending; retry delivery');
-  }
-});
+export const stripeWebhook = onRequest({ ...options, secrets: ['STRIPE_SECRET_KEY', 'STRIPE_WEBHOOK_SECRET'] }, createStripeWebhookHandler({
+  getDb:getFirestore, getStripe:stripeClient, getWebhookSecret:() => process.env.STRIPE_WEBHOOK_SECRET, fields:FieldValue, logger,
+}));

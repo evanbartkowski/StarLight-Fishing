@@ -25,7 +25,7 @@ function formatCountdown(ms) {
 
 function canAutoPromptNow(shop) {
   if (typeof document === 'undefined' || !shop?.ui) return false;
-  if (shop.ui.activeModal || shop.ui.introPlaying) return false;
+  if (shop.ui.activeModal || shop.ui.introPlaying || shop.ui.aquariumOpen || document.querySelector('.realm-freedom-canvas')) return false;
   if (document.getElementById('gem-pass-daily-dialog')) return false;
   const welcome = document.getElementById('welcome-popup');
   if (welcome && welcome.style.display !== 'none' && !welcome.classList.contains('welcome-overlay-hidden')) return false;
@@ -36,7 +36,12 @@ function canAutoPromptNow(shop) {
 export function maybeShowDailyGemPassPopup(shop) {
   if (!shop || !shop.matchesUser?.()) return false;
   const status = shop.gemPass || monthlyGemPassStatus({}, shop.serverTime?.() || Date.now());
-  if (!status.active || !status.canClaimToday) return false;
+  if (!status.active) return false;
+  const purchaseKey=`${shop.save?.getActiveStorageKey?.()||'default'}_gem_pass_welcome_count`;
+  const welcome=status.purchaseCount>Number(localStorage.getItem(purchaseKey)||0);
+  if(!status.canClaimToday&&!welcome)return false;
+  if(shop.returnSession||shop.verifying||!canAutoPromptNow(shop)){shop._pendingDailyPassPopup=true;return false;}
+  if(welcome){localStorage.setItem(purchaseKey,String(status.purchaseCount));shop._pendingDailyPassPopup=false;openGemPassPopup(shop,{purchased:true});return true;}
 
   const storageKey = shop.save?.getActiveStorageKey?.() || 'default';
   const promptKey = `${storageKey}_gem_pass_prompt_day`;
@@ -54,7 +59,7 @@ export function maybeShowDailyGemPassPopup(shop) {
   return true;
 }
 
-export function openGemPassPopup(shop, { auto = false } = {}) {
+export function openGemPassPopup(shop, { auto = false, purchased = false } = {}) {
   if (typeof document === 'undefined' || !shop) return null;
   document.getElementById('gem-pass-daily-dialog')?.remove();
 
@@ -62,32 +67,32 @@ export function openGemPassPopup(shop, { auto = false } = {}) {
   const previous = document.activeElement;
   const dialog = document.createElement('dialog');
   dialog.id = 'gem-pass-daily-dialog';
-  dialog.className = 'gem-pass-dialog';
+  dialog.className = 'gem-pass-dialog'+(purchased?' is-purchase':'');
   dialog.setAttribute('aria-labelledby', 'gem-pass-dialog-title');
 
-  const reducedMotion = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+  const reducedMotion = !!shop.save?.data?.settings?.reducedMotion || (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
   const claimedCycle = Math.min(MONTHLY_GEM_PASS.durationDays, Math.max(0, MONTHLY_GEM_PASS.durationDays - status.remainingDays + (status.claimedToday ? 1 : 0)));
   const progressPct = Math.max(4, Math.min(100, Math.round((claimedCycle / MONTHLY_GEM_PASS.durationDays) * 100)));
 
   dialog.innerHTML = `
     <div class="gem-pass-dialog-sky" aria-hidden="true">
-      ${Array.from({ length: 18 }, (_, i) => `<i class="gem-pass-star" style="--i:${i}">✦</i>`).join('')}
+      ${Array.from({ length: 18 }, (_, i) => `<i class="gem-pass-star" style="--i:${i};left:${4+(i*23)%92}%;top:${8+(i*37)%78}%;font-size:${8+i%3*2}px">✦</i>`).join('')}
       <div class="gem-pass-burst-layer" id="gem-pass-burst-layer"></div>
     </div>
     <button type="button" class="gem-pass-close" data-close aria-label="Close daily gem reward">✕</button>
     <div class="gem-pass-dialog-inner">
-      <span class="gem-eyebrow">${auto ? 'Daily Login Blessing' : MONTHLY_GEM_PASS.shortName}</span>
+      <span class="gem-eyebrow">${purchased?'The tide has answered':auto ? 'Your daily blessing' : MONTHLY_GEM_PASS.shortName}</span>
       <h2 id="gem-pass-dialog-title">${escape(MONTHLY_GEM_PASS.name)}</h2>
       <div class="gem-pass-crest-wrap">
         ${monthlyPassArtwork('daily_popup')}
         <div class="gem-pass-reward-pill ${status.claimedToday ? 'is-claimed' : ''}" id="gem-pass-reward-pill">
-          <span class="gem-pass-reward-amount">${gemBadgeSvg('emp-gem-ico')} +${status.dailyGems}</span>
-          <span class="gem-pass-reward-label">${status.claimedToday ? 'Collected Today' : 'Daily Starlight Gems'}</span>
+          <span class="gem-pass-reward-amount">${gemBadgeSvg('emp-gem-ico')} +${purchased?status.instantGems:status.dailyGems}</span>
+          <span class="gem-pass-reward-label">${purchased?'Welcome gems delivered':status.claimedToday ? 'Collected Today' : 'Daily Starlight Gems'}</span>
         </div>
       </div>
 
       <p class="gem-pass-status-copy" id="gem-pass-status-copy">
-        ${status.canClaimToday
+        ${purchased?`${status.instantGems} Starlight Gems have arrived in your treasury. Your blessing is active for ${status.remainingDays} days. Visit each day to collect your next ${status.dailyGems} Gems.`:status.canClaimToday
           ? 'Your celestial tide has risen for today. Claim your daily Starlight Gems below.'
           : status.active
           ? 'Today’s Starlight Gems have been added to your treasury. Return after 00:00 UTC for the next blessing.'
@@ -133,6 +138,11 @@ export function openGemPassPopup(shop, { auto = false } = {}) {
   `;
 
   document.body.append(dialog);
+  if(purchased){
+    const storageKey=shop.save?.getActiveStorageKey?.()||'default';
+    localStorage.setItem(`${storageKey}_gem_pass_welcome_count`,String(status.purchaseCount||1));
+    localStorage.setItem(`${storageKey}_gem_pass_prompt_day`,String(Math.floor((shop.serverTime?.()||Date.now())/86400000)));
+  }
   if (typeof dialog.showModal === 'function') dialog.showModal();
   else dialog.setAttribute('open', '');
 
@@ -197,6 +207,7 @@ export function openGemPassPopup(shop, { auto = false } = {}) {
           }
           if (rewardPill) {
             rewardPill.classList.add('is-claimed');
+            rewardPill.querySelector('.gem-pass-reward-amount').innerHTML=`${gemBadgeSvg('emp-gem-ico')} +${gained}`;
             rewardPill.querySelector('.gem-pass-reward-label').textContent = 'Received Today!';
           }
           if (statusCopy) {

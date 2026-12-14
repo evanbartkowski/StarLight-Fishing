@@ -1,6 +1,7 @@
 import { drawGodTierFish, drawCelestialLeviathan } from './CelestialArtwork.js';
 import { drawEventHorizonOracle } from './EventHorizonOracleArtwork.js';
 import { drawMermaid } from './MermaidArtwork.js';
+import {drawQuasarSquid,drawMoonveilManta} from './CosmicCreatureArtwork.js';
 // LegendaryArtwork.js — Bespoke, large, mythic and celestial artwork for every Legendary & God-Tier species
 const TAU = Math.PI * 2;
 
@@ -305,6 +306,8 @@ function drawMythicKirin(ctx, time, pCol, sCol, fCol, glow) {
 
 export function drawLegendaryOrGodTier(ctx, species, primary, secondary, finColor, time = 0, appearance = null) {
   if (!hasLegendaryArtwork(species)) return false;
+  if(species.id==='realm_3_deep_1')return drawQuasarSquid(ctx,time);
+  if(species.id==='realm_5_deep_1')return drawMoonveilManta(ctx,time);
   if (species.shape === 'mermaid') return drawMermaid(ctx, species, time, appearance);
   if (species.id === 'realm_7_deep_1') return drawEventHorizonOracle(ctx, time, appearance);
   if (drawGodTierFish(ctx, species, time, appearance?.isShiny ? appearance.shinyColors : null) || drawCelestialLeviathan(ctx, species, time)) return true;

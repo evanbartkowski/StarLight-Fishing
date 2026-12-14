@@ -17,17 +17,17 @@ function rayTexture(){
  }
  c.putImageData(pixels,0,0);shaft=canvas;return shaft;
 }
-export function drawSunlitRays(ctx,{surfaceY,width,height,time=0,night=false,weather='CLEAR',reduced=false}){
+export function drawSunlitRays(ctx,{surfaceY,width,height,time=0,night=false,weather='CLEAR',nightMix=night?1:0,weatherMix,reduced=false}){
  const length=830;if(surfaceY>=height||surfaceY+length<0)return;
  const t=reduced?0:time,texture=rayTexture(),count=Math.min(7,Math.ceil(width/220)+1);
  if(!texture)return;
- const weatherDim=weather==='RAIN'?.58:weather==='FOG'?.72:1;
+ const weatherDim=weatherMix?1-weatherMix.RAIN*.42-weatherMix.FOG*.28:weather==='RAIN'?.58:weather==='FOG'?.72:1;
  ctx.save();ctx.globalCompositeOperation='screen';ctx.imageSmoothingEnabled=true;
  for(let i=0;i<count;i++){
   const x=-55+i*width/Math.max(1,count-1)+Math.sin(t*.19+i*2.1)*24;
   const reach=length-(i%3)*100,slant=150+Math.sin(t*.13+i*.8)*44;
   const breadth=190+(i%3)*55+Math.sin(t*.33+i)*8;
-  ctx.save();ctx.globalAlpha*=(night?.075:.22)*weatherDim*(.82+Math.sin(t*.63+i*1.7)*.14);
+  ctx.save();ctx.globalAlpha*=(.22-nightMix*.145)*weatherDim*(.82+Math.sin(t*.63+i*1.7)*.14);
   ctx.transform(1,0,slant/reach,1,x,surfaceY-3);
   ctx.drawImage(texture,-breadth/2,0,breadth,reach);
   // A much softer neighbouring shaft catches the small shifting surface facets.
@@ -37,7 +37,7 @@ export function drawSunlitRays(ctx,{surfaceY,width,height,time=0,night=false,wea
  for(let i=0;i<12;i++){
   const x=(i*137+Math.sin(t*.23+i)*12)%(width+40),y=surfaceY+35+(i*83+t*3)%(length-100);
   if(y<0||y>height)continue;
-  ctx.globalAlpha=(night?.08:.22)*weatherDim*(.5+.5*Math.sin(t*.8+i));ctx.fillStyle='#d4f8f2';
+  ctx.globalAlpha=(.22-nightMix*.14)*weatherDim*(.5+.5*Math.sin(t*.8+i));ctx.fillStyle='#d4f8f2';
   ctx.beginPath();ctx.ellipse(x,y,.75+(i%2)*.4,1.2,0,0,Math.PI*2);ctx.fill();
  }
  ctx.restore();

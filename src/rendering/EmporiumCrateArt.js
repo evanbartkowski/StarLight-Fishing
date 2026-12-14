@@ -6,7 +6,11 @@ export function gemBadgeSvg(className = 'emp-gem-ico') {
 }
 
 function crateCrackOverlay(uid, lightColor = '#fef08a', coreColor = '#67e8f9') {
-  return `<g class="emp-crate-crack" aria-hidden="true">
+  return `<g class="emp-crate-engraving" aria-hidden="true" fill="none" stroke="${lightColor}" stroke-opacity=".48" stroke-width=".65" stroke-linecap="round">
+    <path d="M46 76v18q0 12 12 12h12M134 76v18q0 12-12 12h-12M54 78v14q0 6 7 6h8M126 78v14q0 6-7 6h-8"/>
+    <path d="m62 82 3 3-3 3-3-3Zm56 0 3 3-3 3-3-3ZM78 105l12 5 12-5M80 101l10 4 10-4"/>
+    <circle cx="44" cy="104" r="1.6"/><circle cx="136" cy="104" r="1.6"/>
+  </g><g class="emp-crate-crack" aria-hidden="true">
     <path d="M90 12L46 72h88z" fill="url(#${uid}_crackBeam)" opacity=".88"/>
     <path d="M90 12L28 52h124z" fill="url(#${uid}_crackBeam)" opacity=".45"/>
     <path d="M58 58l14-6 18 7 19-6 13 6-14 6-18-4-19 5z" fill="${lightColor}" opacity=".95"/>
@@ -114,7 +118,7 @@ export function emporiumCrateSvg(theme = 'tidepool', id = '') {
       <ellipse cx="90" cy="120" rx="56" ry="9" fill="#04101c" opacity=".68"/>
       <rect x="34" y="58" width="112" height="58" rx="9" fill="url(#${uid}_wood)" stroke="#94a3b8" stroke-opacity=".42" stroke-width="1.5"/>
       <path d="M40 76h100M40 96h100" stroke="#231914" stroke-opacity=".55" stroke-width="1.3"/>
-      <path d="M30 60c0-17 15-29 60-29s60 12 60 29v7H30z" fill="url(#${uid}_lid)" stroke="#cbd5e1" stroke-opacity=".4" stroke-width="1.5"/>
+      <path class="emp-crate-lid" d="M30 60c0-17 15-29 60-29s60 12 60 29v7H30z" fill="url(#${uid}_lid)" stroke="#cbd5e1" stroke-opacity=".4" stroke-width="1.5"/>
       <path d="M42 46c16-6 80-6 96 0" stroke="#f8fafc" stroke-opacity=".18" stroke-width="1.4" stroke-linecap="round"/>
       <rect x="46" y="70" width="88" height="36" rx="5" fill="#102b36" stroke="#2dd4bf" stroke-opacity=".65" stroke-width="1.3"/>
       <path d="M50 88c14-10 26 8 40-2s26-8 40 2v14H50z" fill="url(#${uid}_glass)" opacity=".86"/>
@@ -154,7 +158,7 @@ export function emporiumCrateSvg(theme = 'tidepool', id = '') {
       <ellipse cx="90" cy="78" rx="78" ry="50" fill="url(#${uid}_glow)"/>
       <ellipse cx="90" cy="120" rx="58" ry="10" fill="#040d18" opacity=".68"/>
       <path d="M34 60h112l-8 56H42z" fill="url(#${uid}_hull)" stroke="#d97706" stroke-width="1.8"/>
-      <path d="M30 60c0-21 18-34 60-34s60 13 60 34z" fill="#6f2f16" stroke="url(#${uid}_brass)" stroke-width="2.1"/>
+      <path class="emp-crate-lid" d="M30 60c0-21 18-34 60-34s60 13 60 34z" fill="#6f2f16" stroke="url(#${uid}_brass)" stroke-width="2.1"/>
       <path d="M40 44c18-8 82-8 100 0" stroke="#fde68a" stroke-opacity=".28" stroke-width="1.4" stroke-linecap="round"/>
       <path d="M32 60h116" stroke="#fef08a" stroke-width="2.8" opacity=".9"/>
       <path d="M51 31v85M129 31v85" stroke="url(#${uid}_brass)" stroke-width="9"/>
@@ -194,7 +198,7 @@ export function emporiumCrateSvg(theme = 'tidepool', id = '') {
       <ellipse cx="90" cy="74" rx="72" ry="23" transform="rotate(-14 90 74)" stroke="#a5b4fc" stroke-opacity=".62" stroke-width="1.6"/>
       <ellipse cx="90" cy="74" rx="64" ry="18" transform="rotate(15 90 74)" stroke="#67e8f9" stroke-opacity=".46" stroke-width="1.1" stroke-dasharray="3 4"/>
       <polygon points="90,20 140,48 134,110 90,124 46,110 40,48" fill="url(#${uid}_body)" stroke="url(#${uid}_silver)" stroke-width="2.2"/>
-      <polygon points="90,20 140,48 90,64 40,48" fill="#4f46e5" opacity=".64"/>
+      <polygon class="emp-crate-lid" points="90,20 140,48 90,64 40,48" fill="#4f46e5" opacity=".64"/>
       <polygon points="90,64 140,48 134,110 90,124" fill="#1e1b4b" opacity=".52"/>
       <path d="M90 64v60M40 48l50 16 50-16" stroke="#c7d2fe" stroke-opacity=".68" stroke-width="1.4"/>
       <polygon points="90,48 106,68 90,90 74,68" fill="#e0e7ff" stroke="#38bdf8" stroke-width="1.5"/>
@@ -230,7 +234,7 @@ export function emporiumCrateSvg(theme = 'tidepool', id = '') {
       <ellipse cx="90" cy="76" rx="78" ry="52" fill="url(#${uid}_glow)"/>
       <ellipse cx="90" cy="120" rx="56" ry="9" fill="#060814" opacity=".65"/>
       <rect x="37" y="56" width="106" height="60" rx="15" fill="url(#${uid}_velvet)" stroke="url(#${uid}_gold)" stroke-width="2.1"/>
-      <path d="M35 62c4-25 23-37 55-37s51 12 55 37z" fill="#701a5c" stroke="url(#${uid}_gold)" stroke-width="2.1"/>
+      <path class="emp-crate-lid" d="M35 62c4-25 23-37 55-37s51 12 55 37z" fill="#701a5c" stroke="url(#${uid}_gold)" stroke-width="2.1"/>
       <path d="M48 45c14-9 70-9 84 0" stroke="#fbcfe8" stroke-opacity=".28" stroke-width="1.4" stroke-linecap="round"/>
       <path d="M61 27c6 14 6 72 0 88M119 27c-6 14-6 72 0 88" stroke="url(#${uid}_gold)" stroke-width="3.6" opacity=".92"/>
       <path d="M37 64h106" stroke="#fde68a" stroke-width="2.4" opacity=".9"/>
@@ -269,7 +273,7 @@ export function emporiumCrateSvg(theme = 'tidepool', id = '') {
       <ellipse cx="90" cy="72" rx="80" ry="22" transform="rotate(-16 90 72)" stroke="#67e8f9" stroke-opacity=".68" stroke-width="1.6"/>
       <ellipse cx="90" cy="72" rx="76" ry="20" transform="rotate(16 90 72)" stroke="#f472b6" stroke-opacity=".5" stroke-width="1.3" stroke-dasharray="4 4"/>
       <polygon points="42,42 138,42 149,70 135,116 45,116 31,70" fill="url(#${uid}_void)" stroke="url(#${uid}_rim)" stroke-width="2.4"/>
-      <polygon points="48,46 132,46 140,70 90,70 40,70" fill="#172554" opacity=".68"/>
+      <polygon class="emp-crate-lid" points="48,46 132,46 140,70 90,70 40,70" fill="#172554" opacity=".68"/>
       <path d="M58 42v74M122 42v74M32 70h116" stroke="url(#${uid}_rim)" stroke-width="2.2" opacity=".82"/>
       <circle cx="90" cy="70" r="19" fill="#020617" stroke="#67e8f9" stroke-width="1.8"/>
       <polygon points="90,50 105,70 90,90 75,70" fill="#22d3ee" stroke="#ffffff" stroke-width="1.5"/>
@@ -312,6 +316,7 @@ export function emporiumCrateSvg(theme = 'tidepool', id = '') {
     <ellipse cx="90" cy="74" rx="78" ry="22" transform="rotate(-12 90 74)" stroke="url(#${uid}_crown)" stroke-opacity=".8" stroke-width="1.7"/>
     <path d="M62 28l12 10 16-18 16 18 12-10-6 18H68z" fill="url(#${uid}_crown)"/>
     <polygon points="44,44 136,44 146,72 134,114 46,114 34,72" fill="url(#${uid}_vault)" stroke="url(#${uid}_crown)" stroke-width="2.4"/>
+    <path class="emp-crate-lid" d="M44 44h92l10 28H34z" fill="url(#${uid}_vault)" stroke="url(#${uid}_crown)" stroke-width="1.2"/>
     <path d="M36 72h108" stroke="url(#${uid}_crown)" stroke-width="3.2"/>
     <path d="M58 44v70M122 44v70" stroke="url(#${uid}_crown)" stroke-width="3" opacity=".86"/>
     <polygon points="90,50 108,72 90,94 72,72" fill="url(#${uid}_core)" stroke="#fefce8" stroke-width="1.8"/>

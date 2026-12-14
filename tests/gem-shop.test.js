@@ -24,6 +24,33 @@ test('an authoritative browse-only catalog clearly reports that purchases are un
  shop.authoritative=false;assert.ok(shop.shopStatus().startsWith('Loading'));
 });
 
+test('a failed refund is explained and never reveals or claims rewards',async()=>{
+ const{shop}=fixture();const notices=[];let claims=0,reveals=0;
+ globalThis.sessionStorage={removeItem(){}};
+ shop.uid='uid-buyer';shop.returnSession='cs_test_refund';shop.matchesUser=()=>true;shop.ui.showToast=message=>notices.push(message);
+ shop.claim=async()=>{claims++;};shop.reveal=()=>{reveals++;};
+ let receipt={refundStatus:'pending',deliveryBlocked:true,refundPending:true,refunded:false,claimed:false};
+ shop.backend=Promise.resolve({shopCall:async()=>({receipt})});
+ await shop.verifyReturn();receipt={...receipt,refundStatus:'failed',refundPending:false};await shop.verifyReturn();
+ assert.equal(claims,0);assert.equal(reveals,0);assert.match(notices.at(-1),/refund.*needs attention/i);
+});
+
+test('refunds requiring action explain the need for support while delivery remains blocked',async()=>{
+ const{shop}=fixture();const notices=[];shop.uid='uid-buyer';shop.returnSession='cs_test_action';shop.matchesUser=()=>true;shop.ui.showToast=message=>notices.push(message);
+ shop.backend=Promise.resolve({shopCall:async()=>({receipt:{refundStatus:'requires_action',deliveryBlocked:true,refundPending:true,refunded:false}})});
+ await shop.verifyReturn();assert.match(notices[0],/refund.*needs attention/i);
+});
+
+test('the open shop explains when applicable tax is added to its USD prices',()=>{
+ const{shop}=fixture();shop.authoritative=true;shop.checkoutAvailable=true;shop.taxBehavior='exclusive';
+ assert.match(shop.shopStatus(),/tax.*added.*[Cc]heckout/);
+});
+
+test('Managed Payments checkout explains Link and final local-currency pricing without implying a subscription',()=>{
+ const{shop}=fixture();shop.authoritative=true;shop.checkoutAvailable=true;shop.managedPayments=true;shop.taxBehavior='exclusive';
+ assert.match(shop.shopStatus(),/Link/);assert.match(shop.shopStatus(),/currency/i);assert.match(shop.shopStatus(),/one.time/i);
+});
+
 test('free shop gifts work while checkout is disabled and send no client reward or date',async()=>{
  const{save,shop}=fixture();shop.uid='uid-buyer';shop.authoritative=true;shop.checkoutAvailable=false;shop.matchesUser=()=>true;
  let sent,reveal;shop.reveal=value=>{reveal=value;};shop.backend=Promise.resolve({shopCall:async(name,input)=>{sent={name,input};return{granted:true,gems:1,cosmetics:['premium:tideglass-title'],serverNow:123,dailyGift:{day:0,available:false},rewards:{gems:1,gold:0,cosmetics:['tideglass-title']}};}});

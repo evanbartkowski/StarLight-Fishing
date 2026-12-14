@@ -16,6 +16,7 @@ import {premiumLook} from '../rendering/GemShopArt.js';
 import { premiumTitleMeta, captainCosmeticsMarkup, scoreboardCosmeticsMarkup, profileSelection } from './PremiumProfile.js';
 import {openPasswordRecovery, openGuestUpgrade, openRecoveryEmail} from './CaptainAccountUI.js';
 import {playRealmCinematic} from './RealmCinematic.js';
+import {playRealmFreedom} from '../rendering/RealmFreedomScene.js';
 import { skeletonAssemblySVG, skeletonPieceSVG, FOSSIL_ASSEMBLIES } from './FossilArtwork.js';
 import { renderAchievements, bindAchievementActions } from './AchievementPanel.js';
 import { bestiaryMeter, DAILY_GIFT_BADGE } from './JournalPresentation.js';
@@ -6068,8 +6069,9 @@ export class UIManager {
     catch(error){console.warn('Realm ceremony unavailable:',error);}
     finally{
       if(!revealed)reveal();this.realmCinematicPlaying=false;this.realmCinematicRevealing=false;this.activeModal=previousModal;
-      this._realmCinematicCooldownUntil=performance.now()+4500;this.onIntroClosed?.();
+      this._realmCinematicCooldownUntil=performance.now()+9000;this.onIntroClosed?.();
     }
+    await playRealmFreedom({reducedMotion:!!globalThis.__starlightSettings?.reducedMotion});
     return true;
   }
 

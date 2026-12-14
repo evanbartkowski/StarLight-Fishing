@@ -40,7 +40,7 @@ export class GemShop {
     if(this.matchesUser()&&typeof wallet?.firstPurchaseBonused==='boolean')this.firstPurchaseEligible=!wallet.firstPurchaseBonused;
     const el=globalThis.document?.getElementById('gem-wallet-total');if(el)el.textContent=count(this.save.getGemBalance());
     if(this.returnSession&&this.matchesUser()&&this.ready)this.verifyReturn();
-    if(this.matchesUser()&&this.ready&&this.gemPass?.canClaimToday)maybeShowDailyGemPassPopup(this);
+    if(this.matchesUser()&&this.ready&&this.gemPass?.active)maybeShowDailyGemPassPopup(this);
     if((changed||deliveriesChanged||prevPassJson!==JSON.stringify(this.rawGemPass||null)||previousFirst!==this.firstPurchaseEligible)&&this.ui.activeModal==='gem-shop')this.refresh();
   }
   syncOwnership(){if(this.matchesUser()&&this.appliedTo!==this.save.data){this.mergeOwnership(this.cosmetics||[]);this.appliedTo=this.save.data;}}
@@ -97,7 +97,8 @@ export class GemShop {
   serverTime(){return this.clock?this.clock.server+(performance.now()-this.clock.local):Date.now();}
   shopStatus(){
     if(!this.authoritative)return 'Loading current offers…';
-    return this.checkoutAvailable?'Secure checkout with Stripe. Rewards arrive after payment is verified.':'Purchases are currently unavailable. You can preview designs and equip owned cosmetics.';
+    if(this.checkoutAvailable&&this.managedPayments)return 'One-time purchase through Link with Stripe Managed Payments. Final tax and local currency pricing appear at Checkout. Rewards arrive after payment is verified.';
+    return this.checkoutAvailable?`Secure checkout with Stripe. ${this.taxBehavior==='exclusive'?'Applicable tax is added at Checkout. ':this.taxBehavior==='inclusive'?'Applicable tax is included in the price. ':''}Rewards arrive after payment is verified.`:'Purchases are currently unavailable. You can preview designs and equip owned cosmetics.';
   }
   async refresh(){
     if(ITCH_BUILD)return;const generation=this.generation,key=this.save.getActiveStorageKey(),request=(this.refreshRequest||0)+1;this.refreshRequest=request;
@@ -105,8 +106,8 @@ export class GemShop {
       if(!accountManager.isGuest()){this.save.save();await accountManager.syncCloudSave();}
       const data=await(await this.backend).shopCall('gemShopOffers',{catalogVersion:6});
       if(request!==this.refreshRequest||generation!==this.generation||key!==this.save.getActiveStorageKey())return;
-      this.clock={server:data.serverNow,local:performance.now()};this.checkoutAvailable=data.checkoutAvailable===true;this.event=data.event||null;this.offers=data.offers;this.pending=data.pending;this.dailyGift=data.dailyGift;this.gemPass=data.gemPass||monthlyGemPassStatus(this.rawGemPass||{},data.serverNow);this.firstPurchaseEligible=data.firstPurchaseEligible;this.showcase=data.showcase;this.authoritative=true;
-      if(this.matchesUser()&&this.gemPass?.canClaimToday)maybeShowDailyGemPassPopup(this);
+      this.clock={server:data.serverNow,local:performance.now()};this.checkoutAvailable=data.checkoutAvailable===true;this.managedPayments=data.managedPayments===true;this.taxBehavior=data.taxBehavior||null;this.event=data.event||null;this.offers=data.offers;this.pending=data.pending;this.dailyGift=data.dailyGift;this.gemPass=data.gemPass||monthlyGemPassStatus(this.rawGemPass||{},data.serverNow);this.firstPurchaseEligible=data.firstPurchaseEligible;this.showcase=data.showcase;this.authoritative=true;
+      if(this.matchesUser()&&this.gemPass?.active)maybeShowDailyGemPassPopup(this);
       if(this.ui.activeModal==='gem-shop')this.render();
       else if(this.ui.activeModal==='gem-shop-preview'){if(this.previewCollectionId&&String(this.previewOfferId).startsWith('preview_'))previewCollection(this,this.previewCollectionId,this.previewOnly);else this.preview(this.previewOfferId,this.previewOnly);}
     }catch{if(request===this.refreshRequest&&generation===this.generation){this.authoritative=false;document.querySelectorAll('.celestial-emporium [data-buy],#gem-preview-buy,#celestial-claim-gift').forEach(button=>button.disabled=true);const el=document.getElementById('gem-store-status');if(el)el.textContent='Browsing collection · connect to load current offers and secure checkout.';}}
@@ -156,7 +157,7 @@ export class GemShop {
     finally{this.busy=false;}
   }
   openGemPassPopup(options={}){return openGemPassPopup(this,options);}
-  tryPendingDailyPassPopup(){if(this._pendingDailyPassPopup&&this.matchesUser()&&this.gemPass?.canClaimToday)return maybeShowDailyGemPassPopup(this);return false;}
+  tryPendingDailyPassPopup(){if(this._pendingDailyPassPopup&&this.matchesUser()&&this.gemPass?.active)return maybeShowDailyGemPassPopup(this);return false;}
   async claimGemPassDaily(){
     if(this.busy||!this.matchesUser()||ITCH_BUILD)return{granted:false};
     this.busy=true;const uid=this.uid,storage=this.save.getActiveStorageKey(),key=`${storage}_gem_pass_claim`;
@@ -233,8 +234,12 @@ export class GemShop {
       if(!this.matchesUser(uid))return;
       if(data.gemPass)this.gemPass=data.gemPass;
       const receipt=data.receipt;if(!receipt)return;
+      if(receipt.deliveryBlocked&&!receipt.refunded&&(!receipt.refundPending||receipt.refundStatus==='requires_action')){
+        if(this.refundNoticeStatus!=='attention'){this.refundNoticeStatus='attention';this.ui.showToast('Your refund needs attention. Please contact support with your checkout reference: '+id+'. No extra rewards were delivered.');}
+        return;
+      }
       if(receipt.refundPending){
-        if(!this.refundNoticeGiven){this.refundNoticeGiven=true;this.ui.showToast('Your ownership changed during checkout. A refund is being processed; no extra rewards were delivered.');}
+        if(this.refundNoticeStatus!=='pending'){this.refundNoticeStatus='pending';this.ui.showToast('A refund is being processed; no extra rewards were delivered.');}
         return;
       }
       this.returnSession=null;sessionStorage.removeItem('starlight_checkout_return');localStorage.removeItem(`${this.save.getActiveStorageKey()}_shop_checkout`);
@@ -244,5 +249,5 @@ export class GemShop {
     }catch(error){if(error.code==='functions/not-found'&&!this.pendingReturnNotified){this.pendingReturnNotified=true;this.ui.showToast('Payment confirmation is arriving. Your treasures will appear in the Gem Shop.');}}
     finally{this.verifying=false;}
   }
-  reveal(receipt){return revealEmporium(this,receipt);}
+  reveal(receipt){if(receipt.isMonthlyPass)return openGemPassPopup(this,{purchased:true});return revealEmporium(this,receipt);}
 }

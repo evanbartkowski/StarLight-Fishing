@@ -22,7 +22,7 @@ const TIER_FX = {
 
 function runBurstCanvas(canvas, tier) {
   if (!canvas || typeof canvas.getContext !== 'function') return () => {};
-  const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+  const reduced = globalThis.__starlightSettings?.reducedMotion || (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
   if (reduced) return () => {};
   const ctx = canvas.getContext('2d');
   if (!ctx) return () => {};
@@ -60,7 +60,8 @@ function runBurstCanvas(canvas, tier) {
   let stopped = false;
 
   const frame = () => {
-    if (stopped) return;
+    if (stopped||!canvas.isConnected) return;
+    if(document.hidden){rafId=requestAnimationFrame(frame);return;}
     ctx.save();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
@@ -237,7 +238,7 @@ export function showEmporiumCrateRevealDialog(shop, crate, outcome) {
 
   const previous = document.activeElement;
   const fx = TIER_FX[outcome.tier] || TIER_FX.common;
-  const reducedMotion = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+  const reducedMotion = shop.save?.data?.settings?.reducedMotion || globalThis.__starlightSettings?.reducedMotion || (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
 
   const dialog = document.createElement('dialog');
   dialog.id = 'emp-crate-opener-dialog';

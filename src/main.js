@@ -43,10 +43,6 @@ import { soundManager } from './audio/SoundManager.js';
 import { saveSystem } from './systems/SaveSystem.js';
 import { ParticleSystem } from './systems/ParticleSystem.js';
 import { Hook } from './entities/Hook.js';
-import { preloadMermaidAssets } from './rendering/MermaidArtwork.js';
-if (typeof window !== 'undefined') {
-  queueMicrotask(() => { preloadMermaidAssets().catch(() => {}); });
-}
 import { positionLineAttachment } from './entities/LineAttachment.js';
 import { PIP_PROJECTION_EXTENT } from './rendering/LanternPipArtwork.js';
 import { drawTreasureArtwork } from './rendering/TreasureArtwork.js';
