@@ -268,33 +268,47 @@ export class SoundManager {
     if (this.isMuted) this.stopCasinoSounds();
     const vol = this.isMuted || this.isSanctuaryActive ? 0 : this.musicVolume;
     const caveDuck = typeof this._caveWorldDuck === 'number' ? this._caveWorldDuck : (this.caveActive ? 0.16 : 1);
+    const calmDuck = this._activeWeatherEvent === 'dead_calm' ? 0.52 : 1;
     const fade=track=>this._musicFade?.track===track?this._musicFade.level:1;
     for (const [key, track] of this.realmTracks?.entries() || []) {
       const mode = String(key).endsWith('_underwater') ? 'underwater' : 'surface';
-      track.volume = Math.max(0, Math.min(1, vol * caveDuck * this.getTrackScale(track.src, mode) * fade(track)));
+      track.volume = Math.max(0, Math.min(1, vol * caveDuck * calmDuck * this.getTrackScale(track.src, mode) * fade(track)));
     }
     if (this.radioTrack) {
-      this.radioTrack.volume = vol * this.getTrackScale(this.radioTrack.src, 'surface') * fade(this.radioTrack);
+      this.radioTrack.volume = vol * calmDuck * this.getTrackScale(this.radioTrack.src, 'surface') * fade(this.radioTrack);
     }
-    this.surfaceMusic.volume = vol * caveDuck * this.getTrackScale(this.surfaceMusic.src, 'surface') * fade(this.surfaceMusic);
-    this.underwaterMusic.volume = vol * caveDuck * this.getTrackScale(this.underwaterMusic.src, 'underwater') * fade(this.underwaterMusic);
+    this.surfaceMusic.volume = vol * caveDuck * calmDuck * this.getTrackScale(this.surfaceMusic.src, 'surface') * fade(this.surfaceMusic);
+    this.underwaterMusic.volume = vol * caveDuck * calmDuck * this.getTrackScale(this.underwaterMusic.src, 'underwater') * fade(this.underwaterMusic);
     this.bubbleSfx.volume = this.isMuted ? 0 : this.sfxVolume * .28 * 0.5;
     this.bubbleSfx2.volume = this.isMuted ? 0 : this.sfxVolume * .28 * 0.5;
 
+    const surfScale = this._activeWeatherEvent === 'dead_calm'
+      ? 0.08
+      : this._activeWeatherEvent === 'ashfall'
+        ? 0.55
+        : this._activeWeatherEvent === 'heat_haze'
+          ? 0.45
+          : 1;
     if (this.ambientSurfGain && this.audioCtx) {
-      this.ambientSurfGain.gain.setValueAtTime(this.isMuted || this.isSanctuaryActive || this.currentMusicMode==='menu' || this.currentMusicMode==='none' ? 0 : this.musicVolume * 0.08 * caveDuck, this.audioCtx.currentTime);
+      this.ambientSurfGain.gain.setValueAtTime(this.isMuted || this.isSanctuaryActive || this.currentMusicMode==='menu' || this.currentMusicMode==='none' ? 0 : this.musicVolume * 0.08 * caveDuck * surfScale, this.audioCtx.currentTime);
     }
     if (this.ambientRainGain && this.audioCtx) {
       const rainSilent = this.isMuted || this.isSanctuaryActive || this.isEndgameActive || this.currentMusicMode === 'menu' || this.currentMusicMode === 'none';
-      const rainVol = (!rainSilent && this._currentWeather === 'RAIN') ? this.sfxVolume * .28 * 0.14 : 0;
+      const rainVol = (!rainSilent && this._currentWeather === 'RAIN' && !this._activeWeatherEvent) ? this.sfxVolume * .28 * 0.14 : 0;
       this._lastRainVol = rainVol;
       this.ambientRainGain.gain.setTargetAtTime(rainVol, this.audioCtx.currentTime, 0.2);
+    }
+    if (this.ambientEventGain && this.audioCtx) {
+      const evSilent = this.isMuted || this.isSanctuaryActive || this.isEndgameActive || this.currentMusicMode === 'menu' || this.currentMusicMode === 'none';
+      const evGainMap = { biolume_bloom: 0.032, starfall: 0.028, ashfall: 0.04, heat_haze: 0.025 };
+      const targetEv = (!evSilent && this._activeWeatherEvent && evGainMap[this._activeWeatherEvent]) ? this.musicVolume * evGainMap[this._activeWeatherEvent] * caveDuck : 0;
+      this.ambientEventGain.gain.setTargetAtTime(targetEv, this.audioCtx.currentTime, 0.35);
     }
     if (this.radioGain && this.audioCtx) {
       this.radioGain.gain.setValueAtTime(this.isMuted || this.isSanctuaryActive ? 0 : this.musicVolume * 0.34, this.audioCtx.currentTime);
     }
     if (this.seaGain && this.audioCtx) {
-      this.seaGain.gain.setValueAtTime(this.isMuted || this.isSanctuaryActive || this.activeStation || this.currentMusicMode === 'none' || this.currentMusicMode==='menu' ? 0 : this.musicVolume * 0.28 * caveDuck, this.audioCtx.currentTime);
+      this.seaGain.gain.setValueAtTime(this.isMuted || this.isSanctuaryActive || this.activeStation || this.currentMusicMode === 'none' || this.currentMusicMode==='menu' ? 0 : this.musicVolume * 0.28 * caveDuck * calmDuck, this.audioCtx.currentTime);
     }
     if (this.endgameTrack) {
       this.endgameTrack.volume = vol * this.getTrackScale(this.endgameTrack.src, 'surface');
@@ -712,6 +726,7 @@ export class SoundManager {
       const surfFilter = ctx.createBiquadFilter();
       surfFilter.type = 'lowpass';
       surfFilter.frequency.setValueAtTime(320, ctx.currentTime);
+      this._surfFilter = surfFilter;
 
       this.ambientSurfGain = ctx.createGain();
       this.ambientSurfGain.gain.setValueAtTime(this.isMuted ? 0 : 0.06, ctx.currentTime);
@@ -750,19 +765,100 @@ export class SoundManager {
       this.ambientRainGain.connect(this.ambienceChannel);
 
       rainSource.start();
+
+      // 3. Dedicated Event Sound Mood Bed (Ashfall rumble, Heat Haze whisper, Biolume/Starfall shimmer)
+      this.ambientEventGain = ctx.createGain();
+      this.ambientEventGain.gain.setValueAtTime(0, ctx.currentTime);
+      this.ambientEventGain.connect(this.ambienceChannel);
+
+      const moodNoise = ctx.createBufferSource();
+      moodNoise.buffer = noiseBuffer;
+      moodNoise.loop = true;
+      const moodFilter = ctx.createBiquadFilter();
+      moodFilter.type = 'bandpass';
+      moodFilter.frequency.setValueAtTime(340, ctx.currentTime);
+      moodFilter.Q.setValueAtTime(0.9, ctx.currentTime);
+      this._moodFilter = moodFilter;
+      moodNoise.connect(moodFilter);
+      moodFilter.connect(this.ambientEventGain);
+      moodNoise.start();
+
+      const moodOsc = ctx.createOscillator();
+      moodOsc.type = 'sine';
+      moodOsc.frequency.setValueAtTime(220, ctx.currentTime);
+      this._moodOsc = moodOsc;
+      const moodOscGain = ctx.createGain();
+      moodOscGain.gain.setValueAtTime(0.18, ctx.currentTime);
+      this._moodOscGain = moodOscGain;
+      moodOsc.connect(moodOscGain);
+      moodOscGain.connect(this.ambientEventGain);
+      moodOsc.start();
     } catch (e) {
       console.warn("Could not start procedural ambience:", e);
     }
   }
 
-  setWeatherAudio(weather) {
+  setWeatherAudio(weather, activeEventId = null) {
+    const prevEvent = this._activeWeatherEvent || null;
     this._currentWeather = weather;
+    this._activeWeatherEvent = activeEventId || null;
     if (!this.audioCtx || !this.ambientRainGain) return;
-    const rainSilent = this.isMuted || this.isSanctuaryActive || this.isEndgameActive || this.currentMusicMode === 'menu' || this.currentMusicMode === 'none';
-    const targetRainVol = (weather === 'RAIN' && !rainSilent) ? this.sfxVolume * .28 * 0.14 : 0;
-    if (this._lastRainVol === targetRainVol) return;
-    this._lastRainVol = targetRainVol;
-    this.ambientRainGain.gain.setTargetAtTime(targetRainVol, this.audioCtx.currentTime, 1.5);
+    const now = this.audioCtx.currentTime;
+    const silent = this.isMuted || this.isSanctuaryActive || this.isEndgameActive || this.currentMusicMode === 'menu' || this.currentMusicMode === 'none';
+    const targetRainVol = (weather === 'RAIN' && !activeEventId && !silent) ? this.sfxVolume * .28 * 0.14 : 0;
+    if (this._lastRainVol !== targetRainVol) {
+      this._lastRainVol = targetRainVol;
+      this.ambientRainGain.gain.setTargetAtTime(targetRainVol, now, 1.2);
+    }
+    if (this._surfFilter) {
+      const targetCutoff = activeEventId === 'dead_calm' ? 140 : activeEventId === 'ashfall' ? 190 : activeEventId === 'heat_haze' ? 240 : 320;
+      try { this._surfFilter.frequency.setTargetAtTime(targetCutoff, now, 1.1); } catch (_) {}
+    }
+    if (this._moodFilter && this._moodOsc && this._moodOscGain) {
+      try {
+        if (activeEventId === 'biolume_bloom') {
+          this._moodFilter.frequency.setTargetAtTime(620, now, 0.8);
+          this._moodOsc.frequency.setTargetAtTime(329.63, now, 0.8);
+          this._moodOscGain.gain.setTargetAtTime(0.28, now, 0.8);
+        } else if (activeEventId === 'starfall') {
+          this._moodFilter.frequency.setTargetAtTime(980, now, 0.8);
+          this._moodOsc.frequency.setTargetAtTime(523.25, now, 0.8);
+          this._moodOscGain.gain.setTargetAtTime(0.24, now, 0.8);
+        } else if (activeEventId === 'ashfall') {
+          this._moodFilter.frequency.setTargetAtTime(160, now, 0.8);
+          this._moodOsc.frequency.setTargetAtTime(82.41, now, 0.8);
+          this._moodOscGain.gain.setTargetAtTime(0.14, now, 0.8);
+        } else if (activeEventId === 'heat_haze') {
+          this._moodFilter.frequency.setTargetAtTime(1150, now, 0.8);
+          this._moodOscGain.gain.setTargetAtTime(0.02, now, 0.8);
+        } else {
+          this._moodOscGain.gain.setTargetAtTime(0.0, now, 0.6);
+        }
+      } catch (_) {}
+    }
+    if (prevEvent !== this._activeWeatherEvent) {
+      this.applyVolumes();
+    }
+  }
+
+  playStarfallSplash(hasCrate = false) {
+    this.ensureAudio();
+    if (this.isMuted || this.sfxVolume <= 0 || !this.audioCtx) return;
+    try {
+      const ctx = this.audioCtx, now = ctx.currentTime;
+      const freqs = hasCrate ? [659.25, 987.77, 1318.51] : [587.33, 880.0];
+      freqs.forEach((freq, i) => {
+        const osc = ctx.createOscillator(), gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + i * 0.08);
+        gain.gain.setValueAtTime(0.0001, now + i * 0.08);
+        gain.gain.linearRampToValueAtTime(this.sfxVolume * (hasCrate ? 0.14 : 0.08), now + i * 0.08 + 0.025);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.08 + 0.75);
+        osc.connect(gain); gain.connect(this.ambienceChannel || ctx.destination);
+        osc.onended = () => { osc.disconnect(); gain.disconnect(); };
+        osc.start(now + i * 0.08); osc.stop(now + i * 0.08 + 0.8);
+      });
+    } catch (_) {}
   }
 
   playHazard() {

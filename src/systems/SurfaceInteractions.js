@@ -12,6 +12,7 @@ export function surfaceInteractionAt({ world, save, mystery, cycle, x, y, camera
   if (world.hitTestGamblerIsland?.(x, worldY)) return 'island';
   if (world.skyEncounters?.hitTestUfo(x, worldY, width, world.surfaceY)) return 'sky-trader';
   if (world.hitTestTravelingMerchant?.(x, worldY)) return 'merchant';
+  if (cycle?.hitTestStarfallRing?.(x, worldY)) return 'starfall-crate';
   const item = world.driftItems?.hoveredItem(x, worldY);
   if (item) return item.type;
   const boat = world.boat, angle = -(boat.angle || 0), dx = x - boat.x, dy = worldY - boat.y;

@@ -38,7 +38,7 @@ import {
   computeEffectiveShinyChance,
   normalizeBandRarityWeights,
 } from '../data/BalanceConfig.js';
-import { DEPTH_ZONES, FISH_SPECIES, TIME_EVENT_SPECIES } from '../data/FishData.js';
+import { DEPTH_ZONES, FISH_SPECIES, TIME_EVENT_SPECIES, isLanternFish, isCrustFish, isMagmaThemedFish } from '../data/FishData.js';
 import { THIEF_FISH_BY_ZONE } from '../data/ThiefSpecies.js';
 import { FANTASY_SEAS, getSeaById } from '../entities/SeasData.js';
 import { soundManager } from '../audio/SoundManager.js';
@@ -339,6 +339,7 @@ export class OceanWorld {
 
   setCurrentSea(seaId) {
     this.currentSeaId = parseInt(seaId, 10) || 1;
+    worldCycle.setRealm?.(this.currentSeaId);
     this.hotspotManager?.setSea(this.currentSeaId);
     this.driftItems?.setContext(this.currentSeaId, this.saveSystem);
   }
@@ -369,7 +370,9 @@ export class OceanWorld {
 
   // Wave height at given X
   getWaveHeight(x, timer) {
-    return surfaceChop(x, globalThis.__starlightSettings?.reducedMotion ? 0 : timer, this.optics?.dramaticWater ? this.optics.storm : 0);
+    const isDeadCalm = worldCycle.getWeatherEvent?.(this.currentSeaId)?.id === 'dead_calm';
+    const windScale = isDeadCalm ? 0.06 : 1;
+    return surfaceChop(x, globalThis.__starlightSettings?.reducedMotion ? 0 : timer, this.optics?.dramaticWater ? this.optics.storm : 0, windScale);
   }
 
   getWaveSlope(x, timer) {
@@ -437,8 +440,11 @@ export class OceanWorld {
     const activeMaxDepth = Math.min(3000, this.maxDepthMeters, maxLineTier.depth + 30);
 
     const realmProfile = REALM_PROFILES[this.currentSeaId];
+    worldCycle.setRealm?.(this.currentSeaId);
     const currentEvent = worldCycle.getGlobalEvent ? worldCycle.getGlobalEvent() : null;
-    const specialWeatherActive = Boolean(currentEvent?.active || worldCycle.getWeather() === 'RAIN' || worldCycle.getWeather() === 'FOG');
+    const localWeatherEvent = worldCycle.getWeatherEvent ? worldCycle.getWeatherEvent(this.currentSeaId) : null;
+    const weatherEventId = (!currentEvent?.active && localWeatherEvent?.active) ? localWeatherEvent.id : null;
+    const specialWeatherActive = Boolean(currentEvent?.active || weatherEventId || worldCycle.getWeather() === 'RAIN' || worldCycle.getWeather() === 'FOG');
     const mutationWeather = /night|storm/i.test(`${worldCycle.getTimeOfDay()} ${worldCycle.getWeather()}`) || specialWeatherActive;
     const fishOptions = {
       shinyChance,
@@ -449,18 +455,23 @@ export class OceanWorld {
       celestialChance: endgame.celestialChance,
       cloudChance: this.currentSeaId === 5 ? CLOUD_CHANCE : 0,
       specialWeather: specialWeatherActive,
-      aberrationChance: this.currentSeaId === 7 ? (mutationWeather ? .08 : .02) : (currentEvent?.active ? .05 : 0),
+      overrideMinDepth: weatherEventId === 'biolume_bloom' ? 5 : undefined,
+      aberrationChance: this.currentSeaId === 7 ? (mutationWeather ? .08 : .02) : ((currentEvent?.active || weatherEventId) ? .05 : 0),
     };
 
     // Depth-band budgets prevent overlapping species habitats crowding the surface.
-    const environment = { time: worldCycle.getTimeOfDay(), weather: worldCycle.getWeather(), event: currentEvent, minZoneTier: this.currentSeaId };
+    const environment = { time: worldCycle.getTimeOfDay(), weather: worldCycle.getWeather(), event: currentEvent, weatherEvent: weatherEventId, minZoneTier: this.currentSeaId };
     const rarityWeight = RARITY_BALANCE.baseWeights;
-    const populateBands = (pool, density, weight, spawn, { normalizeRarity = false } = {}) => {
+    const populateBands = (pool, density, weight, spawn, { normalizeRarity = false, effectiveRange = null } = {}) => {
       const limit = Math.min(activeMaxDepth, 3000);
       for (let start = 0; start < limit; start += 50) {
         const end = Math.min(start + 50, limit);
-        const candidates = pool.map(item => ({ item, low: Math.max(start, item.minDepth), high: Math.min(end, item.maxDepth) }))
-          .filter(candidate => candidate.high > candidate.low);
+        const candidates = pool.map(item => {
+          const range = effectiveRange ? effectiveRange(item) : null;
+          const itemMin = range ? range[0] : item.minDepth;
+          const itemMax = range ? range[1] : item.maxDepth;
+          return { item, low: Math.max(start, itemMin), high: Math.min(end, itemMax) };
+        }).filter(candidate => candidate.high > candidate.low);
         const rawWeights = candidates.map(({ item, low, high }) => weight(item, (low + high) / 2) * (high - low) / (end - start));
         const weights = normalizeRarity ? normalizeBandRarityWeights(candidates, rawWeights, (start + end) / 2) : rawWeights;
         const total = weights.reduce((sum, value) => sum + value, 0);
@@ -482,16 +493,111 @@ export class OceanWorld {
     const fishPool = FISH_SPECIES.filter(species => !species.secretEncounter && !species.caveExclusive && belongsToRealm(species, this.currentSeaId)
       && !species.isSpecialDeep && (!species.conditions || isConditionMet(species.conditions, environment)));
     const earlyRealmSpawnMult = this.currentSeaId <= 3 ? 0.8 : 1.0;
+    const isBiolumeBloom = weatherEventId === 'biolume_bloom' && this.currentSeaId === 2;
+    const isAshfall = weatherEventId === 'ashfall' && this.currentSeaId === 6;
+    const isStarfall = weatherEventId === 'starfall' && this.currentSeaId === 3;
+    const isDeadCalm = weatherEventId === 'dead_calm';
+    const isHeatHaze = weatherEventId === 'heat_haze';
+    const eventDensityFactor = (depth) => {
+      let factor = 1.0;
+      if (isDeadCalm) factor *= 0.34;
+      if (isHeatHaze) {
+        if (depth < 45) factor *= 0.16;
+        else if (depth < 95) factor *= 0.42;
+        else if (depth >= 120) factor *= 1.45;
+      }
+      return factor;
+    };
     // Overall ~15% reduction across all realms; Realm 5 further thinned in REALM_ECOLOGY.
     // Normalized per-band rarity probabilities ensure rare/epic/legendary stay exciting at all gear levels.
-    populateBands(fishPool, depth => (5 / (1 + depth / 1800)) * 0.98 * ecology.fish * earlyRealmSpawnMult,
-      (species, depth) => (rarityWeight[species.rarity] || 0.01)
-        * computeDepthRarityFactor(species.rarity, depth)
-        * (species.rarity === 'legendary' ? legendaryBoost : (['rare', 'epic'].includes(species.rarity) ? rareEpicBoost : 1))
-        * (species.conditions ? 1.85 : 1)
-        * (species.zone === this.currentSeaId ? 1 : 0.03),
-      (species, x, y) => this.entities.fish.push(new Fish(species, x, y, fishOptions)),
-      { normalizeRarity: true });
+    populateBands(fishPool, depth => (5 / (1 + depth / 1800)) * 0.98 * ecology.fish * earlyRealmSpawnMult * eventDensityFactor(depth),
+      (species, depth) => {
+        let w = (rarityWeight[species.rarity] || 0.01)
+          * computeDepthRarityFactor(species.rarity, depth)
+          * (species.rarity === 'legendary' ? legendaryBoost * (isDeadCalm ? 1.95 : 1) : (['rare', 'epic'].includes(species.rarity) ? rareEpicBoost : 1))
+          * (species.conditions ? 1.85 : 1)
+          * (species.zone === this.currentSeaId ? 1 : 0.03);
+        if (isBiolumeBloom && isLanternFish(species)) {
+          w *= depth <= 85 ? 3.2 : 2.1;
+        }
+        if (isAshfall) {
+          if (isCrustFish(species)) w *= 3.1;
+          else if (isMagmaThemedFish(species) && ['rare', 'epic', 'legendary'].includes(species.rarity)) w *= 2.5;
+          else if (species.rarity === 'common') w *= 0.42;
+          else if (species.rarity === 'uncommon') w *= 0.55;
+        }
+        if (isDeadCalm) {
+          if (species.isMythic) w *= 2.2;
+          else if (species.rarity === 'common') w *= 0.55;
+        }
+        if (isHeatHaze) {
+          if (species.maxDepth <= 120) w *= 0.25;
+          else if (species.minDepth >= 100) w *= 1.65;
+        }
+        return w;
+      },
+      (species, x, y) => this.entities.fish.push(new Fish(species, x, y,
+        (isBiolumeBloom && isLanternFish(species) && !species.isGodTier && !species.isLeviathan)
+          ? { ...fishOptions, overrideMinDepth: 5 }
+          : { ...fishOptions, overrideMinDepth: undefined }
+      )),
+      {
+        normalizeRarity: true,
+        effectiveRange: isBiolumeBloom
+          ? (species) => (isLanternFish(species) && !species.isGodTier && !species.isLeviathan
+            ? [Math.min(species.minDepth, 6), Math.max(85, species.maxDepth)]
+            : null)
+          : null,
+      });
+
+    // Biolume Bloom guarantees several glowing lantern fish rise near the surface in Bioluminescent Expanse
+    if (isBiolumeBloom) {
+      const lanternCandidates = FISH_SPECIES.filter(s => belongsToRealm(s, 2) && isLanternFish(s) && !s.isGodTier && !s.isLeviathan && !s.caveExclusive);
+      const shallowLanterns = this.entities.fish.filter(f => f.isLanternFish && (f.y - this.surfaceY) / this.pixelsPerMeter < 65).length;
+      const needed = Math.max(0, 3 - shallowLanterns);
+      for (let i = 0; i < needed && lanternCandidates.length; i++) {
+        const sp = lanternCandidates[i % lanternCandidates.length];
+        const riseDepth = 8 + Math.random() * Math.min(46, Math.max(12, activeMaxDepth - 10));
+        const rx = 80 + Math.random() * Math.max(80, this.worldWidth - 160);
+        const ry = this.surfaceY + riseDepth * this.pixelsPerMeter;
+        this.entities.fish.push(new Fish(sp, rx, ry, { ...fishOptions, overrideMinDepth: 5 }));
+      }
+    }
+
+    // Ashfall: thin normal common fish while surging crust fish & rarer magma-themed species
+    if (isAshfall) {
+      this.entities.fish = this.entities.fish.filter(f => !(f.rarity === 'common' && !isCrustFish(f.species) && Math.random() < 0.56));
+      const rareMagmaPool = FISH_SPECIES.filter(s => belongsToRealm(s, 6) && !s.isGodTier && !s.isLeviathan && !s.caveExclusive && isMagmaThemedFish(s) && ['rare', 'epic', 'legendary'].includes(s.rarity) && s.minDepth < activeMaxDepth);
+      const crustPool = FISH_SPECIES.filter(s => belongsToRealm(s, 6) && !s.isGodTier && !s.isLeviathan && !s.caveExclusive && isCrustFish(s) && s.minDepth < activeMaxDepth);
+      for (let i = 0; i < 4 && rareMagmaPool.length; i++) {
+        const sp = rareMagmaPool[Math.floor(Math.random() * rareMagmaPool.length)];
+        const dMin = Math.max(8, sp.minDepth);
+        const dMax = Math.max(dMin + 2, Math.min(activeMaxDepth, sp.maxDepth));
+        const d = dMin + Math.random() * (dMax - dMin);
+        this.entities.fish.push(new Fish(sp, 75 + Math.random() * Math.max(80, this.worldWidth - 150), this.surfaceY + d * this.pixelsPerMeter, fishOptions));
+      }
+      for (let i = 0; i < 3 && crustPool.length; i++) {
+        const sp = crustPool[Math.floor(Math.random() * crustPool.length)];
+        const dMin = Math.max(8, sp.minDepth);
+        const dMax = Math.max(dMin + 2, Math.min(activeMaxDepth, sp.maxDepth));
+        const d = dMin + Math.random() * (dMax - dMin);
+        this.entities.fish.push(new Fish(sp, 75 + Math.random() * Math.max(80, this.worldWidth - 150), this.surfaceY + d * this.pixelsPerMeter, fishOptions));
+      }
+    }
+
+    // Dead Calm: elevate legendary & mythical predators stalking empty dangerous waters
+    if (isDeadCalm) {
+      const trophyPool = FISH_SPECIES.filter(s => belongsToRealm(s, this.currentSeaId) && !s.isGodTier && !s.caveExclusive && (s.rarity === 'legendary' || s.isMythic) && s.minDepth < activeMaxDepth);
+      for (let i = 0; i < 2 && trophyPool.length; i++) {
+        if (Math.random() < 0.72) {
+          const sp = trophyPool[Math.floor(Math.random() * trophyPool.length)];
+          const dMin = Math.max(25, sp.minDepth);
+          const dMax = Math.max(dMin + 5, Math.min(activeMaxDepth, sp.maxDepth));
+          const d = dMin + Math.random() * (dMax - dMin);
+          this.entities.fish.push(new Fish(sp, 80 + Math.random() * Math.max(80, this.worldWidth - 160), this.surfaceY + d * this.pixelsPerMeter, fishOptions));
+        }
+      }
+    }
 
     // Ensure active time-of-day or event-exclusive species spawn cleanly during their matching window
     const conditionalNatives = [...fishPool, ...TIME_EVENT_SPECIES].filter(s => s.zone === this.currentSeaId && s.conditions && s.minDepth < activeMaxDepth && isConditionMet(s.conditions, environment));
@@ -508,6 +614,7 @@ export class OceanWorld {
 
     // Sparse realms still need one reachable resident in deep bands if random rolls leave a >=160m gap
     for (let checkDepth = 600; checkDepth <= Math.min(activeMaxDepth - 40, 2900); checkDepth += 200) {
+      if (isDeadCalm && Math.random() < 0.55) continue;
       const hasResident = this.entities.fish.some(f => f.zone === this.currentSeaId && Math.abs((f.y - this.surfaceY) / this.pixelsPerMeter - checkDepth) < 82);
       if (hasResident) continue;
       const bandPool = fishPool.filter(s => s.zone === this.currentSeaId && !s.isGodTier && !s.isSpecialDeep && s.minDepth <= checkDepth + 50 && s.maxDepth >= checkDepth - 50);
@@ -519,9 +626,8 @@ export class OceanWorld {
       }
     }
 
-    // Sparse realms still need one reachable resident in the first 30m. Random
-    // band selection can otherwise choose only species whose habitat starts deeper.
-    if (!this.entities.fish.some(fish => fish.y < this.surfaceY + 30 * this.pixelsPerMeter)) {
+    // Sparse realms still need one reachable resident in the first 30m (omitted during Heat Haze & Dead Calm so shallow waters feel genuinely sparse).
+    if (!isHeatHaze && !isDeadCalm && !this.entities.fish.some(fish => fish.y < this.surfaceY + 30 * this.pixelsPerMeter)) {
       const shallow = fishPool.filter(species => species.minDepth < 25 && species.maxDepth > species.minDepth);
       if (shallow.length) {
         const species = shallow[Math.floor(Math.random() * shallow.length)];
@@ -635,7 +741,9 @@ export class OceanWorld {
       const end = Math.min(activeMaxDepth, species.maxDepth);
       if (species.isGodTier && (species.zone !== this.currentSeaId || activeMaxDepth < species.minDepth + 20)) return;
       const rawDeepChance = species.spawnChance ?? (species.rarity === 'legendary' ? 0.18 : 0.85);
-      const deepChance = species.isGodTier ? rawDeepChance : species.isMythic ? rawDeepChance * 0.22 : rawDeepChance * (species.rarity === 'legendary' ? 0.45 : 1);
+      const calmBoost = isDeadCalm ? (species.isMythic || species.rarity === 'legendary' ? 2.1 : 1.0) : 1.0;
+      const magmaRareBoost = isAshfall && isMagmaThemedFish(species) && ['rare', 'epic', 'legendary'].includes(species.rarity) ? 2.0 : 1.0;
+      const deepChance = (species.isGodTier ? rawDeepChance : species.isMythic ? rawDeepChance * 0.22 : rawDeepChance * (species.rarity === 'legendary' ? 0.45 : 1)) * calmBoost * magmaRareBoost;
       if (end <= species.minDepth || (species.conditions && !isConditionMet(species.conditions, environment)) || Math.random() >= deepChance) return;
       const y = this.surfaceY + (species.minDepth + Math.random() * (end - species.minDepth)) * this.pixelsPerMeter;
       this.entities.fish.push(new Fish(species, 70 + Math.random() * (this.worldWidth - 140), y, fishOptions));
@@ -648,7 +756,7 @@ export class OceanWorld {
     LEGENDARY_SPECIES.forEach((mythic) => {
       if (!belongsToRealm(mythic, this.currentSeaId)) return;
       if (mythic.minDepth > activeMaxDepth) return;
-      if (checkMythicSpawn(mythic, timeOfDay, weather, activeMaxDepth, currentEvent)) {
+      if (checkMythicSpawn(mythic, timeOfDay, weather, activeMaxDepth, currentEvent, weatherEventId)) {
         const minSpawnY = this.surfaceY + mythic.minDepth * this.pixelsPerMeter;
         const maxSpawnY = this.surfaceY + Math.min(activeMaxDepth, mythic.maxDepth) * this.pixelsPerMeter;
         if (minSpawnY < maxSpawnY) {
@@ -661,8 +769,9 @@ export class OceanWorld {
     });
 
     const schoolSpecies = fishPool.filter(species => ['common', 'uncommon'].includes(species.rarity));
+    const schoolSpawnProb = isDeadCalm ? 0.001 : 0.004;
     for (let start = 50; start < Math.min(activeMaxDepth, 3000); start += 50) {
-      if (Math.random() >= .004) continue;
+      if (Math.random() >= schoolSpawnProb) continue;
       const end = Math.min(start + 50, activeMaxDepth, 3000);
       const candidates = schoolSpecies.filter(species => species.minDepth < end && species.maxDepth > start);
       if (!candidates.length) continue;
@@ -725,7 +834,7 @@ export class OceanWorld {
 
     populateBands(TREASURE_ITEMS.filter(item => item.category !== 'fossil' && belongsToRealm(item, this.currentSeaId)),
       depth => (0.06 + 0.45 * depthProgress(depth)) * (realmProfile.treasureChance * surveyTreasureMult) / 0.2 * ecology.treasure * endgame.treasure * (1 + (saveSystem.getCompanionBonus?.('treasure') || 0)),
-      item => (rarityWeight[item.rarity] || 0.01) * (item.category === 'fossil' ? fossilBonus : item.isCrate ? .3 * worldCycle.getCrateDropMultiplier() : (item.id === 'bottle' ? 0.018 : 1)),
+      item => (rarityWeight[item.rarity] || 0.01) * (item.category === 'fossil' ? fossilBonus : item.isCrate ? .3 * worldCycle.getCrateDropMultiplier() * (isStarfall && (item.id === 'crate_celestial' || item.id === 'realm_3_cache') ? 2.4 : 1) : (item.id === 'bottle' ? 0.018 : 1)),
       (item, x, y) => this.entities.treasures.push(new Treasure(item, x, y)));
 
     // Fossils only spawn in realms the captain has already unlocked and never duplicate previously found specimens.
@@ -769,8 +878,10 @@ export class OceanWorld {
       }
     }
 
+    const calmObstacleMult = isDeadCalm ? 1.75 : 1.0;
+    const calmEnemyMult = isDeadCalm ? 1.85 : 1.0;
     populateBands(HAZARD_TYPES.filter(hazard => !hazard.marineKind && !hazard.expedition && belongsToRealm(hazard, this.currentSeaId)),
-      depth => (0.25 + 1.8 * depthProgress(depth)) * realmProfile.hazardDensity * 1.04 * ecology.hazards,
+      depth => (0.25 + 1.8 * depthProgress(depth)) * realmProfile.hazardDensity * 1.04 * ecology.hazards * calmObstacleMult,
       hazard => {
         const isVolcano = this.currentSeaId === 6 && (/volcan|chimney|sulfur vent|lava pillar/i.test(hazard.name || '') || hazard.id === 'caldera_lava_pillar');
         if (isVolcano) return 0.20;
@@ -778,11 +889,11 @@ export class OceanWorld {
       },
       (hazard, x, y) => this.entities.hazards.push(new Hazard({ ...hazard, zone: hazard.zone || this.currentSeaId }, x, y)));
     populateBands(EXPEDITION_HAZARDS.filter(h => !h.expedition && h.seas.includes(this.currentSeaId)),
-      depth => (0.06 + 0.16 * depthProgress(depth)) * (this.currentSeaId >= 4 ? 1.15 : 1.0), () => 1,
+      depth => (0.06 + 0.16 * depthProgress(depth)) * (this.currentSeaId >= 4 ? 1.15 : 1.0) * (isDeadCalm ? 1.55 : 1.0), () => 1,
       (hazard, x, y) => this.entities.hazards.push(new Hazard({ ...hazard, zone: this.currentSeaId }, x, y)));
     // Occasional salvage diver exploring Forgotten Throne of Atlantis ruins (keeps Realm 1 purely natural coastal hazards)
     const diverCfg = EXPEDITION_HAZARDS.find(h => h.id === 'human_diver');
-    if (diverCfg && this.currentSeaId === 4 && activeMaxDepth >= 160 && Math.random() < 0.35) {
+    if (diverCfg && this.currentSeaId === 4 && activeMaxDepth >= 160 && Math.random() < (isDeadCalm ? 0.55 : 0.35)) {
       const dDepth = 120 + Math.random() * Math.min(720, activeMaxDepth - 140);
       const diver = new Hazard({ ...diverCfg, zone: this.currentSeaId, minDepth: 120, maxDepth: 950 },
         110 + Math.random() * Math.max(80, this.worldWidth - 220),
@@ -794,18 +905,18 @@ export class OceanWorld {
     let mutantCount=0;
     for (const creature of HAZARD_TYPES.filter(h => h.marineKind && h.zone === this.currentSeaId)) {
       const end = Math.min(activeMaxDepth, creature.maxDepth);
-      const populationBoost = this.currentSeaId >= 5 ? 1.25 : 1.5;
+      const populationBoost = (this.currentSeaId >= 5 ? 1.25 : 1.5) * (isDeadCalm ? 1.28 : 1.0);
       const spacing = (creature.isColossal ? 750 : 250) / populationBoost;
       for (let depth = creature.minDepth; depth + 20 < end; depth += spacing) {
-        if(creature.mutant && mutantCount>=3)break;
+        if(creature.mutant && mutantCount>=(isDeadCalm ? 4 : 3))break;
         const baseChance = creature.spawnChance ?? (creature.isColossal ? .22 : creature.marineKind === 'jelly' ? .3 : .22);
         const realmEnemyDampener = this.currentSeaId >= 5 ? 0.72 : 1.0;
         const depthDampener = depth > 1000 ? 0.88 : 1.0;
-        const chance = baseChance * realmEnemyDampener * depthDampener;
-        if (Math.random() >= Math.min(.85, chance * ecology.enemies * (1 + depthProgress(depth) * 1.28))) continue;
+        const chance = baseChance * realmEnemyDampener * depthDampener * calmEnemyMult;
+        if (Math.random() >= Math.min(isDeadCalm ? .94 : .85, chance * ecology.enemies * (1 + depthProgress(depth) * 1.28))) continue;
         const centerDepth = depth + 10 + Math.random() * Math.min(spacing - 20, end - depth - 20);
         const centerX = 120 + Math.random() * Math.max(1, this.worldWidth - 240);
-        const count = creature.marineKind === 'jelly' ? 3 + Math.floor(Math.random() * 3) : 1;
+        const count = creature.marineKind === 'jelly' ? (3 + Math.floor(Math.random() * 3) + (isDeadCalm ? 1 : 0)) : 1;
         for (let member = 0; member < count; member++) {
           const x = Math.max(50, Math.min(this.worldWidth - 50, centerX + (member - (count - 1) / 2) * 55));
           const y = this.surfaceY + centerDepth * this.pixelsPerMeter + Math.sin(member * 2.4) * 45;
@@ -865,21 +976,23 @@ export class OceanWorld {
     // and the immediate drop zone directly below the boat stays clear for fair reaction time.
     this._enforceHazardFairSpacing();
 
-    // Populate Interactive Realm Flora
+    // Populate Interactive Realm Flora (Ashfall boosts Smoldering Vent Weed abundance in Realm 6)
     const floraConfig = FLORA_TYPES[this.currentSeaId] || FLORA_TYPES[1];
     // Jittered patches across the entire realm, with open water between clusters.
     // In Realm 1 and 2, flora is sparse and spread out, keeping clear of the surface layer (>= 48m).
     const isStarterRealm = this.currentSeaId <= 2;
-    const floraStart = isStarterRealm ? Math.max(floraConfig.minDepth, 48) : Math.min(floraConfig.minDepth, 20);
-    const bandStep = isStarterRealm ? 80 : 110;
+    const isVentWeedSurge = isAshfall && floraConfig.id === 'magma_vent_weed';
+    const floraStart = isStarterRealm ? Math.max(floraConfig.minDepth, 48) : (isVentWeedSurge ? Math.min(floraConfig.minDepth, 80) : Math.min(floraConfig.minDepth, 20));
+    const bandStep = isStarterRealm ? 80 : (isVentWeedSurge ? 52 : 110);
     for (let band = floraStart; band < activeMaxDepth - 8; band += bandStep) {
       const end = Math.min(band + bandStep, activeMaxDepth - 8);
       const depthM = band + Math.random() * (end - band);
       const clusterX = 45 + Math.random() * Math.max(1, this.worldWidth - 90);
       const groupRoll = Math.random();
-      const count = isStarterRealm
+      const baseCount = isStarterRealm
         ? (Math.random() < 0.8 ? 1 : 2)
         : (groupRoll < .48 ? 1 : groupRoll < .76 ? 2 : groupRoll < .91 ? 3 : groupRoll < .98 ? 4 : 5);
+      const count = isVentWeedSurge ? Math.min(6, baseCount + 1 + (Math.random() < 0.45 ? 1 : 0)) : baseCount;
       const groupAngle = Math.random() * Math.PI * 2;
       for (let f = 0; f < count; f++) {
         const radius = Math.sqrt(Math.random()) * 48;
@@ -998,7 +1111,9 @@ export class OceanWorld {
     this.causticTimer += deltaSec * 1.5;
 
     // Update world atmospheric cycle
-    worldCycle.update(dt, this.worldWidth, this.surfaceY);
+    worldCycle.update(dt, this.worldWidth, this.surfaceY, this.currentSeaId);
+    const activeWeatherEv = worldCycle.getWeatherEvent?.(this.currentSeaId);
+    const weatherEventId = activeWeatherEv?.active ? activeWeatherEv.id : null;
     this.optics.update(this, dt, hook, worldCycle);
     this.skyEncounters.update(dt, this.currentSeaId, surfaceEncountersVisible && !this.ufoState.active && !this.realmEncounters.abduction && ['SURFACE_IDLE', 'AIMING'].includes(hook?.state), this.saveSystem);
 
@@ -1012,9 +1127,10 @@ export class OceanWorld {
       this.trapSystem.update(dt, this.boat.x, this.surfaceY);
     }
 
-    // Update clouds
+    // Update clouds (virtually still during Dead Calm)
+    const cloudWindScale = weatherEventId === 'dead_calm' ? 0.06 : 1;
     this.clouds.forEach((cloud) => {
-      cloud.x += cloud.speed * deltaSec;
+      cloud.x += cloud.speed * cloudWindScale * deltaSec;
       if (cloud.x > this.worldWidth + 120) {
         cloud.x = -120;
       }
@@ -1091,6 +1207,7 @@ export class OceanWorld {
 
     const fishEnv = {
       timeOfDay: worldCycle.getTimeOfDay(),
+      weatherEvent: weatherEventId,
       surfaceY: this.surfaceY,
       pixelsPerMeter: this.pixelsPerMeter,
       hookSpeed,
@@ -1158,10 +1275,12 @@ export class OceanWorld {
     if (skyHeight <= 0) return;
     const sky = worldCycle.getSkyColors();
     const sea = getSeaById(this.currentSeaId) || FANTASY_SEAS[0];
-    const activeEvent = worldCycle.getGlobalEvent?.();
+    const activeGlobal = worldCycle.getGlobalEvent?.();
+    const activeLocal = worldCycle.getWeatherEvent?.(this.currentSeaId);
+    const activeEvent = activeGlobal?.active ? activeGlobal : (activeLocal?.active ? activeLocal : null);
     const eventActive = Boolean(activeEvent && activeEvent.active);
     const weather = worldCycle.getWeather?.() || 'CLEAR';
-    const isStormySky = (eventActive && activeEvent.id === 'abyssal_storm') || weather === 'RAIN';
+    const isStormySky = (eventActive && activeEvent.id === 'abyssal_storm') || (!eventActive && weather === 'RAIN');
 
     // Dynamic Atmospheric Sky Gradient adapting to Active Global Event, Weather, Fantasy Sea Realm & Time of Day
     try {
@@ -1256,7 +1375,17 @@ export class OceanWorld {
           ? 'rgba(127, 29, 29, 0.56)'
           : eventActive && activeEvent.id === 'aurora_borealis'
             ? 'rgba(15, 65, 62, 0.52)'
-            : weather === 'RAIN'
+            : eventActive && activeEvent.id === 'ashfall'
+              ? 'rgba(87, 83, 78, 0.72)'
+              : eventActive && activeEvent.id === 'dead_calm'
+                ? 'rgba(148, 163, 184, 0.44)'
+                : eventActive && activeEvent.id === 'biolume_bloom'
+                  ? 'rgba(20, 83, 99, 0.50)'
+                  : eventActive && activeEvent.id === 'starfall'
+                    ? 'rgba(49, 46, 129, 0.52)'
+                    : eventActive && activeEvent.id === 'heat_haze'
+                      ? 'rgba(254, 243, 199, 0.62)'
+                      : weather === 'RAIN'
               ? 'rgba(51, 65, 85, 0.76)'
               : weather === 'FOG'
                 ? 'rgba(226, 232, 240, 0.56)'
@@ -2681,7 +2810,7 @@ export class OceanWorld {
       }
 
       try {
-        drawVesselHull(ctx, vessel, b.width, b.height, this.waveTimer || 0, { skinColor, skinMeta, skinId: rawSkin || 'default', hullStyle, boatColors, night:this.optics.state.night });
+        drawVesselHull(ctx, vessel, b.width, b.height, this.waveTimer || 0, { skinColor, skinMeta, skinId: rawSkin || 'default', hullStyle, boatColors, night:this.optics.state.night, ashfall:this.optics.state.ashfall });
         if (premiumVessel) drawPremiumVessel(ctx, premiumVessel, vesselLayout, this.waveTimer || 0);
       } catch (hullErr) {
         console.error('Error drawing vessel hull:', hullErr);
@@ -2937,9 +3066,11 @@ export class OceanWorld {
 
     ctx.restore();
 
-    // Render Weather Effects: Rain ripples, fog drift, night stars & biolum plankton
+    // Render Weather Effects: Rain ripples, fog drift, night stars, ashfall & starfall meteors/rings
     worldCycle.renderWeatherEffects(ctx, cameraY, this.worldWidth, screenHeight, this.surfaceY);
-    drawEventAtmosphere(ctx, worldCycle.getGlobalEvent(), worldCycle.timer, this.worldWidth, screenHeight, this.surfaceY, cameraY, this.currentSeaId);
+    const globalEv = worldCycle.getGlobalEvent?.();
+    const displayEvent = globalEv?.active ? globalEv : worldCycle.getWeatherEvent?.(this.currentSeaId);
+    drawEventAtmosphere(ctx, displayEvent, worldCycle.timer, this.worldWidth, screenHeight, this.surfaceY, cameraY, this.currentSeaId);
     this.optics.drawDepthLight(ctx, this, cameraY, screenHeight);
   }
 

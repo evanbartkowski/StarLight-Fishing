@@ -7320,3 +7320,16 @@ canvas.journal-fish-preview { width: 240px; height: 100px; max-width: 100%; obje
 @media (prefers-reduced-motion: reduce) {
   .crate-latch-shake { animation: none; }
 }
+
+/* Heat Haze HUD Mirage Shimmer */
+.hud-heat-warp {
+  animation: heatWarpShimmer 3.2s ease-in-out infinite;
+  box-shadow: 0 0 12px rgba(251, 191, 36, 0.25);
+}
+@keyframes heatWarpShimmer {
+  0%, 100% { filter: drop-shadow(0 0 2px rgba(254, 240, 138, 0.25)); transform: translateY(0px); }
+  50% { filter: drop-shadow(0 0 5px rgba(245, 158, 11, 0.35)); transform: translateY(-0.8px) skewX(-1deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hud-heat-warp { animation: none; transform: none; }
+}

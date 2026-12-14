@@ -1998,13 +1998,21 @@ export function drawVesselHull(ctx, vessel = 0, bW = 140, bH = 40, time = 0, ski
     drawVesselFittings(ctx, pal, v, hw, h, time, exW, exH);
     const atmosphereLayout=getVesselLayout(v,bW,bH,pal.hullStyle);
     drawVesselSignature(ctx,atmosphereLayout,pal,time);
-    drawDeckIllumination(ctx,atmosphereLayout,pal,typeof skinColor==='object'?skinColor?.night||0:0,time);
+    const ashfallHaze = typeof skinColor === 'object' ? (Number(skinColor?.ashfall) || 0) : 0;
+    drawDeckIllumination(ctx, atmosphereLayout, pal, typeof skinColor === 'object' ? skinColor?.night || 0 : 0, time, { ashfall: ashfallHaze });
 
     // Lantern accent for upgraded small craft (tiers 1 through 4); Tier 0 uses its humble low bow lantern only.
     if (pal.hullStyle === 'standard' && v >= 1 && v < 5) {
       const lanternX = v >= 3 ? 16 : 0;
       const lanternY = v >= 3 ? -24 : -24;
-      drawGlowDot(ctx, lanternX, lanternY, 3.8, pal.glow);
+      if (ashfallHaze > 0.1) {
+        ctx.save();
+        ctx.globalAlpha *= 0.56;
+        drawGlowDot(ctx, lanternX, lanternY, 4.4, '#a38360');
+        ctx.restore();
+      } else {
+        drawGlowDot(ctx, lanternX, lanternY, 3.8, pal.glow);
+      }
     }
   } catch (err) {
     console.error('Fatal drawVesselHull error:', err);

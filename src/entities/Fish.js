@@ -16,7 +16,7 @@ import { rollAberration } from '../systems/Aberrations.js';
 import { drawAberrationFish } from '../rendering/AberrationArtwork.js';
 import { drawAura } from '../rendering/AuraRenderer.js';
 import { shinyPalette, reserveGold, hasFantasyTrail } from '../rendering/FishAppearance.js';
-import { RARITY_CONFIG } from '../data/FishData.js';
+import { RARITY_CONFIG, isLanternFish } from '../data/FishData.js';
 import { calculateCrown, getCrownMultiplier } from '../data/legendaries.js';
 import { soundManager } from '../audio/SoundManager.js';
 import { rollCatchTraits, depthRewardMultiplier } from '../systems/CatchTraits.js';
@@ -118,6 +118,7 @@ export class Fish {
     this.isMythic = !!species.isMythic;
     this.isSpecialDeep = !!species.isSpecialDeep;
     this.isBioluminescent = !!species.isBioluminescent || species.zone === 2 || Boolean(species.cavernShape);
+    this.isLanternFish = isLanternFish(species);
     this.isTreasureMimic = !!species.isTreasureMimic;
     this.disguised = !!options.disguised;
     this.isLegendary = species.rarity === 'legendary' || !!species.isLegendary || this.isMythic || this.isGodTier || !!species.isLeviathan;
@@ -322,7 +323,8 @@ export class Fish {
     this.erraticVx = 0;
     this.erraticVy = 0;
     this.swimAngle = 0;
-    this.minY = (options.surfaceY ?? 220) + Math.max(this.radius + 16, (species.minDepth || 0) * 15);
+    const effectiveMinDepth = options.overrideMinDepth !== undefined ? options.overrideMinDepth : (species.minDepth || 0);
+    this.minY = (options.surfaceY ?? 220) + Math.max(this.radius + 16, effectiveMinDepth * 15);
     this.maxY = Math.max(this.minY, (options.surfaceY ?? 220) + (species.maxDepth || 9999) * 15);
     // Keep resident fish near their spawn shelf, including vertically moving species.
     this.minY = Math.max(this.minY, y - 120);
@@ -712,6 +714,19 @@ export class Fish {
         } else if (this.thiefPhase === 'raid') {
           this.thiefPhase = 'patrol';
         }
+      }
+
+      // Special World Event behavioral shifts
+      const weatherEvent = environment?.weatherEvent;
+      if (weatherEvent === 'biolume_bloom' && this.isLanternFish && !this.isGodTier && !this.isLeviathan && !this.cavernResident) {
+        const surfY = (environment?.surfaceY ?? 220) + 120;
+        if (this.minY > surfY) this.minY = Math.max(surfY, this.minY - 220);
+        if (this.y > (environment?.surfaceY ?? 220) + 900) {
+          vy -= 18 * deltaSec;
+        }
+      } else if (weatherEvent === 'dead_calm' && !this.isAbyssalPredator && !this.isLegendary) {
+        vx *= 0.65;
+        vy *= 0.65;
       }
 
       // Day / Night / Dawn Transitions (subterranean cavern & sheltered reef residents stay active around the clock)

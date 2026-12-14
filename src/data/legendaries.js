@@ -577,14 +577,15 @@ export function getCrownMultiplier(crown) {
   return 1.0;
 }
 
-export function checkMythicSpawn(species, timeOfDay, weather, depthMeters, event = null) {
+export function checkMythicSpawn(species, timeOfDay, weather, depthMeters, event = null, weatherEvent = null) {
   if (!species.spawnConditions) return true;
   const cond = species.spawnConditions;
+  const localEvId = typeof weatherEvent === 'string' ? weatherEvent : (weatherEvent?.active ? weatherEvent.id : null);
 
   if (cond.timesOfDay && !cond.timesOfDay.includes(timeOfDay)) {
     return false;
   }
-  if (cond.weathers && !cond.weathers.includes(weather)) {
+  if (cond.weathers && !cond.weathers.includes(weather) && localEvId !== 'dead_calm') {
     return false;
   }
   if (cond.events) {
@@ -597,6 +598,15 @@ export function checkMythicSpawn(species, timeOfDay, weather, depthMeters, event
   const baseChance = cond.chance || 0.15;
   // Mythical encounters remain rarer than normal Legendaries while staying consistently obtainable in matching windows.
   const scale = species.isMythic ? 0.24 : 0.45;
-  const effectiveChance = baseChance >= 1 ? 1 : (baseChance <= 0.01 ? baseChance : baseChance * scale);
+  const eventBoost = localEvId === 'dead_calm'
+    ? 1.9
+    : (localEvId === 'ashfall' && species.zone === 6)
+      ? 1.55
+      : (localEvId === 'biolume_bloom' && species.zone === 2)
+        ? 1.35
+        : (localEvId === 'starfall' && species.zone === 3)
+          ? 1.35
+          : 1;
+  const effectiveChance = baseChance >= 1 ? 1 : (baseChance <= 0.01 ? baseChance * eventBoost : Math.min(0.85, baseChance * scale * eventBoost));
   return Math.random() < effectiveChance;
 }

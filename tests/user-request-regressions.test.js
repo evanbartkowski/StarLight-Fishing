@@ -189,3 +189,253 @@ test('Sunken Iron Anchor, Temple Bell Puffer, Royal Seal Octopus artwork and Bio
   assert.equal(CAVE_JOURNAL_PAGES.find(p => p.realm === 2)?.realmName, 'Bioluminescent Expanse');
 });
 
+test('Special Weather Events enforce realm/time restrictions, avoid overlaps, render cleanly, and drive ecological effects', async () => {
+  const { WorldCycle, isWeatherEventEligible, worldCycle } = await import('../src/systems/WorldCycle.js');
+  const { OceanWorld } = await import('../src/world/OceanWorld.js');
+  const { SaveSystem } = await import('../src/systems/SaveSystem.js');
+  const { drawEventAtmosphere } = await import('../src/rendering/EventAtmosphere.js');
+  const { OceanOptics, opticalState } = await import('../src/rendering/OceanOptics.js');
+  const { drawVesselHull } = await import('../src/rendering/VesselRenderer.js');
+  const { simpleIcon } = await import('../src/ui/SimpleIcons.js');
+  const { isLanternFish, isCrustFish, isMagmaThemedFish } = await import('../src/data/FishData.js');
+
+  // 1. Strict Realm & Time restrictions + non-overlap guarantees
+  assert.equal(isWeatherEventEligible('biolume_bloom', { seaId: 2, timeOfDay: 'NIGHT' }), true);
+  assert.equal(isWeatherEventEligible('biolume_bloom', { seaId: 2, timeOfDay: 'DAY', weather: 'CLEAR' }), false);
+  assert.equal(isWeatherEventEligible('biolume_bloom', { seaId: 1, timeOfDay: 'NIGHT' }), false);
+
+  assert.equal(isWeatherEventEligible('ashfall', { seaId: 6, timeOfDay: 'DAY' }), true);
+  assert.equal(isWeatherEventEligible('ashfall', { seaId: 6, timeOfDay: 'NIGHT' }), true);
+  assert.equal(isWeatherEventEligible('ashfall', { seaId: 3, timeOfDay: 'DAY' }), false);
+
+  assert.equal(isWeatherEventEligible('starfall', { seaId: 3, timeOfDay: 'NIGHT' }), true);
+  assert.equal(isWeatherEventEligible('starfall', { seaId: 3, timeOfDay: 'DAY' }), true);
+  assert.equal(isWeatherEventEligible('starfall', { seaId: 7, timeOfDay: 'NIGHT' }), false);
+
+  assert.equal(isWeatherEventEligible('heat_haze', { seaId: 1, timeOfDay: 'DAY' }), true);
+  assert.equal(isWeatherEventEligible('heat_haze', { seaId: 1, timeOfDay: 'DAWN' }), false);
+  assert.equal(isWeatherEventEligible('heat_haze', { seaId: 1, timeOfDay: 'NIGHT' }), false);
+
+  assert.equal(isWeatherEventEligible('dead_calm', { seaId: 4, timeOfDay: 'DUSK' }), true);
+  assert.equal(isWeatherEventEligible('starfall', { seaId: 3, timeOfDay: 'NIGHT', globalEventActive: true }), false);
+
+  // Clear daytime never rolls Biolume Bloom across rolls & expires cleanly on Dawn/Realm leave
+  const cycle = new WorldCycle();
+  cycle.getGlobalEvent = () => ({ active: false });
+  cycle.timer = 150; // DAY (Sunlit Noon)
+  cycle.weather = 'CLEAR';
+  for (let i = 0; i < 60; i++) {
+    cycle.rollWeather({ seaId: 2, random: () => (i * 0.017) % 1 });
+    assert.notEqual(cycle.getWeatherEvent(2).id, 'biolume_bloom', 'Daytime clear state must never roll Biolume Bloom');
+  }
+  assert.equal(cycle.setWeatherEvent('biolume_bloom', { seaId: 2 }), false);
+  cycle.timer = 500; // NIGHT
+  assert.equal(cycle.setWeatherEvent('biolume_bloom', { seaId: 2 }), true);
+  assert.equal(cycle.getWeatherEvent(2).id, 'biolume_bloom');
+  cycle.setRealm(1);
+  assert.equal(cycle.getWeatherEvent(1).active, false, 'Biolume Bloom expires immediately upon leaving Bioluminescent Expanse');
+  cycle.setRealm(2);
+  cycle.timer = 500;
+  cycle.setWeatherEvent('biolume_bloom', { seaId: 2 });
+  cycle.timer = 20; // DAWN
+  assert.equal(cycle.getWeatherEvent(2).active, false, 'Biolume Bloom clears automatically at Dawn');
+
+  // Starfall does not replace Global Aurora Borealis
+  const syncCycle = new WorldCycle();
+  assert.equal(syncCycle.getGlobalEvent(35 * 60 * 1000 * 2).id, 'aurora_borealis');
+  syncCycle.timer = 200;
+  syncCycle.weatherEvent = 'starfall';
+  syncCycle.currentSeaId = 3;
+  assert.equal(syncCycle.getWeatherEvent(3).active, false, 'Global event suppresses overlapping local Starfall');
+
+  // Starfall updates slow meteors -> landing ripple rings -> claimable Celestial Crate
+  cycle.clearWeatherEvent();
+  cycle.setRealm(3);
+  cycle.timer = 500;
+  assert.equal(cycle.setWeatherEvent('starfall', { seaId: 3 }), true);
+  for (let s = 0; s < 35; s++) cycle.update(250, 1200, 220, 3);
+  assert.ok(cycle.starfallRings.length >= 1, 'Starfall meteors create glowing surface ripple rings');
+  cycle.starfallRings[0].hasCrate = true;
+  cycle.starfallRings[0].crateCollected = false;
+  const ring = cycle.starfallRings[0];
+  assert.ok(cycle.hitTestStarfallRing(ring.x, ring.y));
+  const claimed = cycle.claimStarfallRing(ring.x, ring.y);
+  assert.equal(claimed?.crate?.id, 'crate_celestial');
+
+  // 2. Canvas Rendering Checks across all 5 events (zero shadowBlur, balanced stack, Heat Haze warped thermoclines, Ashfall dimmer lamp)
+  const makeCtx = () => {
+    let depth = 0;
+    let ops = 0;
+    let maxBlur = 0;
+    const grad = { addColorStop() {} };
+    const target = {
+      globalAlpha: 1, shadowBlur: 0, lineWidth: 1, fillStyle: '#000', strokeStyle: '#000', font: '12px sans-serif',
+      canvas: { width: 1200, height: 720 },
+      save() { depth++; },
+      restore() { depth--; assert.ok(depth >= 0); },
+      createLinearGradient: () => grad,
+      createRadialGradient: () => grad,
+      setLineDash() {},
+    };
+    const ctx = new Proxy(target, {
+      get(o, k) {
+        if (k in o) return o[k];
+        return (...args) => {
+          ops++;
+          for (const v of args) if (typeof v === 'number') assert.ok(Number.isFinite(v), `Non-finite ${String(k)}: ${v}`);
+        };
+      },
+      set(o, k, v) { if (k === 'shadowBlur' && Number(v) > maxBlur) maxBlur = Number(v); o[k] = v; return true; },
+    });
+    return { ctx, getDepth: () => depth, getOps: () => ops, getBlur: () => maxBlur };
+  };
+
+  for (const id of ['biolume_bloom', 'ashfall', 'starfall', 'dead_calm', 'heat_haze']) {
+    assert.ok(simpleIcon(id).includes('<svg'), `${id} has custom vector icon`);
+    const rec = makeCtx();
+    drawEventAtmosphere(rec.ctx, { active: true, id }, 1.2, 1200, 720, 220, 0, id === 'ashfall' ? 6 : 2);
+    assert.equal(rec.getDepth(), 0, `${id} atmosphere save/restore balanced`);
+    assert.equal(rec.getBlur(), 0, `${id} atmosphere avoids shadowBlur`);
+    assert.ok(rec.getOps() > 25, `${id} renders detailed atmosphere`);
+  }
+
+  // Heat haze renders warped mirage depth bands
+  const optics = new OceanOptics();
+  optics.state = opticalState({ timer: 180, weather: 'CLEAR', weatherEvent: 'heat_haze' });
+  const thRec = makeCtx();
+  optics.drawThermoclines(thRec.ctx, { currentSeaId: 1, surfaceY: 220, pixelsPerMeter: 15, worldWidth: 1200 }, 0, 720);
+  assert.equal(thRec.getDepth(), 0);
+  assert.ok(thRec.getOps() > 15, 'Heat Haze renders warped depth bands');
+
+  // Ashfall renders ash/embers & dimmer dirty deck lantern
+  cycle.setRealm(6);
+  cycle.setWeatherEvent('ashfall', { seaId: 6 });
+  for (let i = 0; i < 6; i++) cycle.update(200, 1200, 220, 6);
+  assert.ok(cycle.ashFlakes.some(f => !f.isEmber) && cycle.ashFlakes.some(f => f.isEmber), 'Ashfall spawns both ash flakes and embers');
+  const ashCtx = makeCtx();
+  cycle.renderWeatherEffects(ashCtx.ctx, 0, 1200, 720, 220);
+  drawVesselHull(ashCtx.ctx, 2, 140, 40, 0.5, { night: 0.8, ashfall: 1 });
+  assert.equal(ashCtx.getDepth(), 0);
+
+  // 3. Ecological Gameplay Verification on OceanWorld.populateWorld
+  const save = new SaveSystem();
+  save.data.upgrades.lineLength = 7;
+  save.data.upgrades.radar = 2;
+  save.data.upgrades.lureLuck = 2;
+  save.data.unlockedSeas = [1, 2, 3, 4, 5, 6, 7];
+  const world = new OceanWorld({ width: 1200, height: 720 });
+  const origRandom = Math.random;
+  const origTod = worldCycle.getTimeOfDay;
+  const origWeather = worldCycle.getWeather;
+  const origGlobal = worldCycle.getGlobalEvent;
+  const origLocal = worldCycle.getWeatherEvent;
+  const origSetRealm = worldCycle.setRealm;
+  let s = 918273;
+  Math.random = () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296);
+  let testTod = 'NIGHT';
+  let testLocalEv = null;
+  worldCycle.getTimeOfDay = () => testTod;
+  worldCycle.getWeather = () => 'CLEAR';
+  worldCycle.getGlobalEvent = () => ({ active: false });
+  worldCycle.getWeatherEvent = () => testLocalEv || { active: false };
+  worldCycle.setRealm = () => {};
+
+  try {
+    // a) Biolume Bloom vs Clear Night (Realm 2): lantern fish rise near surface
+    save.data.currentSea = 2;
+    let clearShallowLantern = 0;
+    testLocalEv = { active: false };
+    for (let i = 0; i < 6; i++) {
+      world.populateWorld(save);
+      clearShallowLantern += world.entities.fish.filter(f => isLanternFish(f.species) && (f.y - world.surfaceY) / world.pixelsPerMeter <= 85).length;
+    }
+    let bloomShallowLantern = 0;
+    testLocalEv = { active: true, id: 'biolume_bloom' };
+    for (let i = 0; i < 6; i++) {
+      world.populateWorld(save);
+      bloomShallowLantern += world.entities.fish.filter(f => isLanternFish(f.species) && (f.y - world.surfaceY) / world.pixelsPerMeter <= 85).length;
+    }
+    assert.ok(bloomShallowLantern > clearShallowLantern, `Biolume Bloom raises lantern fish near surface (${bloomShallowLantern} > ${clearShallowLantern})`);
+
+    // b) Ashfall vs Clear (Realm 6): more crust fish, vent weed, rare magma fish, fewer commons
+    save.data.currentSea = 6;
+    testTod = 'DAY';
+    let clearCrust = 0, clearVent = 0, clearRareMagma = 0, clearCommon = 0;
+    testLocalEv = { active: false };
+    for (let i = 0; i < 6; i++) {
+      world.populateWorld(save);
+      clearCrust += world.entities.fish.filter(f => isCrustFish(f.species)).length;
+      clearVent += world.entities.flora.filter(fl => fl.config?.id === 'magma_vent_weed').length;
+      clearRareMagma += world.entities.fish.filter(f => isMagmaThemedFish(f.species) && ['rare', 'epic', 'legendary'].includes(f.rarity)).length;
+      clearCommon += world.entities.fish.filter(f => f.rarity === 'common').length;
+    }
+    let ashCrust = 0, ashVent = 0, ashRareMagma = 0, ashCommon = 0;
+    testLocalEv = { active: true, id: 'ashfall' };
+    for (let i = 0; i < 6; i++) {
+      world.populateWorld(save);
+      ashCrust += world.entities.fish.filter(f => isCrustFish(f.species)).length;
+      ashVent += world.entities.flora.filter(fl => fl.config?.id === 'magma_vent_weed').length;
+      ashRareMagma += world.entities.fish.filter(f => isMagmaThemedFish(f.species) && ['rare', 'epic', 'legendary'].includes(f.rarity)).length;
+      ashCommon += world.entities.fish.filter(f => f.rarity === 'common').length;
+    }
+    assert.ok(ashCrust > clearCrust, `Ashfall boosts crust fish (${ashCrust} > ${clearCrust})`);
+    assert.ok(ashVent > clearVent, `Ashfall boosts vent weed (${ashVent} > ${clearVent})`);
+    assert.ok(ashRareMagma > clearRareMagma, `Ashfall boosts rarer magma fish (${ashRareMagma} > ${clearRareMagma})`);
+    assert.ok(ashCommon < clearCommon, `Ashfall thins normal common fish (${ashCommon} < ${clearCommon})`);
+
+    // c) Dead Calm (Realm 4): flat waves, far fewer fish, more obstacles/enemies, higher legendary+mythic rate
+    save.data.currentSea = 4;
+    testLocalEv = { active: true, id: 'dead_calm' };
+    const calmWaveAmp = Math.abs(world.getWaveHeight(150, 1.2));
+    testLocalEv = { active: false };
+    const normalWaveAmp = Math.abs(world.getWaveHeight(150, 1.2));
+    assert.ok(calmWaveAmp < Math.max(0.8, normalWaveAmp * 0.25), `Dead Calm stills ocean waves (${calmWaveAmp} vs ${normalWaveAmp})`);
+
+    let clearFish = 0, clearHaz = 0, clearLeg = 0;
+    for (let i = 0; i < 6; i++) {
+      world.populateWorld(save);
+      clearFish += world.entities.fish.length;
+      clearHaz += world.entities.hazards.length;
+      clearLeg += world.entities.fish.filter(f => f.rarity === 'legendary' || f.isMythic).length;
+    }
+    let calmFish = 0, calmHaz = 0, calmLeg = 0;
+    testLocalEv = { active: true, id: 'dead_calm' };
+    for (let i = 0; i < 6; i++) {
+      world.populateWorld(save);
+      calmFish += world.entities.fish.length;
+      calmHaz += world.entities.hazards.length;
+      calmLeg += world.entities.fish.filter(f => f.rarity === 'legendary' || f.isMythic).length;
+    }
+    assert.ok(calmFish < clearFish * 0.65, `Dead Calm empties ordinary fish (${calmFish} < 65% of ${clearFish})`);
+    assert.ok(calmHaz > clearHaz * 1.25, `Dead Calm increases obstacles and enemies (${calmHaz} > 1.25x of ${clearHaz})`);
+    assert.ok(calmLeg >= clearLeg, `Dead Calm elevates legendary & mythic presence (${calmLeg} >= ${clearLeg})`);
+
+    // d) Heat Haze (Noon / DAY in Realm 1): empty near surface, deeper fish more prevalent
+    save.data.currentSea = 1;
+    testTod = 'DAY';
+    let clearSurfFish = 0, clearDeepFish = 0;
+    testLocalEv = { active: false };
+    for (let i = 0; i < 6; i++) {
+      world.populateWorld(save);
+      clearSurfFish += world.entities.fish.filter(f => (f.y - world.surfaceY) / world.pixelsPerMeter < 85).length;
+      clearDeepFish += world.entities.fish.filter(f => (f.y - world.surfaceY) / world.pixelsPerMeter >= 120).length;
+    }
+    let heatSurfFish = 0, heatDeepFish = 0;
+    testLocalEv = { active: true, id: 'heat_haze' };
+    for (let i = 0; i < 6; i++) {
+      world.populateWorld(save);
+      heatSurfFish += world.entities.fish.filter(f => (f.y - world.surfaceY) / world.pixelsPerMeter < 85).length;
+      heatDeepFish += world.entities.fish.filter(f => (f.y - world.surfaceY) / world.pixelsPerMeter >= 120).length;
+    }
+    assert.ok(heatSurfFish < clearSurfFish * 0.55, `Heat Haze empties shallow surface fish (${heatSurfFish} < 55% of ${clearSurfFish})`);
+    assert.ok(heatDeepFish > clearDeepFish, `Heat Haze shifts fish prevalence deeper (${heatDeepFish} > ${clearDeepFish})`);
+  } finally {
+    Math.random = origRandom;
+    worldCycle.getTimeOfDay = origTod;
+    worldCycle.getWeather = origWeather;
+    worldCycle.getGlobalEvent = origGlobal;
+    worldCycle.getWeatherEvent = origLocal;
+    worldCycle.setRealm = origSetRealm;
+  }
+});
+

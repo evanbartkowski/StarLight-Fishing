@@ -54,6 +54,11 @@ const motifs={
  crystal:'<path d="m16 3 9 9-9 17-9-17Z" fill="#93c5fd" stroke="#e0f2fe" stroke-width="1.3"/><path d="M16 3v26M7 12h18" fill="none" stroke="#dbeafe" stroke-width="1.2"/>',
  ember:'<path d="M16 3c5 6 8 10 8 15a8 8 0 0 1-16 0c0-4 2.5-7.5 4.5-10 0 3 1.5 4.5 3 5-1-3 0-6.5.5-10Z" fill="#fb923c" stroke="#fed7aa" stroke-width="1.2"/><path d="M16 14c2.5 2.5 3.5 4.5 3.5 6.5a3.5 3.5 0 0 1-7 0c0-2 1.5-4 3.5-6.5Z" fill="#fef08a"/>',
  feather:'<path d="M26 5C14 6 7 15 6 26l4-3c7 0 15-8 16-18Z" fill="#e9d5ff" stroke="#a78bfa" stroke-width="1.4"/><path d="M5 27 23 9" fill="none" stroke="#f8fafc" stroke-width="1.6" stroke-linecap="round"/>',
+ biolume_bloom:'<circle cx="16" cy="18" r="9" fill="#0f4c5c" stroke="#2dd4bf" stroke-width="1.4"/><path d="M9 21q7-7 14 0" fill="none" stroke="#5eead4" stroke-width="2" stroke-linecap="round"/><circle cx="11" cy="11" r="2.2" fill="#99f6e4"/><circle cx="21" cy="9" r="1.7" fill="#67e8f9"/><circle cx="16" cy="6" r="1.4" fill="#ccfbf1"/><circle cx="24" cy="16" r="1.5" fill="#5eead4"/>',
+ ashfall:'<path d="M7 20C2 20 3 11 9 12c0-8 13-8 14 1 7-1 8 7 1 7Z" fill="#64748b" stroke="#94a3b8"/><circle cx="9" cy="26" r="1.7" fill="#cbd5e1"/><circle cx="16" cy="24" r="1.9" fill="#f97316"/><circle cx="22" cy="27" r="1.6" fill="#94a3b8"/><circle cx="12" cy="29" r="1.3" fill="#fb923c"/><circle cx="26" cy="23" r="1.2" fill="#cbd5e1"/>',
+ starfall:'<path d="M23 5 11 19" stroke="#a5b4fc" stroke-width="2.4" stroke-linecap="round"/><path d="M26 11 17 21" stroke="#67e8f9" stroke-width="1.7" stroke-linecap="round"/><path d="m11 16 1.5 3.4 3.5 1.1-3.5 1.1L11 25l-1.5-3.4L6 20.5l3.5-1.1Z" fill="#fef08a"/><ellipse cx="16" cy="27" rx="11" ry="2.5" fill="none" stroke="#818cf8" stroke-width="1.5"/>',
+ dead_calm:'<circle cx="16" cy="12" r="6" fill="#94a3b8" stroke="#cbd5e1" stroke-width="1.2"/><path d="M4 22h24M7 26h18M10 29h12" fill="none" stroke="#cbd5e1" stroke-width="1.8" stroke-linecap="round"/>',
+ heat_haze:'<circle cx="16" cy="11" r="6" fill="#fde047" stroke="#f59e0b" stroke-width="1.5"/><path d="M4 21q4-3 8 0t8 0 8 0M5 26q4-3 7.5 0t7.5 0 7.5 0" fill="none" stroke="#fbbf24" stroke-width="2" stroke-linecap="round"/>',
 };
 motifs.abyssal_storm=motifs.storm;
 const cache=new Map();

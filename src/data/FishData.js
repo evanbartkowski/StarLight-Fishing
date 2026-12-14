@@ -1751,3 +1751,22 @@ export function getSpeciesIcon(item) {
   return '🐟';
 }
 
+export function isLanternFish(species) {
+  if (!species) return false;
+  const text = `${species.id || ''} ${species.name || ''}`;
+  return /lantern/i.test(text) || species.shape === 'lanternfish' || species.id === 'neon_squid';
+}
+
+export function isCrustFish(species) {
+  if (!species) return false;
+  const text = `${species.id || ''} ${species.name || ''}`;
+  return /crab|conch|crust|armored|basalt|scoria|obsidianback|iron_vent/i.test(text) || species.shape === 'crab';
+}
+
+export function isMagmaThemedFish(species) {
+  if (!species) return false;
+  const text = `${species.id || ''} ${species.name || ''}`;
+  return /magma|lava|ember|pyroclast|cinder|eruption|furnace|caldera|ash|flare|fire|ignis|sunfire|crucible|obsidian|thermal|hydrothermal|brimstone|scoria|sulfur/i.test(text);
+}
+
+

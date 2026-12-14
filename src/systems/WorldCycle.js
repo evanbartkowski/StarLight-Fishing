@@ -1,6 +1,7 @@
 // Atmospheric World Cycle System: Day/Night Cycle, Dynamic Weather & Global Events
 // Synchronized global event cycle triggers every 35 minutes for 5 minutes duration
 import { renderFishConstellation } from './EasterEggs.js';
+import { CRATE_RANKS } from '../data/CrateData.js';
 
 export const GLOBAL_EVENTS = [
   {
@@ -59,6 +60,133 @@ export const GLOBAL_EVENTS = [
 export const EVENT_CYCLE_INTERVAL = 35 * 60 * 1000; // 35 minutes cycle
 export const EVENT_CYCLE_DURATION = 5 * 60 * 1000;  // 5 minutes duration
 
+// Special localized & conditional World Weather Events (distinct from the 35m synchronized GLOBAL_EVENTS)
+export const WEATHER_EVENTS = {
+  biolume_bloom: {
+    id: 'biolume_bloom',
+    name: 'Biolume Bloom',
+    badgeLabel: 'Biolume',
+    icon: 'biolume_bloom',
+    allowedRealms: [2],
+    allowedTimes: ['NIGHT'],
+    weight: 0.17,
+    durationSec: 170,
+    legendaryMultiplier: 1.25,
+    crateMultiplier: 1.15,
+    description: 'Bioluminescent light floods the Bioluminescent Expanse at night and lures lantern fish toward the surface.',
+    sky: {
+      top: '#03081a',
+      middle: '#0a2246',
+      horizon: '#0e7490',
+      sunColor: '#99f6e4',
+      sunGlow: '#2dd4bf',
+      isNight: true,
+      ambientLight: 0.78,
+    },
+  },
+  ashfall: {
+    id: 'ashfall',
+    name: 'Ashfall',
+    badgeLabel: 'Ashfall',
+    icon: 'ashfall',
+    allowedRealms: [6],
+    allowedTimes: null,
+    weight: 0.18,
+    durationSec: 175,
+    legendaryMultiplier: 1.35,
+    crateMultiplier: 1.1,
+    description: 'Gray volcanic ash and embers veil the Hellfire Abyss; crust fish, vent weed, and rare magma species surge.',
+    sky: {
+      top: '#1c1917',
+      middle: '#44403c',
+      horizon: '#78716c',
+      sunColor: '#d6d3d1',
+      sunGlow: '#ea580c',
+      isNight: false,
+      ambientLight: 0.56,
+    },
+  },
+  starfall: {
+    id: 'starfall',
+    name: 'Starfall',
+    badgeLabel: 'Starfall',
+    icon: 'starfall',
+    allowedRealms: [3],
+    allowedTimes: null,
+    weight: 0.13,
+    durationSec: 165,
+    legendaryMultiplier: 1.35,
+    crateMultiplier: 1.85,
+    description: 'Slow meteors rain across Astral Shimmerfall, raising glowing ripple rings that can conceal a Celestial Crate.',
+    sky: {
+      top: '#080b24',
+      middle: '#1e1b4b',
+      horizon: '#4338ca',
+      sunColor: '#e0e7ff',
+      sunGlow: '#a5b4fc',
+      isNight: true,
+      ambientLight: 0.80,
+    },
+  },
+  dead_calm: {
+    id: 'dead_calm',
+    name: 'Dead Calm',
+    badgeLabel: 'Dead Calm',
+    icon: 'dead_calm',
+    allowedRealms: null,
+    allowedTimes: null,
+    weight: 0.065,
+    durationSec: 160,
+    legendaryMultiplier: 1.95,
+    crateMultiplier: 1.0,
+    description: 'Windless eerie silence stills muted waters. Ordinary fish scatter while dangers, Legendaries, and Mythics prowl.',
+    sky: {
+      top: '#1e293b',
+      middle: '#475569',
+      horizon: '#64748b',
+      sunColor: '#cbd5e1',
+      sunGlow: '#94a3b8',
+      isNight: false,
+      ambientLight: 0.64,
+    },
+  },
+  heat_haze: {
+    id: 'heat_haze',
+    name: 'Heat Haze',
+    badgeLabel: 'Heat Haze',
+    icon: 'heat_haze',
+    allowedRealms: null,
+    allowedTimes: ['DAY'],
+    weight: 0.075,
+    durationSec: 155,
+    legendaryMultiplier: 1.25,
+    crateMultiplier: 1.0,
+    description: 'Blistering noon shimmers warp depth bands; shallow fish retreat deep away from the scorching surface.',
+    sky: {
+      top: '#0369a1',
+      middle: '#38bdf8',
+      horizon: '#fef08a',
+      sunColor: '#fef9c3',
+      sunGlow: '#f59e0b',
+      isNight: false,
+      ambientLight: 1.08,
+    },
+  },
+};
+
+export function isWeatherEventEligible(eventId, { seaId = 1, timeOfDay = 'DAY', weather = null, globalEventActive = false } = {}) {
+  const def = WEATHER_EVENTS[eventId];
+  if (!def || globalEventActive) return false;
+  const realm = Number(seaId) || 1;
+  if (Array.isArray(def.allowedRealms) && !def.allowedRealms.includes(realm)) return false;
+  if (Array.isArray(def.allowedTimes) && !def.allowedTimes.includes(timeOfDay)) return false;
+  // Explicit safety guard: a clear daytime state never rolls Biolume Bloom.
+  if (eventId === 'biolume_bloom' && (timeOfDay !== 'NIGHT' || realm !== 2)) return false;
+  if (eventId === 'heat_haze' && timeOfDay !== 'DAY') return false;
+  if (weather && eventId === 'biolume_bloom' && weather === 'CLEAR' && timeOfDay === 'DAY') return false;
+  return true;
+}
+
 export class WorldCycle {
   constructor() {
     this.cycleDuration = 600; // 10 minutes total cycle
@@ -70,15 +198,168 @@ export class WorldCycle {
     this.targetWeather = 'CLEAR';
     this.weatherTransition = 1.0;
 
-    // Visual particles for weather
+    // Localized/conditional special weather event (mutually exclusive with GLOBAL_EVENTS and RAIN/FOG)
+    this.weatherEvent = null;
+    this.weatherEventRemainingSec = 0;
+    this.currentSeaId = 1;
+
+    // Visual particles for weather & special events
     this.rainDrops = [];
     this.fogBanks = [];
     this.bioPlankton = [];
     this.surfaceRipples = [];
+    this.ashFlakes = [];
+    this.starfallMeteors = [];
+    this.starfallRings = [];
+    this._starfallSpawnCooldown = 1.4;
     this.constellationState = { active: false, clicked: new Set(), solved: false, lastNightKey: -1, remainingSec: 0, alpha: 1 };
 
     this.initFog();
     this.initPlankton();
+  }
+
+  setRealm(seaId) {
+    const id = Number(seaId) || 1;
+    if (this.currentSeaId !== id) {
+      this.currentSeaId = id;
+      this.starfallMeteors.length = 0;
+      this.starfallRings.length = 0;
+      this.ashFlakes.length = 0;
+      this.validateWeatherEvent(id);
+    }
+    return this.currentSeaId;
+  }
+
+  validateWeatherEvent(seaId = this.currentSeaId) {
+    if (!this.weatherEvent) return false;
+    const globalActive = Boolean(this.getGlobalEvent()?.active);
+    const eligible = isWeatherEventEligible(this.weatherEvent, {
+      seaId,
+      timeOfDay: this.getTimeOfDay(),
+      weather: this.weather,
+      globalEventActive: globalActive,
+    });
+    if (!eligible || this.weatherEventRemainingSec <= 0) {
+      this.clearWeatherEvent();
+      return false;
+    }
+    return true;
+  }
+
+  clearWeatherEvent() {
+    this.weatherEvent = null;
+    this.weatherEventRemainingSec = 0;
+    this.ashFlakes.length = 0;
+    this.starfallMeteors.length = 0;
+    this.starfallRings.length = 0;
+  }
+
+  setWeatherEvent(eventId, { seaId = this.currentSeaId, durationSec = null } = {}) {
+    if (!eventId) {
+      this.clearWeatherEvent();
+      return true;
+    }
+    const id = Number(seaId) || this.currentSeaId || 1;
+    this.currentSeaId = id;
+    const globalActive = Boolean(this.getGlobalEvent()?.active);
+    if (!isWeatherEventEligible(eventId, { seaId: id, timeOfDay: this.getTimeOfDay(), globalEventActive: globalActive })) {
+      return false;
+    }
+    const def = WEATHER_EVENTS[eventId];
+    this.weatherEvent = def.id;
+    this.weather = 'CLEAR';
+    this.weatherEventRemainingSec = Number.isFinite(durationSec) && durationSec > 0 ? durationSec : (def.durationSec || 165);
+    this.weatherTimer = 0;
+    if (def.id !== 'ashfall') this.ashFlakes.length = 0;
+    if (def.id !== 'starfall') {
+      this.starfallMeteors.length = 0;
+      this.starfallRings.length = 0;
+    } else {
+      this._starfallSpawnCooldown = 0.6;
+    }
+    return true;
+  }
+
+  rollWeather({ seaId = this.currentSeaId, random = Math.random, bypassGlobalCheck = false } = {}) {
+    const id = Number(seaId) || this.currentSeaId || 1;
+    this.currentSeaId = id;
+    const tod = this.getTimeOfDay();
+    const globalActive = !bypassGlobalCheck && Boolean(this.getGlobalEvent()?.active);
+
+    this.weatherTimer = 0;
+    if (!globalActive) {
+      const eligibleEvents = Object.values(WEATHER_EVENTS).filter(ev =>
+        isWeatherEventEligible(ev.id, { seaId: id, timeOfDay: tod, weather: this.weather, globalEventActive: false })
+      );
+      if (eligibleEvents.length > 0) {
+        let roll = random();
+        for (const ev of eligibleEvents) {
+          if (roll < ev.weight) {
+            this.setWeatherEvent(ev.id, { seaId: id });
+            return { type: 'event', id: ev.id, weather: this.weather };
+          }
+          roll -= ev.weight;
+        }
+      }
+    }
+
+    this.clearWeatherEvent();
+    const wRoll = random();
+    if (wRoll < 0.55) {
+      this.weather = 'CLEAR';
+    } else if (wRoll < 0.80) {
+      this.weather = 'RAIN';
+    } else {
+      this.weather = 'FOG';
+    }
+    return { type: 'weather', id: null, weather: this.weather };
+  }
+
+  getWeatherEvent(seaId = this.currentSeaId) {
+    if (!this.weatherEvent) return { active: false, id: null };
+    if (!this.validateWeatherEvent(seaId)) return { active: false, id: null };
+    const def = WEATHER_EVENTS[this.weatherEvent];
+    if (!def) return { active: false, id: null };
+    return {
+      active: true,
+      ...def,
+      timeRemainingSec: Math.ceil(this.weatherEventRemainingSec),
+    };
+  }
+
+  getDisplayEvent(seaId = this.currentSeaId) {
+    const globalEv = this.getGlobalEvent();
+    if (globalEv?.active) return globalEv;
+    const localEv = this.getWeatherEvent(seaId);
+    if (localEv?.active) return localEv;
+    return null;
+  }
+
+  serialize() {
+    return {
+      timer: this.timer,
+      weather: this.weather,
+      weatherEvent: this.weatherEvent,
+      weatherEventRemainingSec: this.weatherEventRemainingSec,
+    };
+  }
+
+  deserialize(state = {}) {
+    if (Number.isFinite(state.timer)) {
+      this.timer = ((state.timer % this.cycleDuration) + this.cycleDuration) % this.cycleDuration;
+    }
+    if (['CLEAR', 'RAIN', 'FOG'].includes(state.weather)) {
+      this.weather = state.weather;
+    }
+    if (state.weatherEvent && WEATHER_EVENTS[state.weatherEvent]) {
+      this.weatherEvent = state.weatherEvent;
+      this.weatherEventRemainingSec = Number.isFinite(state.weatherEventRemainingSec) && state.weatherEventRemainingSec > 0
+        ? state.weatherEventRemainingSec
+        : WEATHER_EVENTS[state.weatherEvent].durationSec;
+      this.validateWeatherEvent(this.currentSeaId);
+    } else {
+      this.clearWeatherEvent();
+    }
   }
 
   ensureNightConstellation(isNight, deltaSec = 0) {
@@ -142,7 +423,8 @@ export class WorldCycle {
     }
   }
 
-  update(dt, worldWidth, surfaceY) {
+  update(dt, worldWidth, surfaceY, seaId = null) {
+    if (seaId != null) this.setRealm(seaId);
     const deltaSec = dt / 1000;
     const nextTime = this.timer + deltaSec;
     this._dayCount = (this._dayCount || 0) + Math.floor(nextTime / this.cycleDuration);
@@ -152,23 +434,22 @@ export class WorldCycle {
     const isNightNow = todNow === 'NIGHT';
     this.ensureNightConstellation(isNightNow, deltaSec);
 
-    // Weather change routine
-    if (this.weatherTimer >= this.weatherDuration) {
-      this.weatherTimer = 0;
-      const roll = Math.random();
-      if (roll < 0.55) {
-        this.weather = 'CLEAR';
-      } else if (roll < 0.80) {
-        this.weather = 'RAIN';
-      } else {
-        this.weather = 'FOG';
-      }
+    if (this.weatherEvent) {
+      this.weatherEventRemainingSec = Math.max(0, (this.weatherEventRemainingSec || 0) - deltaSec);
+      this.validateWeatherEvent(this.currentSeaId);
     }
 
-    // Update Rain particles if raining or during an Abyssal Storm
+    // Weather change routine
+    if (this.weatherTimer >= this.weatherDuration) {
+      this.rollWeather({ seaId: this.currentSeaId });
+    }
+
+    // Update Rain particles if raining or during an Abyssal Storm (suppressed when a special local weatherEvent is active)
     const activeEvent = this.getGlobalEvent();
+    const activeWeatherEv = this.getWeatherEvent(this.currentSeaId);
+    const weatherEvId = activeWeatherEv.active ? activeWeatherEv.id : null;
     const isAbyssalStorm = activeEvent.active && activeEvent.id === 'abyssal_storm';
-    if (this.weather === 'RAIN' || isAbyssalStorm) {
+    if (!weatherEvId && (this.weather === 'RAIN' || isAbyssalStorm)) {
       const targetCount = isAbyssalStorm ? 145 : 105;
       while (this.rainDrops.length < targetCount) {
         this.rainDrops.push({
@@ -217,25 +498,138 @@ export class WorldCycle {
       }
     }
 
-    // Update Fog banks
+    // Update Fog banks (suppressed during Dead Calm windlessness)
+    const windSpeedScale = weatherEvId === 'dead_calm' ? 0 : 1;
     this.fogBanks.forEach((fog) => {
-      fog.x += fog.speed * deltaSec;
+      fog.x += fog.speed * windSpeedScale * deltaSec;
       if (fog.x > worldWidth + 200) {
         fog.x = -200;
       }
     });
 
-    // Update Bioluminescent plankton motes
+    // Update Bioluminescent plankton motes (faster radiant rise during Biolume Bloom)
+    const planktonRiseBoost = weatherEvId === 'biolume_bloom' ? 1.55 : 1;
     this.bioPlankton.forEach((mote) => {
-      mote.y += mote.speedY * deltaSec;
+      mote.y += mote.speedY * planktonRiseBoost * deltaSec;
       mote.x += mote.speedX * deltaSec;
-      mote.pulseOffset += deltaSec * 1.5;
+      mote.pulseOffset += deltaSec * (weatherEvId === 'biolume_bloom' ? 2.4 : 1.5);
 
-      if (mote.y < surfaceY + 20) {
+      if (mote.y < surfaceY + 14) {
         mote.y = surfaceY + 600;
         mote.x = Math.random() * worldWidth;
       }
     });
+
+    // Ashfall: drifting gray ash flakes & glowing embers between/beneath them
+    if (weatherEvId === 'ashfall') {
+      const targetAsh = 72;
+      while (this.ashFlakes.length < targetAsh) {
+        this.ashFlakes.push({
+          x: Math.random() * (worldWidth + 120) - 60,
+          y: Math.random() * Math.max(240, surfaceY + 140),
+          vx: -10 - Math.random() * 18,
+          vy: 14 + Math.random() * 20,
+          size: 1.5 + Math.random() * 2.8,
+          swayPhase: Math.random() * Math.PI * 2,
+          isEmber: Math.random() < 0.24,
+          rot: Math.random() * Math.PI,
+          alpha: 0.42 + Math.random() * 0.46,
+        });
+      }
+      for (const flake of this.ashFlakes) {
+        flake.swayPhase += deltaSec * (flake.isEmber ? 3.2 : 1.8);
+        flake.x += (flake.vx + Math.sin(flake.swayPhase) * 14) * deltaSec;
+        flake.y += (flake.isEmber ? flake.vy * 0.58 : flake.vy) * deltaSec;
+        flake.rot += deltaSec * (flake.isEmber ? 1.8 : 0.9);
+        if (flake.y > surfaceY + 185 || flake.x < -70) {
+          flake.x = Math.random() * (worldWidth + 100);
+          flake.y = -12 - Math.random() * 40;
+        }
+      }
+    } else if (this.ashFlakes.length) {
+      this.ashFlakes.length = 0;
+    }
+
+    // Starfall: slow meteors falling from sky -> glowing ripple rings on surfaceY (some hiding a Celestial Crate)
+    if (weatherEvId === 'starfall') {
+      this._starfallSpawnCooldown = (this._starfallSpawnCooldown || 0) - deltaSec;
+      if (this._starfallSpawnCooldown <= 0 && this.starfallMeteors.length < 2) {
+        this._starfallSpawnCooldown = 2.6 + Math.random() * 2.2;
+        const targetX = Math.max(80, Math.min(worldWidth - 80, worldWidth * (0.14 + Math.random() * 0.72)));
+        const startY = Math.max(-40, surfaceY - (195 + Math.random() * 70));
+        const startX = targetX - (110 + Math.random() * 85) * (Math.random() < 0.5 ? 1 : -1);
+        const speed = 58 + Math.random() * 26;
+        const dist = Math.max(40, Math.hypot(targetX - startX, surfaceY - startY));
+        this.starfallMeteors.push({
+          x: startX,
+          y: startY,
+          targetX,
+          targetY: surfaceY,
+          vx: ((targetX - startX) / dist) * speed,
+          vy: ((surfaceY - startY) / dist) * speed,
+          tailLen: 36 + Math.random() * 18,
+          hue: Math.random() < 0.5 ? 'cyan' : 'gold',
+        });
+      }
+
+      for (let i = this.starfallMeteors.length - 1; i >= 0; i--) {
+        const m = this.starfallMeteors[i];
+        m.x += m.vx * deltaSec;
+        m.y += m.vy * deltaSec;
+        if (m.y >= m.targetY) {
+          const activeCrateRings = this.starfallRings.filter(r => r.hasCrate && !r.crateCollected).length;
+          const hasCrate = activeCrateRings < 1 && Math.random() < 0.28;
+          if (this.starfallRings.length >= 7) this.starfallRings.shift();
+          this.starfallRings.push({
+            x: m.x,
+            y: m.targetY + 2,
+            age: 0,
+            maxAge: hasCrate ? 16 : 9,
+            hasCrate,
+            crateCollected: false,
+            hue: m.hue,
+            seed: Math.random() * Math.PI * 2,
+          });
+          if (typeof this.onStarfallImpact === 'function') {
+            try { this.onStarfallImpact({ x: m.x, y: m.targetY, hasCrate }); } catch (_) {}
+          }
+          this.starfallMeteors.splice(i, 1);
+        }
+      }
+
+      for (let i = this.starfallRings.length - 1; i >= 0; i--) {
+        const r = this.starfallRings[i];
+        r.age += deltaSec;
+        if (r.age >= r.maxAge || r.crateCollected) {
+          this.starfallRings.splice(i, 1);
+        }
+      }
+    } else if (this.starfallMeteors.length || this.starfallRings.length) {
+      this.starfallMeteors.length = 0;
+      this.starfallRings.length = 0;
+    }
+  }
+
+  hitTestStarfallRing(worldX, worldY) {
+    if (!Number.isFinite(worldX) || !Number.isFinite(worldY) || !this.starfallRings.length) return null;
+    for (let i = this.starfallRings.length - 1; i >= 0; i--) {
+      const r = this.starfallRings[i];
+      if (!r.hasCrate || r.crateCollected) continue;
+      const dx = worldX - r.x;
+      const dy = (worldY - r.y) * 2.1;
+      if (dx * dx + dy * dy <= 34 * 34) {
+        return r;
+      }
+    }
+    return null;
+  }
+
+  claimStarfallRing(worldX, worldY) {
+    const ring = this.hitTestStarfallRing(worldX, worldY);
+    if (!ring) return null;
+    ring.crateCollected = true;
+    const celestial = CRATE_RANKS.find(c => c.id === 'crate_celestial') || CRATE_RANKS[4];
+    return { crate: { ...celestial }, x: ring.x, y: ring.y };
   }
 
   getGlobalEvent(now = Date.now() + (this.serverOffset || 0)) {
@@ -256,12 +650,14 @@ export class WorldCycle {
 
   getApexSpawnMultiplier() {
     const event = this.getGlobalEvent();
-    return event.active ? event.legendaryMultiplier : 1.0;
+    const localEv = this.getWeatherEvent();
+    return (event.active ? event.legendaryMultiplier : 1.0) * (localEv.active ? (localEv.legendaryMultiplier || 1.0) : 1.0);
   }
 
   getCrateDropMultiplier() {
     const event = this.getGlobalEvent();
-    return event.active ? event.crateMultiplier : 1.0;
+    const localEv = this.getWeatherEvent();
+    return (event.active ? event.crateMultiplier : 1.0) * (localEv.active ? (localEv.crateMultiplier || 1.0) : 1.0);
   }
 
   // Time of Day state: 'DAWN' (0-90s) | 'DAY' (90-360s) | 'DUSK' (360-450s) | 'NIGHT' (450-600s)
@@ -283,6 +679,12 @@ export class WorldCycle {
       const sec = event.timeRemainingSec % 60;
       return `${event.icon} ${event.name} (${min}m ${sec}s)`;
     }
+    const localEv = this.getWeatherEvent();
+    if (localEv.active) {
+      const min = Math.floor(localEv.timeRemainingSec / 60);
+      const sec = localEv.timeRemainingSec % 60;
+      return `${localEv.name} (${min}m ${sec}s)`;
+    }
     const t = this.getTimeOfDay();
     switch (t) {
       case 'DAWN': return '🌅 Dawn Twilight';
@@ -294,6 +696,8 @@ export class WorldCycle {
   }
 
   getWeatherLabel() {
+    const localEv = this.getWeatherEvent();
+    if (localEv.active) return localEv.name;
     const w = this.getWeather();
     switch (w) {
       case 'CLEAR': return '✨ Clear Waters';
@@ -304,6 +708,10 @@ export class WorldCycle {
   }
 
   getWeatherType() {
+    const localEv = this.getWeatherEvent();
+    if (localEv.active) {
+      return { icon: localEv.icon, label: localEv.badgeLabel || localEv.name, eventId: localEv.id };
+    }
     const w = this.getWeather();
     switch (w) {
       case 'CLEAR': return { icon: '✨', label: 'Clear' };
@@ -317,6 +725,10 @@ export class WorldCycle {
     const event = this.getGlobalEvent();
     if (event.active && event.sky) {
       return event.sky;
+    }
+    const localEv = this.getWeatherEvent();
+    if (localEv.active && localEv.sky) {
+      return localEv.sky;
     }
     const t = this.getTimeOfDay();
     const progress = this.timer;
@@ -499,30 +911,162 @@ export class WorldCycle {
       ctx.restore();
     }
 
-    // 4. Night Bioluminescent Plankton (High performance dual-arc glow, zero shadowBlur lag)
-    if (isNight) {
+    // 4. Night Bioluminescent Plankton (High performance dual-arc glow, boosted & vivid during Biolume Bloom)
+    const activeLocalEv = this.getWeatherEvent(this.currentSeaId);
+    const localEvId = activeLocalEv.active ? activeLocalEv.id : null;
+    if (isNight || localEvId === 'biolume_bloom') {
+      const isBloom = localEvId === 'biolume_bloom';
       ctx.save();
       for (let i = 0; i < this.bioPlankton.length; i++) {
         const mote = this.bioPlankton[i];
         const my = mote.y - cameraY;
         if (my > surfaceY - cameraY && my < screenHeight + 40) {
           const pulse = 0.4 + Math.sin(mote.pulseOffset) * 0.5;
-          const a = mote.alpha * pulse;
+          const a = Math.min(1, mote.alpha * pulse * (isBloom ? 1.45 : 1));
+          const rad = mote.size * (isBloom ? 2.9 : 2.2);
 
           // Outer soft glow halo
-          ctx.fillStyle = `rgba(56, 189, 248, ${a * 0.25})`;
+          ctx.fillStyle = isBloom
+            ? (i % 2 === 0 ? `rgba(45, 212, 191, ${a * 0.34})` : `rgba(56, 189, 248, ${a * 0.32})`)
+            : `rgba(56, 189, 248, ${a * 0.25})`;
           ctx.beginPath();
-          ctx.arc(mote.x, my, mote.size * 2.2, 0, Math.PI * 2);
+          ctx.arc(mote.x, my, rad, 0, Math.PI * 2);
           ctx.fill();
 
           // Bright inner core
-          ctx.fillStyle = `rgba(224, 242, 254, ${a * 0.9})`;
+          ctx.fillStyle = isBloom ? `rgba(204, 251, 241, ${Math.min(1, a * 0.95)})` : `rgba(224, 242, 254, ${a * 0.9})`;
           ctx.beginPath();
-          ctx.arc(mote.x, my, mote.size * 0.9, 0, Math.PI * 2);
+          ctx.arc(mote.x, my, mote.size * (isBloom ? 1.15 : 0.9), 0, Math.PI * 2);
           ctx.fill();
         }
       }
       ctx.restore();
+    }
+
+    // 5. Ashfall particles: drifting volcanic gray ash flakes with glowing embers beneath & between them
+    if (localEvId === 'ashfall' && this.ashFlakes.length) {
+      ctx.save();
+      // Pass 1: glowing embers visible beneath/between ash flakes
+      for (const flake of this.ashFlakes) {
+        if (!flake.isEmber) continue;
+        const fy = flake.y - cameraY;
+        if (fy < -20 || fy > screenHeight + 20) continue;
+        const flicker = 0.65 + 0.35 * Math.sin(flake.swayPhase * 1.9);
+        ctx.fillStyle = `rgba(249, 115, 22, ${(flake.alpha * 0.32 * flicker).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(flake.x, fy, flake.size * 2.1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = `rgba(254, 240, 138, ${(flake.alpha * 0.92 * flicker).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(flake.x, fy, flake.size * 0.72, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Pass 2: soft tumbling gray ash flakes across sky and surface haze
+      for (const flake of this.ashFlakes) {
+        if (flake.isEmber) continue;
+        const fy = flake.y - cameraY;
+        if (fy < -20 || fy > screenHeight + 20) continue;
+        ctx.save();
+        ctx.translate(flake.x, fy);
+        ctx.rotate(flake.rot);
+        ctx.fillStyle = flake.size > 2.8
+          ? `rgba(148, 163, 184, ${(flake.alpha * 0.78).toFixed(3)})`
+          : `rgba(203, 213, 225, ${(flake.alpha * 0.65).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, flake.size * 1.15, flake.size * 0.65, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    // 6. Starfall: slow meteors falling from sky & glowing impact ripple rings hiding occasional Celestial Crates
+    if (localEvId === 'starfall') {
+      if (this.starfallMeteors.length && cameraY < surfaceY + 60) {
+        ctx.save();
+        const horizonScreenY = surfaceY - cameraY;
+        for (const m of this.starfallMeteors) {
+          const mx = m.x;
+          const my = m.y - cameraY;
+          if (my > horizonScreenY + 8 || my < -80) continue;
+          const norm = Math.max(1, Math.hypot(m.vx, m.vy));
+          const tx = mx - (m.vx / norm) * m.tailLen;
+          const ty = my - (m.vy / norm) * m.tailLen;
+          if (typeof ctx.createLinearGradient === 'function') {
+            const grad = ctx.createLinearGradient(tx, ty, mx, my);
+            grad.addColorStop(0, m.hue === 'gold' ? 'rgba(253, 224, 71, 0)' : 'rgba(103, 232, 249, 0)');
+            grad.addColorStop(0.55, m.hue === 'gold' ? 'rgba(253, 224, 71, 0.45)' : 'rgba(165, 180, 252, 0.5)');
+            grad.addColorStop(1, 'rgba(255, 255, 255, 0.96)');
+            ctx.strokeStyle = grad;
+          } else {
+            ctx.strokeStyle = 'rgba(224, 242, 254, 0.85)';
+          }
+          ctx.lineWidth = 3.2;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(tx, ty);
+          ctx.lineTo(mx, my);
+          ctx.stroke();
+
+          ctx.fillStyle = m.hue === 'gold' ? 'rgba(253, 224, 71, 0.28)' : 'rgba(103, 232, 249, 0.28)';
+          ctx.beginPath();
+          ctx.arc(mx, my, 9, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(mx, my, 3.4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      if (this.starfallRings.length && Math.abs(surfaceY - cameraY) < screenHeight + 80) {
+        ctx.save();
+        for (const r of this.starfallRings) {
+          const ry = r.y - cameraY;
+          if (ry < -40 || ry > screenHeight + 40) continue;
+          const fadeIn = Math.min(1, r.age * 2.5);
+          const fadeOut = Math.max(0, Math.min(1, (r.maxAge - r.age) / 2.2));
+          const alpha = fadeIn * fadeOut;
+          const expand = Math.min(1, r.age / 2.4);
+          const rad = (r.hasCrate ? 22 : 16) + expand * 18 + Math.sin(this.timer * 2.4 + r.seed) * 3;
+          const strokeRgb = r.hasCrate ? '253, 224, 71' : (r.hue === 'gold' ? '196, 181, 253' : '103, 232, 249');
+          ctx.strokeStyle = `rgba(${strokeRgb}, ${(alpha * (r.hasCrate ? 0.86 : 0.62)).toFixed(3)})`;
+          ctx.lineWidth = r.hasCrate ? 2.1 : 1.5;
+          ctx.beginPath();
+          ctx.ellipse(r.x, ry, rad, rad * 0.34, 0, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.strokeStyle = `rgba(224, 242, 254, ${(alpha * 0.45).toFixed(3)})`;
+          ctx.lineWidth = 1.05;
+          ctx.beginPath();
+          ctx.ellipse(r.x, ry, rad * 0.62, rad * 0.21, 0, 0, Math.PI * 2);
+          ctx.stroke();
+
+          if (r.hasCrate && !r.crateCollected) {
+            const pulse = 0.65 + 0.35 * Math.sin(this.timer * 4.2 + r.seed);
+            ctx.fillStyle = `rgba(253, 224, 71, ${(alpha * 0.30 * pulse).toFixed(3)})`;
+            ctx.beginPath();
+            ctx.ellipse(r.x, ry, 14, 5.5, 0, 0, Math.PI * 2);
+            ctx.fill();
+            // Crisp four-point star glint hinting at the concealed Celestial Crate
+            ctx.fillStyle = `rgba(255, 251, 235, ${(alpha * 0.94 * pulse).toFixed(3)})`;
+            const s = 5.2 * pulse;
+            ctx.beginPath();
+            ctx.moveTo(r.x, ry - s * 1.4);
+            ctx.lineTo(r.x + s * 0.35, ry - s * 0.35);
+            ctx.lineTo(r.x + s * 1.4, ry);
+            ctx.lineTo(r.x + s * 0.35, ry + s * 0.35);
+            ctx.lineTo(r.x, ry + s * 1.4);
+            ctx.lineTo(r.x - s * 0.35, ry + s * 0.35);
+            ctx.lineTo(r.x - s * 1.4, ry);
+            ctx.lineTo(r.x - s * 0.35, ry - s * 0.35);
+            ctx.closePath();
+            ctx.fill();
+          }
+        }
+        ctx.restore();
+      }
     }
   }
 }

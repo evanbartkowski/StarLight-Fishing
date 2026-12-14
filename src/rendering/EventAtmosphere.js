@@ -270,7 +270,7 @@ export function drawEventAtmosphere(ctx, event, time, width, height, surfaceY, c
         ctx.arc(ex, ey, 1.5 + (i % 3) * 0.8, 0, Math.PI * 2);
         ctx.fill();
       }
-    } else {
+    } else if (event.id === 'abyssal_storm') {
       // Abyssal Storm: dramatic rolling tempest cloud canopy, periodic forked lightning + horizon glow,
       // wind-driven luminous rain sheets, storm surface spray, and electric water-crest glints.
       const stormPhase = (t * 0.34) % 1;
@@ -383,6 +383,202 @@ export function drawEventAtmosphere(ctx, event, time, width, height, surfaceY, c
         ctx.moveTo(0, y);
         ctx.bezierCurveTo(width * 0.3, y - 34, width * 0.65, y + 34, width, y - 16);
         ctx.stroke();
+      }
+    } else if (event.id === 'biolume_bloom') {
+      // Biolume Bloom: serene, luminous night water glow with rising dinoflagellate veils & pearl mist
+      const wash = ctx.createLinearGradient(0, Math.max(0, drawSurfaceY - 60), 0, height);
+      wash.addColorStop(0, 'rgba(14, 116, 144, 0)');
+      wash.addColorStop(0.28, 'rgba(20, 184, 166, 0.18)');
+      wash.addColorStop(0.7, 'rgba(34, 211, 238, 0.14)');
+      wash.addColorStop(1, 'rgba(8, 51, 68, 0.08)');
+      ctx.fillStyle = wash;
+      ctx.fillRect(0, 0, width, height);
+
+      if (drawSurfaceY > -40 && drawSurfaceY < height + 40) {
+        const surfGlow = ctx.createLinearGradient(0, drawSurfaceY - 22, 0, drawSurfaceY + 66);
+        surfGlow.addColorStop(0, 'rgba(94, 234, 212, 0)');
+        surfGlow.addColorStop(0.35, 'rgba(45, 212, 191, 0.28)');
+        surfGlow.addColorStop(0.65, 'rgba(56, 189, 248, 0.20)');
+        surfGlow.addColorStop(1, 'rgba(15, 23, 42, 0)');
+        ctx.fillStyle = surfGlow;
+        ctx.fillRect(0, drawSurfaceY - 22, width, 88);
+
+        for (let r = 0; r < 14; r++) {
+          const rx = ((r * 103 + Math.sin(t * 0.45 + r) * 26) % width + width) % width;
+          const ry = drawSurfaceY + 4 + (r % 5) * 6.5;
+          const alpha = 0.22 + 0.16 * (0.5 + 0.5 * Math.sin(t * 1.9 + r));
+          ctx.fillStyle = r % 2 === 0 ? `rgba(94, 234, 212, ${alpha.toFixed(3)})` : `rgba(125, 211, 252, ${alpha.toFixed(3)})`;
+          ctx.beginPath();
+          ctx.ellipse(rx, ry, 20 + (r % 4) * 11, 2.0, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Vertical luminous bioluminescent plankton curtains gently swaying underwater
+      const topWater = Math.max(0, drawSurfaceY);
+      if (topWater < height) {
+        for (let i = 0; i < 6; i++) {
+          const cx = ((i * 211 + Math.sin(t * 0.28 + i) * 32) % width + width) % width;
+          const beam = ctx.createLinearGradient(cx, topWater, cx, height);
+          beam.addColorStop(0, 'rgba(94, 234, 212, 0.22)');
+          beam.addColorStop(0.5, 'rgba(56, 189, 248, 0.11)');
+          beam.addColorStop(1, 'rgba(167, 139, 250, 0)');
+          ctx.strokeStyle = beam;
+          ctx.lineWidth = 18 + (i % 3) * 8;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(cx, topWater);
+          ctx.bezierCurveTo(cx - 24, (topWater + height) * 0.45, cx + 28, (topWater + height) * 0.72, cx - 8, height);
+          ctx.stroke();
+        }
+      }
+    } else if (event.id === 'ashfall') {
+      // Ashfall: smoky dirty volcanic haze veiling sky and surface light with warm caldera underglow
+      const wash = ctx.createLinearGradient(0, 0, 0, height);
+      wash.addColorStop(0, 'rgba(41, 37, 36, 0.36)');
+      wash.addColorStop(0.45, 'rgba(68, 64, 60, 0.28)');
+      wash.addColorStop(0.75, 'rgba(120, 53, 15, 0.14)');
+      wash.addColorStop(1, 'rgba(28, 25, 23, 0.12)');
+      ctx.fillStyle = wash;
+      ctx.fillRect(0, 0, width, height);
+
+      if (skyVisible) {
+        const horizonY = Math.min(height, Math.max(40, drawSurfaceY));
+        // Thick drifting volcanic ash smog clouds
+        for (let c = 0; c < 6; c++) {
+          const cx = (((c * 240 - t * (12 + (c % 2) * 5)) % (width + 280)) + (width + 280)) % (width + 280) - 140;
+          const cy = Math.max(24, horizonY - 46 - (c % 3) * 26);
+          const rx = 125 + (c % 3) * 32;
+          const ag = ctx.createRadialGradient(cx, cy, 10, cx, cy, rx);
+          ag.addColorStop(0, 'rgba(87, 83, 78, 0.56)');
+          ag.addColorStop(0.65, 'rgba(68, 64, 60, 0.30)');
+          ag.addColorStop(1, 'rgba(41, 37, 36, 0)');
+          ctx.fillStyle = ag;
+          ctx.beginPath();
+          ctx.ellipse(cx, cy, rx, 34, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        // Dirty soot band resting across the water & dimming surface lantern clarity
+        if (drawSurfaceY > -40 && drawSurfaceY < height + 40) {
+          const soot = ctx.createLinearGradient(0, drawSurfaceY - 48, 0, drawSurfaceY + 40);
+          soot.addColorStop(0, 'rgba(87, 83, 78, 0)');
+          soot.addColorStop(0.48, 'rgba(87, 83, 78, 0.34)');
+          soot.addColorStop(0.76, 'rgba(154, 52, 18, 0.18)');
+          soot.addColorStop(1, 'rgba(41, 37, 36, 0)');
+          ctx.fillStyle = soot;
+          ctx.fillRect(0, drawSurfaceY - 48, width, 88);
+
+          // Drifting smoky ash wisps across the surface horizon & muted ember water shimmer
+          for (let s = 0; s < 6; s++) {
+            const sx = (((s * 210 - t * (16 + s * 2)) % (width + 180)) + (width + 180)) % (width + 180) - 90;
+            const sy = drawSurfaceY - 12 - (s % 3) * 10 + Math.sin(t * 0.9 + s) * 3;
+            ctx.fillStyle = s % 2 === 0 ? 'rgba(120, 113, 108, 0.24)' : 'rgba(68, 64, 60, 0.28)';
+            ctx.beginPath();
+            ctx.ellipse(sx, sy, 68 + (s % 3) * 18, 10 + (s % 2) * 4, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          for (let e = 0; e < 8; e++) {
+            const ex = ((e * 155 + Math.sin(t * 0.6 + e) * 20) % width + width) % width;
+            const ey = drawSurfaceY + 6 + (e % 4) * 5;
+            const ea = 0.14 + 0.10 * Math.sin(t * 2.2 + e);
+            ctx.fillStyle = `rgba(234, 88, 12, ${ea.toFixed(3)})`;
+            ctx.beginPath();
+            ctx.ellipse(ex, ey, 14 + (e % 3) * 6, 1.8, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+    } else if (event.id === 'starfall') {
+      // Starfall: mystical indigo-violet starlit atmosphere & shimmering meteor wake glints on Astral Shimmerfall
+      const wash = ctx.createLinearGradient(0, 0, 0, height);
+      wash.addColorStop(0, 'rgba(15, 23, 66, 0.22)');
+      wash.addColorStop(0.55, 'rgba(49, 46, 129, 0.14)');
+      wash.addColorStop(1, 'rgba(17, 24, 39, 0.05)');
+      ctx.fillStyle = wash;
+      ctx.fillRect(0, 0, width, height);
+
+      if (skyVisible) {
+        for (let i = 0; i < 24; i++) {
+          const sx = ((i * 149 + 41) % width);
+          const sy = ((i * 67 + 19) % Math.max(48, skyBottom || height * 0.5));
+          const twinkle = 0.3 + 0.55 * (0.5 + 0.5 * Math.sin(t * 2.1 + i * 1.3));
+          ctx.fillStyle = i % 3 === 0 ? `rgba(254, 240, 138, ${twinkle.toFixed(3)})` : `rgba(224, 231, 255, ${twinkle.toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(sx, sy, 1.2 + (i % 3) * 0.55, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      if (drawSurfaceY > -30 && drawSurfaceY < height + 30) {
+        for (let r = 0; r < 10; r++) {
+          const rx = ((r * 137 + Math.sin(t * 0.4 + r) * 20) % width + width) % width;
+          const ry = drawSurfaceY + 5 + (r % 4) * 6;
+          const a = 0.18 + 0.14 * Math.sin(t * 1.8 + r);
+          ctx.fillStyle = r % 2 === 0 ? `rgba(196, 181, 253, ${a.toFixed(3)})` : `rgba(103, 232, 249, ${a.toFixed(3)})`;
+          ctx.beginPath();
+          ctx.ellipse(rx, ry, 24, 1.8, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    } else if (event.id === 'dead_calm') {
+      // Dead Calm: eerie muted silver-slate color drain, mirror stillness haze, & hushed tense atmosphere
+      const muteVeil = ctx.createLinearGradient(0, 0, 0, height);
+      muteVeil.addColorStop(0, 'rgba(71, 85, 105, 0.28)');
+      muteVeil.addColorStop(0.55, 'rgba(100, 116, 139, 0.22)');
+      muteVeil.addColorStop(1, 'rgba(30, 41, 59, 0.26)');
+      ctx.fillStyle = muteVeil;
+      ctx.fillRect(0, 0, width, height);
+
+      if (drawSurfaceY > -30 && drawSurfaceY < height + 30) {
+        // Motionless mirror reflection horizon sheen
+        const glass = ctx.createLinearGradient(0, drawSurfaceY - 24, 0, drawSurfaceY + 42);
+        glass.addColorStop(0, 'rgba(148, 163, 184, 0)');
+        glass.addColorStop(0.5, 'rgba(203, 213, 225, 0.24)');
+        glass.addColorStop(1, 'rgba(71, 85, 105, 0)');
+        ctx.fillStyle = glass;
+        ctx.fillRect(0, drawSurfaceY - 24, width, 66);
+
+        ctx.strokeStyle = 'rgba(226, 232, 240, 0.30)';
+        ctx.lineWidth = 1.0;
+        for (let r = 0; r < 9; r++) {
+          const rx = ((r * 163 + 29) % width);
+          const ry = drawSurfaceY + 4 + (r % 4) * 7;
+          ctx.beginPath();
+          ctx.moveTo(rx - 28, ry);
+          ctx.lineTo(rx + 28, ry);
+          ctx.stroke();
+        }
+      }
+    } else if (event.id === 'heat_haze') {
+      // Heat Haze: scorching noon glare, shimmering surface mirage ribbons, & warm atmospheric refraction
+      const solarWash = ctx.createLinearGradient(0, 0, 0, height);
+      solarWash.addColorStop(0, 'rgba(254, 240, 138, 0.18)');
+      solarWash.addColorStop(0.45, 'rgba(251, 191, 36, 0.14)');
+      solarWash.addColorStop(1, 'rgba(234, 88, 12, 0.04)');
+      ctx.fillStyle = solarWash;
+      ctx.fillRect(0, 0, width, height);
+
+      if (drawSurfaceY > -60 && drawSurfaceY < height + 60) {
+        // Mirage horizon distortion ribbons hovering above the water crest
+        for (let hBand = 0; hBand < 6; hBand++) {
+          const by = drawSurfaceY - 6 - hBand * 6;
+          if (by < 0 || by > height) continue;
+          const wobble = Math.sin(t * 4.4 + hBand * 1.3) * 14;
+          const mirageGrad = ctx.createLinearGradient(0, by - 3, 0, by + 3);
+          mirageGrad.addColorStop(0, 'rgba(254, 249, 195, 0)');
+          mirageGrad.addColorStop(0.5, `rgba(254, 240, 138, ${(0.22 - hBand * 0.025).toFixed(3)})`);
+          mirageGrad.addColorStop(1, 'rgba(251, 191, 36, 0)');
+          ctx.fillStyle = mirageGrad;
+          ctx.beginPath();
+          ctx.moveTo(0, by + Math.sin(t * 3.8 + hBand) * 2.2);
+          const segW = Math.max(48, width / 10);
+          for (let sx = 0; sx <= width + segW; sx += segW) {
+            ctx.lineTo(sx, by + Math.sin(sx * 0.022 + t * 5.2 + hBand * 1.7 + wobble * 0.05) * 2.4);
+          }
+          ctx.lineTo(width, by + 5);
+          ctx.lineTo(0, by + 5);
+          ctx.closePath();
+          ctx.fill();
+        }
       }
     }
   } finally {

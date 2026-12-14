@@ -122,7 +122,16 @@ const compactHudNumber = new Intl.NumberFormat('en-US', { notation: 'compact', m
 const formatHudNumber = value => value >= 100000 ? compactHudNumber.format(value) : value.toLocaleString('en-US');
 const cleanHudLabel = label => String(label).replace(/^[^\p{L}\p{N}]+/u, '');
 const timeArtwork = { DAWN: 'dawn', DAY: 'sun', DUSK: 'sunset', NIGHT: 'moon' };
-const weatherArtwork = { CLEAR: 'clear', FOG: 'fog', RAIN: 'rain' };
+const weatherArtwork = {
+  CLEAR: 'clear',
+  FOG: 'fog',
+  RAIN: 'rain',
+  biolume_bloom: 'biolume_bloom',
+  ashfall: 'ashfall',
+  starfall: 'starfall',
+  dead_calm: 'dead_calm',
+  heat_haze: 'heat_haze',
+};
 const fishingHints = {
   SURFACE_IDLE: 'Click or tap the water to aim and cast your line.',
   DESCENDING: 'Move the mouse or drag to steer. Click again, press Space, or use Reel Up to return.',
@@ -1159,13 +1168,19 @@ export class UIManager {
       hudEl.classList.toggle('hud-diving-mode', isDiving);
     }
 
-    const event = worldCycle.getGlobalEvent();
+    const globalEvent = worldCycle.getGlobalEvent();
+    const localEvent = worldCycle.getWeatherEvent ? worldCycle.getWeatherEvent(this.saveSystem.getCurrentSea()) : { active: false };
+    const event = globalEvent?.active ? globalEvent : localEvent;
+    const isGlobalEvent = Boolean(globalEvent?.active);
     const eventBanner = this._getEl('world-event-banner');
     if (eventBanner) {
       if (eventBanner.hidden !== !event.active) eventBanner.hidden = !event.active;
       if (event.active) {
         this._setIllustratedText('world-event-banner', event.id, `${event.name} ${String.fromCharCode(183)} ${event.description}`);
-        const title = `${event.name} (${Math.floor(event.timeRemainingSec / 60)}:${String(event.timeRemainingSec % 60).padStart(2, '0')} left) — ${event.description} Legends x${event.legendaryMultiplier} · Crates x${event.crateMultiplier} · Event-exclusive fish active!`;
+        const extra = isGlobalEvent
+          ? `Legends x${event.legendaryMultiplier} · Crates x${event.crateMultiplier} · Event-exclusive fish active!`
+          : `Realm & World Weather Event`;
+        const title = `${event.name} (${Math.floor(event.timeRemainingSec / 60)}:${String(event.timeRemainingSec % 60).padStart(2, '0')} left) — ${event.description} ${extra}`;
         if (eventBanner.title !== title) eventBanner.title = title;
         if (eventBanner.getAttribute('data-hud-tip') !== title) eventBanner.setAttribute('data-hud-tip', title);
       } else {
@@ -1220,7 +1235,7 @@ export class UIManager {
       NIGHT: 'Bioluminescent Night — Starlight darkness wakes nocturnal rarities, moonbeam koi & night constellations.',
     };
     const timeTip = event.active
-      ? `${event.name} (${Math.floor(event.timeRemainingSec / 60)}:${String(event.timeRemainingSec % 60).padStart(2, '0')} left) — ${event.description} Legends x${event.legendaryMultiplier}, Crates x${event.crateMultiplier}; event-exclusive fish awakened!`
+      ? `${event.name} (${Math.floor(event.timeRemainingSec / 60)}:${String(event.timeRemainingSec % 60).padStart(2, '0')} left) — ${event.description}${isGlobalEvent ? ` Legends x${event.legendaryMultiplier}, Crates x${event.crateMultiplier}; event-exclusive fish awakened!` : ''}`
       : (todDescriptions[tod] || 'Time of Day — Cycles across Dawn, Noon, Sunset & Night, shifting which fish appear.');
     const timeEl = this._getEl('hud-time-text');
     if (timeEl) {
@@ -1229,12 +1244,18 @@ export class UIManager {
     }
 
     const weatherKey = worldCycle.getWeather ? worldCycle.getWeather() : 'CLEAR';
+    const wt = worldCycle.getWeatherType ? worldCycle.getWeatherType() : { icon: '✨', label: 'Clear' };
     const weatherDescriptions = {
       CLEAR: 'Clear Waters — Crisp underwater clarity; favors sun-loving & clear-night rare species.',
       FOG: 'Gentle Sea Mist — Rolling mist lures mist-shrouded ambushers & elusive trench crawlers.',
       RAIN: 'Calming Rain — Raindrops stir the surface, boosting active biters & rain-loving rarities!',
+      biolume_bloom: 'Biolume Bloom (Night · Bioluminescent Expanse) — Water glows with living bioluminescence as lantern fish rise near the surface.',
+      ashfall: 'Ashfall (Hellfire Abyss) — Ash & embers veil the lamp; crust fish, vent weed, and rare magma species thrive.',
+      starfall: 'Starfall (Astral Shimmerfall) — Slow meteors cast glowing ripple rings onto the water; watch for hidden Celestial Crates!',
+      dead_calm: 'Dead Calm — Eerie windless silence stills the waves; fewer fish swim, while hazards, Legendaries, and Mythics prowl.',
+      heat_haze: 'Heat Haze (Sunlit Noon) — Mirage shimmers warp depth bands as shallow fish retreat into deeper cooler waters.',
     };
-    const weatherTip = weatherDescriptions[weatherKey] || weatherDescriptions.CLEAR;
+    const weatherTip = weatherDescriptions[wt.eventId || weatherKey] || weatherDescriptions.CLEAR;
     // Update weather type badge next to the bucket in the top GUI: only show when up on the boat
     const weatherBadgeEl = this._getEl('hud-weather-badge');
     if (weatherBadgeEl) {
@@ -1242,16 +1263,16 @@ export class UIManager {
         this._setDisplay('hud-weather-badge', 'none');
       } else {
         this._setDisplay('hud-weather-badge', 'inline-flex');
-        const wt = worldCycle.getWeatherType ? worldCycle.getWeatherType() : { icon: '✨', label: 'Clear' };
-        this._setIllustratedText('hud-weather-badge-icon', weatherArtwork[worldCycle.getWeather()], '');
+        const badgeIconKey = weatherArtwork[wt.eventId || weatherKey] || weatherArtwork.CLEAR;
+        this._setIllustratedText('hud-weather-badge-icon', badgeIconKey, '');
         this._setText('hud-weather-badge-type', wt.label);
         if (weatherBadgeEl.title !== weatherTip) weatherBadgeEl.title = weatherTip;
         if (weatherBadgeEl.getAttribute('data-hud-tip') !== weatherTip) weatherBadgeEl.setAttribute('data-hud-tip', weatherTip);
       }
     }
 
-    // Update audio rain state based on weather
-    soundManager.setWeatherAudio(worldCycle.getWeather());
+    // Update audio weather & event sound mood
+    soundManager.setWeatherAudio(worldCycle.getWeather(), event.active ? event.id : null);
 
     // Update trap count in HUD (only visible if traps have been purchased!)
     if (this.trapSystem) {
@@ -1364,6 +1385,9 @@ export class UIManager {
       const depthM = Math.min(hook.depthMeters, hook.maxDepthMeters);
 
       const depthEl = this._getEl('hud-depth');
+      const depthContainer = this._getEl('hud-depth-container');
+      const isHeatHazeActive = !worldCycle.getGlobalEvent?.()?.active && worldCycle.getWeatherEvent?.(this.saveSystem.getCurrentSea())?.id === 'heat_haze';
+      if (depthContainer) depthContainer.classList.toggle('hud-heat-warp', Boolean(isHeatHazeActive));
       if (depthEl) {
         const subZ = getDepthSubZone(depthM, this.saveSystem.getCurrentSea());
         const dText = `${depthM.toFixed(1)}m`;

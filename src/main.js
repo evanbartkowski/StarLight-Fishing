@@ -400,7 +400,21 @@ uiManager.onManualReel = () => {
 
 // Initialize world cycle from persistent save
 if (worldCycle && typeof worldCycle.deserialize === 'function') {
-  worldCycle.deserialize({ timer: save.data.worldTime, weather: save.data.currentWeather });
+  worldCycle.setRealm?.(save.getCurrentSea());
+  worldCycle.deserialize({
+    timer: save.data.worldTime,
+    weather: save.data.currentWeather,
+    weatherEvent: save.data.weatherEvent,
+    weatherEventRemainingSec: save.data.weatherEventRemainingSec,
+  });
+}
+if (worldCycle) {
+  worldCycle.onStarfallImpact = ({ hasCrate }) => {
+    if (soundManager.currentMusicMode === 'menu' || soundManager.isSanctuaryActive || soundManager.isEndgameActive) return;
+    if (cameraY < oceanWorld.surfaceY + 60) {
+      soundManager.playStarfallSplash?.(hasCrate);
+    }
+  };
 }
 
 // Apply saved audio settings
@@ -529,7 +543,26 @@ function handlePointerDown(e) {
       return;
     }
 
-    // 1. Check if user clicked a floating drift item (bottle / driftwood)
+    // 1. Check Starfall Celestial Crate ripple rings and floating drift items (bottle / driftwood)
+    if (worldCycle?.claimStarfallRing) {
+      const starfallClaim = worldCycle.claimStarfallRing(mousePos.x, mousePos.y + cameraY);
+      if (starfallClaim?.crate) {
+        isMouseDown = false;
+        pointerDownState = null;
+        const added = save.addItemToInventory({
+          ...starfallClaim.crate,
+          category: 'crate',
+          isCrate: true,
+          unboxed: false,
+        });
+        soundManager.playDivineChime();
+        particles.emitSparkles(starfallClaim.x, starfallClaim.y - 6, 20, '#fde047');
+        particles.addFloatingText(`✨ +1 ${starfallClaim.crate.name}!`, starfallClaim.x, starfallClaim.y - 26, '#fef08a', 16);
+        uiManager.showToast(`☄️ Starfall Treasure! Found ${added?.name || starfallClaim.crate.name} in the glowing ripple ring — open it in your Bucket!`);
+        return;
+      }
+    }
+
     if (oceanWorld.driftItems) {
       const picked = oceanWorld.driftItems.checkPickup(mousePos.x, mousePos.y + cameraY);
       if (picked) {
@@ -1337,6 +1370,8 @@ const update = (rawDt) => {
         const cycleState = worldCycle.serialize();
         save.data.worldTime = cycleState.timer;
         save.data.currentWeather = cycleState.weather;
+        save.data.weatherEvent = cycleState.weatherEvent || null;
+        save.data.weatherEventRemainingSec = cycleState.weatherEventRemainingSec || 0;
         save.save();
       }
 
