@@ -57,7 +57,21 @@ see [STRIPE_REVIEW.md](STRIPE_REVIEW.md) for payment readiness.
 
 ## Release
 
-Deploy Hosting plus `aquariumAction`, `gemShopOffers` and `claimGemShopRewards`.
-The aquarium function supplies rounded collections, and the shop functions expose
-the verified pass-receipt type used by the new purchase welcome. Verify both public
-origins against the built assets after deployment.
+Code release `801fbdf` was pushed to `origin/main` and deployed successfully on
+December 14, 2026. Hosting, Firestore rules and five Node 22 functions were released:
+`aquariumAction`, `gemShopOffers`, `claimGemShopRewards`, `createGemCheckoutSession`
+and `stripeWebhook`. The aquarium function supplies rounded collections; the shop
+functions expose the verified pass-receipt type used by the purchase welcome.
+
+At 12:55 p.m. Eastern, both `https://starlightfishing.com` and
+`https://starlight-fishing.web.app` returned HTTP 200 and exact SHA-256 matches for
+all five entry assets, including main JavaScript, world/art modules and CSS.
+Main asset: `main-CWDC2G5i.js`, SHA-256
+`044cae045d08631e4861d9c07b5d292d7029428a143f1edcfd807654585d47d6`.
+
+Fresh live browser checks on both origins passed the blessing hero, six detailed
+crate cards, hover light/lid effects, mobile odds-dialog bounds and no document
+overflow at 1280px/390px, with no page exceptions. Deployed payment probes passed:
+signed harmless event 200, tampered signature 400, webhook GET 405 and guest
+checkout 401. The public catalog still reports checkout disabled, Managed Payments
+enabled and exclusive tax. Two isolated payment security-rule emulator tests pass.
