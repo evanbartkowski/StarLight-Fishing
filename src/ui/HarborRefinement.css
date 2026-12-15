@@ -72,14 +72,12 @@ html[data-reduced-motion='true'] .daily-calendar .daily-reward-day.current,html[
 .shop-main-tabs button.has-active-blessings .shop-tab-count { background:#351f59; color:#f5d0fe; border-color:#c084fc88; box-shadow:0 0 10px #c084fc44; }
 .shop-tab-panel[hidden] { display:none!important; }
 
-.shop-rec-controls { display:flex; justify-content:flex-end; margin:0 0 8px; }
-.shop-rec-toggle { display:inline-flex; align-items:center; gap:7px; padding:4px 10px; border-radius:999px; border:1px solid rgba(111,152,175,.28); background:rgba(13,30,45,.72); color:#a7c3d4; font:500 11.5px/1.2 Outfit,system-ui,sans-serif; cursor:pointer; user-select:none; transition:border-color .15s,color .15s,background .15s; }
-.shop-rec-toggle:hover { border-color:rgba(229,198,130,.45); color:#e7eff3; background:rgba(20,45,66,.85); }
-.shop-rec-toggle input { width:14px; height:14px; margin:0; accent-color:#e5c682; cursor:pointer; }
-.progression-shop .shop-recommendation { display:flex; align-items:center; justify-content:space-between; gap:14px; border:1px solid #547e78; border-radius:13px; background:linear-gradient(125deg,#1b3d47,#14283b); padding:13px 16px; margin:0 0 16px; }
-.progression-shop .shop-recommendation h3 { color:var(--shop-gold); font-size:16px; margin:0; }
-.progression-shop .shop-recommendation small { text-transform:uppercase; letter-spacing:.08em; font-size:10px; color:#9cc9c6; }
-.progression-shop .shop-recommendation p { margin:2px 0 0; font-size:12px; color:#c5dce3; }
+.progression-shop .shop-recommendation { position:relative; border:1px solid #54837d; border-radius:14px; background:radial-gradient(ellipse at 12% 20%,#38bdf818,transparent 55%),linear-gradient(125deg,#193b47,#122539); box-shadow:inset 0 1px 0 #fff4d416,0 8px 20px #030a1638; padding:13px 16px; margin:0 0 16px; transition:border-color .2s,box-shadow .2s; }
+.progression-shop .shop-recommendation.is-ready { border-color:#d8be8580; box-shadow:inset 0 1px 0 #fff4d424,0 8px 22px #030a1644,0 0 16px #e5c6821c; }
+.progression-shop .shop-recommendation:hover { border-color:#78a8b2; }
+.progression-shop .shop-recommendation h3 { color:#f3e4be; font-size:17px; margin:0; }
+.progression-shop .shop-recommendation small { text-transform:uppercase; letter-spacing:.09em; font-size:10px; color:#9cc9c6; }
+.progression-shop .shop-recommendation p { margin:0; font-size:12px; color:#c2dae2; }
 
 .blessings-sanctuary { display:flex; flex-direction:column; gap:16px; margin:14px 0 18px; }
 .blessings-hero { position:relative; overflow:hidden; display:flex; align-items:center; justify-content:space-between; gap:16px; padding:18px 20px; border-radius:15px; border:1px solid #8bb8d652; background:radial-gradient(ellipse at 12% 18%,#38bdf826,transparent 52%),radial-gradient(ellipse at 86% 85%,#c084fc24,transparent 56%),linear-gradient(135deg,#10253c,#0b192c 62%,#1c1939); box-shadow:0 12px 28px #030a1455; }

@@ -178,8 +178,10 @@ test('Legacies of the Seven Seas prices are doubled while preserving order and S
   assert.match(defaultHtml, /data-shop-tab="blessings"[^>]*aria-selected="false"/);
   assert.match(defaultHtml, /<div class="shop-tab-panel" data-shop-panel="upgrades"\s*>/);
   assert.match(defaultHtml, /<div class="shop-tab-panel" data-shop-panel="blessings"\s+hidden>/);
-  assert.match(defaultHtml, /id="shop-toggle-recommendation"[^>]*checked/);
-  assert.match(defaultHtml, /class="shop-recommendation"/);
+  assert.doesNotMatch(defaultHtml, /id="shop-toggle-recommendation"/);
+  assert.match(defaultHtml, /class="shop-recommendation(?:\s|")/);
+  assert.match(defaultHtml, /class="shop-rec-title-row"/);
+  assert.match(defaultHtml, /class="shop-rec-price"/);
   assert.match(defaultHtml, /class="shop-card-fx"/);
   assert.match(defaultHtml, /data-upg-motion="(?:drift|sweep|orbit|pulse)"/);
 
@@ -189,8 +191,8 @@ test('Legacies of the Seven Seas prices are doubled while preserving order and S
   reloadedPref.load();
   assert.equal(reloadedPref.getShowShopRecommendation(), false);
   const hiddenRecHtml = renderProgressionShop(reloadedPref);
-  assert.match(hiddenRecHtml, /id="shop-toggle-recommendation"/);
-  assert.doesNotMatch(hiddenRecHtml, /class="shop-recommendation"/);
+  assert.doesNotMatch(hiddenRecHtml, /id="shop-toggle-recommendation"/);
+  assert.doesNotMatch(hiddenRecHtml, /class="shop-recommendation(?:\s|")/);
 
   const blessingsHtml = renderProgressionShop(save, { activeTab: 'blessings' });
   assert.match(blessingsHtml, /data-shop-tab="blessings"[^>]*aria-selected="true"/);

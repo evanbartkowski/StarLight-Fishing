@@ -1862,11 +1862,6 @@ export class UIManager {
       card?.scrollIntoView({block:'center', behavior:globalThis.__starlightSettings?.reducedMotion?'instant':'smooth'}); card?.focus({preventScroll:true});
     });
 
-    document.getElementById('shop-toggle-recommendation')?.addEventListener('change', (e) => {
-      save.setShowShopRecommendation?.(e.target.checked);
-      this.openShop(this.shopActiveTab || 'upgrades', { preserveTab: true });
-    });
-
     document.getElementById('shop-gems')?.addEventListener('click', () => save.gemShop?.open());
 
     document.getElementById('btn-shop-view-aquarium')?.addEventListener('click', () => {
@@ -4076,7 +4071,11 @@ export class UIManager {
     });
 
     let stopCrewCollection = () => {};
-    const cleanupCrewCollection = () => { stopCrewCollection(); stopCrewCollection = () => {}; };
+    const cleanupCrewCollection = () => {
+      this.mysteryCompanion?.cleanupCrew?.();
+      stopCrewCollection();
+      stopCrewCollection = () => {};
+    };
 
     logbookTabBtn?.addEventListener('click', () => {
       cleanupCrewCollection();
@@ -4093,7 +4092,17 @@ export class UIManager {
     const bindCrewEvents = () => {
       cleanupCrewCollection();
       this.mysteryCompanion?.bindCrew();
-      stopCrewCollection = bindCrewCompanionCollection(this, document.getElementById('journal-tab-content'));
+      const crewTabRoot = document.getElementById('journal-tab-content');
+      stopCrewCollection = bindCrewCompanionCollection(this, crewTabRoot, () => {
+        if (!crewTabRoot?.isConnected || !document.getElementById('tab-crew')?.classList.contains('active')) return;
+        const panel = crewTabRoot.querySelector('.crew-panel');
+        if (panel) panel.setAttribute('style', this.mysteryCompanion?.crewTheme() || '');
+        const existingCard = crewTabRoot.querySelector('.bond-crew');
+        if (existingCard && this.mysteryCompanion) {
+          existingCard.outerHTML = this.mysteryCompanion.crewHTML(renderCrewCompanionCollection(save, this.mysteryCompanion));
+          this.mysteryCompanion.bindCrew();
+        }
+      });
       document.querySelectorAll('[data-equip-pet]').forEach(button => button.addEventListener('click', () => {
         const id = button.dataset.equipPet;
         save.setPetEquipped(id, !save.isPetEquipped(id));
@@ -6337,6 +6346,12 @@ export class UIManager {
       this.saveSystem.save();
       accountManager.syncCloudSave();
       this.showToast(e.target.checked ? '✨ Spinning rainbow lights enabled on Legendary & Mythic fish.' : '🌙 Spinning rainbow lights turned off for Legendary & Mythic fish.');
+    });
+
+    document.getElementById('setting-shop-recommendation')?.addEventListener('change', (e) => {
+      this.saveSystem.setShowShopRecommendation(e.target.checked);
+      accountManager.syncCloudSave();
+      this.showToast(e.target.checked ? '🧭 Recommended Next upgrade shown in Starlight Shop.' : '🧭 Recommended Next hidden in Starlight Shop.');
     });
 
     document.getElementById('music-vol').addEventListener('input', (e) => {

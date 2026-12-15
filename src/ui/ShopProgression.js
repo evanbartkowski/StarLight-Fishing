@@ -49,8 +49,23 @@ export function shopRecommendation(data) {
   const {available,locked}=shopInventory(data);
   const entry=available.find(e=>e.id==='lineLength')||available[0]||locked[0];
   if(!entry)return null;
-  return {id:entry.id,title:entry.id==='lineLength'?`Reach ${entry.nextTier.depth}m`:`Next: ${entry.name}`,
-    detail:!entry.unlocked?`Unlocks at Lv. ${entry.nextTier.reqLevel} · Catch fish to earn XP.`:(data.coins>=entry.nextTier.cost?`Ready for ${entry.nextTier.cost.toLocaleString()} Gold.`:`Save ${entry.nextTier.cost.toLocaleString()} Gold · ${Math.max(0,entry.nextTier.cost-(data.coins||0)).toLocaleString()} to go. Sell catches to earn it.`)};
+  const cost=entry.nextTier.cost||0;
+  const remaining=Math.max(0,cost-(data.coins||0));
+  const affordable=entry.unlocked&&remaining===0;
+  const note=!entry.unlocked
+    ?`Unlocks at Angler Lv. ${entry.nextTier.reqLevel} · Catch fish to earn XP`
+    :(affordable?'Ready to upgrade now':`${remaining.toLocaleString()} more needed · Sell catches to earn it`);
+  return {
+    id:entry.id,
+    title:entry.id==='lineLength'?`Reach ${entry.nextTier.depth}m`:entry.name,
+    cost,
+    reqLevel:entry.nextTier.reqLevel,
+    unlocked:entry.unlocked,
+    affordable,
+    remaining,
+    note,
+    detail:!entry.unlocked?`Unlocks at Lv. ${entry.nextTier.reqLevel} · Catch fish to earn XP.`:(data.coins>=cost?`Ready for ${cost.toLocaleString()} Gold.`:`Save ${cost.toLocaleString()} Gold · ${remaining.toLocaleString()} to go. Sell catches to earn it.`),
+  };
 }
 
 export function renderProgressionShop(save, { activeTab = 'upgrades' } = {}) {
@@ -81,8 +96,7 @@ export function renderProgressionShop(save, { activeTab = 'upgrades' } = {}) {
       <button type="button" role="tab" data-shop-tab="blessings" aria-selected="${tab==='blessings'}" aria-pressed="${tab==='blessings'}" class="${activeBlessings.length?'has-active-blessings':''}"><span class="shop-tab-label">Temporary Blessings</span><span class="shop-tab-count">${activeBlessings.length?`${activeBlessings.length} Active`:(rotation?.offers?.length||0)}</span></button>
     </nav></div>
     <div class="shop-tab-panel" data-shop-panel="upgrades" ${tab==='upgrades'?'':'hidden'}>
-      ${recommendation?`<div class="shop-rec-controls"><label class="shop-rec-toggle"><input type="checkbox" id="shop-toggle-recommendation" ${showRec?'checked':''}/><span>Show Recommended Next</span></label></div>`:''}
-      ${recommendation&&showRec?`<div class="shop-recommendation"><div class="shop-recommendation-copy"><small>Recommended next</small><h3>${recommendation.title}</h3><p>${recommendation.detail.replace(/\bGold\b/g,simpleIcon('coin'))}</p></div><button class="btn btn-secondary btn-sm" id="shop-show-recommendation" data-target="${recommendation.id}">View upgrade</button></div>`:''}
+      ${recommendation&&showRec?`<div class="shop-recommendation ${recommendation.unlocked&&recommendation.affordable?'is-ready':''}"><div class="shop-rec-badge" aria-hidden="true">✧</div><div class="shop-recommendation-copy"><small>Recommended Next</small><div class="shop-rec-title-row"><h3>${recommendation.title}</h3>${recommendation.unlocked?`<span class="shop-rec-price">${simpleIcon('coin')}<strong>${recommendation.cost.toLocaleString()}</strong></span>`:`<span class="shop-rec-lock">Lv. ${recommendation.reqLevel}</span>`}</div><p>${recommendation.note}</p></div><button class="btn btn-secondary btn-sm" id="shop-show-recommendation" data-target="${recommendation.id}">View upgrade</button></div>`:''}
       <div class="shop-upgrades" data-shop-available><h2 class="shop-section-heading">Upgrades <span>${stock.available.length}</span></h2>${stock.available.length?grouped(stock.available):`<p class="shop-empty">${stock.locked.length?`Your next equipment unlocks at Lv. ${stock.locked[0].nextTier.reqLevel}. Catch fish to earn XP and sell your haul.`:'The finest tackle is yours. New legends await below.'}</p>`}</div>
       ${renderEndgameShop(save)}
       ${stock.locked.length?`<details class="shop-future" data-shop-locked><summary>Future equipment <span>${stock.locked.length} · next at Lv. ${stock.locked[0].nextTier.reqLevel}</span></summary>${grouped(stock.locked)}</details>`:''}

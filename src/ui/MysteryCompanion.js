@@ -9,12 +9,17 @@ import {companionAppearance} from '../rendering/CompanionEvolutionArt.js';
 import {simpleIcon} from './SimpleIcons.js';
 import { premiumLook, drawCompanionRegalia } from '../rendering/GemShopArt.js';
 import {equippedCompanion} from '../../functions/shared/EmporiumCompanions.js';
-import {drawEmporiumCompanion,emporiumCompanionPose} from '../rendering/EmporiumCompanionArt.js';
+import {drawEmporiumCompanion,emporiumCompanionPose,companionArtwork} from '../rendering/EmporiumCompanionArt.js';
+import {startShopScene} from '../rendering/GemShopArt.js';
 
 const escape = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 const starfield = () => `<div class="bond-atmosphere" aria-hidden="true">${Array.from({length:18},(_,i)=>`<i style="--i:${i};--x:${(i*37+11)%100}%;--y:${(i*23+7)%100}%"></i>`).join('')}</div>`;
 const eggText = 'Inside the sealed box rests a mysterious egg. Keep it close as you explore the seas. Your lifelong companion will awaken when you reach Level 35.';
-export const rarityBadge = rarity => { const r = COMPANION_RARITIES[rarity]; return `<span class="bond-rarity" style="--bond-rarity:${r.color}">${r.name}</span>`; };
+export const rarityBadge = rarity => {
+  const key = rarity === 'mythic' ? 'mythical' : rarity;
+  const r = COMPANION_RARITIES[key] || COMPANION_RARITIES.mythical || { color: '#ff9fc9', name: 'Mythic' };
+  return `<span class="bond-rarity" style="--bond-rarity:${r.color}">${r.name}</span>`;
+};
 
 export class MysteryCompanion {
   constructor(service, ui, world, sound) {
@@ -264,17 +269,48 @@ export class MysteryCompanion {
     return `<div class="bond-odds-rates">${Object.values(COMPANION_RARITIES).map(r => `<span style="color:${r.color}">${r.name} <b>${r.weight / 100}%</b></span>`).join('')}</div><p class="bond-fine">Each appearance within a rarity is equally likely. All 30 appearances can become your companion. Variants share their species' passive. Every new egg also has an independent 1 in 512 chance of a permanent Shiny appearance.</p><div class="bond-catalog">${Object.entries(COMPANION_SPECIES).map(([id, pet]) => `<article>${companionSVG(COMPANION_VARIANTS.find(v => v.speciesId === id).id, false)}<strong>${pet.name}</strong>${rarityBadge(pet.rarity)}<small>${pet.benefit}</small><span>${COMPANION_VARIANTS.filter(v => v.speciesId === id).map(v => `<i title="${escape(v.name)}" style="background:${v.body}"></i>`).join('')}</span></article>`).join('')}</div>`;
   }
   crewTheme(){
+    const bundle = equippedCompanion(this.service.save.data);
+    if (bundle) {
+      return `--bond-primary:${bundle.colors?.[0] || '#90c8dc'};--bond-secondary:${bundle.colors?.[1] || bundle.colors?.[2] || '#7c96d8'}`;
+    }
     const state=this.service.state,v=companionVariant(state?.variantId);
     const look=v?companionAppearance(v,state):{body:'#7497b5',accent:'#a298c4'};
     return `--bond-primary:${look.body};--bond-secondary:${look.accent}`;
   }
   crewHTML(switchButton = '') {
+    const activeBundle = equippedCompanion(this.service.save.data);
     const state = this.service.state, v = companionVariant(state?.variantId), pet = v && COMPANION_SPECIES[v.speciesId];
     const level = this.service.save.data.level;
+    if (activeBundle) {
+      const rarity = activeBundle.rarity === 'mythic' ? 'mythical' : (activeBundle.rarity || 'mythical');
+      const magic = ['epic', 'legendary', 'mythical'].includes(rarity);
+      const portrait = `<div class="bond-crew-bundle-stage" data-companion-bundle="${escape(activeBundle.id)}" data-collection-id="${escape(activeBundle.collectionId)}">
+        <canvas class="bond-crew-bundle-canvas" id="bond-crew-bundle-canvas" aria-label="${escape(activeBundle.name)}"></canvas>
+        <div class="bond-crew-bundle-fallback">${companionArtwork(activeBundle.id)}</div>
+      </div>`;
+      const abilityBlock = v
+        ? `<div class="bond-ability"><strong>Active Passive: ${pet.ability}</strong><span>${companionBenefit(state)}</span><small>${escape(activeBundle.name)} sails beside your vessel while ${escape(state.name || pet.name)}'s earned passive remains active.</small></div>`
+        : `<div class="bond-ability"><strong>Exotic Bundle Companion</strong><span>Sails beside your vessel across every realm (${escape(activeBundle.movement || 'glide')} motion)</span><small>Reach Level 35 to hatch a Mystery Egg whose passive pairs alongside any equipped Companion Beast.</small></div>`;
+      const eggFollowup = !v
+        ? (level >= 25
+            ? `<button type="button" class="btn btn-primary" id="bond-inspect">Inspect your mystery</button>`
+            : `<span class="bond-milestone">Mystery Egg arrives at Level 25 &middot; ${Math.max(0, 25 - level)} levels to go</span>`)
+        : `${!state.revealed ? '<button type="button" class="btn btn-primary" id="bond-inspect">Meet your companion</button>' : ''}${this.life.crewHTML(state)}`;
+      return `<section class="bond-crew" style="${this.crewTheme()}" data-equipped-companion="${escape(activeBundle.id)}" data-stage="${state?.growthStage||0}" data-rarity="${rarity}" data-shiny="false" aria-label="Companion Beast">
+        ${magic ? '<div class="bond-crew-aura" aria-hidden="true"><i></i><i></i><i></i><i></i></div>' : ''}
+        <header class="bond-crew-heading"><div class="bond-title"><h2>Companion Beast</h2>${switchButton}</div><div class="bond-corner">${rarityBadge(rarity)}<span class="bond-active-pill">Equipped</span></div></header>
+        <div class="bond-crew-main"><div class="bond-crew-art">${portrait}</div><div class="bond-crew-identity">
+          <div class="bond-name-heading"><h3>${escape(activeBundle.name)}</h3></div>
+          <p class="bond-crew-species">${escape(activeBundle.collectionName)} &middot; ${escape(activeBundle.title)}</p><p>${escape(activeBundle.story)}</p>
+        </div></div>
+        ${abilityBlock}
+        ${eggFollowup}
+        <p class="bond-error" id="bond-preference-status" role="status">${escape(this.service.error)}</p><details class="bond-odds"><summary>Companion field guide &amp; drop rates</summary>${this.catalogHTML()}</details></section>`;
+    }
     const rarity = v?.rarity || 'sealed';
     const magic = ['epic', 'legendary', 'mythical'].includes(rarity);
     const portrait = v ? companionSVG(v.id, true, 'full', state) : this.service.phase === 'box' ? mysteryBoxSVG() : mysteryEggSVG();
-    return `<section class="bond-crew" style="${this.crewTheme()}" data-stage="${state?.growthStage||0}" data-rarity="${rarity}" data-shiny="${!!state?.shiny}" aria-label="Companion Beast">
+    return `<section class="bond-crew" style="${this.crewTheme()}" data-equipped-companion="bonded" data-stage="${state?.growthStage||0}" data-rarity="${rarity}" data-shiny="${!!state?.shiny}" aria-label="Companion Beast">
       ${magic ? '<div class="bond-crew-aura" aria-hidden="true"><i></i><i></i><i></i><i></i></div>' : ''}
       <header class="bond-crew-heading"><div class="bond-title"><h2>Companion Beast</h2>${switchButton}</div>${v ? `<div class="bond-corner">${rarityBadge(rarity)}<button type="button" class="btn btn-secondary" id="bond-visibility" aria-pressed="${state.visible}">${state.visible ? 'Hide companion' : 'Show companion'}</button></div>` : '<span class="bond-awaiting">Awaiting first light</span>'}</header>
       ${this.previewNotice()}
@@ -288,7 +324,24 @@ export class MysteryCompanion {
       <p class="bond-error" id="bond-preference-status" role="status">${escape(this.service.error)}</p><details class="bond-odds"><summary>Companion field guide &amp; drop rates</summary>${this.catalogHTML()}</details></section>`;
   }
 
+  cleanupCrew() {
+    this._stopCrewBundlePreview?.();
+    this._stopCrewBundlePreview = null;
+  }
+
   bindCrew() {
+    this.cleanupCrew();
+    const bundleStage = document.querySelector('.bond-crew-bundle-stage');
+    const bundleCanvas = document.getElementById('bond-crew-bundle-canvas');
+    if (bundleStage && bundleCanvas && bundleStage.dataset.companionBundle) {
+      this._stopCrewBundlePreview = startShopScene(bundleCanvas, [bundleStage.dataset.companionBundle], {
+        collectionId: bundleStage.dataset.collectionId || undefined,
+        maxFps: 30,
+        preview: { mode: 'companion', night: true },
+      });
+      const fallback = bundleStage.querySelector('.bond-crew-bundle-fallback');
+      if (fallback) fallback.hidden = true;
+    }
     this.life.bindCrew();
     const editor=document.getElementById('bond-name-form'),pencil=document.getElementById('bond-edit-name');
     const editName=open=>{if(!editor||!pencil)return;editor.hidden=!open;pencil.setAttribute('aria-expanded',String(open));if(open)document.getElementById('bond-name').focus();else pencil.focus();};

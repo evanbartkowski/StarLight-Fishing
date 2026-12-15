@@ -114,10 +114,9 @@ function collectionPanel(entries) {
 }
 
 export function bindCrewCompanionCollection(ui, root = document, onChanged = null) {
-  const button = root?.querySelector?.('.bond-switch');
-  if (!button) return () => {};
+  if (!root?.addEventListener) return () => {};
   let picker = null;
-  const show = () => {
+  const show = (trigger = null) => {
     if (picker) return;
     const save = ui.saveSystem;
     const entries = ownedCompanionBeasts(save, ui.mysteryCompanion);
@@ -135,19 +134,27 @@ export function bindCrewCompanionCollection(ui, root = document, onChanged = nul
       picker = null;
       stop();
       dialog.remove();
-      if (button.isConnected) button.focus();
+      const focusTarget = (trigger?.isConnected && trigger) || root.querySelector?.('.bond-switch');
+      if (focusTarget?.isConnected) focusTarget.focus();
     };
     dialog.addEventListener('close',dismiss,{once:true});
     dialog.addEventListener('keydown',event=>event.stopPropagation());
     dialog.querySelector('.bond-dismiss').onclick=()=>dialog.close();
-    button.classList.remove('has-new');
-    button.setAttribute('aria-label','Switch companion');
+    const button = root.querySelector?.('.bond-switch');
+    if (button) {
+      button.classList.remove('has-new');
+      button.setAttribute('aria-label','Switch companion');
+    }
     (save.data.settings ||= {}).seenCompanionBeasts = entries.map(entry=>entry.id);
     save.save();
   };
-  button.addEventListener('click',show);
+  const onClick = event => {
+    const btn = event.target?.closest?.('.bond-switch');
+    if (btn && root.contains(btn)) show(btn);
+  };
+  root.addEventListener('click', onClick);
   return () => {
-    button.removeEventListener('click',show);
+    root.removeEventListener('click', onClick);
     picker?.close();
   };
 }

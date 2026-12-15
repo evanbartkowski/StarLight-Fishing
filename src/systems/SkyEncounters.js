@@ -1,7 +1,7 @@
 import { generateMerchantStock } from './TravelingMerchant.js';
 const TAU = Math.PI * 2;
 export const SKY_HABITATS = { meteor: 6, comet: 6, pegasus: 5, phoenix: 5, dragon: 5, ufo: 3 };
-const UFO_THEME = { name: 'Starfarer Exchange', merchantTitle: 'Milo, Interstellar Curator', quote: 'A little stardust, a little sea salt. Shall we trade?', hull: '#233451', trim: '#c6d5f4', accent: '#9fe4d2', glow: '#b6c8ed' };
+const UFO_THEME = { name: 'Starfarer Exchange', merchantTitle: 'Vael, Interstellar Curator', quote: 'A little stardust, a little sea salt. Shall we trade?', hull: '#233451', trim: '#c6d5f4', accent: '#9fe4d2', glow: '#b6c8ed' };
 
 /** Bounded background visitors, driven by the existing world clock. No extra RAFs. */
 export class SkyEncounters {
