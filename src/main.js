@@ -37,6 +37,7 @@ import './ui/CaptainStudio.css';
 import './ui/LivingTides.css';
 import './ui/HarborComfort.css';
 import './ui/CatchCard.css';
+import './ui/StarlightAtelier.css';
 import {advanceDailyGift} from './ui/DailyHud.js';
 import { GameLoop } from './GameLoop.js';
 import { soundManager } from './audio/SoundManager.js';
@@ -1340,7 +1341,7 @@ const update = (rawDt) => {
         let ranOutOfStorage = false;
         hook.caughtItems.forEach((item) => {
           if (!item._recordedInInventory) {
-            save.recordCatchItem(item);
+            recordVoyageCatch(item);
             item.inventoryRef = save.addItemToInventory(item);
             if (!item.inventoryRef) ranOutOfStorage = true;
             item._recordedInInventory = true;
@@ -1433,7 +1434,7 @@ const update = (rawDt) => {
       save.mutateAtomically(() => {
       hook.caughtItems.forEach((item) => {
         if (!item._recordedInInventory) {
-          save.recordCatchItem(item);
+          recordVoyageCatch(item);
           if (item.isSunkenPage) { item._recordedInInventory = true; return; }
           if (item.species) questSystem?.dispatch({ type: 'catch_fish', fish: item });
           else if (item.isCrate || item.category === 'crate') questSystem?.dispatch({ type: 'catch_crate', item });
@@ -2089,3 +2090,13 @@ window.addEventListener('focus', () => {
 });
 
 initializeInstallGame();
+
+function recordVoyageCatch(item) {
+  save.recordCatchItem(item);
+  if (!item.isAberration || save.data.aberrations?.[item.speciesId] !== 1) return;
+  uiManager.showToast('New Aberration discovered: ' + item.name);
+  const bloom = document.createElement('div');
+  bloom.className = 'rift-discovery';
+  document.body.append(bloom);
+  setTimeout(() => bloom.remove(), 1800);
+}

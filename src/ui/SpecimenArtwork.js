@@ -1,3 +1,4 @@
+import {drawAberrationFish} from '../rendering/AberrationArtwork.js';
 import { specimen } from './CatchCard.js';
 import {treasureSvg} from '../rendering/TreasureArtwork.js';
 import {isSalvageSpecies} from '../data/RealmContent.js';
@@ -22,7 +23,12 @@ export function specimenThumbnail(item) {
     const isMermaid = fish.species?.shape === 'mermaid';
     fish.scale = isMermaid ? 1.0 : 1.2; fish.direction = 1; fish.facingScale = 1; fish.crown = null; fish.wiggleTimer = .9;
     if(item.hairColor)fish.hairColor=item.hairColor;
-    fish.render(ctx);
+    if(item.isAberration){
+      // Keep species glows and ambient effects outside the silhouette mask.
+      ctx.translate(scratchW/2,scratchH/2);
+      ctx.scale(2,2);
+      drawAberrationFish(ctx,fish,.9);
+    }else fish.render(ctx);
     const pixels = ctx.getImageData(0, 0, scratchW, scratchH).data;
     let left=scratchW, top=scratchH, right=0, bottom=0;
     for(let y=0;y<scratchH;y++)for(let x=0;x<scratchW;x++)if(pixels[(y*scratchW+x)*4+3]>12){left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);}

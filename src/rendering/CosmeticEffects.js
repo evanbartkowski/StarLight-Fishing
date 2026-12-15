@@ -42,7 +42,36 @@ export function drawLineParticles(c,id,from,control,to,time=0){
 }
 export function drawCosmeticSky(c,id,w,h,time=0,night=true){
  const e=effect(id,'sky');if(!e||w<=0||h<=0)return false;c.save();c.beginPath();c.rect(0,0,w,h);c.clip();
- const layers=night?5:3;
+ const ember=e.collectionId==='ember-overture', moon=e.collectionId==='moonlit-reverie';
+ if(moon){
+   // A silver ephemeris with inclined orbit and intermittent meteor trains.
+   c.save();c.translate(.72*w,.29*h);c.rotate(-.32);
+   const r=Math.min(w,h)*.13;
+   glow(c,0,0,r*1.9,e.colors[1]);
+   c.fillStyle=e.colors[0];c.beginPath();c.arc(0,0,r*.5,0,TAU);c.fill();
+   for(let j=1;j<=3;j++){
+     c.strokeStyle=e.colors[2]+'70';c.beginPath();c.ellipse(0,0,r*j,r*j*.28,0,0,TAU);c.stroke();
+     star(c,r*j*Math.cos(time/j),r*j*.28*Math.sin(time/j),3,e.colors[2]);
+   }
+   c.restore();
+   for(let i=0;i<4;i++){
+     const p=(time+i*3.1)%(6.4+i*.95);
+     if(p>1)continue;
+     const x=w*(.12+i*.21+p*.26),y=h*(.04+p*.47);
+     const trail=c.createLinearGradient(x-w*.1,y-h*.18,x,y);
+     trail.addColorStop(0,'#aceeff00');trail.addColorStop(1,'#fcffff');
+     c.save();c.globalAlpha=Math.sin(p*Math.PI);c.strokeStyle=trail;c.lineWidth=1.6;
+     c.beginPath();c.moveTo(x-w*.1,y-h*.18);c.lineTo(x,y);c.stroke();star(c,x,y,3,'#fff');c.restore();
+   }
+ }else if(ember){
+   for(let j=0;j<32;j++){
+     const phase=(time*(.084+j%5*.017)+j*.618)%1;
+     const x=w*((j*.383)%1)+Math.sin(phase*8+j)*18,y=h*(1-phase);
+     c.save();c.globalAlpha=Math.sin(phase*Math.PI)*.83;c.translate(x,y);c.rotate(Math.sin(phase*6+j));
+     c.fillStyle=e.colors[j%3];c.beginPath();c.ellipse(0,0,1.2,j%4?2:6,0,0,TAU);c.fill();c.restore();
+   }
+ }
+ const layers=moon?0:ember?2:night?5:3;
  for(let j=0;j<layers;j++){
   c.beginPath();for(let i=0;i<=48;i++){const x=i/48*w,y=h*(.2+j*.065)+Math.sin(x/w*TAU*.7+time*.12+j*.7)*h*.13;i?c.lineTo(x,y):c.moveTo(x,y);}for(let i=48;i>=0;i--){const x=i/48*w,y=h*(.24+j*.065)+Math.sin(x/w*TAU*.7+time*.12+j*.7+.12)*h*.13;c.lineTo(x,y);}c.closePath();
   const g=c.createLinearGradient(0,0,w,h);g.addColorStop(0,e.colors[0]+'00');g.addColorStop(.35,e.colors[j%3]+(night?'35':'20'));g.addColorStop(.7,e.colors[(j+1)%3]+(night?'28':'18'));g.addColorStop(1,e.colors[0]+'00');c.fillStyle=g;c.fill();

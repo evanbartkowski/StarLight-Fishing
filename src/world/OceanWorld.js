@@ -63,7 +63,7 @@ import { Powerup, POWERUP_TYPES } from '../entities/Powerup.js';
 import { LANTERN_PIP } from '../data/SecretFishData.js';
 import { CavernSystem } from '../systems/CavernSystem.js';
 import { CoralReefSystem } from '../systems/CoralReefSystem.js';
-import { ABERRATIONS_CATALOG } from '../data/aberrations.config.js';
+import { riftVisitors } from '../systems/Aberrations.js';
 import { applyAberration } from '../systems/Aberrations.js';
 
 export class OceanWorld {
@@ -735,23 +735,20 @@ export class OceanWorld {
       }
     }
 
-    // Any active special weather event (Blood Moon, Abyssal Storm, Aurora Borealis, or Storm Rain) can rift-spawn Aberrations across reachable waters
-    if (specialWeatherActive && (currentEvent?.active || worldCycle.getWeather() === 'RAIN')) {
-      const abEntries = Object.values(ABERRATIONS_CATALOG);
-      const eventCount = currentEvent?.active ? (Math.random() < 0.72 ? 2 : 1) : (Math.random() < 0.45 ? 1 : 0);
-      for (let a = 0; a < eventCount; a++) {
-        const entry = abEntries[Math.floor(Math.random() * abEntries.length)];
-        const baseSpecies = FISH_SPECIES.find(s => s.id === entry?.baseSpeciesId);
-        if (!baseSpecies) continue;
-        const maxD = Math.max(40, activeMaxDepth - 8);
-        const minD = Math.min(maxD - 10, Math.max(24, maxD * 0.25));
-        const depth = minD + Math.random() * Math.max(8, maxD - minD);
-        const realmSpecies = { ...baseSpecies, zone: this.currentSeaId, seas: [this.currentSeaId], isSpecialEventSpawn: true };
-        const abFish = new Fish(realmSpecies, 80 + Math.random() * Math.max(80, this.worldWidth - 160), this.surfaceY + depth * this.pixelsPerMeter, { ...fishOptions, aberrationChance: 0 });
-        applyAberration(abFish, abFish);
-        abFish.isSpecialEventSpawn = true;
-        this.entities.fish.push(abFish);
-      }
+    const reachableDepth = Math.min(activeMaxDepth, maxLineTier.depth) * .9;
+    for (const entry of riftVisitors({
+      event: currentEvent?.active, weather: mutationWeather, horizon: this.currentSeaId === 7,
+      alchemy: hasAbyssalAlchemy, chromatic: hasChromatic,
+    })) {
+      const host = FISH_SPECIES.find(s => s.id === entry.baseSpeciesId);
+      if (!host) continue;
+      const depth = reachableDepth * (.28 + .72 * Math.random());
+      const species = { ...host, minDepth: 2, maxDepth: reachableDepth, zone: this.currentSeaId, seas: [this.currentSeaId], isSpecialEventSpawn: true };
+      const visitor = new Fish(species, this.worldWidth * (.18 + .64 * Math.random()),
+        this.surfaceY + depth * this.pixelsPerMeter, { ...fishOptions, overrideMinDepth: 2, depthMeters: depth, aberrationChance: 0 });
+      applyAberration(visitor);
+      visitor.isSpecialEventSpawn = true;
+      this.entities.fish.push(visitor);
     }
 
     // Special deep fish remain solitary and retain their environmental conditions.

@@ -18,6 +18,94 @@ const REALM_MARKERS = [
   { color: '#555c99', shore: '#aaa3c7', contour: '#b8c3ee', path: 'M0 -32 Q10 -25 12 -13 Q29 -8 28 2 Q16 8 14 13 Q17 27 5 31 Q-3 19 -10 16 Q-24 23 -31 12 Q-20 1 -20 -5 Q-31 -17 -19 -23 Q-9 -13 -3 -16Z', detail: 'M-16 -8 Q-4 -18 5 -8 T18 -10 M-16 9 Q-5 2 6 11' },
 ];
 
+// Painted emblems for realms whose silhouette alone did not say where you were going.
+// Each emblem is drawn around (0,0) inside roughly a 70x64 footprint so labels and badges keep their places.
+export const CHART_EMBLEM_DEFS = `
+  <radialGradient id="chart-sun" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff7d1"/><stop offset=".55" stop-color="#fcd772"/><stop offset="1" stop-color="#f59e0b" stop-opacity="0"/></radialGradient>
+  <radialGradient id="chart-lagoon" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#7ee8dc"/><stop offset=".7" stop-color="#2bb5b0"/><stop offset="1" stop-color="#167a86"/></radialGradient>
+  <linearGradient id="chart-sand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f8e3a8"/><stop offset="1" stop-color="#d8b26a"/></linearGradient>
+  <radialGradient id="chart-throne-glow" cx="50%" cy="40%" r="55%"><stop offset="0" stop-color="#9ff5e4" stop-opacity=".95"/><stop offset=".55" stop-color="#2c9c9a" stop-opacity=".55"/><stop offset="1" stop-color="#0f3c4f" stop-opacity="0"/></radialGradient>
+  <linearGradient id="chart-marble" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d9ece4"/><stop offset=".5" stop-color="#8fbcb2"/><stop offset="1" stop-color="#4d7f80"/></linearGradient>
+  <radialGradient id="chart-cloud" cx="45%" cy="35%" r="70%"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#e6defb"/><stop offset="1" stop-color="#9d8fd2"/></radialGradient>
+  <radialGradient id="chart-cloud-halo" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff3c4" stop-opacity=".75"/><stop offset="1" stop-color="#c4b5fd" stop-opacity="0"/></radialGradient>
+  <radialGradient id="chart-void" cx="50%" cy="55%" r="55%"><stop offset="0" stop-color="#02030a"/><stop offset=".62" stop-color="#1c1745"/><stop offset=".86" stop-color="#4b3a8f"/><stop offset="1" stop-color="#8e7cf0" stop-opacity=".0"/></radialGradient>
+  <linearGradient id="chart-horizon" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#a78bfa" stop-opacity="0"/><stop offset=".35" stop-color="#f5d0fe"/><stop offset=".5" stop-color="#fffbeb"/><stop offset=".65" stop-color="#67e8f9"/><stop offset="1" stop-color="#67e8f9" stop-opacity="0"/></linearGradient>
+  <clipPath id="chart-void-clip"><circle r="25"/></clipPath>
+`;
+
+export const CHART_EMBLEMS = {
+  // Dawnkissed Shores: an ordinary, welcoming tropical cay at first light.
+  1: () => `
+    <circle cx="20" cy="-22" r="13" fill="url(#chart-sun)"/>
+    <circle cx="20" cy="-22" r="5.5" fill="#fff2bf"/>
+    <path d="M-34 6 Q-30 -12 -10 -16 Q8 -20 24 -10 Q38 -2 32 12 Q24 26 0 26 Q-24 27 -32 16Z" fill="url(#chart-lagoon)" stroke="#3f6f74" stroke-width="2"/>
+    <path d="M-27 8 Q-14 3 -1 7 M4 18 Q16 13 27 17" fill="none" stroke="#d7fbf5" stroke-width="1.2" stroke-linecap="round" opacity=".85"/>
+    <path d="M-22 4 Q-20 -6 -4 -7 Q13 -8 18 0 Q21 8 8 10 Q-8 13 -22 4Z" fill="url(#chart-sand)" stroke="#b48a46" stroke-width="1.2"/>
+    <path d="M-15 3 Q-14 -1 -9 0 Q-4 3 -15 3Z" fill="#6fae5a"/>
+    <path d="M9 3 Q11 -1 15 1 Q16 4 9 3Z" fill="#5f9e4f"/>
+    <path d="M-8 -1 Q-10 -14 -4 -27" fill="none" stroke="#8a5a2b" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M-8 -1 Q-10 -14 -4 -27" fill="none" stroke="#c08a4e" stroke-width=".8" stroke-dasharray="1.5 2"/>
+    <g fill="#3f8f4a" stroke="#2a6534" stroke-width=".7">
+      <path d="M-4 -27 Q-14 -33 -24 -26 Q-14 -28 -4 -27Z"/>
+      <path d="M-4 -27 Q-12 -22 -17 -13 Q-9 -20 -4 -27Z"/>
+      <path d="M-4 -27 Q4 -35 15 -31 Q5 -30 -4 -27Z"/>
+      <path d="M-4 -27 Q5 -24 10 -15 Q2 -21 -4 -27Z"/>
+      <path d="M-4 -27 Q-3 -37 4 -40 Q-1 -33 -4 -27Z"/>
+    </g>
+    <circle cx="-5" cy="-25" r="1.5" fill="#7a4a22"/><circle cx="-2.6" cy="-24.5" r="1.4" fill="#8b5a2b"/>
+    <path class="chart-gull" d="M-26 -20 q2.5 -2 5 0 q2.5 -2 5 0" fill="none" stroke="#5a4632" stroke-width="1" stroke-linecap="round"/>`,
+  // Forgotten Throne of Atlantis: a drowned royal seat with columns, crown and coral.
+  4: () => `
+    <ellipse cx="0" cy="-4" rx="34" ry="30" fill="url(#chart-throne-glow)" class="chart-throne-light"/>
+    <path d="M-30 24 L30 24 L26 18 L-26 18Z" fill="#4e7b78" stroke="#2d4f52" stroke-width="1.4"/>
+    <path d="M-24 18 L24 18 L21 13 L-21 13Z" fill="#679a91" stroke="#2d4f52" stroke-width="1.2"/>
+    <path d="M-15 13 L-15 -16 Q-15 -30 0 -32 Q15 -30 15 -16 L15 13Z" fill="url(#chart-marble)" stroke="#2d4f52" stroke-width="1.6"/>
+    <path d="M-10 11 L-10 -14 Q-10 -24 0 -25.5 Q10 -24 10 -14 L10 11" fill="none" stroke="#e9fbf3" stroke-width=".9" opacity=".7"/>
+    <path d="M-6 -36 L-3 -31 L0 -38 L3 -31 L6 -36 L5 -29 L-5 -29Z" fill="#e8c56a" stroke="#8a6a24" stroke-width=".9"/>
+    <circle cx="0" cy="-20" r="3" fill="#7ff3df" stroke="#2d6a66" stroke-width=".9"/>
+    <rect x="-23" y="-12" width="6" height="25" rx="1" fill="url(#chart-marble)" stroke="#2d4f52" stroke-width="1.1"/>
+    <rect x="17" y="-8" width="6" height="21" rx="1" fill="url(#chart-marble)" stroke="#2d4f52" stroke-width="1.1"/>
+    <path d="M-24.5 -12 h9 M15.5 -8 h9 M-21 -9 v20 M-19 -9 v20 M19 -5 v16 M21 -5 v16" stroke="#2d4f52" stroke-width=".7" opacity=".7"/>
+    <path d="M17 -8 l2 -4 l4 3" fill="none" stroke="#2d4f52" stroke-width="1"/>
+    <path d="M-18 2 h36 v6 h-36z" fill="#3c6d6b" stroke="#2d4f52" stroke-width="1.1"/>
+    <g fill="none" stroke-linecap="round">
+      <path d="M-28 18 Q-30 8 -34 2 M-30 10 Q-26 6 -25 0 M-31 6 Q-36 4 -37 -2" stroke="#e46f7d" stroke-width="2"/>
+      <path d="M27 18 Q30 10 28 2 M29 10 Q34 7 35 1" stroke="#f39a6e" stroke-width="2"/>
+      <path d="M-12 24 Q-14 17 -11 12" stroke="#6fbf8e" stroke-width="1.6"/>
+    </g>
+    <g class="chart-bubbles" fill="none" stroke="#c6fbf1" stroke-width=".8"><circle cx="22" cy="-18" r="1.6"/><circle cx="25" cy="-25" r="1.1"/><circle cx="-25" cy="-20" r="1.3"/></g>`,
+  // Divine Aether Sea: a soft celestial cloud lit from within.
+  5: () => `
+    <ellipse cx="0" cy="-2" rx="38" ry="28" fill="url(#chart-cloud-halo)" class="chart-cloud-halo"/>
+    <g class="chart-cloud-drift">
+      <path d="M-33 12 Q-40 2 -30 -5 Q-31 -19 -16 -18 Q-11 -31 4 -27 Q16 -35 24 -21 Q38 -21 36 -7 Q44 2 34 12 Q20 20 0 18 Q-20 21 -33 12Z" fill="url(#chart-cloud)" stroke="#6f63a8" stroke-width="1.8"/>
+      <path d="M-26 -3 Q-20 -12 -11 -9 M-2 -18 Q8 -22 15 -14 M18 -10 Q27 -12 30 -4" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" opacity=".9"/>
+      <path d="M-28 10 Q-12 15 2 12 Q18 15 30 9" fill="none" stroke="#b4a6e6" stroke-width="1.2" stroke-linecap="round" opacity=".8"/>
+      <path d="M-34 18 Q-22 22 -10 19 M10 22 Q22 25 32 20" fill="none" stroke="#d9cff8" stroke-width="1.5" stroke-linecap="round" opacity=".75"/>
+    </g>
+    <g fill="#fff6cf">
+      <path class="chart-twinkle" d="M-24 -26 l1 3 3 1 -3 1 -1 3 -1 -3 -3 -1 3 -1z"/>
+      <path class="chart-twinkle chart-twinkle-b" d="M30 -28 l.8 2.4 2.4 .8 -2.4 .8 -.8 2.4 -.8 -2.4 -2.4 -.8 2.4 -.8z"/>
+      <circle cx="38" cy="-12" r="1"/><circle cx="-38" cy="-10" r=".9"/>
+    </g>`,
+  // Eternal Horizon: an endless horizon folded through an impossible eclipse.
+  7: () => `
+    <circle r="31" fill="#8b7cf6" opacity=".18" class="chart-void-breath"/>
+    <circle r="25" fill="url(#chart-void)" stroke="#a99cf5" stroke-width="1.6"/>
+    <g clip-path="url(#chart-void-clip)">
+      <path d="M-26 3 Q-12 -1 0 2 Q12 5 26 1" fill="none" stroke="url(#chart-horizon)" stroke-width="2.2"/>
+      <path d="M-26 9 Q-10 5 0 8 Q12 11 26 7" fill="none" stroke="#7c6fd6" stroke-width=".8" opacity=".6"/>
+      <path d="M-26 15 Q-8 11 2 14 Q14 17 26 13" fill="none" stroke="#5b4fb0" stroke-width=".6" opacity=".5"/>
+      <g fill="#e9e3ff"><circle cx="-15" cy="-13" r=".8"/><circle cx="12" cy="-16" r=".6"/><circle cx="-6" cy="-19" r=".5"/><circle cx="17" cy="-7" r=".7"/><circle cx="-19" cy="-4" r=".5"/></g>
+      <circle cx="0" cy="-7" r="7.5" fill="#030409" stroke="#f5d0fe" stroke-width="1"/>
+      <path d="M-7.5 -7 A7.5 7.5 0 0 1 7.5 -7" fill="none" stroke="#fffbeb" stroke-width="1.5" opacity=".85"/>
+    </g>
+    <g class="chart-void-ring"><ellipse rx="34" ry="8" fill="none" stroke="#c4b5fd" stroke-width="1.4" stroke-dasharray="10 4 2 4" transform="rotate(-18)" opacity=".85"/></g>
+    <g class="chart-void-ring chart-void-ring-b"><ellipse rx="29" ry="14" fill="none" stroke="#67e8f9" stroke-width=".8" transform="rotate(32)" opacity=".5"/></g>
+    <path d="M-31 -24 q3 6 0 12 M33 18 q-4 -5 -1 -12" fill="none" stroke="#d8b4fe" stroke-width="1" stroke-linecap="round" opacity=".7"/>
+    <path class="chart-twinkle" d="M24 -26 l1.2 3.4 3.4 1.2 -3.4 1.2 -1.2 3.4 -1.2 -3.4 -3.4 -1.2 3.4 -1.2z" fill="#f5f3ff"/>`,
+};
+
 export class MinimapUI {
   constructor(saveSystem, soundManager, uiManager, oceanWorld) {
     this.saveSystem = saveSystem;
@@ -66,6 +154,7 @@ export class MinimapUI {
           <svg viewBox="0 0 760 380" role="img" aria-label="A winding sea route from Dawnkissed Shores to the final realm">
             <defs>
               <pattern id="chart-lines" width="38" height="38" patternUnits="userSpaceOnUse"><path d="M38 0H0V38" fill="none" stroke="#79552d" stroke-opacity=".13"/></pattern>
+              ${CHART_EMBLEM_DEFS}
             </defs>
             <rect width="760" height="380" fill="url(#chart-lines)"/>
             <!-- Contour bathymetric lines -->
@@ -81,6 +170,15 @@ export class MinimapUI {
               const isSelected = sea.id === currentSeaId;
               const marker = REALM_MARKERS[index];
               const fillCol = marker.color;
+              const emblem = CHART_EMBLEMS[sea.id];
+              if (emblem) {
+                return `<g class="chart-island chart-emblem ${isSelected ? 'charted-current' : ''}" data-chart-realm="${sea.id}" data-chart-emblem="${sea.id}" tabindex="0" role="button" aria-label="View ${sea.name}">
+                <g transform="translate(${x} ${y})" opacity="${unlockedSeas.includes(sea.id) ? 1 : .62}">${emblem()}</g>
+                <circle cx="${x}" cy="${y}" r="9" fill="#102a39" fill-opacity=".8" stroke="${marker.shore}" stroke-width="1.4"/>
+                <text x="${x}" y="${y+3.5}" text-anchor="middle" fill="#f3e7c6" font-size="10" font-weight="bold">${sea.id}</text>
+                <text x="${x}" y="${y+53}" text-anchor="middle" fill="#513821" font-size="10" font-weight="600">${sea.name.split(',')[0]}</text>
+              </g>`;
+              }
               return `<g class="chart-island ${isSelected ? 'charted-current' : ''}" data-chart-realm="${sea.id}" tabindex="0" role="button" aria-label="View ${sea.name}">
                 <path d="${marker.path}" transform="translate(${x} ${y})" fill="${marker.shore}" fill-opacity="${unlockedSeas.includes(sea.id) ? .95 : .5}" stroke="${isSelected ? '#f4e6bd' : '#4c5d67'}" stroke-width="2.5"/>
                 <path class="realm-landmass" transform="translate(${x} ${y}) scale(.84)" d="${marker.path}" fill="${fillCol}" fill-opacity="${unlockedSeas.includes(sea.id) ? 1 : .55}" stroke="${marker.contour}" stroke-width="1.4"/>

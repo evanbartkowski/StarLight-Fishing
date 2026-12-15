@@ -31,50 +31,30 @@ function drawSerpent(c,pet,t){
  }
  c.restore();
 
- // Back celestial dorsal veil & tail whip
- const wave=phase=>Math.sin(t*2.1-phase)*3.4;
- shape(c,p=>{
-  p.moveTo(-42,10+wave(4));
-  p.bezierCurveTo(-33,-4+wave(3),-20,16+wave(2),-9,10+wave(1));
-  p.bezierCurveTo(6,-10+wave(.5),24,-4+wave(0),33,-16);
-  p.bezierCurveTo(22,8+wave(.5),5,18+wave(1.5),-12,24+wave(2.5));
-  p.bezierCurveTo(-25,29+wave(3.2),-38,18+wave(4),-44,12+wave(4.3));
-  p.closePath();
- },linear(c,-42,-16,32,26,shade,dark),dark,.9);
-
- // Articulated overlapping dorsal body coils with azure-gold spine runes
- const spine=[
-  [-40,12+wave(4),3.2],[-34,15+wave(3.4),4.5],[-27,16+wave(2.8),5.8],[-19,14+wave(2.2),7.2],
-  [-11,11+wave(1.6),8.4],[-2,9+wave(1.1),8.9],[6,3+wave(.7),8.2],[14,-4+wave(.4),7.4],
-  [21,-11+wave(.2),6.8],[27,-16,6.3]
- ];
- for(let i=spine.length-1;i>=0;i--){
-  const[sx,sy,sr]=spine[i];
-  // Translucent aurora dorsal fin spikes
-  if(i>=1&&i<=8){
-   const fh=4+Math.sin(i*.7)*3.8,sway=Math.cos(t*2.6-i*.5)*.9;
-   shape(c,p=>{
-    p.moveTo(sx-sr*.4,sy-sr*.55);
-    p.quadraticCurveTo(sx+sway,sy-sr-fh,sx+sr*.65,sy-sr*.35);
-    p.closePath();
-   },linear(c,sx,sy-sr-fh,sx,sy,`${accent}dd`,light),gold,.55);
-  }
-  oval(c,sx,sy,sr*1.12,sr*.92,linear(c,sx-sr,sy-sr,sx+sr,sy+sr,light,shade),dark,.8);
-  oval(c,sx,sy+sr*.32,sr*.8,sr*.42,'#fdf3d8cc');
-  if(i%2===0){
-   const pulse=.48+.5*Math.sin(t*3.2-i*.55);
-   c.save();c.globalAlpha=pulse;
-   star(c,sx,sy-sr*.25,sr*.36,accent);
-   c.restore();
+ // Trace the spine tail-first. Each scale turns with its local tangent.
+ const controls=[[-46,31],[-24,27],[6,32],[23,21],[12,10],[-13,11],[-33,1],[-27,-15],[-9,-18],[8,-9],[24,-17]];
+ const spine=[];
+ for(let i=0;i<controls.length-1;i++){
+  const a=controls[Math.max(0,i-1)],b=controls[i],d=controls[i+1],e=controls[Math.min(controls.length-1,i+2)];
+  for(let k=0;k<6;k++){
+   const u=k/6;
+   const axis=n=>b[n]+.5*u*(d[n]-a[n]+u*(2*a[n]-5*b[n]+4*d[n]-e[n]+u*(3*(b[n]-d[n])+e[n]-a[n])));
+   const v=(i+u)/10;
+   spine.push([axis(0),axis(1)+Math.sin(t*1.65+v*10)*4*(1-v),1+7*Math.sin(v*1.9)]);
   }
  }
- // Tail star-fin
- shape(c,p=>{
-  const tx=-41,ty=12+wave(4.2);
-  p.moveTo(tx,ty);p.bezierCurveTo(tx-11,ty-10,tx-13,ty-2,tx-8,ty+1);
-  p.bezierCurveTo(tx-12,ty+7,tx-8,ty+14,tx,ty+3);p.closePath();
- },linear(c,-52,4,-38,22,gold,accent),dark,.75);
-
+ const jade=linear(c,0,-7,0,7,light,shade);
+ for(let i=0;i<spine.length-1;i++){
+  const [x,y,r]=spine[i],next=spine[i+1];
+  c.save();c.translate(x,y);c.rotate(Math.atan2(next[1]-y,next[0]-x));
+  if(i%3===0){
+   shape(c,p=>{p.moveTo(-3,-r*.5);p.quadraticCurveTo(-3,-r-3,-7,-r*1.62);p.lineTo(4,-r*.5);},shade,gold,.48);
+  }
+  oval(c,0,0,Math.max(3.7,r*.86),r,jade,dark,.48);
+  oval(c,0,r*.62,3.8,r*.28,'#f8e3a5');
+  if(i%3===0)oval(c,-r*.54,-r*.28,r*.29,r*.17,gold);
+  c.restore();
+ }
  // Regal dragon-serpent head
  c.save();c.translate(27,-17);c.rotate(Math.sin(t*1.6)*.06-.06);
  // Swept celestial antlers/horns & whisker barbels
@@ -84,6 +64,9 @@ function drawSerpent(c,pet,t){
   p.quadraticCurveTo(8,10,-6,6);p.closePath();
  },linear(c,-8,-11,20,8,light,shade),dark,1);
  shape(c,p=>{p.moveTo(2,4);p.quadraticCurveTo(10,7,18,4);p.lineTo(9,8);p.closePath();},'#fef3c7');
+ oval(c,16,-2,1.2,.7,dark);
+ line(c,p=>{p.moveTo(-7,-1);p.lineTo(0,-6);p.lineTo(10,-6);p.moveTo(-6,2);p.lineTo(-1,-1);},gold,.82);
+ shape(c,p=>{p.moveTo(10,2);p.lineTo(12,6);p.lineTo(14,2);},'#fffbde');
  // Crimson-gold eye glow + slit
  oval(c,5.5,-3.2,3.4,2.4,'#fef08a',dark,.6);
  line(c,p=>{p.moveTo(6,-5);p.lineTo(5.2,-1.4);},dark,1.15);
@@ -112,7 +95,7 @@ function drawMonarch(c,pet,t){
   c.restore();
  }
  // Wingbeat foreshortening (0.68..1.05 -> never 0, open 1.0 at t=0)
- const flap=.84+.16*Math.cos(t*5.4);
+ const flap=.76+.24*Math.cos(t*5.4);
  const hindFlap=.84+.16*Math.cos(t*5.4-.55);
 
  for(const side of[-1,1]){
@@ -141,6 +124,11 @@ function drawMonarch(c,pet,t){
    p.moveTo(6,-1);p.bezierCurveTo(20,-8,32,-12,43,-12);
    p.moveTo(7,3);p.quadraticCurveTo(21,1,33,-2);
   },gold,.85);
+  for(let k=0;k<8;k++){
+   const x=10+k*3.6,y=-6-k*2;
+   oval(c,x,y,1.2,2+.8*Math.sin(t*3-k),k%2?accent:light,gold,.35);
+   oval(c,x,y+7,1,.8,light);
+  }
   // Celestial eyespot & edge pearls
   oval(c,32,-20,4.8,4.2,dark,gold,.8);star(c,32,-20,3.2,'#ffffff');
   for(let pIdx=0;pIdx<4;pIdx++){
@@ -193,6 +181,11 @@ function drawKerberosHead(c,x,y,rot,scale,light,shade,gold,dark,accent,crowned=f
 function drawKerberos(c,pet,t){
  const[light,shade,gold,dark,accent]=pet.colors;
  glowHalo(c,0,2,46,`${accent}38`,`${shade}22`,'#00000000');
+ for(let i=-4;i<=4;i++){
+  const x=i*8,tip=-28+Math.abs(i)*4+7*Math.sin(t*3+i);
+  shape(c,p=>{p.moveTo(x-6,21);p.quadraticCurveTo(x+7,1,x,tip);p.quadraticCurveTo(x+13,2,x+5,21);},linear(c,x,tip,x,21,'#ff300020','#ffb438ed'));
+ }
+ c.scale(1,1+.035*Math.sin(t*2.6));
  // Floating obsidian-magma altar base below guardian
  shape(c,p=>{p.moveTo(-34,26);p.lineTo(-18,18);p.lineTo(18,18);p.lineTo(34,26);p.lineTo(17,37);p.lineTo(-17,37);p.closePath();},'#190d11',dark,.95);
  line(c,p=>{p.moveTo(-20,25);p.lineTo(-6,31);p.lineTo(9,24);p.lineTo(22,30);},accent,1.25);
@@ -222,6 +215,15 @@ function drawKerberos(c,pet,t){
  shape(c,p=>{p.moveTo(-22,-5);p.quadraticCurveTo(0,2,22,-5);p.lineTo(19,0);p.quadraticCurveTo(0,7,-19,0);p.closePath();},gold,dark,.85);
  for(const px of[-15,-7,0,7,15])star(c,px,-2,2.2,'#fffbeb');
 
+ for(const side of [-1,1]){
+  c.save();c.scale(side,1);
+  for(let j=0;j<3;j++){
+   c.translate(0,5);
+   shape(c,p=>{p.moveTo(8,0);p.lineTo(22,-5);p.lineTo(19,2);p.lineTo(10,6);p.closePath();},linear(c,8,0,21,3,shade,dark),accent,.65);
+   oval(c,16,0,1,.8,gold);
+  }
+  c.restore();
+ }
  // Foreground clawed paws planted firmly
  oval(c,-13,25,6.4,3.8,'#2c0a0d',dark,.9);oval(c,13,25,6.4,3.8,'#2c0a0d',dark,.9);
  for(const fx of[-16,-13,-10,10,13,16])line(c,p=>{p.moveTo(fx,27);p.lineTo(fx,31);},gold,1.1);
@@ -244,6 +246,12 @@ function drawDreadlord(c,pet,t){
  const[light,shade,gold,dark,accent]=pet.colors;
  glowHalo(c,0,2,46,`${light}34`,`${accent}1a`,'#00000000');
 
+ for(let j=-2;j<=2;j++){
+  c.save();c.translate(j*8,10);c.rotate(j*.28);
+  line(c,p=>{p.moveTo(0,0);p.bezierCurveTo(-16,20,17,21,Math.sin(t*2+j)*10,36);},accent,1.6);
+  c.restore();
+ }
+ c.scale(1+.04*Math.sin(t*2),1-.04*Math.sin(t*2));
  // Swirling abyssal trench rune halo
  c.save();c.translate(0,-14);c.rotate(t*.25);
  line(c,p=>p.ellipse(0,0,27,27,0,0,TAU),`${light}55`,.85);
@@ -275,6 +283,11 @@ function drawDreadlord(c,pet,t){
   p.quadraticCurveTo(0,12,-14,7);
   p.bezierCurveTo(-23,-11,-18,-35,0,-38);p.closePath();
  },linear(c,0,-38,0,11,shade,dark),dark,1.1);
+ for(let i=-3;i<=3;i++){
+  const x=i*4;
+  line(c,p=>{p.moveTo(x,-23);p.quadraticCurveTo(x*1.4,-16,x,-5+Math.abs(i));},accent,.55);
+  for(let j=0;j<3;j++)oval(c,x,3+j*2-Math.abs(i)*.7,1-j*.22,.52,j===1?light:accent);
+ }
  // Bioluminescent hood ribs
  const hoodPulse=.5+.45*Math.sin(t*2.8);
  c.save();c.globalAlpha=hoodPulse;
@@ -321,151 +334,71 @@ function drawDreadlord(c,pet,t){
 }
 
 function drawLeviathan(c,pet,t){
- const[light,shade,gold,dark,accent]=pet.colors;
- glowHalo(c,4,-4,45,`${light}34`,`${accent}1a`,'#00000000');
-
- // Misty shimmering loch surface rings beneath emerged coils (at local y=+23)
- const r1=38+Math.sin(t*1.6)*3,r2=26-Math.sin(t*1.6)*2;
- c.save();
- c.strokeStyle=`${light}99`;c.lineWidth=1.1;
- c.beginPath();c.ellipse(0,24,r1,7.5,0,0,TAU);c.stroke();
- c.strokeStyle=`${gold}77`;c.lineWidth=.8;
- c.beginPath();c.ellipse(4,24,r2,4.6,0,0,TAU);c.stroke();
- c.restore();
-
- // Distant mid-loch arch & dorsal tailfin emerging through water mist
- const bob=Math.sin(t*1.6)*1.8;
- shape(c,p=>{
-  p.moveTo(-40,22);p.bezierCurveTo(-36,6+bob,-21,4+bob,-17,22);p.closePath();
- },linear(c,-36,6,-18,22,light,shade),dark,.95);
- line(c,p=>{p.moveTo(-29,8+bob);p.lineTo(-27,15+bob);},gold,1.1);
- // Trailing submerged tailtip splash on far left
- shape(c,p=>{
-  p.moveTo(-45,21);p.bezierCurveTo(-51,10,-45,4,-39,13);p.quadraticCurveTo(-41,18,-43,22);p.closePath();
- },linear(c,-50,6,-40,22,accent,shade),dark,.8);
-
- // Sweeping paddle flippers + emerged loch torso
- shape(c,p=>{
-  p.moveTo(-12,23);p.bezierCurveTo(-8,2+bob,10,1+bob,18,23);p.closePath();
- },linear(c,-10,2,16,23,light,shade),dark,1);
- shape(c,p=>{
-  const fl=Math.sin(t*2.1)*3;
-  p.moveTo(4,16);p.bezierCurveTo(16,24+fl,29,30+fl,16,33+fl);p.bezierCurveTo(9,31,1,24,4,16);p.closePath();
- },linear(c,3,17,24,33,shade,light),dark,.85);
-
- // Graceful long arched neck & delicate pearl-gold spine frill
- const neckSway=Math.sin(t*1.4)*2.5;
- shape(c,p=>{
-  p.moveTo(1,22);
-  p.bezierCurveTo(5,1,13,-24,25+neckSway,-32);
-  p.lineTo(31+neckSway,-26);
-  p.bezierCurveTo(22,-15,18,4,16,23);p.closePath();
- },linear(c,4,-32,24,22,light,shade),dark,1.05);
- // Luminous throat scales
- line(c,p=>{p.moveTo(10,20);p.bezierCurveTo(12,0,18,-17,27+neckSway,-24);},'#fdf8e8',2.4);
- // Translucent undulating spine crest frill
- shape(c,p=>{
-  p.moveTo(6,-2);p.bezierCurveTo(2,-14,7,-25,18+neckSway,-32);
-  p.quadraticCurveTo(14,-18,12,-2);p.closePath();
- },linear(c,4,-30,17,-2,`${accent}bb`,gold),gold,.7);
-
- // Serene tapered plesiosaur head with antlered sea-crown & hanging brow lure
- c.save();c.translate(27+neckSway,-29);c.rotate(Math.sin(t*1.3)*.06);
- shape(c,p=>{
-  p.moveTo(-7,-5);p.bezierCurveTo(2,-10,15,-6,20,0);
-  p.quadraticCurveTo(11,6,-4,4);p.closePath();
- },linear(c,-6,-8,20,4,light,shade),dark,.95);
- // Swept pearl-gold sea crests
- shape(c,p=>{p.moveTo(-4,-5);p.bezierCurveTo(-11,-15,-17,-16,-14,-9);p.lineTo(-2,-6);p.closePath();},gold,dark,.7);
- oval(c,4.5,-2,2.7,2,'#fef9c3',dark,.6);oval(c,5,-2,1,1.3,dark);
- // Delicate lantern lure suspended below lower jaw
- line(c,p=>{p.moveTo(15,2);p.quadraticCurveTo(19,8,16,13);},gold,.85);
- glowHalo(c,16,14,10,'#fffbe6cc',`${accent}66`,'#00000000');
- oval(c,16,14,2.4,2.8,'#fffbe6',gold,.6);
- c.restore();
-
- // Rising loch mist & pearl motes
- for(let i=0;i<6;i++){
-  const ph=(t*.28+i/6)%1,mx=-24+i*11,my=20-ph*32;
-  c.save();c.globalAlpha=Math.sin(ph*Math.PI)*.75;
-  oval(c,mx,my,1.4,1.4,i%2?gold:light);
+ const [ice,sea,gold,deep,mint]=pet.colors;
+ const dive=Math.sin(t*1.55),tail=Math.sin(t*2-1)*9;
+ const flipper=(x,y,phase)=>{
+  c.save();c.translate(x,y);c.rotate(.5*Math.sin(t*2+phase));
+  shape(c,p=>{p.moveTo(4,0);p.quadraticCurveTo(3,14,-18,18);p.quadraticCurveTo(-9,11,-6,0);},linear(c,0,0,-9,18,sea,deep),mint,.7);
   c.restore();
+ };
+ flipper(12,10,3);flipper(-10,10,4);
+ // One continuous outline from the tip of the tail to the jaw.
+ shape(c,p=>{
+  p.moveTo(-48,6+tail);p.bezierCurveTo(-32,19,-26,-5,-3,0);
+  p.bezierCurveTo(20,5,5,-29,26,-32+dive);
+  p.quadraticCurveTo(38,-33+dive,42,-25+dive);
+  p.quadraticCurveTo(44,-18,28,-22+dive);
+  p.bezierCurveTo(20,-19,31,12,8,18);
+  p.bezierCurveTo(-14,25,-38,13,-48,6+tail);
+ },linear(c,0,-13,0,20,ice,sea),deep,1.2);
+ line(c,p=>{p.moveTo(-31,12);p.bezierCurveTo(32,32,12,-14,25,-23);},ice,2);
+ for(let i=0;i<10;i++){
+  const x=i*3.4-23,y=5+.02*x*x;
+  oval(c,x,y,1.15,.85,i%2?gold:mint);
  }
+ flipper(-12,12,.8);flipper(12,11,0);
+ c.translate(0,dive);
+ for(let i=0;i<5;i++)line(c,p=>{p.moveTo(25-i*1.8,-30+i*2);p.quadraticCurveTo(20-i*2,-37+i*2,12-i*2,-34+i*3+dive);},mint,1.35);
+ oval(c,29,-27,3,Math.cos(t*2)>.992?.3:3,deep,gold,.7);
+ oval(c,30,-28,.85,.85,'white');oval(c,39,-26,1,.6,deep);
+ line(c,p=>{p.moveTo(33,-24);p.quadraticCurveTo(36,-22,41,-24);},deep,.65);
 }
 
 function drawGoblin(c,pet,t){
- const[light,shade,gold,dark,accent]=pet.colors;
- glowHalo(c,0,-2,45,`${accent}32`,`${gold}18`,'#00000000');
-
- // Enchanted floating moon-sigil rune ring beneath the Goblin's boots
- c.save();c.translate(0,29);c.rotate(Math.sin(t*1.4)*.05);
- oval(c,0,0,28,7.5,`${accent}26`,gold,1.1);
- line(c,p=>p.ellipse(0,0,21,4.5,0,0,TAU),light,.7);
- for(let i=0;i<5;i++){const a=t*.9+i*TAU/5;star(c,Math.cos(a)*26,Math.sin(a)*6.8,2,i%2?gold:accent);}
- c.restore();
-
- // Playful fluttering arcane patchwork cloak
- shape(c,p=>{
-  const cw=Math.sin(t*3)*4;
-  p.moveTo(-9,-4);p.bezierCurveTo(-24,6,-33+cw,20,-26+cw,27);
-  p.lineTo(22-cw*.5,24);p.bezierCurveTo(26,12,16,-2,9,-4);p.closePath();
- },linear(c,-26,-2,20,26,'#581c87','#1e1b4b'),gold,.9);
-
- // Tunic, leather belt with golden key charm & stubby enchanted boots
- oval(c,-8,24,6.5,3.8,'#3f2a1d',dark,.9);oval(c,9,24,6.5,3.8,'#3f2a1d',dark,.9);
- shape(c,p=>{p.moveTo(-12,-3);p.quadraticCurveTo(0,-7,12,-3);p.lineTo(15,21);p.quadraticCurveTo(0,25,-15,21);p.closePath();},linear(c,0,-6,0,24,'#4d7c0f',shade),dark,1);
- shape(c,p=>{p.moveTo(-13,7);p.quadraticCurveTo(0,11,13,7);p.lineTo(14,12);p.quadraticCurveTo(0,16,-14,12);p.closePath();},'#451a03',gold,.8);
- oval(c,0,11.5,3.4,3.4,gold,dark,.75);
- oval(c,9,15,4.2,4.8,'#78350f',gold,.75);
-
- // Crooked gnarled tide-wand & caged starlight lantern on the left
- c.save();c.translate(-22,3);c.rotate(-.25+Math.sin(t*2.4)*.09);
- line(c,p=>{p.moveTo(0,22);p.quadraticCurveTo(-4,0,3,-22);},'#713f12',2.5);
- line(c,p=>{p.moveTo(0,22);p.quadraticCurveTo(-4,0,3,-22);},gold,.6);
- glowHalo(c,4,-26,14,'#fef08acc',`${accent}55`,'#00000000');
- oval(c,4,-25,5.2,6.4,radial(c,4,-25,6,[[0,'#ffffff'],[.5,gold],[1,accent]]),gold,.9);
- star(c,4,-25,3.5,'#ffffff');
- c.restore();
- oval(c,-17,6,4,3.4,light,dark,.85);
-
- // Hovering spell-scroll / arcane orb in right hand
- const orbY=Math.sin(t*3.2)*3;
- glowHalo(c,24,-1+orbY,13,`${accent}77`,`${light}33`,'#00000000');
- oval(c,24,-1+orbY,5.8,5.8,radial(c,23,-2+orbY,6,[[0,'#ffffff'],[.5,accent],[1,'#3b0764']]),gold,.9);
- star(c,24,-1+orbY,2.8,'#ffffff');
- oval(c,15,7,4,3.4,light,dark,.85);
-
- // Mischievous goblin head: long notched ears, brass goggles, floppy star-warden hat, wide toothy grin
- c.save();c.translate(0,-15);c.rotate(Math.sin(t*2.3)*.06);
- // Long notched goblin ears
- shape(c,p=>{p.moveTo(-11,-3);p.lineTo(-28,-11);p.lineTo(-23,-5);p.lineTo(-27,-2);p.lineTo(-11,4);p.closePath();},linear(c,-28,-10,-11,4,light,shade),dark,.9);
- shape(c,p=>{p.moveTo(11,-3);p.lineTo(28,-11);p.lineTo(23,-5);p.lineTo(27,-2);p.lineTo(11,4);p.closePath();},linear(c,28,-10,11,4,light,shade),dark,.9);
- oval(c,0,0,13.5,11.5,linear(c,0,-11,0,11,light,shade),dark,1);
- // Pointed crooked nose & cheeky cackle grin with two sharp fangs
- shape(c,p=>{p.moveTo(-7,4.5);p.quadraticCurveTo(0,9,7,4.5);p.quadraticCurveTo(0,6.8,-7,4.5);p.closePath();},'#1c0f13',dark,.55);
- shape(c,p=>{p.moveTo(-4,5);p.lineTo(-3,7.8);p.lineTo(-1.8,5.5);p.moveTo(4,5);p.lineTo(3,7.8);p.lineTo(1.8,5.5);},'#fffbeb');
- shape(c,p=>{p.moveTo(-1,0);p.lineTo(2.5,2.5);p.lineTo(-1.8,3.2);p.closePath();},shade,dark,.6);
- // Glowing golden mischief eyes
- oval(c,-5.4,-.5,2.7,2.4,'#fef08a',dark,.65);oval(c,5.4,-.5,2.7,2.4,'#fef08a',dark,.65);
- oval(c,-5.2,-.5,1,1.6,dark);oval(c,5.2,-.5,1,1.6,dark);
- // Crooked wizard hat stuffed with brass goggles
- shape(c,p=>{p.moveTo(-17,-5.5);p.quadraticCurveTo(0,-12,17,-5.5);p.quadraticCurveTo(0,-3,-17,-5.5);p.closePath();},'#2e1065',gold,.85);
- shape(c,p=>{p.moveTo(-11,-7);p.bezierCurveTo(-9,-25,7,-33,19,-26);p.bezierCurveTo(11,-20,10,-13,11,-7);p.closePath();},linear(c,-10,-30,14,-7,'#581c87','#1e1b4b'),gold,.9);
- star(c,2,-19,2.8,gold);
- // Oversized brass astral goggles perched on hat brim
- line(c,p=>{p.moveTo(-12,-8);p.lineTo(12,-8);},'#78350f',1.8);
- oval(c,-5.5,-9,4.2,3.6,radial(c,-5.5,-9,4,[[0,'#e0f2fe'],[.6,'#38bdf8'],[1,'#0369a1']]),gold,1.25);
- oval(c,5.5,-9,4.2,3.6,radial(c,5.5,-9,4,[[0,'#e0f2fe'],[.6,'#38bdf8'],[1,'#0369a1']]),gold,1.25);
- c.restore();
-
- // Playful arcane sparks
- for(let i=0;i<6;i++){
-  const a=t*1.1+i*2.1;
-  star(c,Math.cos(a)*36,Math.sin(a*.8)*27-4,1.6+(i%2)*.5,i%2?gold:accent);
+ const [lime,moss,gold,dark]=pet.colors;
+ const twitch=Math.pow(Math.max(0,Math.sin(t*3)),9);
+ const skin=linear(c,0,-26,0,15,'#c8ce63','#496332');
+ c.translate(0,1.4*Math.sin(t*3));
+ oval(c,-6,12,23,22,'#513326',dark,1.7);
+ shape(c,p=>{p.moveTo(-26,7);p.quadraticCurveTo(-13,19,8,11);p.lineTo(18,30);p.lineTo(5,26);p.lineTo(1,34);p.lineTo(-8,27);p.lineTo(-23,32);p.closePath();},'#8f4b31',dark,1);
+ for(const side of [-1,1]){
+  c.save();c.scale(side,1);
+  oval(c,17,30,11,5,moss,dark);
+  c.rotate(.09*side*twitch);
+  shape(c,p=>{p.moveTo(14,4);p.quadraticCurveTo(32,6,25,20);p.lineTo(33,34);p.lineTo(24,31);p.lineTo(18,20);p.closePath();},skin,dark,1);
+  for(let j=0;j<3;j++)shape(c,p=>{const x=24+j*3;p.moveTo(x,29);p.quadraticCurveTo(x+7,33,x+4,39);p.lineTo(x-1,33);},lime,dark);
+  c.restore();
  }
+ c.translate(3,-6-4*twitch);c.rotate(-.13+.16*twitch);
+ for(const side of [-1,1]){
+  c.save();c.scale(side,1);c.rotate(.07*twitch);
+  shape(c,p=>{p.moveTo(11,-9);p.quadraticCurveTo(30,-10,45,-26);p.lineTo(36,-4);p.lineTo(32,-6);p.quadraticCurveTo(28,9,12,6);p.closePath();},skin,dark,1);
+  shape(c,p=>{p.moveTo(18,-4);p.lineTo(38,-18);p.quadraticCurveTo(32,-1,18,2);p.closePath();},'#a65746',moss,1);c.restore();
+ }
+ shape(c,p=>{p.moveTo(-19,-7);p.quadraticCurveTo(-16,-30,7,-22);p.lineTo(18,-13);p.lineTo(22,1);p.lineTo(15,7);p.quadraticCurveTo(10,23,-4,19);p.lineTo(-16,10);p.closePath();},skin,dark,1);
+ shape(c,p=>{p.moveTo(-18,-12);p.lineTo(-25,-25);p.lineTo(-10,-21);p.lineTo(-12,-33);p.lineTo(1,-24);p.lineTo(9,-31);p.lineTo(10,-21);p.lineTo(16,-18);p.quadraticCurveTo(0,-21,-18,-12);},'#283522',dark,1);
+ for(const side of [-1,1]){
+  c.save();c.scale(side,1);c.translate(10,-3);
+  c.scale(1,Math.sin(2*t+side*.08)>.985?.1:1);
+  oval(c,0,0,6,side===1?4:6,gold,dark,1.8);oval(c,side*(twitch*4-1),0,1.35,4,dark);
+  shape(c,p=>{p.moveTo(-7,-1);p.quadraticCurveTo(1,-12,10,-7);p.lineTo(3,-4);p.closePath();},moss,dark,1);c.restore();
+ }
+ shape(c,p=>{p.moveTo(-14,6);p.quadraticCurveTo(-2,13,15,4);p.quadraticCurveTo(5,24,-14,6);p.closePath();},dark,dark,1);
+ shape(c,p=>{p.moveTo(-11,8);p.lineTo(-7,14);p.lineTo(-6,10);p.moveTo(6,10);p.lineTo(9,15);p.lineTo(11,8);p.moveTo(-3,15);p.lineTo(0,12);p.lineTo(2,15);},'#fff0bc',dark,1);
+ shape(c,p=>{p.moveTo(0,-7);p.quadraticCurveTo(2,3,10,5);p.quadraticCurveTo(3,12,-4,5);},skin,dark,1);
+ oval(c,-4,5,1.4,1.3,moss);
 }
 
-/** High-craft articulated companion art. Local space is 100 units wide; all particles stay cleanly bounded. */
 export function drawEmporiumCompanion(c,id,x,y,size,t=0){
  const pet=EMPORIUM_COMPANION_BY_ID[id];if(!pet||!c)return false;
  c.save();c.translate(x,y);c.scale(size/100,size/100);c.lineCap='round';c.lineJoin='round';
@@ -498,8 +431,8 @@ export function emporiumCompanionPose(pet,time,boat,layout,width,surfaceY,reduce
  const water=pet.form==='dreadlord'||pet.form==='leviathan';
  const edgeGuard=pet.form==='kerberos'?22:pet.form==='dreadlord'?2:48;
  const right=width-boat.x-half,left=boat.x-half,side=right>=left?1:-1,room=Math.max(left,right)>=76;
- const baseX=room?boat.x+side*(half+42):boat.x+side*Math.min(half*.65,width*.2);
- const size=water?68:66;
+ const baseX=room?boat.x+side*(half+(pet.form==="serpent"?74:48)):boat.x+side*Math.min(half*.65,width*.2);
+ const size=pet.form==='serpent'?Math.min(128,width*.33):water?84:72;
  const minX=size/2+2,maxX=Math.max(minX,width-size/2-2);
  let swayX=0,bobY=0,angle=0;
 
@@ -532,5 +465,5 @@ export function emporiumCompanionPose(pet,time,boat,layout,width,surfaceY,reduce
  const x=reduced?clamp(baseX,minX,maxX):clamp(baseX+swayX,minX,maxX);
  const baseY=water?(room?surfaceY-4:surfaceY+Math.max(50,boat.height+20)):surfaceY-(room?edgeGuard:96);
  const y=reduced?baseY:baseY+bobY;
- return {x,y,angle:reduced?0:angle,size,facing:reduced?1:Math.cos(t*.68)>=0?1:-1};
+ return {x,y,angle:reduced?0:angle,size,facing:-side};
 }

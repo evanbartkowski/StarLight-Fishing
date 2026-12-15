@@ -3520,7 +3520,7 @@ export class UIManager {
 
           if (isCaught) {
             html += `
-              <div class="journal-card journal-discovered" style="border-color: rgba(244, 63, 94, 0.65); background: radial-gradient(circle at top right, rgba(168, 85, 247, 0.22), transparent 52%), rgba(17, 12, 38, 0.82); box-shadow: 0 0 22px rgba(168, 85, 247, 0.16);">
+              <div class="journal-card journal-discovered rarity-border-epic" style="border-color: rgba(244, 63, 94, 0.65); background: radial-gradient(circle at top right, rgba(168, 85, 247, 0.22), transparent 52%), rgba(17, 12, 38, 0.82); box-shadow: 0 0 22px rgba(168, 85, 247, 0.16);">
                 <div class="journal-card-top">
                   <span class="rarity-tag" style="background:linear-gradient(135deg,#881337,#581c87); color:#fdf4ff; border:1px solid #f472b6;">${simpleIcon('aberration')} ABERRATION</span>
                   <span class="zone-tag" style="color: #fef08a; font-weight: 800;">${simpleIcon('coin')} ${ab.sellMultiplier}x Value</span>
@@ -3534,7 +3534,7 @@ export class UIManager {
                   <p class="journal-lore">${ab.lore}</p>
                   <div class="journal-meta">
                     <span>Specimens Logged: <strong>${count}</strong></span>
-                    <span>Emergence: <strong>Special Weather &amp; Eternal Horizon</strong></span>
+                    <span>Emergence: <strong>All seas, especially storms and Eternal Horizon</strong></span>
                   </div>
                 </div>
               </div>
@@ -3547,13 +3547,13 @@ export class UIManager {
                   <span class="zone-tag" style="color:#94a3b8;">Rift Anomaly</span>
                 </div>
                 <div class="journal-visual">
-                  <div class="journal-fish-preview silhouette" style="display:flex;align-items:center;justify-content:center;filter:contrast(1.35) brightness(0.65);">${specimenThumbnail({ speciesId: ab.baseSpeciesId, isAberration: true, name: 'Undiscovered Aberration' })}</div>
+                  <div class="journal-fish-preview silhouette" style="display:flex;align-items:center;justify-content:center;filter:brightness(0)!important;opacity:1!important;background:none!important;">${specimenThumbnail({ speciesId: ab.baseSpeciesId, isAberration: true, name: 'Undiscovered Aberration' })}</div>
                 </div>
                 <div class="journal-card-info">
                   <h4 style="color: #cbd5e1;">Undiscovered Aberration</h4>
-                  <p class="journal-lore">Twisted deep-sea mutation of a ${displaySpeciesName(ab.baseSpeciesId)}. Surges upward during special weather events and dark currents.</p>
+                  <p class="journal-lore">A shape stirs beyond the lantern light.</p>
                   <div style="margin-top: 8px; font-size: 0.78rem; color: #fda4af; background: rgba(88, 28, 135, 0.32); border: 1px solid rgba(244, 63, 94, 0.25); padding: 5px 8px; border-radius: 6px;">
-                    ${simpleIcon('storm')} <em>Sighting Window: Any Special Weather Event (Blood Moon, Abyssal Storm, Aurora, or Rain)</em>
+                    ${simpleIcon('storm')} <em>Watch any sea after dusk or during storms.</em>
                   </div>
                 </div>
               </div>
@@ -3585,7 +3585,7 @@ export class UIManager {
       let html = `
         <div class="almanac-container">
           ${navHtml}
-          <div class="almanac-header-card" style="background: rgba(15, 23, 42, 0.7); border: 1px solid #334155; padding: 16px 20px; border-radius: 8px; margin-bottom: 18px;">
+          <div class="almanac-header-card illuminated-guide" data-sea="${zoneKey}" style="background: rgba(15, 23, 42, 0.7); border: 1px solid #334155; padding: 16px 20px; border-radius: 8px; margin-bottom: 18px;">
             <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 14px;">
               <div style="display: flex; gap: 14px; align-items: center;">
                 <span class="almanac-header-art">${zoneArtwork}</span>
@@ -3645,14 +3645,8 @@ export class UIManager {
         const hint = zoneData.hints[species.id] || {};
 
         if (isDiscovered) {
-          const goldCrownBadge = entry.goldCrown ? `<span class="crown-badge gold-crown" title="Gold Crown (Giant)">${simpleIcon('crown_gold')} Giant</span>` : '';
-          const silverCrownBadge = entry.silverCrown ? `<span class="crown-badge silver-crown" title="Silver Crown (Mini)">${simpleIcon('crown_silver')} Mini</span>` : '';
-          const gradeBadge = entry.bestGrade === 'Monster'
-            ? `<span class="grade-badge grade-monster" style="background:#b45309;color:#fef08a;border:1px solid #facc15;padding:2px 6px;border-radius:4px;font-size:10px;font-weight:800;">${simpleIcon('crown_gold')} MONSTER</span>`
-            : entry.bestGrade === 'Trophy'
-            ? `<span class="grade-badge grade-trophy" style="background:#6b21a8;color:#f5d0fe;border:1px solid #d8b4fe;padding:2px 6px;border-radius:4px;font-size:10px;font-weight:800;">${simpleIcon('trophy')} TROPHY</span>`
-            : `<span class="grade-badge grade-average" style="background:#0369a1;color:#bae6fd;padding:2px 6px;border-radius:4px;font-size:10px;">Average</span>`;
-
+          const goldCrownBadge = entry.goldCrown ? `<span class="crown-badge gold-crown" title="Gold Crown (Giant)">${simpleIcon('crown_gold')}</span>` : '';
+          const silverCrownBadge = entry.silverCrown ? `<span class="crown-badge silver-crown" title="Silver Crown (Mini)">${simpleIcon('crown_silver')}</span>` : '';
           const cleanFishName = displaySpeciesName(species.name || species.id);
           const cardRarityKey = species.isGodTier ? 'god' : species.isMythic ? 'mythic' : species.rarity;
           html += `
@@ -3660,7 +3654,7 @@ export class UIManager {
               <div class="journal-card-top">
                 <span class="rarity-tag rarity-${cardRarityKey}">${species.isGodTier ? `${simpleIcon('crown_gold')} GOD TIER` : species.isMythic ? `${simpleIcon('star')} MYTHIC` : species.rarity.toUpperCase()}</span>
                 <span class="zone-tag">Sea ${species.zone}: ${zoneName}</span>
-                <span class="zone-tag">${gradeBadge}</span>
+
               </div>
               <div class="journal-visual">
                 <canvas class="journal-fish-preview" data-species="${species.id}" width="240" height="100" aria-label="${cleanFishName}"></canvas>
@@ -3672,7 +3666,7 @@ export class UIManager {
                   <span>Caught: <strong>${entry.timesCaught || entry.count || 0}</strong></span>
                   <span>Record Wt: <strong>${entry.recordWeight || entry.maxWeight || 0} kg</strong></span>
                   <span>Record Len: <strong>${entry.recordLength || entry.maxSize || 0} cm</strong></span>
-                  <span>Top Grade: <strong>${entry.bestGrade || 'Average'}</strong></span>
+
                   ${entry.shinyCount > 0 ? `<span style="color:#fef08a; grid-column: span 2;">${simpleIcon('clear')} ${entry.shinyCount} Shiny</span>` : ''}
                   ${entry.aberrationCount > 0 ? `<span style="color:#c084fc; grid-column: span 2;">${simpleIcon('aberration')} ${entry.aberrationCount} Mutated</span>` : ''}
                   ${entry.celestialCount > 0 ? `<span style="color:#cbd4ff; grid-column: span 2;">${simpleIcon('star')} ${entry.celestialCount} Celestial</span>` : ''}
@@ -4018,7 +4012,15 @@ export class UIManager {
             <span class="journal-nav-copy"><strong>Field Journal</strong><small>Collections</small></span>
           </button>
           <button class="primary-tab-btn journal-nav-btn ${primaryMenu === 'logbook' ? 'active' : ''}" id="primary-menu-logbook" type="button">
-            <span class="journal-nav-art">${MISC_ART.trophyCup}</span>
+            <span class="journal-nav-art"><svg viewBox="0 0 96 76" aria-hidden="true">
+              <path fill="#291938" stroke="#dbac60" stroke-width="3" d="M10 66V30C10 -4 86 -4 86 30V66Z"/>
+              <path d="M17 61V31C17 3 79 3 79 31V61Z" fill="#145064" stroke="#fae1a3"/>
+              <path fill="#81d2cd" opacity=".27" d="M21 59L42 13H56L35 59ZM47 59L65 17L70 21L54 59Z"/>
+              <path fill="#f6bf58" stroke="#ffe7ae" stroke-width="2" d="M30 36L19 25V48L30 41Q49 57 75 34Q61 24 49 27L39 21L40 30Z"/>
+              <path fill="#af5924" d="M31 39Q51 45 73 34Q49 55 31 39M53 30L41 36L53 40Z"/>
+              <circle cx="63" cy="32" r="2"/><path fill="#764526" stroke="#f5ca74" stroke-width="2" d="M7 57H89V65H94V70H2V65H7Z"/>
+              <path fill="#ffe5a2" d="M33 60H63V67H33ZM48 5L50 12L57 14L50 16L48 23L46 16L39 14L46 12Z"/>
+            </svg></span>
             <span class="journal-nav-copy"><strong class="trophy-room-label">Trophy Room <span id="trophy-claim-ready" class="trophy-claim-ready" role="img" aria-label="Achievement rewards ready to claim" title="Achievement rewards ready to claim" hidden>${DAILY_GIFT_BADGE}</span></strong><small>Career</small></span>
           </button>
         </div>
@@ -4159,20 +4161,30 @@ export class UIManager {
         if (!species) return;
         try {
           const fish = new Fish(species, 0, 0);
-          fish.x = 0; fish.y = 0;
-          fish.isShiny = false; fish.crown = null; fish.scale = 0.65;
-          const ctx = canvas.getContext('2d');
+          fish.isShiny=false; fish.crown=null; fish.direction=1; fish.facingScale=1;
+          fish.wiggleTimer=.8;
+          const ctx=canvas.getContext('2d');
           if (!ctx) return;
-          const isSilhouette = canvas.classList.contains('silhouette');
-          ctx.save();
-          try {
-            if (isSilhouette) {
-              ctx.filter = 'brightness(0) contrast(100%) opacity(0.35)';
+          // Measure actual painted extents, including asymmetric fins and long trailing tails.
+          const scratch=document.createElement('canvas');
+          scratch.width=360; scratch.height=240;
+          const paint=scratch.getContext('2d',{willReadFrequently:true});
+          fish.x=180; fish.y=120;
+          for (const scale of [1.5,.75,.35]) {
+            paint.clearRect(0,0,360,240);
+            fish.scale=scale;
+            fish.render(paint,0);
+            const pixels=paint.getImageData(0,0,360,240).data;
+            let l=360,r=0,u=240,d=0;
+            for(let i=3;i<pixels.length;i+=4) if(pixels[i]>14){
+              const x=(i>>2)%360,y=Math.floor(i/1440);
+              l=Math.min(l,x);r=Math.max(r,x);u=Math.min(u,y);d=Math.max(d,y);
             }
-            ctx.translate(120, 50);
-            fish.render(ctx, 0);
-          } finally {
-            ctx.restore();
+            if(r<l || ((l<3||r>356||u<3||d>236)&&scale>.35)) continue;
+            const w=r-l+5,h=d-u+5,k=Math.min((canvas.width-8)/w,(canvas.height-6)/h);
+            if(canvas.classList.contains('silhouette')) ctx.filter='brightness(0) opacity(.35)';
+            ctx.drawImage(scratch,l-2,u-2,w,h,(canvas.width-w*k)/2,(canvas.height-h*k)/2,w*k,h*k);
+            break;
           }
         } catch (err) {
           console.warn('Almanac preview render error for', species.id, err);
@@ -4664,7 +4676,9 @@ export class UIManager {
       appearance.anglerTitle || ''
     );
 
+    const achievements = entry.isCurrent ? Object.values(this.saveSystem?.data.achievements || {}).filter(a=>a?.unlocked).length : appearance.achievementCount ?? entry.achievementCount;
     const statCards = [
+      Number.isSafeInteger(achievements) ? {icon:'trophy',label:'Achievements',value:String(achievements)} : null,
       Number.isFinite(levelVal) ? { icon: 'star', label: 'Angler Level', value: `Lv. ${Math.max(1, Math.floor(levelVal)).toLocaleString()}` } : null,
       Number.isFinite(coinsVal) ? { icon: 'coin', label: 'Purse Wealth', value: `${Math.max(0, Math.floor(coinsVal)).toLocaleString()} Gold` } : null,
       Number.isFinite(caughtVal) ? { icon: 'fish', label: 'Fish Caught', value: Math.max(0, Math.floor(caughtVal)).toLocaleString() } : null,

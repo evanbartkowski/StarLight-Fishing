@@ -1,185 +1,131 @@
-const TAU = Math.PI * 2;
-export function drawAberrationFish(ctx, fish, time) {
+﻿import {oval,linear,TAU} from './CreatureInk.js';
+
+// Static outlines are shared across the world, catch illustrations and field guide.
+const outlines = new Map();
+export function drawAberrationFish(c,fish,time) {
   if (!fish.isAberration) return false;
-  ctx.save();
-  const reduced = !!globalThis.__starlightSettings?.reducedMotion;
-  const t = reduced ? 0 : (Number.isFinite(time) ? time : 0);
-  const wave = Math.sin(t * 1.35);
-  const twitch = Math.sin(t * 4.2);
-
-  // Scary unsettling abyssal void-eye with crimson-violet sclera, slit pupil & erratic dilation
-  const eldritchEye = (x, y, r = 2.2, lookOffset = 0) => {
-    ctx.fillStyle = '#1e1b4b';
-    ctx.beginPath(); ctx.ellipse(x, y, r * 1.48, r * 1.12, -0.15, 0, TAU); ctx.fill();
-    ctx.fillStyle = '#e0f2fe';
-    ctx.strokeStyle = '#f43f5e';
-    ctx.lineWidth = Math.max(0.55, r * 0.22);
-    ctx.beginPath(); ctx.ellipse(x, y, r * 1.25, r * 0.92, -0.15, 0, TAU); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#090d16';
-    const pupilW = Math.max(0.45, r * (0.28 + Math.abs(Math.sin(t * 1.7 + lookOffset)) * 0.14));
-    ctx.beginPath(); ctx.ellipse(x + 0.35, y, pupilW, r * 0.82, 0, 0, TAU); ctx.fill();
-    ctx.fillStyle = '#fb7185';
-    ctx.beginPath(); ctx.arc(x - r * 0.25, y - r * 0.25, Math.max(0.45, r * 0.22), 0, TAU); ctx.fill();
+  const t=globalThis.__starlightSettings?.reducedMotion ? 0 : time || 0;
+  const {primaryColor:ink,secondaryColor:light,finColor:bone,aberrationStyle:form}=fish;
+  const dark='#09091e', wave=Math.sin(t*1.6);
+  const glaze=linear(c,0,-15,0,11,light,ink);
+  const path=(d,fill=glaze,edge=light,width=.65)=>{
+    if(!outlines.has(d)) outlines.set(d,new Path2D(d));
+    const p=outlines.get(d);
+    if(fill){c.fillStyle=fill;c.fill(p);}
+    c.strokeStyle=edge;c.lineWidth=width;c.stroke(p);
   };
-
-  // Sharp asymmetrical chitin fangs
-  const fangRow = (x0, y0, count, stepX, len, dirY) => {
-    ctx.fillStyle = '#fef2f2';
-    ctx.strokeStyle = '#881337';
-    ctx.lineWidth = 0.55;
-    for (let i = 0; i < count; i++) {
-      const fx = x0 + i * stepX;
-      ctx.beginPath();
-      ctx.moveTo(fx - 1.3, y0);
-      ctx.lineTo(fx + 0.2, y0 + len * dirY);
-      ctx.lineTo(fx + 1.5, y0);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-    }
+  const eye=(x,y,r,phase=0)=>{
+    c.save();c.translate(x,y);c.scale(1,1-.92*Math.pow(Math.max(0,Math.cos(t*2+phase)),60));
+    oval(c,0,0,r,r,dark,bone,.8);
+    oval(c,.22*r*Math.sin(t*3+phase),0,r*.46,r*.77,light);
+    oval(c,0,0,r*.14,r*.62,dark);oval(c,r*.33,-r*.42,r*.2,r*.2,'white');
+    c.restore();
   };
-
-  const style = fish.aberrationStyle;
-  if (style === 'ribbon') {
-    // Twinned split-reality worm-serpent fused at jagged exposed neural vertebrae & dripping void eyes
-    ctx.strokeStyle = 'rgba(244, 63, 94, 0.35)';
-    ctx.lineWidth = 9;
-    ctx.beginPath(); ctx.moveTo(-42, wave * 4); ctx.bezierCurveTo(-18, -19, 8, 17, 24, 0); ctx.stroke();
-    for (const side of [-1, 1]) {
-      ctx.strokeStyle = side < 0 ? '#7e22ce' : '#0f766e';
-      ctx.lineWidth = 5.4;
-      ctx.beginPath();
-      ctx.moveTo(-42, side * 9 + wave * 3.5);
-      ctx.bezierCurveTo(-20, -24 * side + twitch * 1.1, 6, 22 * side, 26, side * 2);
-      ctx.stroke();
-      ctx.strokeStyle = '#e2e8f0';
-      ctx.lineWidth = 1.25;
-      ctx.beginPath();
-      ctx.moveTo(-38, side * 9 + wave * 3);
-      ctx.bezierCurveTo(-18, -20 * side, 7, 19 * side, 25, side * 1.5);
-      ctx.stroke();
-      for (let i = 0; i < 5; i++) {
-        eldritchEye(-24 + i * 10, Math.sin(i * 1.4 + t * 0.9) * 5 + side * 4.5, i === 4 ? 2.1 : 1.45, i);
+  const tendril=(x,y,length,phase,width)=>{
+    c.save();c.translate(x,y);
+    for(let k=0;k<12;k++){
+      c.rotate(.19*Math.sin(phase+t*2.3-k*.55));
+      const r=width*(1-k/13);
+      oval(c,0,0,length/16+r*.55,r,ink,light,.35);
+      if(k%3===1) oval(c,0,r*.56,r*.28,r*.28,bone);
+      c.translate(-length/12,0);
+    }
+    c.restore();
+  };
+  c.save();c.lineJoin='round';c.lineCap='round';
+  switch(form){
+    case 'tentacle':
+      for(let i=-3;i<=3;i++){
+        c.save();c.rotate(i*.26);tendril(-4,i*2,32-Math.abs(i)*3,i*1.7,3.8);
+        eye(-10,i*2,2,i);c.restore();
       }
-    }
-    // Split snapping lamprey maw at front
-    ctx.fillStyle = '#090d16';
-    ctx.strokeStyle = '#c084fc';
-    ctx.lineWidth = 1.1;
-    ctx.beginPath(); ctx.ellipse(25, 0, 5.2, 6.5, 0, 0, TAU); ctx.fill(); ctx.stroke();
-    fangRow(22, -4, 3, 2.2, 3.0, 1);
-    fangRow(22, 4, 3, 2.2, 3.0, -1);
-  } else if (style === 'tentacle') {
-    // Writhing clawed void-kraken of severed nerve-arms sprouting jagged thorns and blinking eyes
-    for (let i = 0; i < 9; i++) {
-      const a = (i * TAU) / 9 + wave * 0.04;
-      const tipX = Math.cos(a) * 32 + Math.sin(t * 2.1 + i) * 3;
-      const tipY = Math.sin(a) * 23 + wave * 2.2;
-      ctx.strokeStyle = i % 2 ? '#581c87' : '#0f172a';
-      ctx.lineWidth = 3.8;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(Math.cos(a) * 6, Math.sin(a) * 6);
-      ctx.bezierCurveTo(Math.cos(a + 0.55) * 25, Math.sin(a + 0.55) * 23, Math.cos(a - 0.45) * 35, Math.sin(a - 0.45) * 24, tipX, tipY);
-      ctx.stroke();
-      ctx.strokeStyle = i % 2 ? '#c084fc' : '#2dd4bf';
-      ctx.lineWidth = 1.2;
-      ctx.stroke();
-      eldritchEye(Math.cos(a + 0.18) * 16.5, Math.sin(a + 0.18) * 13.5, 1.55, i);
-    }
-    ctx.fillStyle = '#050814';
-    ctx.strokeStyle = '#a855f7';
-    ctx.lineWidth = 1.3;
-    ctx.beginPath(); ctx.ellipse(0, 0, 12, 9.5, 0, 0, TAU); ctx.fill(); ctx.stroke();
-    // Glowing rift gash & giant central iris
-    ctx.strokeStyle = '#f43f5e';
-    ctx.lineWidth = 1.4;
-    ctx.beginPath(); ctx.moveTo(-7, 5); ctx.lineTo(1, 3); ctx.lineTo(8, 6); ctx.stroke();
-    eldritchEye(1, -1.5, 4.4, 0.5);
-  } else if (style === 'ray') {
-    // Shattered glass-membrane phantom ray whose wing shards drift detached around an exposed spine
-    for (const side of [-1, 1]) {
-      for (let i = 0; i < 4; i++) {
-        const shardDrift = Math.sin(t * 1.9 + i * 1.3) * 1.8;
-        ctx.fillStyle = i % 2 ? 'rgba(88, 28, 135, 0.62)' : 'rgba(15, 118, 110, 0.55)';
-        ctx.strokeStyle = i % 2 ? '#e879f9' : '#67e8f9';
-        ctx.lineWidth = 0.95;
-        ctx.beginPath();
-        ctx.moveTo(-9 + i * 6, side * (4 + shardDrift * 0.4));
-        ctx.lineTo(-21 + i * 9, side * (25 - i * 3.5) + wave + shardDrift);
-        ctx.lineTo(13 + i * 4.5, side * (8 + shardDrift * 0.3));
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
+      oval(c,6,0,15,16+wave,glaze,bone);
+      c.translate(10,0);c.rotate(-t*.48);
+      oval(c,0,0,11,11,dark,light);
+      for(let i=0;i<14;i++){c.rotate(TAU/14);path('M-2 -11L1 -5Q1 -9 2 -11Z',bone,ink);}
+      oval(c,0,0,3+wave,3+wave,ink);
+      break;
+    case 'ribbon':
+      for(const side of [-1,1]){
+        c.save();c.translate(17,0);c.scale(1,side);
+        for(let i=0;i<28;i++){
+          const y=k=>Math.sin(k*.32-t*1.9)*Math.min(k*1.7,10);
+          c.save();c.translate(-2*i,y(i));c.rotate(Math.atan((y(i)-y(i+1))/2));
+          oval(c,0,0,2.6,4-i*.117,side>0?ink:dark,side>0?light:bone,.6);
+          if(i%5===2) oval(c,0,0,1,1,'white');
+          c.restore();
+        }
+        c.restore();
       }
-    }
-    // Exposed barbed scorpion tail
-    ctx.strokeStyle = '#f43f5e';
-    ctx.lineWidth = 2.0;
-    ctx.beginPath(); ctx.moveTo(-9, 0); ctx.quadraticCurveTo(-26, 13 + twitch, -45, wave * 4.5); ctx.stroke();
-    ctx.fillStyle = '#090d16';
-    ctx.strokeStyle = '#c084fc';
-    ctx.lineWidth = 1.15;
-    ctx.beginPath(); ctx.ellipse(5, 0, 15, 5.5, 0, 0, TAU); ctx.fill(); ctx.stroke();
-    eldritchEye(14, -2, 2.2, 1);
-    eldritchEye(-2, 2, 1.5, 3);
-  } else {
-    // Exposed fractured ribcage, detached chitin bone-plates, hinged abyssal jaw & unblinking cluster eyes
-    const armored = style === 'armored';
-    const rx = armored ? 24 : 17;
-    const bodyGrad = ctx.createLinearGradient(-rx, -12, rx, 12);
-    bodyGrad.addColorStop(0, '#070b18');
-    bodyGrad.addColorStop(0.55, '#1e1b4b');
-    bodyGrad.addColorStop(1, '#3b0764');
-    ctx.fillStyle = bodyGrad;
-    ctx.strokeStyle = '#c084fc';
-    ctx.lineWidth = 1.25;
-    ctx.beginPath();
-    ctx.moveTo(-rx, 0);
-    ctx.bezierCurveTo(-rx * 0.6, -15, rx * 0.5, -14, rx, -3);
-    ctx.lineTo(rx - 4, 2);
-    ctx.lineTo(rx + 2, 7);
-    ctx.bezierCurveTo(rx * 0.4, 15, -rx * 0.5, 13, -rx, 0);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    // Jagged glowing rib fractures + hovering detached bone scutes above spine
-    for (let i = 0; i < 5; i++) {
-      const x = -16 + i * 7.2;
-      const hover = Math.sin(t * 2.2 + i * 1.1) * 1.4;
-      ctx.strokeStyle = '#5eead4';
-      ctx.lineWidth = 1.2;
-      ctx.beginPath(); ctx.ellipse(x, 0, 3.2, 9.5 - Math.abs(i - 2) * 1.1, -0.22, -1.3, 1.3); ctx.stroke();
-      ctx.fillStyle = i % 2 ? '#e9d5ff' : '#fca5a5';
-      ctx.strokeStyle = '#581c87';
-      ctx.lineWidth = 0.7;
-      ctx.beginPath();
-      ctx.moveTo(x - 3.5, -14 - hover);
-      ctx.lineTo(x + 1.2, -22 - (i % 2) * 3 - hover);
-      ctx.lineTo(x + 4.5, -13 - hover);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-    }
-    // Gaping toothed jaw & erratic barbed tail
-    fangRow(rx - 9, 2.2, 4, 2.3, 3.2, 1);
-    fangRow(rx - 8, 7.2, 3, 2.4, 2.8, -1);
-    ctx.strokeStyle = '#a7f3d0';
-    ctx.lineWidth = 1.8;
-    ctx.beginPath();
-    ctx.moveTo(-rx, 0);
-    ctx.bezierCurveTo(-rx - 10, -11, -rx - 17, 13, -rx - 25, wave * 3.8);
-    ctx.stroke();
-
-    eldritchEye(rx - 4, -3.2, 2.9, 0.2);
-    eldritchEye(rx - 10, 4.2, 1.65, 1.7);
-    if (style === 'orb') {
-      eldritchEye(-6, -3.5, 2.2, 2.8);
-      eldritchEye(1, 5.2, 1.75, 4.1);
-      eldritchEye(-12, 3.8, 1.35, 5.2);
-    }
+      path('M10 -3Q21 -14 31 1L19 0L26 6Q13 10 10 -3Z');eye(20,-3,3,1);
+      break;
+    case 'ray':
+      tendril(-7,0,34,0,1.8);
+      for(const side of [-1,1])for(let i=0;i<5;i++){
+        c.save();c.translate(14-i*5,side*2);
+        c.scale(1,side*(.72+.24*Math.sin(t*1.65-i*.46+side*.3)));
+        c.rotate((i-1)*.23);
+        path('M-3 0L-6 19L0 29L4 10L3 0Z',i%2?ink:glaze,bone);
+        path('M-5 19L3 10L0 26Z',light,light);
+        c.restore();
+      }
+      path('M-15 0L10 -6L24 0L10 6Z',dark);eye(12,0,4,2);
+      break;
+    case 'veil':
+      c.globalAlpha=.68+.2*wave;
+      for(let i=-2;i<=2;i++){
+        c.save();c.rotate(i*.28+wave*.09);
+        path('M-4 0Q-19 -11 -34 -2Q-20 1 -32 7Z',ink+'80',light);
+        c.restore();
+      }
+      path('M-17 0L-6 -16L1 -10Q15 -12 23 0Q8 16 -6 10L-13 15Z',dark);
+      path('M-13 0L-5 -5L2 5L10 -2M-5 -5L7 -7',null,bone);
+      for(const [x,y] of [[-13,0],[-5,-5],[2,5],[7,-7]])oval(c,x,y,1.6+.5*wave,1.6+.5*wave,'white');
+      eye(13,-2,3,3);
+      break;
+    case 'orb':
+      path('M-13 0L-32 -11L-27 0L-32 11Z');
+      c.scale(1+.07*wave,1+.11*wave);
+      oval(c,0,0,19,18,dark,bone);
+      for(let i=0;i<11;i++){
+        c.rotate(TAU/11);
+        path('M-3 -17Q2 -19 1 -24L4 -17Q-3 -13 1 -8Z',glaze,bone);
+      }
+      oval(c,0,0,8,8,'#03020a',light,1.5);
+      c.rotate(t*.43);oval(c,0,0,25,5,null,light,.85);oval(c,24,1,2,2,bone);
+      break;
+    case 'lantern':
+      tendril(-9,0,24,1,5);
+      path('M-17 0Q-5 -25 23 -9L8 -3Q0 7 26 3Q15 25 -17 0Z',glaze,bone);
+      path('M7 -3L11 1L12 -5L16 0L18 -8M10 6L14 1L16 6L20 -1L21 5',bone,bone);
+      eye(1,-8,5,2);
+      c.translate(3,-12);c.rotate(wave*.18);
+      path('M0 0Q15 -25 24 -4',null,light,1.6);
+      oval(c,24,-3,8,8,bone+'36');oval(c,24,-3,3+wave,3+wave,bone,'white');
+      break;
+    case 'clock':
+      c.rotate(.11*Math.tanh(7*Math.sin(t*3)));
+      path('M-10 0L-29 -15L-23 0L-35 10Z');
+      oval(c,0,0,15,15,dark,light);
+      c.save();c.rotate(-Math.floor(t*2)*TAU/12);
+      for(let i=0;i<12;i++){c.rotate(TAU/12);path('M-2 -12V-18H2V-12L0 -9Z',glaze,bone);}
+      path('M0 -12V0L8 4',null,bone,1.6);c.restore();
+      eye(0,0,4,1);
+      for(const d of [-1,1]){
+        c.save();c.scale(1,d);c.rotate(.19*Math.sin(t*3));
+        path('M7 12Q21 17 34 1L24 7L23 3L19 9L17 5L13 10Z',bone,ink);c.restore();
+      }
+      break;
+    default:
+      path('M-18 0L-39 -14L-32 0L-36 9Z');
+      path('M-25 0Q-6 -12 14 -7L36 2L22 4L17 9Q-7 10 -25 0Z',dark);
+      for(let i=0;i<7;i++){
+        c.save();c.translate(12-i*5,Math.sin(i*.86-t*2)*2);c.scale(1,1-i*.08);
+        path('M0 -9Q-6 0 1 8Q-3 0 3 -9Z',bone,bone);
+        c.translate(0,-3+Math.sin(i+t)*2);path('M-6 -9L-3 -14L3 -7Z');c.restore();
+      }
+      path('M10 -7L18 -8L36 2L11 0Z');eye(18,-3,3,2);
+      tendril(23,5,15,3,1);
   }
-  ctx.restore();
-  return true;
+  c.restore();return true;
 }

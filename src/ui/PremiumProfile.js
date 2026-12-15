@@ -26,7 +26,7 @@ export function scoreboardCosmeticsMarkup(item){
  const bgTint=background?profileScenery(background):'';
  return{
   customBackground:!!background,
-  markup:`<div class="scoreboard-compact-profile" data-border-style="${border}" data-profile-id="${background?.id||''}" style="--score-light:${a};--score-enamel:${b};--score-gold:${frame?.colors?.[2]||gold}">${bgTint?`<div class="scoreboard-bg-layer" aria-hidden="true">${bgTint}</div>`:''}<div class="scoreboard-compact-identity"><span class="captain-username">${esc(item.username)}</span>${titleText?`<span class="scoreboard-compact-title">${titleBannerMarkup(titleText,p.title)}</span>`:''}${collection?.supporter?'<span class="scoreboard-supporter-dot" title="Supporter of Starlight Fishing" aria-label="Supporter">✦</span>':''}</div></div>`,
+  markup:`<div class="scoreboard-compact-profile" data-border-style="${border}" data-profile-id="${background?.id||''}" style="--score-light:${a};--score-enamel:${b};--score-gold:${frame?.colors?.[2]||gold}">${bgTint?`<div class="scoreboard-bg-layer" aria-hidden="true">${bgTint}</div>`:''}<span class="rank-portrait">${anglerPortrait(p.appearance||{})}</span><div class="scoreboard-compact-identity"><span class="captain-username">${esc(item.username)}</span>${titleText?`<span class="scoreboard-compact-title">${titleBannerMarkup(titleText,p.title)}</span>`:''}${collection?.supporter?'<span class="scoreboard-supporter-dot" title="Supporter of Starlight Fishing" aria-label="Supporter">✦</span>':''}</div></div>`,
  };
 }
 export function applyCaptainTheme(save){

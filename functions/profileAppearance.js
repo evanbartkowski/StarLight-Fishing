@@ -16,6 +16,10 @@ export async function readCaptainAppearances(db,input={}){
   look.appearance=Object.fromEntries(Object.entries(colors).filter(([key,values])=>values.includes(d.appearance?.[key])).map(([key])=>[key,d.appearance[key]]));
   const titles={tide_angler:'Tideborne Angler',cave_spelunker:'Cavern Spelunker',crystal_seeker:'Crystal Chronicler',cave_sovereign:'Sovereign of the Deep Caves'};
   if(Array.isArray(d.unlockedTitles)&&d.unlockedTitles.includes(d.playerTitle)&&Object.hasOwn(titles,d.playerTitle))look.anglerTitle=titles[d.playerTitle];
+  // Only expose the aggregate, never individual unlocks or timestamps.
+  if(d.achievements && typeof d.achievements==='object' && !Array.isArray(d.achievements)){
+    look.achievementCount=Object.values(d.achievements).filter(a=>a?.unlocked===true).length;
+  }
   result[uid]=look;
  }));return result;
 }
