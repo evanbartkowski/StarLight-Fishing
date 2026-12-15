@@ -1,4 +1,4 @@
-﻿# Finish Stripe Managed Payments setup
+﻿# Stripe Managed Payments operations
 
 Current account, resources and evidence are recorded in [STRIPE_REVIEW.md](STRIPE_REVIEW.md).
 All shop payments remain **one-time**. The 30-day pass does not auto-renew.
@@ -15,7 +15,7 @@ Gitignored `functions/.env.starlight-fishing` contains these non-secret settings
 
 ```dotenv
 APP_URL=https://starlightfishing.com
-GEM_SHOP_CHECKOUT_ENABLED=false
+GEM_SHOP_CHECKOUT_ENABLED=true
 STRIPE_MANAGED_PAYMENTS_ENABLED=true
 STRIPE_ACCOUNT_ID=acct_1UmRnaFJbzUO6UiG
 STRIPE_MODE=live
@@ -38,11 +38,14 @@ The February preview's hosted enum differs from newer APIs' `hosted_page`.
 Do not change a reserved operation's parameters or API version during a retry.
 
 Products/default one-time Prices are created and recovered by deterministic ID.
-The current four winter-sale gem pack Prices already exist in the live account;
-other quoted bundles and later sale/base-price variants are provisioned as needed.
-No recurring Price or Subscription is created.
+The [reference catalog](STRIPE_CATALOG.json) lists all 187 verified Products
+and default one-time Prices. Quotes can vary by level, season and prior ownership.
+The backend reuses identical variants and provisions changed quotes on demand.
 
-## Remaining launch steps
+## Owner review and checkout controls
+
+The deployed shop was already enabled when checked. The controls below describe
+the current switch and rollback procedure.
 
 1. Open [Managed Payments settings](https://dashboard.stripe.com/settings/managed-payments)
    in **Mesachi Studios live mode**. Review/complete any enrollment or terms shown.
@@ -51,12 +54,13 @@ No recurring Price or Subscription is created.
    was not inspected in this session.
 2. Payment operation alerts are configured for `evanbartkowski1@gmail.com` through
    enabled Google Cloud alert policy `6988425695597005257`. Verify email delivery.
-   Add that support email in Stripe's business profile and complete public website
-   support/policy information. Review delivery failures in Stripe Workbench and
+   Add that support email in Stripe's business profile and link the published contact, terms,
+   refund and privacy pages. Review delivery failures in Stripe Workbench and
    unresolved `refundPending` receipts.
-3. When ready to accept real customer payments, set
-   `GEM_SHOP_CHECKOUT_ENABLED=true` in `functions/.env.starlight-fishing` and deploy
-   the two functions below. This is the only remaining server switch.
+3. Review eligibility for digital currency, randomized crates, the in-game casino
+   and the 30-day pass with Stripe. Replace the broad API key with a tested,
+   restricted server key from Dashboard. Keep the webhook signing secret separate.
+   To change availability, edit the checkout flag and redeploy both functions.
 
 ```powershell
 cd C:\Users\evan\Documents\StarLight-Fishing-main\StarLight-Fishing-sync
@@ -77,10 +81,10 @@ new checkout creation.
 
 The release includes checkout creation, webhook handling, offer catalog, reward
 claim, client messaging and the explicit private operation/event security rules.
-To redeploy the reviewed integration while the shop is closed:
+To redeploy the reviewed integration, first check the intended checkout flag.
 
 ```powershell
-npx --yes --package=node@22 --call "firebase deploy --only functions:gems:createGemCheckoutSession,functions:gems:stripeWebhook,functions:gems:gemShopOffers,functions:gems:claimGemShopRewards,firestore:rules,hosting --project starlight-fishing --non-interactive"
+npx --yes --package=node@22 --call "firebase deploy --only functions:gems:createGemCheckoutSession,functions:gems:stripeWebhook,functions:gems:gemShopOffers,functions:gems:claimGemShopRewards,functions:gems:claimGemPassDaily,functions:gems:paymentAccount,functions:gems:paymentAdmin,firestore:rules,firestore:indexes,hosting --project starlight-fishing --non-interactive"
 ```
 
 Use the existing endpoint `we_1UmSwuFJbzUO6UiGMBf04gf5`:
@@ -90,6 +94,7 @@ https://us-central1-starlight-fishing.cloudfunctions.net/stripeWebhook
 It subscribes to:
 
 - `checkout.session.completed`, `checkout.session.async_payment_succeeded`
+- `checkout.session.async_payment_failed`, `checkout.session.expired`
 - `refund.created`, `refund.updated`, `refund.failed`
 - `charge.refunded`, `charge.dispute.created`, `charge.dispute.updated`,
   `charge.dispute.closed` for operational follow-up
@@ -130,7 +135,13 @@ retry or manually add gems for a payment. Unknown Stripe outcomes retain their
 exact parameters and idempotency keys. Recover a lost Product response by its
 known ID; recover a Session/Refund through its saved ID or original stable key.
 
-For paid-but-undelivered orders, locate the stored Session or its `orderId`
+For paid-but-undelivered orders, first use Purchase history → Check delivery.
+The owner or an operator with a server-issued **paymentAdmin** custom claim can
+reconcile a Session. Recovery rechecks Stripe and retries fulfillment under
+the original receipt identity. Revenue, catalog and dispute links lead to
+the access-controlled Stripe Dashboard. A captain name never grants access.
+
+For persistent delivery failures, locate the stored Session or its `orderId`
 metadata in Workbench. Correct the reported error and resend its signed completion
 event. The handler retrieves current data and atomically awards once, even if the
 browser never returns. A missing/not-ready order returns 500 for retry.

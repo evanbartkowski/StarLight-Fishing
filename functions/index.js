@@ -52,6 +52,15 @@ export const claimGemShopRewards = onCall(options, async request => {
   const uid = shopUid(request);
   try { return await claimShopRewards(getFirestore(), uid, request.data, FieldValue); } catch (error) { throw shopError(error); }
 });
+function reportRecoveryError(input,error,actor){
+ const failure=shopError(error);
+ if(input.op==='recover'&&failure.code==='unavailable'){
+  // Only fixed labels and a validated identifier go to logs, never SDK messages or keys.
+  const sessionId=typeof input.sessionId==='string'&&/^cs_(test|live)_[a-zA-Z0-9]{8,220}$/.test(input.sessionId)?input.sessionId:null;
+  logger.error('Payment reconciliation failed',{actor,sessionId});
+ }
+ return failure;
+}
 export const paymentAccount = onCall({...options,secrets:['STRIPE_SECRET_KEY']},async request=>{
  const uid=shopUid(request),input=request.data||{};
  try{
@@ -59,7 +68,7 @@ export const paymentAccount = onCall({...options,secrets:['STRIPE_SECRET_KEY']},
   if(input.op==='recover')return await recoverOwnedPayment(getFirestore(),stripeClient(),uid,input.sessionId,FieldValue);
   if(!input.op||input.op==='history')return {...await listPaymentHistory(getFirestore(),uid,{cursor:input.cursor}),canAdmin:request.auth.token.paymentAdmin===true};
   throw Error('invalid-argument');
- }catch(error){throw shopError(error);}
+ }catch(error){throw reportRecoveryError(input,error,'owner');}
 });
 export const paymentAdmin = onCall({...options,secrets:['STRIPE_SECRET_KEY']},async request=>{
  shopUid(request);
@@ -73,7 +82,7 @@ export const paymentAdmin = onCall({...options,secrets:['STRIPE_SECRET_KEY']},as
    logger.info('Payment administrator reconciled purchase',{administrator:request.auth.uid,sessionId:input.sessionId,result:result.checkout.status});return result;
   }
   throw Error('invalid-argument');
- }catch(error){throw shopError(error);}
+ }catch(error){throw reportRecoveryError(input,error,'administrator');}
 });
 
 export const buyGemStyles = onCall(options, async request => {

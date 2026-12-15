@@ -1,0 +1,3136 @@
+{
+  "accountId": "acct_1UmRnaFJbzUO6UiG",
+  "livemode": true,
+  "quotedAt": "2026-12-14T18:15:41.501Z",
+  "referenceProfile": {
+    "level": 0,
+    "unlockedSeas": [
+      1
+    ]
+  },
+  "description": "Reference price/reward variants. The server provisions exact future sale, ownership and progression variants automatically.",
+  "products": [
+    {
+      "catalogProductId": "monthly_gem_pass",
+      "name": "Blessing of the Starlight Tide",
+      "amount": 499,
+      "currency": "usd",
+      "productId": "slf_58551e1992a248503e235cef12d6d2adea74e838",
+      "priceId": "price_1UmdmjFJbzUO6UiGCkxKMnKv",
+      "image": "https://starlightfishing.com/checkout/monthly_gem_pass.png",
+      "rewards": {
+        "gems": 30,
+        "gold": 0,
+        "cosmetics": []
+      }
+    },
+    {
+      "catalogProductId": "pocket",
+      "name": "Pocket of Gems",
+      "amount": 159,
+      "currency": "usd",
+      "productId": "slf_68a2243b815a38e5f7046e1bdb8bd345dbfa78db",
+      "priceId": "price_1UmTT1FJbzUO6UiG7zYifRdF",
+      "image": "https://starlightfishing.com/checkout/pocket.png",
+      "rewards": {
+        "gems": 10,
+        "gold": 0,
+        "cosmetics": []
+      }
+    },
+    {
+      "catalogProductId": "chest",
+      "name": "Gem Chest",
+      "amount": 399,
+      "currency": "usd",
+      "productId": "slf_524029f2088df57ef0d9d935993dffe16e453b04",
+      "priceId": "price_1UmTTeFJbzUO6UiGqcoNJy0P",
+      "image": "https://starlightfishing.com/checkout/chest.png",
+      "rewards": {
+        "gems": 35,
+        "gold": 0,
+        "cosmetics": []
+      }
+    },
+    {
+      "catalogProductId": "vault",
+      "name": "Captain’s Gem Vault",
+      "amount": 799,
+      "currency": "usd",
+      "productId": "slf_ee549358707b25dafb947d1082d4bc9d30c124df",
+      "priceId": "price_1UmTV3FJbzUO6UiGA0YpRmkP",
+      "image": "https://starlightfishing.com/checkout/vault.png",
+      "rewards": {
+        "gems": 100,
+        "gold": 0,
+        "cosmetics": []
+      }
+    },
+    {
+      "catalogProductId": "armory",
+      "name": "Ocean of Starlight",
+      "amount": 1599,
+      "currency": "usd",
+      "productId": "slf_5354538ec1acf1410995d472e289da900c880f93",
+      "priceId": "price_1UmTWFFJbzUO6UiGVdaWE0Lm",
+      "image": "https://starlightfishing.com/checkout/armory.png",
+      "rewards": {
+        "gems": 250,
+        "gold": 0,
+        "cosmetics": []
+      }
+    },
+    {
+      "catalogProductId": "starter",
+      "name": "First Light · Starter",
+      "amount": 399,
+      "currency": "usd",
+      "productId": "slf_b23d3364142d195111e8ccfb936a94642fbfcc1f",
+      "priceId": "price_1UmdmoFJbzUO6UiGlLCQHYZF",
+      "image": "https://starlightfishing.com/checkout/starter.png",
+      "rewards": {
+        "gems": 25,
+        "gold": 60,
+        "cosmetics": [
+          "moonwake"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "advanced",
+      "name": "Astral Navigator · Advanced",
+      "amount": 799,
+      "currency": "usd",
+      "productId": "slf_4d19b8180f3a881a96f3c3c994b8153c5f205d30",
+      "priceId": "price_1UmdmpFJbzUO6UiGjUabFUrz",
+      "image": "https://starlightfishing.com/checkout/advanced.png",
+      "rewards": {
+        "gems": 60,
+        "gold": 100,
+        "cosmetics": [
+          "orrery",
+          "starfall"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "master",
+      "name": "Master Voyager",
+      "amount": 1599,
+      "currency": "usd",
+      "productId": "slf_a810c9a316c26857df651abb17c7e7d6cc81e7b5",
+      "priceId": "price_1UmdmqFJbzUO6UiGrEEFUPwQ",
+      "image": "https://starlightfishing.com/checkout/master.png",
+      "rewards": {
+        "gems": 140,
+        "gold": 140,
+        "cosmetics": [
+          "sovereign",
+          "astral-court"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "celestial",
+      "name": "Celestial Sovereign",
+      "amount": 1999,
+      "currency": "usd",
+      "productId": "slf_2c8498ec5bbabf32751bcfcf6a378a4109f5acca",
+      "priceId": "price_1UmdmqFJbzUO6UiGmhVz9n2n",
+      "image": "https://starlightfishing.com/checkout/celestial.png",
+      "rewards": {
+        "gems": 200,
+        "gold": 180,
+        "cosmetics": [
+          "aurora",
+          "seraph",
+          "starfall"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "winter",
+      "name": "Winter of the Wandering Stars",
+      "amount": 687,
+      "currency": "usd",
+      "productId": "slf_eb6dfb13ecfd37c45daf2f543294b4de09c41127",
+      "priceId": "price_1UmdmrFJbzUO6UiGb7L1PAfn",
+      "image": "https://starlightfishing.com/checkout/winter.png",
+      "rewards": {
+        "gems": 60,
+        "gold": 80,
+        "cosmetics": [
+          "frost-court",
+          "solstice"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "spring",
+      "name": "The Lotus Awakens",
+      "amount": 999,
+      "currency": "usd",
+      "productId": "slf_114e600c8e76ef4f1035bbc3bbdca2426ab522ec",
+      "priceId": "price_1UmdmsFJbzUO6UiGIpwuk3aN",
+      "image": "https://starlightfishing.com/checkout/spring.png",
+      "rewards": {
+        "gems": 60,
+        "gold": 80,
+        "cosmetics": [
+          "lotus",
+          "coral-court"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "eclipse",
+      "name": "The Midnight Masquerade",
+      "amount": 999,
+      "currency": "usd",
+      "productId": "slf_8f32cedb47ae212cb46982610deeb04597392148",
+      "priceId": "price_1UmdmtFJbzUO6UiGNVvhk8qx",
+      "image": "https://starlightfishing.com/checkout/eclipse.png",
+      "rewards": {
+        "gems": 60,
+        "gold": 80,
+        "cosmetics": [
+          "eclipse",
+          "astral-court"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "solstice-harbor",
+      "name": "Solstice’s Harbor",
+      "amount": 594,
+      "currency": "usd",
+      "productId": "slf_4286bfac26f950937cd7dfe1977dfc648463ac3a",
+      "priceId": "price_1UmdmuFJbzUO6UiGagfvSIOe",
+      "image": "https://starlightfishing.com/checkout/solstice-harbor.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "solstice-harbor-familiar",
+          "solstice-harbor-profile",
+          "solstice-harbor-title"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_solstice-harbor-profile",
+      "name": "The Harbor of Little Lights",
+      "amount": 200,
+      "currency": "usd",
+      "productId": "slf_6e6f2e61380de553c42a93a71f0b884681b32b99",
+      "priceId": "price_1UmdmvFJbzUO6UiGqmCnTn7s",
+      "image": "https://starlightfishing.com/checkout/piece_solstice-harbor-profile.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "solstice-harbor-profile"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_solstice-harbor-title",
+      "name": "A Light to Come Home To",
+      "amount": 100,
+      "currency": "usd",
+      "productId": "slf_5893d0a0a1e30456d0852423cce7595447fe007f",
+      "priceId": "price_1UmdmwFJbzUO6UiG8LAxzwfb",
+      "image": "https://starlightfishing.com/checkout/piece_solstice-harbor-title.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "solstice-harbor-title"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "aster-passage",
+      "name": "Aster’s Star Passage",
+      "amount": 594,
+      "currency": "usd",
+      "productId": "slf_5b04fc166f94c133796618cf59c9ccaa2a2b003e",
+      "priceId": "price_1UmdmxFJbzUO6UiGVesWEqRZ",
+      "image": "https://starlightfishing.com/checkout/aster-passage.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "aster-passage-familiar",
+          "aster-passage-profile",
+          "aster-passage-title"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_aster-passage-profile",
+      "name": "The Comet Orchard",
+      "amount": 200,
+      "currency": "usd",
+      "productId": "slf_10d11c6b4491c429d78878740c6ea433212fe104",
+      "priceId": "price_1UmdmyFJbzUO6UiGVajOuHOB",
+      "image": "https://starlightfishing.com/checkout/piece_aster-passage-profile.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "aster-passage-profile"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_aster-passage-title",
+      "name": "Friend of Wandering Stars",
+      "amount": 100,
+      "currency": "usd",
+      "productId": "slf_95723a2a0f4e5c87089949ac0fbf5b9d644ee18d",
+      "priceId": "price_1UmdmyFJbzUO6UiG0lsZdIZi",
+      "image": "https://starlightfishing.com/checkout/piece_aster-passage-title.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "aster-passage-title"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "nacre-sanctum",
+      "name": "Nacre’s Moonlit Sanctum",
+      "amount": 594,
+      "currency": "usd",
+      "productId": "slf_854e27379a5b4962c4c0683a8a29cf22907ef991",
+      "priceId": "price_1UmdmzFJbzUO6UiGgfXiJSL0",
+      "image": "https://starlightfishing.com/checkout/nacre-sanctum.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "nacre-sanctum-familiar",
+          "nacre-sanctum-profile",
+          "nacre-sanctum-title"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_nacre-sanctum-profile",
+      "name": "The Pearlwater Sanctuary",
+      "amount": 200,
+      "currency": "usd",
+      "productId": "slf_88d5f00e539f4b57cbd5525691afb16d6a08c95b",
+      "priceId": "price_1Umdn0FJbzUO6UiG6tCxVhaK",
+      "image": "https://starlightfishing.com/checkout/piece_nacre-sanctum-profile.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "nacre-sanctum-profile"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_nacre-sanctum-title",
+      "name": "Where Moonlight Rests",
+      "amount": 100,
+      "currency": "usd",
+      "productId": "slf_12e69f9dbd2158d0b3ce70ec05a241dce5865697",
+      "priceId": "price_1Umdn1FJbzUO6UiGUBaRVA2l",
+      "image": "https://starlightfishing.com/checkout/piece_nacre-sanctum-title.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "nacre-sanctum-title"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "vesper-orrery",
+      "name": "Vesper’s Glass Observatory",
+      "amount": 594,
+      "currency": "usd",
+      "productId": "slf_5e1e31571a26a282c84d4283817ebc00bbdc416e",
+      "priceId": "price_1Umdn2FJbzUO6UiGM1Xck5lS",
+      "image": "https://starlightfishing.com/checkout/vesper-orrery.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "vesper-orrery-familiar",
+          "vesper-orrery-profile",
+          "vesper-orrery-title"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_vesper-orrery-profile",
+      "name": "The Observatory Between Worlds",
+      "amount": 200,
+      "currency": "usd",
+      "productId": "slf_2df8ddd638705122e15e528d226178ec77b8a905",
+      "priceId": "price_1Umdn3FJbzUO6UiGedwCkztn",
+      "image": "https://starlightfishing.com/checkout/piece_vesper-orrery-profile.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "vesper-orrery-profile"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_vesper-orrery-title",
+      "name": "Keeper of the Turning Sky",
+      "amount": 100,
+      "currency": "usd",
+      "productId": "slf_6b318979c94382c66886c3c84faea5bc25adac53",
+      "priceId": "price_1Umdn3FJbzUO6UiGUbkNFBQw",
+      "image": "https://starlightfishing.com/checkout/piece_vesper-orrery-title.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "vesper-orrery-title"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "celestial-voyager",
+      "name": "Celestial Voyager Collection",
+      "amount": 1800,
+      "currency": "usd",
+      "productId": "slf_fe3604c28f0365b4ecc203c334d654e6ec0c93aa",
+      "priceId": "price_1Umdn4FJbzUO6UiGBkPNi6Bp",
+      "image": "https://starlightfishing.com/checkout/celestial-voyager.png",
+      "rewards": {
+        "gems": 25,
+        "gold": 30,
+        "cosmetics": [
+          "celestial-voyager-vessel",
+          "celestial-voyager-companion",
+          "celestial-voyager-hook",
+          "celestial-voyager-fishing",
+          "celestial-voyager-water",
+          "celestial-voyager-title",
+          "celestial-voyager-profile",
+          "celestial-voyager-aquarium"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_celestial-voyager-vessel",
+      "name": "The Asterion",
+      "amount": 800,
+      "currency": "usd",
+      "productId": "slf_e482a46b3bf388958c99ce78e8d3e955c1cc40cc",
+      "priceId": "price_1Umdn5FJbzUO6UiG8Ial2QHV",
+      "image": "https://starlightfishing.com/checkout/piece_celestial-voyager-vessel.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "celestial-voyager-vessel"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_celestial-voyager-companion",
+      "name": "Nebula-Fur Familiar",
+      "amount": 500,
+      "currency": "usd",
+      "productId": "slf_bca928ee6a6067ad9d08ef8ac835a595783a76ff",
+      "priceId": "price_1Umdn6FJbzUO6UiGHN6Vkf9S",
+      "image": "https://starlightfishing.com/checkout/piece_celestial-voyager-companion.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "celestial-voyager-companion"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_celestial-voyager-hook",
+      "name": "The Sidereal Crescent",
+      "amount": 300,
+      "currency": "usd",
+      "productId": "slf_c2ee3894609ec4ad41bf3d51833715bfed0f54c9",
+      "priceId": "price_1Umdn6FJbzUO6UiGlGnOvsDO",
+      "image": "https://starlightfishing.com/checkout/piece_celestial-voyager-hook.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "celestial-voyager-hook"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_celestial-voyager-fishing",
+      "name": "Written in Starlight",
+      "amount": 300,
+      "currency": "usd",
+      "productId": "slf_5ce6b2464e460be4b5da58ef7f4903d7eadd9818",
+      "priceId": "price_1Umdn7FJbzUO6UiGkBZ9mWOI",
+      "image": "https://starlightfishing.com/checkout/piece_celestial-voyager-fishing.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "celestial-voyager-fishing"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_celestial-voyager-water",
+      "name": "The Constellation Wake",
+      "amount": 250,
+      "currency": "usd",
+      "productId": "slf_99f54e30b52b0e915af19f047e775bb6d2aef8b7",
+      "priceId": "price_1Umdn8FJbzUO6UiGddeu7re7",
+      "image": "https://starlightfishing.com/checkout/piece_celestial-voyager-water.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "celestial-voyager-water"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_celestial-voyager-title",
+      "name": "Starbound Voyager",
+      "amount": 150,
+      "currency": "usd",
+      "productId": "slf_14ac696af6c179990c754ce08518ea7b66147959",
+      "priceId": "price_1Umdn9FJbzUO6UiGCH1rXAWj",
+      "image": "https://starlightfishing.com/checkout/piece_celestial-voyager-title.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "celestial-voyager-title"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_celestial-voyager-profile",
+      "name": "The Living Star Atlas",
+      "amount": 350,
+      "currency": "usd",
+      "productId": "slf_c57b1cdc3c35e54ac9c77afe52ff9b7bed19a83b",
+      "priceId": "price_1UmdnAFJbzUO6UiGcUGKdeaK",
+      "image": "https://starlightfishing.com/checkout/piece_celestial-voyager-profile.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "celestial-voyager-profile"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_celestial-voyager-aquarium",
+      "name": "The Astral Conservatory",
+      "amount": 350,
+      "currency": "usd",
+      "productId": "slf_ea24b02d194328ff5440439bc230c03e9cc575fe",
+      "priceId": "price_1UmdnBFJbzUO6UiGQWKXbulq",
+      "image": "https://starlightfishing.com/checkout/piece_celestial-voyager-aquarium.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "celestial-voyager-aquarium"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "eternal-sakura",
+      "name": "Eternal Sakura Collection",
+      "amount": 3000,
+      "currency": "usd",
+      "productId": "slf_999bebcf9e7c901095274c1451832602c91f9d34",
+      "priceId": "price_1UmdnBFJbzUO6UiG4DDwMSRk",
+      "image": "https://starlightfishing.com/checkout/eternal-sakura.png",
+      "rewards": {
+        "gems": 25,
+        "gold": 30,
+        "cosmetics": [
+          "eternal-sakura-vessel",
+          "eternal-sakura-companion",
+          "eternal-sakura-hook",
+          "eternal-sakura-fishing",
+          "eternal-sakura-water",
+          "eternal-sakura-title",
+          "eternal-sakura-profile",
+          "eternal-sakura-aquarium"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_eternal-sakura-vessel",
+      "name": "Lanterns of Eternal Spring",
+      "amount": 800,
+      "currency": "usd",
+      "productId": "slf_4aab8b8778f9be3215a379f421ed123aa5b2f2f6",
+      "priceId": "price_1UmdnCFJbzUO6UiGaJ4uMP5p",
+      "image": "https://starlightfishing.com/checkout/piece_eternal-sakura-vessel.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "eternal-sakura-vessel"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_eternal-sakura-companion",
+      "name": "Sakura Spirit Fox",
+      "amount": 500,
+      "currency": "usd",
+      "productId": "slf_ed76bfdff9eb968bdafd6d66693e03f45e0d91f7",
+      "priceId": "price_1UmdnDFJbzUO6UiGpxtqThWU",
+      "image": "https://starlightfishing.com/checkout/piece_eternal-sakura-companion.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "eternal-sakura-companion"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_eternal-sakura-hook",
+      "name": "The Blossom Bough",
+      "amount": 300,
+      "currency": "usd",
+      "productId": "slf_4316c1ca6e3e2ac7156184cd0a7202ded81736f6",
+      "priceId": "price_1UmdnEFJbzUO6UiG1zIevOqc",
+      "image": "https://starlightfishing.com/checkout/piece_eternal-sakura-hook.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "eternal-sakura-hook"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_eternal-sakura-fishing",
+      "name": "Petals on the Tide",
+      "amount": 300,
+      "currency": "usd",
+      "productId": "slf_e10a94a0dcda9a8f7e0747dfc161a40d7bf08bb5",
+      "priceId": "price_1UmdnFFJbzUO6UiGEewHktSI",
+      "image": "https://starlightfishing.com/checkout/piece_eternal-sakura-fishing.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "eternal-sakura-fishing"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_eternal-sakura-water",
+      "name": "The Rosewater Circle",
+      "amount": 250,
+      "currency": "usd",
+      "productId": "slf_d6ca880518925fadad9ba16384d31f875c88ff13",
+      "priceId": "price_1UmdnFFJbzUO6UiGUvjgk2cB",
+      "image": "https://starlightfishing.com/checkout/piece_eternal-sakura-water.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "eternal-sakura-water"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_eternal-sakura-title",
+      "name": "Keeper of Eternal Spring",
+      "amount": 150,
+      "currency": "usd",
+      "productId": "slf_b5aa07c2079a061c1e9c9c7ff2e5847f4aeaf0ab",
+      "priceId": "price_1UmdnGFJbzUO6UiGCfrwCwnZ",
+      "image": "https://starlightfishing.com/checkout/piece_eternal-sakura-title.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "eternal-sakura-title"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_eternal-sakura-profile",
+      "name": "The Lantern Garden",
+      "amount": 350,
+      "currency": "usd",
+      "productId": "slf_e8fd00bd5e21a35915a97b26f638067818d82a81",
+      "priceId": "price_1UmdnHFJbzUO6UiGnYbREVaM",
+      "image": "https://starlightfishing.com/checkout/piece_eternal-sakura-profile.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "eternal-sakura-profile"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_eternal-sakura-aquarium",
+      "name": "The Eternal Sakura Sanctuary",
+      "amount": 350,
+      "currency": "usd",
+      "productId": "slf_3a0de9d6d77f731af225c165c6e28000af0dbf94",
+      "priceId": "price_1UmdnIFJbzUO6UiGdmZXqB5v",
+      "image": "https://starlightfishing.com/checkout/piece_eternal-sakura-aquarium.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "eternal-sakura-aquarium"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "abyssal-sovereign",
+      "name": "Abyssal Sovereign Collection",
+      "amount": 3000,
+      "currency": "usd",
+      "productId": "slf_8d9d1376fbf9e9392437b72f88972ea0cdc6addf",
+      "priceId": "price_1UmdnIFJbzUO6UiGI1H1OZiI",
+      "image": "https://starlightfishing.com/checkout/abyssal-sovereign.png",
+      "rewards": {
+        "gems": 25,
+        "gold": 30,
+        "cosmetics": [
+          "abyssal-sovereign-vessel",
+          "abyssal-sovereign-companion",
+          "abyssal-sovereign-hook",
+          "abyssal-sovereign-fishing",
+          "abyssal-sovereign-water",
+          "abyssal-sovereign-title",
+          "abyssal-sovereign-profile",
+          "abyssal-sovereign-aquarium"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_abyssal-sovereign-vessel",
+      "name": "The Obsidian Throne",
+      "amount": 800,
+      "currency": "usd",
+      "productId": "slf_2713b61d974dd2859dab20dd45ab361d00060c14",
+      "priceId": "price_1UmdnJFJbzUO6UiGxYrtfPSV",
+      "image": "https://starlightfishing.com/checkout/piece_abyssal-sovereign-vessel.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "abyssal-sovereign-vessel"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_abyssal-sovereign-companion",
+      "name": "The Umbral Wyrm",
+      "amount": 500,
+      "currency": "usd",
+      "productId": "slf_d2e93c7dfc6ecd4db84f3ad775ca14863c1453bb",
+      "priceId": "price_1UmdnKFJbzUO6UiGR3XdA9pr",
+      "image": "https://starlightfishing.com/checkout/piece_abyssal-sovereign-companion.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "abyssal-sovereign-companion"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_abyssal-sovereign-hook",
+      "name": "The Phantom Claw",
+      "amount": 300,
+      "currency": "usd",
+      "productId": "slf_4e763942b03c58813ae0845e437a5e630c22412c",
+      "priceId": "price_1UmdnLFJbzUO6UiGw5jCv5Mx",
+      "image": "https://starlightfishing.com/checkout/piece_abyssal-sovereign-hook.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "abyssal-sovereign-hook"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_abyssal-sovereign-fishing",
+      "name": "Threads of the Void",
+      "amount": 300,
+      "currency": "usd",
+      "productId": "slf_be47a7b315a8ec49e41ba9369740f230ef75cfcd",
+      "priceId": "price_1UmdnLFJbzUO6UiGS1VHVnjv",
+      "image": "https://starlightfishing.com/checkout/piece_abyssal-sovereign-fishing.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "abyssal-sovereign-fishing"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_abyssal-sovereign-water",
+      "name": "The Sovereign Undertow",
+      "amount": 250,
+      "currency": "usd",
+      "productId": "slf_4aaf26f4e03d4d90505534b09160628389316246",
+      "priceId": "price_1UmdnMFJbzUO6UiG3nAOixaV",
+      "image": "https://starlightfishing.com/checkout/piece_abyssal-sovereign-water.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "abyssal-sovereign-water"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_abyssal-sovereign-title",
+      "name": "Sovereign of the Abyss",
+      "amount": 150,
+      "currency": "usd",
+      "productId": "slf_e6cb0dd691769cc15d183cc15905e01fc63a383e",
+      "priceId": "price_1UmdnNFJbzUO6UiGfNZWjleY",
+      "image": "https://starlightfishing.com/checkout/piece_abyssal-sovereign-title.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "abyssal-sovereign-title"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_abyssal-sovereign-profile",
+      "name": "The Abyssal Throne",
+      "amount": 350,
+      "currency": "usd",
+      "productId": "slf_26bbaf82dc1bb03c89ce228fa9f0b9417b84ad66",
+      "priceId": "price_1UmdnOFJbzUO6UiGTwJZH0za",
+      "image": "https://starlightfishing.com/checkout/piece_abyssal-sovereign-profile.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "abyssal-sovereign-profile"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_abyssal-sovereign-aquarium",
+      "name": "The Amethyst Deep",
+      "amount": 350,
+      "currency": "usd",
+      "productId": "slf_ed40c2e8c3fa6605444d1c74fd58a9efc586818c",
+      "priceId": "price_1UmdnOFJbzUO6UiGzVU5dkga",
+      "image": "https://starlightfishing.com/checkout/piece_abyssal-sovereign-aquarium.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "abyssal-sovereign-aquarium"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "heavens-embrace",
+      "name": "Heaven's Embrace Collection",
+      "amount": 3000,
+      "currency": "usd",
+      "productId": "slf_07ccffd0597948d544725525566cb85c01643964",
+      "priceId": "price_1UmdnPFJbzUO6UiGFROdfY7u",
+      "image": "https://starlightfishing.com/checkout/heavens-embrace.png",
+      "rewards": {
+        "gems": 25,
+        "gold": 30,
+        "cosmetics": [
+          "heavens-embrace-vessel",
+          "heavens-embrace-companion",
+          "heavens-embrace-hook",
+          "heavens-embrace-fishing",
+          "heavens-embrace-water",
+          "heavens-embrace-title",
+          "heavens-embrace-profile",
+          "heavens-embrace-aquarium"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_heavens-embrace-vessel",
+      "name": "The Seraphic Ark",
+      "amount": 800,
+      "currency": "usd",
+      "productId": "slf_03993775c5d7d70a988fc9719e5138793b815087",
+      "priceId": "price_1UmdnQFJbzUO6UiGG2upaHaJ",
+      "image": "https://starlightfishing.com/checkout/piece_heavens-embrace-vessel.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "heavens-embrace-vessel"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_heavens-embrace-companion",
+      "name": "Dawnfire Phoenix",
+      "amount": 500,
+      "currency": "usd",
+      "productId": "slf_39df94d5e0cda8f5d5fd8eb156e243898eb3cb0f",
+      "priceId": "price_1UmdnRFJbzUO6UiGpNOCYIUX",
+      "image": "https://starlightfishing.com/checkout/piece_heavens-embrace-companion.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "heavens-embrace-companion"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_heavens-embrace-hook",
+      "name": "The Divine Pinion",
+      "amount": 300,
+      "currency": "usd",
+      "productId": "slf_441972e692089681e927c18e9dc1cb172c3bbde5",
+      "priceId": "price_1UmdnRFJbzUO6UiGSRPy9Wh2",
+      "image": "https://starlightfishing.com/checkout/piece_heavens-embrace-hook.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "heavens-embrace-hook"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_heavens-embrace-fishing",
+      "name": "Feathers of First Light",
+      "amount": 300,
+      "currency": "usd",
+      "productId": "slf_62ff42f9cd1c89e642e738587bcd5a27a3fc8e88",
+      "priceId": "price_1UmdnSFJbzUO6UiGehtj8c84",
+      "image": "https://starlightfishing.com/checkout/piece_heavens-embrace-fishing.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "heavens-embrace-fishing"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_heavens-embrace-water",
+      "name": "The Halo Tide",
+      "amount": 250,
+      "currency": "usd",
+      "productId": "slf_54496ba6514dd1000a860d85fe6ba41ca8fa7c77",
+      "priceId": "price_1UmdnTFJbzUO6UiGhSMOhpN7",
+      "image": "https://starlightfishing.com/checkout/piece_heavens-embrace-water.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "heavens-embrace-water"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_heavens-embrace-title",
+      "name": "Blessed by the Heavens",
+      "amount": 150,
+      "currency": "usd",
+      "productId": "slf_21b5414e0ce279133edba2549a17fe8dcc99feb3",
+      "priceId": "price_1UmdnUFJbzUO6UiGGRpxNEFt",
+      "image": "https://starlightfishing.com/checkout/piece_heavens-embrace-title.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "heavens-embrace-title"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_heavens-embrace-profile",
+      "name": "The Empyrean Halo",
+      "amount": 350,
+      "currency": "usd",
+      "productId": "slf_306bf4beb2bf8085433b91b34d81babbc2440bf4",
+      "priceId": "price_1UmdnUFJbzUO6UiG1UhvT59X",
+      "image": "https://starlightfishing.com/checkout/piece_heavens-embrace-profile.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "heavens-embrace-profile"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_heavens-embrace-aquarium",
+      "name": "The Heavenly Cloister",
+      "amount": 350,
+      "currency": "usd",
+      "productId": "slf_7f54ab04173c459aa4834d6799c66e5aa233e176",
+      "priceId": "price_1UmdnVFJbzUO6UiGSZbT2fdZ",
+      "image": "https://starlightfishing.com/checkout/piece_heavens-embrace-aquarium.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "heavens-embrace-aquarium"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "dreams-of-atlantis",
+      "name": "Dreams of Atlantis Collection",
+      "amount": 3000,
+      "currency": "usd",
+      "productId": "slf_a6da20866c886367961a68961e5f7d20b7a8d453",
+      "priceId": "price_1UmdnWFJbzUO6UiGl6yA2TUe",
+      "image": "https://starlightfishing.com/checkout/dreams-of-atlantis.png",
+      "rewards": {
+        "gems": 25,
+        "gold": 30,
+        "cosmetics": [
+          "dreams-of-atlantis-vessel",
+          "dreams-of-atlantis-companion",
+          "dreams-of-atlantis-hook",
+          "dreams-of-atlantis-fishing",
+          "dreams-of-atlantis-water",
+          "dreams-of-atlantis-title",
+          "dreams-of-atlantis-profile",
+          "dreams-of-atlantis-aquarium"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_dreams-of-atlantis-vessel",
+      "name": "The Pearlglass Leviathan",
+      "amount": 800,
+      "currency": "usd",
+      "productId": "slf_97d52ab42149e95e36d0eb675d8b07149ac3de35",
+      "priceId": "price_1UmdnXFJbzUO6UiGdLQn8oKt",
+      "image": "https://starlightfishing.com/checkout/piece_dreams-of-atlantis-vessel.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "dreams-of-atlantis-vessel"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_dreams-of-atlantis-companion",
+      "name": "The Opaline Sea Dragon",
+      "amount": 500,
+      "currency": "usd",
+      "productId": "slf_50a305c41c487dc983e7c20371740dd97a77bfdb",
+      "priceId": "price_1UmdnYFJbzUO6UiGRFwqNfaN",
+      "image": "https://starlightfishing.com/checkout/piece_dreams-of-atlantis-companion.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "dreams-of-atlantis-companion"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_dreams-of-atlantis-hook",
+      "name": "The Enchanted Coral",
+      "amount": 300,
+      "currency": "usd",
+      "productId": "slf_a079a8b91d313bec512369625559bf84c65011a2",
+      "priceId": "price_1UmdnYFJbzUO6UiGg8zAgJbI",
+      "image": "https://starlightfishing.com/checkout/piece_dreams-of-atlantis-hook.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "dreams-of-atlantis-hook"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_dreams-of-atlantis-fishing",
+      "name": "The Bioluminescent Procession",
+      "amount": 300,
+      "currency": "usd",
+      "productId": "slf_97c8d2f3ef667a496c3d8a1ab4c4f8409cd97fd1",
+      "priceId": "price_1UmdnZFJbzUO6UiG6ghVBOAs",
+      "image": "https://starlightfishing.com/checkout/piece_dreams-of-atlantis-fishing.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "dreams-of-atlantis-fishing"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_dreams-of-atlantis-water",
+      "name": "The Pearlwater Dream",
+      "amount": 250,
+      "currency": "usd",
+      "productId": "slf_43337a0c5d1197d6ca03eb471ddb7108bb442dfd",
+      "priceId": "price_1UmdnaFJbzUO6UiGKj5VB0C1",
+      "image": "https://starlightfishing.com/checkout/piece_dreams-of-atlantis-water.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "dreams-of-atlantis-water"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_dreams-of-atlantis-title",
+      "name": "Heir of the Lost Kingdom",
+      "amount": 150,
+      "currency": "usd",
+      "productId": "slf_bfb4e6bf15d398f2419f780938383e8d3d0a0b61",
+      "priceId": "price_1UmdnaFJbzUO6UiGlYUp1eg7",
+      "image": "https://starlightfishing.com/checkout/piece_dreams-of-atlantis-title.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "dreams-of-atlantis-title"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_dreams-of-atlantis-profile",
+      "name": "The Iridescent Court",
+      "amount": 350,
+      "currency": "usd",
+      "productId": "slf_d9b4ed8e31e2756e9d0b50c94cb0d1a16957a89d",
+      "priceId": "price_1UmdnbFJbzUO6UiG0hI1O8I8",
+      "image": "https://starlightfishing.com/checkout/piece_dreams-of-atlantis-profile.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "dreams-of-atlantis-profile"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_dreams-of-atlantis-aquarium",
+      "name": "The Dreaming Coral Palace",
+      "amount": 350,
+      "currency": "usd",
+      "productId": "slf_5d757af1e86b1019c45f879a729d28fb8e5b286a",
+      "priceId": "price_1UmdncFJbzUO6UiGGHznKVgh",
+      "image": "https://starlightfishing.com/checkout/piece_dreams-of-atlantis-aquarium.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "dreams-of-atlantis-aquarium"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "sunlit-court",
+      "name": "Tidecourt of the Sun",
+      "amount": 1700,
+      "currency": "usd",
+      "productId": "slf_b53427e7d7b8cb7ee1c5400dc8d24f9f0ea1b347",
+      "priceId": "price_1UmdndFJbzUO6UiGiY9dQefM",
+      "image": "https://starlightfishing.com/checkout/sunlit-court.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "sunlit-court-vessel",
+          "sunlit-court-companion",
+          "sunlit-court-hook",
+          "sunlit-court-fishing",
+          "sunlit-court-water",
+          "sunlit-court-title",
+          "sunlit-court-profile",
+          "sunlit-court-aquarium"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_sunlit-court-vessel",
+      "name": "The Sunpetal Skiff",
+      "amount": 500,
+      "currency": "usd",
+      "productId": "slf_cffa6da2b456926c034b28c612b34a9af1e8f250",
+      "priceId": "price_1UmdndFJbzUO6UiG5dywzySj",
+      "image": "https://starlightfishing.com/checkout/piece_sunlit-court-vessel.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "sunlit-court-vessel"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_sunlit-court-companion",
+      "name": "Coral Coronation",
+      "amount": 300,
+      "currency": "usd",
+      "productId": "slf_71f0219737e0221d330f446119080179f657ea90",
+      "priceId": "price_1UmdneFJbzUO6UiG7Aeog6FV",
+      "image": "https://starlightfishing.com/checkout/piece_sunlit-court-companion.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "sunlit-court-companion"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_sunlit-court-hook",
+      "name": "Daybreak Harpoon",
+      "amount": 250,
+      "currency": "usd",
+      "productId": "slf_838f772ec47ddf604b080224753ca08e453b5eb9",
+      "priceId": "price_1UmdnfFJbzUO6UiGRR0Z622X",
+      "image": "https://starlightfishing.com/checkout/piece_sunlit-court-hook.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "sunlit-court-hook"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_sunlit-court-fishing",
+      "name": "Sunseed Drift",
+      "amount": 200,
+      "currency": "usd",
+      "productId": "slf_6b2cdadf9e23ddeef89948bd132ceec951e8524c",
+      "priceId": "price_1UmdngFJbzUO6UiGaFH14IIK",
+      "image": "https://starlightfishing.com/checkout/piece_sunlit-court-fishing.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "sunlit-court-fishing"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_sunlit-court-water",
+      "name": "Gilded Undertow",
+      "amount": 200,
+      "currency": "usd",
+      "productId": "slf_722e2c270a9d4cd80066f87074485c91e587ff84",
+      "priceId": "price_1UmdngFJbzUO6UiG0b6Y6D7V",
+      "image": "https://starlightfishing.com/checkout/piece_sunlit-court-water.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "sunlit-court-water"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_sunlit-court-title",
+      "name": "Child of the First Tide",
+      "amount": 100,
+      "currency": "usd",
+      "productId": "slf_e370b43a4c503e895d97fdabc9941bd2fd7588a1",
+      "priceId": "price_1UmdnhFJbzUO6UiGiUsv4V7o",
+      "image": "https://starlightfishing.com/checkout/piece_sunlit-court-title.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "sunlit-court-title"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_sunlit-court-profile",
+      "name": "The Shellwork Crest",
+      "amount": 200,
+      "currency": "usd",
+      "productId": "slf_5fd7c3530dd112dcf55e86e13c7547efe7e556ce",
+      "priceId": "price_1UmdniFJbzUO6UiGVzmDGX6d",
+      "image": "https://starlightfishing.com/checkout/piece_sunlit-court-profile.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "sunlit-court-profile"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_sunlit-court-aquarium",
+      "name": "Garden of the Morning Sea",
+      "amount": 250,
+      "currency": "usd",
+      "productId": "slf_7457d15bd91d01fe9a04fc96fcc4842f84fb6f3e",
+      "priceId": "price_1UmdnjFJbzUO6UiGQYYxlK3s",
+      "image": "https://starlightfishing.com/checkout/piece_sunlit-court-aquarium.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "sunlit-court-aquarium"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "luminous-nocturne",
+      "name": "Luminous Nocturne",
+      "amount": 1700,
+      "currency": "usd",
+      "productId": "slf_09889c2284954ad95ed86077ddefa728bd217752",
+      "priceId": "price_1UmdnjFJbzUO6UiG6MZbSrVA",
+      "image": "https://starlightfishing.com/checkout/luminous-nocturne.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "luminous-nocturne-vessel",
+          "luminous-nocturne-companion",
+          "luminous-nocturne-hook",
+          "luminous-nocturne-fishing",
+          "luminous-nocturne-water",
+          "luminous-nocturne-title",
+          "luminous-nocturne-profile",
+          "luminous-nocturne-aquarium"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_luminous-nocturne-vessel",
+      "name": "The Lanternwake",
+      "amount": 500,
+      "currency": "usd",
+      "productId": "slf_23f8c7dec88a2d5b00359c65263aaa386c9b8215",
+      "priceId": "price_1UmdnkFJbzUO6UiGkoZHkZkJ",
+      "image": "https://starlightfishing.com/checkout/piece_luminous-nocturne-vessel.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "luminous-nocturne-vessel"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_luminous-nocturne-companion",
+      "name": "Moon-Jelly Mantle",
+      "amount": 300,
+      "currency": "usd",
+      "productId": "slf_9abb12ea27d9b7877a4dad98748591b245558a22",
+      "priceId": "price_1UmdnlFJbzUO6UiGv4PueWXF",
+      "image": "https://starlightfishing.com/checkout/piece_luminous-nocturne-companion.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "luminous-nocturne-companion"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_luminous-nocturne-hook",
+      "name": "The Medusa Needle",
+      "amount": 250,
+      "currency": "usd",
+      "productId": "slf_9e549a2b08b8fd67b8c1861c0dacdb0acfd55749",
+      "priceId": "price_1UmdnlFJbzUO6UiGFJFZD3wY",
+      "image": "https://starlightfishing.com/checkout/piece_luminous-nocturne-hook.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "luminous-nocturne-hook"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_luminous-nocturne-fishing",
+      "name": "Drifting Lantern Choir",
+      "amount": 200,
+      "currency": "usd",
+      "productId": "slf_ddd14909fd74b77343ad837370908c6b80a0615d",
+      "priceId": "price_1UmdnmFJbzUO6UiGoQDMEKZd",
+      "image": "https://starlightfishing.com/checkout/piece_luminous-nocturne-fishing.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "luminous-nocturne-fishing"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_luminous-nocturne-water",
+      "name": "Noctilucent Bloom",
+      "amount": 200,
+      "currency": "usd",
+      "productId": "slf_c243266ff9921cfa258e0aaaad66eb9a153eb484",
+      "priceId": "price_1UmdnnFJbzUO6UiG05qcl5qE",
+      "image": "https://starlightfishing.com/checkout/piece_luminous-nocturne-water.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "luminous-nocturne-water"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_luminous-nocturne-title",
+      "name": "Keeper of Quiet Lights",
+      "amount": 100,
+      "currency": "usd",
+      "productId": "slf_c53b5502ae81a73fc8958b43b746113bf5281d22",
+      "priceId": "price_1UmdnoFJbzUO6UiGj2kpkDNn",
+      "image": "https://starlightfishing.com/checkout/piece_luminous-nocturne-title.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "luminous-nocturne-title"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_luminous-nocturne-profile",
+      "name": "The Lantern Rosette",
+      "amount": 200,
+      "currency": "usd",
+      "productId": "slf_6f2ce3614eaa23fcc387f2474d5750e34a50c903",
+      "priceId": "price_1UmdnpFJbzUO6UiGctdX68ws",
+      "image": "https://starlightfishing.com/checkout/piece_luminous-nocturne-profile.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "luminous-nocturne-profile"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_luminous-nocturne-aquarium",
+      "name": "Cathedral of the Glowtide",
+      "amount": 250,
+      "currency": "usd",
+      "productId": "slf_cbbac8da9981676b19bd4f02b63c9f093f49bc09",
+      "priceId": "price_1UmdnpFJbzUO6UiG1dyJYCXY",
+      "image": "https://starlightfishing.com/checkout/piece_luminous-nocturne-aquarium.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "luminous-nocturne-aquarium"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "falling-orrery",
+      "name": "Orrery of Falling Stars",
+      "amount": 1700,
+      "currency": "usd",
+      "productId": "slf_20d1eef98b34af44f1205d005d0d21195cc7870e",
+      "priceId": "price_1UmdnqFJbzUO6UiGKBEGGyNG",
+      "image": "https://starlightfishing.com/checkout/falling-orrery.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "falling-orrery-vessel",
+          "falling-orrery-companion",
+          "falling-orrery-hook",
+          "falling-orrery-fishing",
+          "falling-orrery-water",
+          "falling-orrery-title",
+          "falling-orrery-profile",
+          "falling-orrery-aquarium"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_falling-orrery-vessel",
+      "name": "The Sidereal Ark",
+      "amount": 500,
+      "currency": "usd",
+      "productId": "slf_b83d4d3c5dc00d4e16e88881944d81e4e0a68a5c",
+      "priceId": "price_1UmdnrFJbzUO6UiGbSsGOS7J",
+      "image": "https://starlightfishing.com/checkout/piece_falling-orrery-vessel.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "falling-orrery-vessel"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_falling-orrery-companion",
+      "name": "Stargazer’s Silk",
+      "amount": 300,
+      "currency": "usd",
+      "productId": "slf_85a0a24628d2b04c2353f823afc83399a6314901",
+      "priceId": "price_1UmdnrFJbzUO6UiGELA9YYjK",
+      "image": "https://starlightfishing.com/checkout/piece_falling-orrery-companion.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "falling-orrery-companion"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_falling-orrery-hook",
+      "name": "The Astronomer’s Compass",
+      "amount": 250,
+      "currency": "usd",
+      "productId": "slf_4f9c683490373d21e2972ee70179b9423ef25086",
+      "priceId": "price_1UmdnsFJbzUO6UiG0Und5LLB",
+      "image": "https://starlightfishing.com/checkout/piece_falling-orrery-hook.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "falling-orrery-hook"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_falling-orrery-fishing",
+      "name": "Meteor Script",
+      "amount": 200,
+      "currency": "usd",
+      "productId": "slf_7ca415991e24f982c3dc810281174e7f72579385",
+      "priceId": "price_1UmdntFJbzUO6UiGEXgUn55U",
+      "image": "https://starlightfishing.com/checkout/piece_falling-orrery-fishing.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "falling-orrery-fishing"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_falling-orrery-water",
+      "name": "Silver Ephemeris",
+      "amount": 200,
+      "currency": "usd",
+      "productId": "slf_fc08f48ea79149ee90998750c1bb673824a31f8a",
+      "priceId": "price_1UmdnuFJbzUO6UiGU47zTaXs",
+      "image": "https://starlightfishing.com/checkout/piece_falling-orrery-water.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "falling-orrery-water"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_falling-orrery-title",
+      "name": "Cartographer of Starlight",
+      "amount": 100,
+      "currency": "usd",
+      "productId": "slf_e7d5021762173ad297c69660d0a6f10538db77ba",
+      "priceId": "price_1UmdnuFJbzUO6UiGHEq9m7ff",
+      "image": "https://starlightfishing.com/checkout/piece_falling-orrery-title.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "falling-orrery-title"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_falling-orrery-profile",
+      "name": "The Turning Astrolabe",
+      "amount": 200,
+      "currency": "usd",
+      "productId": "slf_768f314817ef563e5cf461065958ca656518e3ac",
+      "priceId": "price_1UmdnvFJbzUO6UiGgMvIzJsI",
+      "image": "https://starlightfishing.com/checkout/piece_falling-orrery-profile.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "falling-orrery-profile"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_falling-orrery-aquarium",
+      "name": "The Glass Observatory",
+      "amount": 250,
+      "currency": "usd",
+      "productId": "slf_f9217c47313d13b2ad5a6c0803d348f64ffd63a2",
+      "priceId": "price_1UmdnwFJbzUO6UiGJ457bKWv",
+      "image": "https://starlightfishing.com/checkout/piece_falling-orrery-aquarium.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "falling-orrery-aquarium"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "drowned-crown",
+      "name": "Crown of the Drowned City",
+      "amount": 1700,
+      "currency": "usd",
+      "productId": "slf_0ae59756478fd5a8e911d2fa426d824ba30598b5",
+      "priceId": "price_1UmdnwFJbzUO6UiGCMDd0EvR",
+      "image": "https://starlightfishing.com/checkout/drowned-crown.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "drowned-crown-vessel",
+          "drowned-crown-companion",
+          "drowned-crown-hook",
+          "drowned-crown-fishing",
+          "drowned-crown-water",
+          "drowned-crown-title",
+          "drowned-crown-profile",
+          "drowned-crown-aquarium"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_drowned-crown-vessel",
+      "name": "The Emerald Reliquary",
+      "amount": 500,
+      "currency": "usd",
+      "productId": "slf_5b2a69487090200ae7274d0f6b546a03a6a4f165",
+      "priceId": "price_1UmdnxFJbzUO6UiGfmPbFYGB",
+      "image": "https://starlightfishing.com/checkout/piece_drowned-crown-vessel.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "drowned-crown-vessel"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_drowned-crown-companion",
+      "name": "Pearl Regent",
+      "amount": 300,
+      "currency": "usd",
+      "productId": "slf_d1fdfdda904454eaf5b638f97f750aaebfd22f48",
+      "priceId": "price_1UmdnyFJbzUO6UiGxsuLH9VL",
+      "image": "https://starlightfishing.com/checkout/piece_drowned-crown-companion.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "drowned-crown-companion"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_drowned-crown-hook",
+      "name": "The Trident’s Whisper",
+      "amount": 250,
+      "currency": "usd",
+      "productId": "slf_bc9f03a8f9cf4a53af69a58f697abb44c7df7e48",
+      "priceId": "price_1UmdnzFJbzUO6UiGrIuPLrZG",
+      "image": "https://starlightfishing.com/checkout/piece_drowned-crown-hook.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "drowned-crown-hook"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_drowned-crown-fishing",
+      "name": "Antique Gold Dust",
+      "amount": 200,
+      "currency": "usd",
+      "productId": "slf_7cb5958dc9e12c5ef9efb3cae6bc73abe4751a84",
+      "priceId": "price_1UmdnzFJbzUO6UiG59XZ8Dlf",
+      "image": "https://starlightfishing.com/checkout/piece_drowned-crown-fishing.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "drowned-crown-fishing"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_drowned-crown-water",
+      "name": "The Imperial Current",
+      "amount": 200,
+      "currency": "usd",
+      "productId": "slf_5b62f3a95b1b270341f8d4157383e900a8801788",
+      "priceId": "price_1Umdo0FJbzUO6UiGMKdskv49",
+      "image": "https://starlightfishing.com/checkout/piece_drowned-crown-water.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "drowned-crown-water"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_drowned-crown-title",
+      "name": "Heir of the Lost City",
+      "amount": 100,
+      "currency": "usd",
+      "productId": "slf_049ccca808779185d20a1bda1db494a8901d6c30",
+      "priceId": "price_1Umdo1FJbzUO6UiGk0PewmFT",
+      "image": "https://starlightfishing.com/checkout/piece_drowned-crown-title.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "drowned-crown-title"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_drowned-crown-profile",
+      "name": "The Sovereign Cameo",
+      "amount": 200,
+      "currency": "usd",
+      "productId": "slf_a44c9cf5e2309e9e480fc981d69219c91ec290fd",
+      "priceId": "price_1Umdo2FJbzUO6UiGykXsZG82",
+      "image": "https://starlightfishing.com/checkout/piece_drowned-crown-profile.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "drowned-crown-profile"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_drowned-crown-aquarium",
+      "name": "The Drowned Colonnade",
+      "amount": 250,
+      "currency": "usd",
+      "productId": "slf_854abc869505e547d6c78221d5687a59fb604e38",
+      "priceId": "price_1Umdo2FJbzUO6UiGiJ15xj6K",
+      "image": "https://starlightfishing.com/checkout/piece_drowned-crown-aquarium.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "drowned-crown-aquarium"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "skywhale-veil",
+      "name": "Veil of the Skywhales",
+      "amount": 1700,
+      "currency": "usd",
+      "productId": "slf_9f7d83e5caef45488da8ebaac6633f1429f368fc",
+      "priceId": "price_1Umdo3FJbzUO6UiG9WUdn1m0",
+      "image": "https://starlightfishing.com/checkout/skywhale-veil.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "skywhale-veil-vessel",
+          "skywhale-veil-companion",
+          "skywhale-veil-hook",
+          "skywhale-veil-fishing",
+          "skywhale-veil-water",
+          "skywhale-veil-title",
+          "skywhale-veil-profile",
+          "skywhale-veil-aquarium"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_skywhale-veil-vessel",
+      "name": "The Nimbus Weaver",
+      "amount": 500,
+      "currency": "usd",
+      "productId": "slf_bd1b6970ccdc065f3942997da9441a01140e233b",
+      "priceId": "price_1Umdo4FJbzUO6UiGPKfncqwy",
+      "image": "https://starlightfishing.com/checkout/piece_skywhale-veil-vessel.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "skywhale-veil-vessel"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_skywhale-veil-companion",
+      "name": "Cloudfeather Raiment",
+      "amount": 300,
+      "currency": "usd",
+      "productId": "slf_b14923d74ec0a4bd6fad1f6dccabb21dea86359f",
+      "priceId": "price_1Umdo5FJbzUO6UiG0VT87tNY",
+      "image": "https://starlightfishing.com/checkout/piece_skywhale-veil-companion.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "skywhale-veil-companion"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_skywhale-veil-hook",
+      "name": "The Feathered Crescent",
+      "amount": 250,
+      "currency": "usd",
+      "productId": "slf_3e2448bfb8c879dfdb784becfd716dd61500ad0d",
+      "priceId": "price_1Umdo5FJbzUO6UiGGRscMBC7",
+      "image": "https://starlightfishing.com/checkout/piece_skywhale-veil-hook.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "skywhale-veil-hook"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_skywhale-veil-fishing",
+      "name": "Cloudlace Ribbons",
+      "amount": 200,
+      "currency": "usd",
+      "productId": "slf_9c2f6f715d51e12a75afe29846f75aaf0f237efd",
+      "priceId": "price_1Umdo6FJbzUO6UiGgoiI7TfD",
+      "image": "https://starlightfishing.com/checkout/piece_skywhale-veil-fishing.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "skywhale-veil-fishing"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_skywhale-veil-water",
+      "name": "The Breath of Aether",
+      "amount": 200,
+      "currency": "usd",
+      "productId": "slf_5d6e61cbd49e3236633c70e39acfe5b91559fdf9",
+      "priceId": "price_1Umdo7FJbzUO6UiGId9jVjDF",
+      "image": "https://starlightfishing.com/checkout/piece_skywhale-veil-water.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "skywhale-veil-water"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_skywhale-veil-title",
+      "name": "Friend of the Skywhales",
+      "amount": 100,
+      "currency": "usd",
+      "productId": "slf_e7ef0f22866e6d8b86004eac4f47e5d65fe4f0c4",
+      "priceId": "price_1Umdo7FJbzUO6UiGjKXL2wDV",
+      "image": "https://starlightfishing.com/checkout/piece_skywhale-veil-title.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "skywhale-veil-title"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_skywhale-veil-profile",
+      "name": "The Featherglass Halo",
+      "amount": 200,
+      "currency": "usd",
+      "productId": "slf_6436f00a7621ba5fa29491a2d337a2b2e16a3182",
+      "priceId": "price_1Umdo8FJbzUO6UiGMcw1AfWZ",
+      "image": "https://starlightfishing.com/checkout/piece_skywhale-veil-profile.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "skywhale-veil-profile"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_skywhale-veil-aquarium",
+      "name": "The Floating Cloister",
+      "amount": 250,
+      "currency": "usd",
+      "productId": "slf_5232e65de0476aea7e3ef816b742ce416ae06783",
+      "priceId": "price_1Umdo9FJbzUO6UiGP0qVVKT4",
+      "image": "https://starlightfishing.com/checkout/piece_skywhale-veil-aquarium.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "skywhale-veil-aquarium"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "emberglass-covenant",
+      "name": "Emberglass Covenant",
+      "amount": 1600,
+      "currency": "usd",
+      "productId": "slf_2b7f78e4b077d23b4dc2fe34693446670e717e13",
+      "priceId": "price_1UmdoAFJbzUO6UiG0sHukTgj",
+      "image": "https://starlightfishing.com/checkout/emberglass-covenant.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "emberglass-covenant-vessel",
+          "emberglass-covenant-companion",
+          "emberglass-covenant-hook",
+          "emberglass-covenant-fishing",
+          "emberglass-covenant-water",
+          "emberglass-covenant-title",
+          "emberglass-covenant-profile",
+          "emberglass-covenant-aquarium"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_emberglass-covenant-vessel",
+      "name": "The Cinderheart",
+      "amount": 500,
+      "currency": "usd",
+      "productId": "slf_dce9bb584c57ad3b625c946cf8ad1991b66f74a7",
+      "priceId": "price_1UmdoAFJbzUO6UiGp3uYsbmY",
+      "image": "https://starlightfishing.com/checkout/piece_emberglass-covenant-vessel.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "emberglass-covenant-vessel"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_emberglass-covenant-companion",
+      "name": "Phoenixglass Mantle",
+      "amount": 300,
+      "currency": "usd",
+      "productId": "slf_3e88d5e5721922d4261738f3292a62d6c1343ce1",
+      "priceId": "price_1UmdoBFJbzUO6UiGMYQjVbnB",
+      "image": "https://starlightfishing.com/checkout/piece_emberglass-covenant-companion.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "emberglass-covenant-companion"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_emberglass-covenant-hook",
+      "name": "The Molten Quill",
+      "amount": 250,
+      "currency": "usd",
+      "productId": "slf_effd8b63f9095ce3ba64d28850a1888617cd27b0",
+      "priceId": "price_1UmdoCFJbzUO6UiGZpSTaFYM",
+      "image": "https://starlightfishing.com/checkout/piece_emberglass-covenant-hook.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "emberglass-covenant-hook"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_emberglass-covenant-fishing",
+      "name": "Ember Calligraphy",
+      "amount": 200,
+      "currency": "usd",
+      "productId": "slf_2cabe56af69c01e3b1132f61a3483faece20194f",
+      "priceId": "price_1UmdoDFJbzUO6UiGqipxMsQj",
+      "image": "https://starlightfishing.com/checkout/piece_emberglass-covenant-fishing.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "emberglass-covenant-fishing"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_emberglass-covenant-water",
+      "name": "The Copper Tide",
+      "amount": 200,
+      "currency": "usd",
+      "productId": "slf_06d1446fe7ad5c8b308707cd26d4a2d8ffa2cc18",
+      "priceId": "price_1UmdoDFJbzUO6UiGpci4c1QP",
+      "image": "https://starlightfishing.com/checkout/piece_emberglass-covenant-water.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "emberglass-covenant-water"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_emberglass-covenant-title",
+      "name": "Bearer of the Last Ember",
+      "amount": 100,
+      "currency": "usd",
+      "productId": "slf_59ccf7e1434e475b54ba10ae5546d0d74b660081",
+      "priceId": "price_1UmdoEFJbzUO6UiG3goMmNGW",
+      "image": "https://starlightfishing.com/checkout/piece_emberglass-covenant-title.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "emberglass-covenant-title"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_emberglass-covenant-profile",
+      "name": "The Phoenix Seal",
+      "amount": 200,
+      "currency": "usd",
+      "productId": "slf_de8dcad1502100b829e7e5b63bea86c57a361ece",
+      "priceId": "price_1UmdoFFJbzUO6UiGlaVQeLsj",
+      "image": "https://starlightfishing.com/checkout/piece_emberglass-covenant-profile.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "emberglass-covenant-profile"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_emberglass-covenant-aquarium",
+      "name": "The Obsidian Conservatory",
+      "amount": 250,
+      "currency": "usd",
+      "productId": "slf_44a53bcf17f5223ab6932b7b57f3ca28d6b8c643",
+      "priceId": "price_1UmdoGFJbzUO6UiGgKur3qwG",
+      "image": "https://starlightfishing.com/checkout/piece_emberglass-covenant-aquarium.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "emberglass-covenant-aquarium"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "unwritten-hour",
+      "name": "The Unwritten Hour",
+      "amount": 1700,
+      "currency": "usd",
+      "productId": "slf_1546eb03bed2a3acf4e9f7f573d5dc85a07501ef",
+      "priceId": "price_1UmdoGFJbzUO6UiGDMVvW8od",
+      "image": "https://starlightfishing.com/checkout/unwritten-hour.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "unwritten-hour-vessel",
+          "unwritten-hour-companion",
+          "unwritten-hour-hook",
+          "unwritten-hour-fishing",
+          "unwritten-hour-water",
+          "unwritten-hour-title",
+          "unwritten-hour-profile",
+          "unwritten-hour-aquarium"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_unwritten-hour-vessel",
+      "name": "The Paradox Vessel",
+      "amount": 500,
+      "currency": "usd",
+      "productId": "slf_3ed8e364ef64038a6ec08521c5b7e78a6167543a",
+      "priceId": "price_1UmdoHFJbzUO6UiGe1Z5SjHr",
+      "image": "https://starlightfishing.com/checkout/piece_unwritten-hour-vessel.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "unwritten-hour-vessel"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_unwritten-hour-companion",
+      "name": "Epochweave",
+      "amount": 300,
+      "currency": "usd",
+      "productId": "slf_0a7d04627fe3e3851ab526a999663f44163b14fd",
+      "priceId": "price_1UmdoIFJbzUO6UiGFFuPsgTj",
+      "image": "https://starlightfishing.com/checkout/piece_unwritten-hour-companion.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "unwritten-hour-companion"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_unwritten-hour-hook",
+      "name": "The Unwound Hand",
+      "amount": 250,
+      "currency": "usd",
+      "productId": "slf_0198cff30c0765dd9f4fe4cb53d1a73a7d20b108",
+      "priceId": "price_1UmdoJFJbzUO6UiGqHFjYN2y",
+      "image": "https://starlightfishing.com/checkout/piece_unwritten-hour-hook.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "unwritten-hour-hook"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_unwritten-hour-fishing",
+      "name": "Fragments of Tomorrow",
+      "amount": 200,
+      "currency": "usd",
+      "productId": "slf_4b26ac76c4285fca69e0e07c0695c34b95c9e0d1",
+      "priceId": "price_1UmdoJFJbzUO6UiGjnHEbeaa",
+      "image": "https://starlightfishing.com/checkout/piece_unwritten-hour-fishing.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "unwritten-hour-fishing"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_unwritten-hour-water",
+      "name": "The Hourglass Wake",
+      "amount": 200,
+      "currency": "usd",
+      "productId": "slf_b5d6972ef03f57a43d1a8a6f8ad15df48f7e87f5",
+      "priceId": "price_1UmdoKFJbzUO6UiGOsqJHcRs",
+      "image": "https://starlightfishing.com/checkout/piece_unwritten-hour-water.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "unwritten-hour-water"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_unwritten-hour-title",
+      "name": "The Unwritten Captain",
+      "amount": 100,
+      "currency": "usd",
+      "productId": "slf_7f56fd549eeebba1549b15a17f309fe6b492d210",
+      "priceId": "price_1UmdoLFJbzUO6UiGnZ5NxIZM",
+      "image": "https://starlightfishing.com/checkout/piece_unwritten-hour-title.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "unwritten-hour-title"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_unwritten-hour-profile",
+      "name": "The Paradox Dial",
+      "amount": 200,
+      "currency": "usd",
+      "productId": "slf_3d56012d6f76eca65f5d5d96ddeca3007448c753",
+      "priceId": "price_1UmdoMFJbzUO6UiG2Xn9qqxr",
+      "image": "https://starlightfishing.com/checkout/piece_unwritten-hour-profile.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "unwritten-hour-profile"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_unwritten-hour-aquarium",
+      "name": "The Timeless Archive",
+      "amount": 250,
+      "currency": "usd",
+      "productId": "slf_f7a8ca2c5e49312177422e716cd1ae9990c62eee",
+      "priceId": "price_1UmdoMFJbzUO6UiGgRccfqqo",
+      "image": "https://starlightfishing.com/checkout/piece_unwritten-hour-aquarium.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "unwritten-hour-aquarium"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "winter-court",
+      "name": "Winter of the Wandering Stars",
+      "amount": 1000,
+      "currency": "usd",
+      "productId": "slf_674c271a9f191e069d92a8c8f8c4d1704d28fc5c",
+      "priceId": "price_1UmdoNFJbzUO6UiG0FiJaPKY",
+      "image": "https://starlightfishing.com/checkout/winter-court.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "winter-court-vessel",
+          "frost-court",
+          "winter-court-hook",
+          "solstice",
+          "winter-court-water",
+          "winter-court-title",
+          "winter-court-profile",
+          "winter-court-aquarium"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_winter-court-vessel",
+      "name": "The Solstice Swan",
+      "amount": 500,
+      "currency": "usd",
+      "productId": "slf_bf6e4ff827349c26634ca8a5ad861c41aa7241ad",
+      "priceId": "price_1UmdoOFJbzUO6UiGdYVTRKee",
+      "image": "https://starlightfishing.com/checkout/piece_winter-court-vessel.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "winter-court-vessel"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_frost-court",
+      "name": "Winter Halo",
+      "amount": 300,
+      "currency": "usd",
+      "productId": "slf_a25d6af203e939ec3e1f10258d8a0a597d002f47",
+      "priceId": "price_1UmdoPFJbzUO6UiG3aotcL0B",
+      "image": "https://starlightfishing.com/checkout/piece_frost-court.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "frost-court"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_winter-court-hook",
+      "name": "The Iceflower Needle",
+      "amount": 250,
+      "currency": "usd",
+      "productId": "slf_e94964cb8c46ecd3955659594ed72fbdcfa60b5b",
+      "priceId": "price_1UmdoPFJbzUO6UiGbCOocpb9",
+      "image": "https://starlightfishing.com/checkout/piece_winter-court-hook.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "winter-court-hook"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_solstice",
+      "name": "Solstice Lanterns",
+      "amount": 200,
+      "currency": "usd",
+      "productId": "slf_d5cc59e7bf8a70e0ca7803080f58416bf41949f5",
+      "priceId": "price_1UmdoQFJbzUO6UiGrZiMphqe",
+      "image": "https://starlightfishing.com/checkout/piece_solstice.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "solstice"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_winter-court-water",
+      "name": "The Silver Thaw",
+      "amount": 200,
+      "currency": "usd",
+      "productId": "slf_32969797e2f3f7c94a65590ee2d01b71d6c27208",
+      "priceId": "price_1UmdoRFJbzUO6UiGXz535Boi",
+      "image": "https://starlightfishing.com/checkout/piece_winter-court-water.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "winter-court-water"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_winter-court-title",
+      "name": "Voyager of the Long Night",
+      "amount": 100,
+      "currency": "usd",
+      "productId": "slf_dcf5c0e51f2e2b1813699459760af34011c11a1b",
+      "priceId": "price_1UmdoSFJbzUO6UiGTTIfSxmB",
+      "image": "https://starlightfishing.com/checkout/piece_winter-court-title.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "winter-court-title"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_winter-court-profile",
+      "name": "The Snowpearl Wreath",
+      "amount": 200,
+      "currency": "usd",
+      "productId": "slf_e4d58756195132ebcd84b58c101b2324c07d98f3",
+      "priceId": "price_1UmdoSFJbzUO6UiGJuHHvEm6",
+      "image": "https://starlightfishing.com/checkout/piece_winter-court-profile.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "winter-court-profile"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_winter-court-aquarium",
+      "name": "The Winterglass Palace",
+      "amount": 250,
+      "currency": "usd",
+      "productId": "slf_93215287b49b1cb99091156d74b448cfd4d667a1",
+      "priceId": "price_1UmdoTFJbzUO6UiGFYR8spCw",
+      "image": "https://starlightfishing.com/checkout/piece_winter-court-aquarium.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "winter-court-aquarium"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "lotus-court",
+      "name": "The Lotus Awakens",
+      "amount": 2000,
+      "currency": "usd",
+      "productId": "slf_4364233556774bcc195383744ca89806a09e844b",
+      "priceId": "price_1UmdoUFJbzUO6UiGSLyuehP8",
+      "image": "https://starlightfishing.com/checkout/lotus-court.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "lotus",
+          "coral-court",
+          "lotus-court-hook",
+          "lotus-court-fishing",
+          "lotus-court-water",
+          "lotus-court-title",
+          "lotus-court-profile",
+          "lotus-court-aquarium"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_lotus",
+      "name": "Lotus Tide",
+      "amount": 500,
+      "currency": "usd",
+      "productId": "slf_e275a6ceb3454773858792c654c8f20b62e194da",
+      "priceId": "price_1UmdoUFJbzUO6UiGhwHB0ie5",
+      "image": "https://starlightfishing.com/checkout/piece_lotus.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "lotus"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_coral-court",
+      "name": "Pearl Masquerade",
+      "amount": 300,
+      "currency": "usd",
+      "productId": "slf_dcbc6a52a0aab7d522c4c32cd63354c0c475243e",
+      "priceId": "price_1UmdoVFJbzUO6UiGiduRJx3H",
+      "image": "https://starlightfishing.com/checkout/piece_coral-court.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "coral-court"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_lotus-court-hook",
+      "name": "The Blossom Thorn",
+      "amount": 250,
+      "currency": "usd",
+      "productId": "slf_0406dfc5a6abba232e0817679ac343cdba8b2bee",
+      "priceId": "price_1UmdoWFJbzUO6UiGHEdIIfFa",
+      "image": "https://starlightfishing.com/checkout/piece_lotus-court-hook.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "lotus-court-hook"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_lotus-court-fishing",
+      "name": "Petal Procession",
+      "amount": 200,
+      "currency": "usd",
+      "productId": "slf_028f21ef5e00e4531081989c3641db826d2a97e8",
+      "priceId": "price_1UmdoXFJbzUO6UiGIvPufCMt",
+      "image": "https://starlightfishing.com/checkout/piece_lotus-court-fishing.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "lotus-court-fishing"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_lotus-court-water",
+      "name": "The Waterlily Waltz",
+      "amount": 200,
+      "currency": "usd",
+      "productId": "slf_466a8dac4db41a388e93c8bb2ba989a622f1371a",
+      "priceId": "price_1UmdoXFJbzUO6UiGRcSsHyVd",
+      "image": "https://starlightfishing.com/checkout/piece_lotus-court-water.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "lotus-court-water"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_lotus-court-title",
+      "name": "Where the Lotus Blooms",
+      "amount": 100,
+      "currency": "usd",
+      "productId": "slf_89f5ec22cd62610e216d132ab1e678bd040416ef",
+      "priceId": "price_1UmdoYFJbzUO6UiGjS2mL2I7",
+      "image": "https://starlightfishing.com/checkout/piece_lotus-court-title.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "lotus-court-title"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_lotus-court-profile",
+      "name": "The Petalwork Cameo",
+      "amount": 200,
+      "currency": "usd",
+      "productId": "slf_3aadb63bd1fa3ad13df66c1cfb80cd9ccc875219",
+      "priceId": "price_1UmdoZFJbzUO6UiGYCeCim7x",
+      "image": "https://starlightfishing.com/checkout/piece_lotus-court-profile.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "lotus-court-profile"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_lotus-court-aquarium",
+      "name": "The Moonlit Lotus Garden",
+      "amount": 250,
+      "currency": "usd",
+      "productId": "slf_e568061ed58e192fd1f0625144e316dac744352d",
+      "priceId": "price_1UmdoaFJbzUO6UiGEXTWSzyM",
+      "image": "https://starlightfishing.com/checkout/piece_lotus-court-aquarium.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "lotus-court-aquarium"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "midnight-court",
+      "name": "The Midnight Masquerade",
+      "amount": 1000,
+      "currency": "usd",
+      "productId": "slf_07184d93742d94818aaaa341c2d5150ba0ed275c",
+      "priceId": "price_1UmdoaFJbzUO6UiGSCHnaGBv",
+      "image": "https://starlightfishing.com/checkout/midnight-court.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "midnight-court-vessel",
+          "astral-court",
+          "eclipse",
+          "midnight-court-fishing",
+          "midnight-court-water",
+          "midnight-court-title",
+          "midnight-court-profile",
+          "midnight-court-aquarium"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_midnight-court-vessel",
+      "name": "The Velvet Eclipse",
+      "amount": 500,
+      "currency": "usd",
+      "productId": "slf_a4cf529c073b9e35e2fb0ea46fb82e9e446b80c8",
+      "priceId": "price_1UmdobFJbzUO6UiGJGnlPict",
+      "image": "https://starlightfishing.com/checkout/piece_midnight-court-vessel.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "midnight-court-vessel"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_astral-court",
+      "name": "Astral Court",
+      "amount": 300,
+      "currency": "usd",
+      "productId": "slf_5d1b8d9df82dca8ae1c67e8bc734f4b07397707a",
+      "priceId": "price_1UmdocFJbzUO6UiGI6WLRnFU",
+      "image": "https://starlightfishing.com/checkout/piece_astral-court.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "astral-court"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_eclipse",
+      "name": "Eclipse Reliquary",
+      "amount": 250,
+      "currency": "usd",
+      "productId": "slf_4b60c4ab488a53e553036bf523d11d3ae0318ef1",
+      "priceId": "price_1UmdocFJbzUO6UiGPMBQtbNL",
+      "image": "https://starlightfishing.com/checkout/piece_eclipse.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "eclipse"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_midnight-court-fishing",
+      "name": "The Maskmaker’s Dust",
+      "amount": 200,
+      "currency": "usd",
+      "productId": "slf_64d03c0fa7baa6735601b4849113c1d9590e812e",
+      "priceId": "price_1UmdodFJbzUO6UiG183MwyDj",
+      "image": "https://starlightfishing.com/checkout/piece_midnight-court-fishing.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "midnight-court-fishing"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_midnight-court-water",
+      "name": "The Rosegold Undertow",
+      "amount": 200,
+      "currency": "usd",
+      "productId": "slf_d0c1692c28e8f9400f3cb6bd295864fcf56a9847",
+      "priceId": "price_1UmdoeFJbzUO6UiGk0bUBxtH",
+      "image": "https://starlightfishing.com/checkout/piece_midnight-court-water.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "midnight-court-water"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_midnight-court-title",
+      "name": "Guest of the Midnight Court",
+      "amount": 100,
+      "currency": "usd",
+      "productId": "slf_2e4c7b2c0b6a90cade201337510a65778edd7225",
+      "priceId": "price_1UmdoeFJbzUO6UiGcHleNyDF",
+      "image": "https://starlightfishing.com/checkout/piece_midnight-court-title.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "midnight-court-title"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_midnight-court-profile",
+      "name": "The Eclipse Cameo",
+      "amount": 200,
+      "currency": "usd",
+      "productId": "slf_41d86d64c32ee826d4c0aa4f4ac556c5907e8376",
+      "priceId": "price_1UmdofFJbzUO6UiGr66vsmi3",
+      "image": "https://starlightfishing.com/checkout/piece_midnight-court-profile.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "midnight-court-profile"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_midnight-court-aquarium",
+      "name": "The Twilight Ballroom",
+      "amount": 250,
+      "currency": "usd",
+      "productId": "slf_e5190c9efcc744b83e2c7aae1bb2c92e00a5a1ae",
+      "priceId": "price_1UmdogFJbzUO6UiGOvCGYwVg",
+      "image": "https://starlightfishing.com/checkout/piece_midnight-court-aquarium.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "midnight-court-aquarium"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "keepers-lantern",
+      "name": "The Supporter’s Collection",
+      "amount": 2000,
+      "currency": "usd",
+      "productId": "slf_d0d0a774223f149a551edb041c079f584510b17c",
+      "priceId": "price_1UmdohFJbzUO6UiGaubmZgmV",
+      "image": "https://starlightfishing.com/checkout/keepers-lantern.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "keepers-lantern-vessel",
+          "keepers-lantern-companion",
+          "keepers-lantern-hook",
+          "keepers-lantern-fishing",
+          "keepers-lantern-water",
+          "keepers-lantern-title",
+          "keepers-lantern-profile",
+          "keepers-lantern-aquarium"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_keepers-lantern-vessel",
+      "name": "The Lighthouse Keeper",
+      "amount": 625,
+      "currency": "usd",
+      "productId": "slf_209bd6c9d1214fbd9b95128214a42f586915d710",
+      "priceId": "price_1UmdohFJbzUO6UiGViNH9Xbx",
+      "image": "https://starlightfishing.com/checkout/piece_keepers-lantern-vessel.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "keepers-lantern-vessel"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_keepers-lantern-companion",
+      "name": "Harborlight Velvet",
+      "amount": 375,
+      "currency": "usd",
+      "productId": "slf_d17472e8b9c6db91878d8baa02e2d39d12fb453c",
+      "priceId": "price_1UmdoiFJbzUO6UiGU4BwS57v",
+      "image": "https://starlightfishing.com/checkout/piece_keepers-lantern-companion.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "keepers-lantern-companion"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_keepers-lantern-hook",
+      "name": "The Guiding Lantern",
+      "amount": 300,
+      "currency": "usd",
+      "productId": "slf_4d144e56fa07b7e6188c0467c2ef1b2bec5ecaea",
+      "priceId": "price_1UmdojFJbzUO6UiG5OXVNyQP",
+      "image": "https://starlightfishing.com/checkout/piece_keepers-lantern-hook.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "keepers-lantern-hook"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_keepers-lantern-fishing",
+      "name": "Little Lights of Home",
+      "amount": 250,
+      "currency": "usd",
+      "productId": "slf_d3cb840bcf15873b2a1dea58832ed390882f6d58",
+      "priceId": "price_1UmdojFJbzUO6UiGlINUoSue",
+      "image": "https://starlightfishing.com/checkout/piece_keepers-lantern-fishing.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "keepers-lantern-fishing"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_keepers-lantern-water",
+      "name": "The Beacon’s Reflection",
+      "amount": 250,
+      "currency": "usd",
+      "productId": "slf_2a12ad0f76fa983316d8503d1ccfb60b1f7f9e13",
+      "priceId": "price_1UmdokFJbzUO6UiGrYdCqkFm",
+      "image": "https://starlightfishing.com/checkout/piece_keepers-lantern-water.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "keepers-lantern-water"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_keepers-lantern-title",
+      "name": "Keeper of the Light",
+      "amount": 125,
+      "currency": "usd",
+      "productId": "slf_b62aa9fcde076044eb3b9292178592b60d690849",
+      "priceId": "price_1UmdolFJbzUO6UiGnq6uXMB8",
+      "image": "https://starlightfishing.com/checkout/piece_keepers-lantern-title.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "keepers-lantern-title"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_keepers-lantern-profile",
+      "name": "The Harborlight Medallion",
+      "amount": 250,
+      "currency": "usd",
+      "productId": "slf_c159dd2ec1d1744613846c89687c27031aa23f81",
+      "priceId": "price_1UmdomFJbzUO6UiG8SqdpnvS",
+      "image": "https://starlightfishing.com/checkout/piece_keepers-lantern-profile.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "keepers-lantern-profile"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_keepers-lantern-aquarium",
+      "name": "The Keeper’s Conservatory",
+      "amount": 325,
+      "currency": "usd",
+      "productId": "slf_c529779cbd4abb4e9aadd6a206324fd34f164ba9",
+      "priceId": "price_1UmdomFJbzUO6UiGsaK3J5As",
+      "image": "https://starlightfishing.com/checkout/piece_keepers-lantern-aquarium.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "keepers-lantern-aquarium"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "moonlit-reverie",
+      "name": "Moonlit Reverie",
+      "amount": 650,
+      "currency": "usd",
+      "productId": "slf_770b64674a2872116d92a1651ec2e8e4c3603b33",
+      "priceId": "price_1UmdonFJbzUO6UiGpVAywN3K",
+      "image": "https://starlightfishing.com/checkout/moonlit-reverie.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "moonlit-reverie-catch",
+          "moonlit-reverie-line",
+          "moonlit-reverie-transition",
+          "moonlit-reverie-treasure",
+          "moonlit-reverie-sky"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_moonlit-reverie-catch",
+      "name": "The Silver Convergence",
+      "amount": 200,
+      "currency": "usd",
+      "productId": "slf_7ce730c724aabb80b9835edde14465085d38cffc",
+      "priceId": "price_1UmdooFJbzUO6UiGO13iylXm",
+      "image": "https://starlightfishing.com/checkout/piece_moonlit-reverie-catch.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "moonlit-reverie-catch"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_moonlit-reverie-line",
+      "name": "Moonthread Filament",
+      "amount": 150,
+      "currency": "usd",
+      "productId": "slf_f96c6289acfb07b2f2dfdc453b6df7569ad67de0",
+      "priceId": "price_1UmdooFJbzUO6UiGWxA3IRyY",
+      "image": "https://starlightfishing.com/checkout/piece_moonlit-reverie-line.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "moonlit-reverie-line"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_moonlit-reverie-transition",
+      "name": "The Astral Passage",
+      "amount": 200,
+      "currency": "usd",
+      "productId": "slf_e55291db0f5075d98e0e60e84b628e7ae660a1b1",
+      "priceId": "price_1UmdopFJbzUO6UiGFKITlzct",
+      "image": "https://starlightfishing.com/checkout/piece_moonlit-reverie-transition.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "moonlit-reverie-transition"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_moonlit-reverie-treasure",
+      "name": "The Moonseal Unfolding",
+      "amount": 200,
+      "currency": "usd",
+      "productId": "slf_79fcdcb69aa3223733400506560d0531bce7a857",
+      "priceId": "price_1UmdoqFJbzUO6UiGqmuP9BiM",
+      "image": "https://starlightfishing.com/checkout/piece_moonlit-reverie-treasure.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "moonlit-reverie-treasure"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_moonlit-reverie-sky",
+      "name": "The Silver Ephemeris",
+      "amount": 250,
+      "currency": "usd",
+      "productId": "slf_f23e50d7515878f51af18303a2019ed4bf2ac75b",
+      "priceId": "price_1UmdoqFJbzUO6UiGE21cAArf",
+      "image": "https://starlightfishing.com/checkout/piece_moonlit-reverie-sky.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "moonlit-reverie-sky"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "ember-overture",
+      "name": "Ember Overture",
+      "amount": 650,
+      "currency": "usd",
+      "productId": "slf_7fa20ff93be64867337ca888b66f8a113cd6588d",
+      "priceId": "price_1UmdorFJbzUO6UiGsdKIYN0N",
+      "image": "https://starlightfishing.com/checkout/ember-overture.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "ember-overture-catch",
+          "ember-overture-line",
+          "ember-overture-transition",
+          "ember-overture-treasure",
+          "ember-overture-sky"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_ember-overture-catch",
+      "name": "Phoenix Flourish",
+      "amount": 200,
+      "currency": "usd",
+      "productId": "slf_d50ec60ba7e7f82fa572b0b230557df30e063ba0",
+      "priceId": "price_1UmdosFJbzUO6UiG6q5pYDyK",
+      "image": "https://starlightfishing.com/checkout/piece_ember-overture-catch.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "ember-overture-catch"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_ember-overture-line",
+      "name": "The Copper Filament",
+      "amount": 150,
+      "currency": "usd",
+      "productId": "slf_bffe582e75a58615ca12d0600246ac23fb5c01c2",
+      "priceId": "price_1UmdotFJbzUO6UiGNP68e54u",
+      "image": "https://starlightfishing.com/checkout/piece_ember-overture-line.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "ember-overture-line"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_ember-overture-transition",
+      "name": "The Embergate",
+      "amount": 200,
+      "currency": "usd",
+      "productId": "slf_0121a7ab2f86ce9c853e4dc79023825ee51ab4fb",
+      "priceId": "price_1UmdotFJbzUO6UiG3u6GBpUq",
+      "image": "https://starlightfishing.com/checkout/piece_ember-overture-transition.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "ember-overture-transition"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_ember-overture-treasure",
+      "name": "The Cinderheart Coffer",
+      "amount": 200,
+      "currency": "usd",
+      "productId": "slf_2f0f59640c0be259909b6dae009e54b154a56bad",
+      "priceId": "price_1UmdouFJbzUO6UiGgaCy5ryk",
+      "image": "https://starlightfishing.com/checkout/piece_ember-overture-treasure.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "ember-overture-treasure"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_ember-overture-sky",
+      "name": "The Firebird’s Veil",
+      "amount": 250,
+      "currency": "usd",
+      "productId": "slf_9c5a35bc8c5d7703508563859f58ce4efb84cae7",
+      "priceId": "price_1UmdovFJbzUO6UiGYQfR510y",
+      "image": "https://starlightfishing.com/checkout/piece_ember-overture-sky.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "ember-overture-sky"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "aurora-depths",
+      "name": "Aurora of the Deep",
+      "amount": 400,
+      "currency": "usd",
+      "productId": "slf_e34b61037b3cbc900f45369413df297489727c00",
+      "priceId": "price_1UmdovFJbzUO6UiGa7pUGhkE",
+      "image": "https://starlightfishing.com/checkout/aurora-depths.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "aurora-depths-catch",
+          "aurora-depths-line",
+          "aurora-depths-transition",
+          "aurora-depths-treasure",
+          "aurora-depths-sky"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_aurora-depths-catch",
+      "name": "The Lantern Bloom",
+      "amount": 200,
+      "currency": "usd",
+      "productId": "slf_170057d722f1a76259a594ba037b25cbaf52af9a",
+      "priceId": "price_1UmdowFJbzUO6UiGT1VlQ04v",
+      "image": "https://starlightfishing.com/checkout/piece_aurora-depths-catch.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "aurora-depths-catch"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_aurora-depths-line",
+      "name": "Glowtide Filament",
+      "amount": 150,
+      "currency": "usd",
+      "productId": "slf_09b1c818e6c91dda48c4b4f143dd155249bb7845",
+      "priceId": "price_1UmdoxFJbzUO6UiGMqml6aZX",
+      "image": "https://starlightfishing.com/checkout/piece_aurora-depths-line.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "aurora-depths-line"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_aurora-depths-transition",
+      "name": "The Jellylight Crossing",
+      "amount": 200,
+      "currency": "usd",
+      "productId": "slf_75ccc2f61d183c193a01fc0d9105138299963a9b",
+      "priceId": "price_1UmdoyFJbzUO6UiGJKOXd95K",
+      "image": "https://starlightfishing.com/checkout/piece_aurora-depths-transition.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "aurora-depths-transition"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_aurora-depths-treasure",
+      "name": "The Pearl Lantern Coffer",
+      "amount": 200,
+      "currency": "usd",
+      "productId": "slf_6e7d05bea6800e2ba5a788e86962bab68800f4f2",
+      "priceId": "price_1UmdoyFJbzUO6UiGxVP8EktS",
+      "image": "https://starlightfishing.com/checkout/piece_aurora-depths-treasure.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "aurora-depths-treasure"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "piece_aurora-depths-sky",
+      "name": "The Aurora Canopy",
+      "amount": 250,
+      "currency": "usd",
+      "productId": "slf_1ff47b8c22fb7b34601701cb2821c2cb2e0f4a12",
+      "priceId": "price_1UmdozFJbzUO6UiGcCSA6FWn",
+      "image": "https://starlightfishing.com/checkout/piece_aurora-depths-sky.png",
+      "rewards": {
+        "gems": 0,
+        "gold": 0,
+        "cosmetics": [
+          "aurora-depths-sky"
+        ]
+      }
+    },
+    {
+      "catalogProductId": "anniversary",
+      "name": "Another Year Beneath the Stars",
+      "amount": 799,
+      "currency": "usd",
+      "productId": "slf_1f2682332519360e08388a81483bb2d143514582",
+      "priceId": "price_1Umdp0FJbzUO6UiGcYt0vzbB",
+      "image": "https://starlightfishing.com/checkout/anniversary.png",
+      "rewards": {
+        "gems": 70,
+        "gold": 80,
+        "cosmetics": [
+          "coral-court",
+          "starfall"
+        ]
+      }
+    }
+  ]
+}

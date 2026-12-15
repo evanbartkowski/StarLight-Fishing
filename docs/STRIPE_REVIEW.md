@@ -88,8 +88,12 @@ winter-sale quotes (tax exclusive):
 | vault | 799 | slf_ee549358707b25dafb947d1082d4bc9d30c124df | price_1UmTV3FJbzUO6UiGA0YpRmkP |
 | armory | 1599 | slf_5354538ec1acf1410995d472e289da900c880f93 | price_1UmTWFFJbzUO6UiGVdaWE0Lm |
 
-Other bundle variants are created/reused durably as needed. These are current
-sale quotes, not permanent base-price overrides.
+The [complete catalog](STRIPE_CATALOG.json) lists 187 unique live Products, their
+one-time default Prices, amounts in USD cents, images and reference rewards.
+The four prior gem pack IDs were reused. All 187 were retrieved and checked for
+active status, price ID, amount, currency, tax code, exclusive behavior and artwork
+URL. Sale, progress and ownership variants are provisioned on demand. The shared
+catalog is authoritative. The JSON file is an audit snapshot.
 
 A live unpaid eligibility probe was accepted with `managed_payments.enabled=true`
 and tax liability `stripe`. Retrieval with the February preview API also succeeded.
@@ -104,8 +108,7 @@ The supplied private head-office address remains in Stripe settings, not this re
 
 ## Verification
 
-Fresh complete suites: **113 Functions tests**, **590 client tests**, **2 payment
-security-rule emulator tests**, production build and favicon checks passed.
+The release passed 598 client tests, 127 Functions tests, 11 isolated Firestore rules tests, a production build and favicon checks.
 The build retains the existing large-chunk warning. Mocked production routes cover
 retried/completed requests, lost responses, early/duplicate/out-of-order events,
 transaction rollback, owner/amount/currency/Price checks and refund states.
@@ -127,44 +130,58 @@ refund.updated. All returned HTTP 200 and committed event audits. The CLI signin
 secret remained only in memory. This tested Stripe-originated delivery to the
 local handler, not a completed live payment to the deployed endpoint.
 
-UK billing still charged USD, so real foreign-currency presentment was not exercised;
-that path has mocked coverage. Sandbox return URLs pointed at unserved localhost;
-the browser payment succeeded, but the real browser return/receipt screen was not
-an end-to-end acceptance test. Return/reward authorization is covered by client,
-backend and emulator tests. Earlier direct Stripe Tax sandbox tests also passed
-US Maryland tax and duplicate refunds, but do not substitute for these MP checks.
+## Maryland sandbox and browser checks
 
-Ignored `.qa` reports retain sanitized IDs/results only. Do not commit credentials
-or private billing addresses from local diagnostic files.
+Stripe Checkout was exercised with isolated Firebase Auth and Firestore emulators,
+the production callable and webhook handlers and a local browser transport.
+A declined card followed by a successful sandbox payment for First Light showed
+$3.99 plus $0.24 Maryland tax. The tablet-width return skipped Set Sail and
+displayed the reward reveal. Purchase history reconciliation returned Delivered
+and a receipt. A 390px pass purchase showed $5.29 including Maryland tax, opened
+the new welcome dialog and credited 30 gems. Claiming the day added five more.
+The wallet reached 80 gems and the save retained 13,010 coins and Moonwake after
+browser storage was cleared and the same test identity loaded from the emulator.
 
-## Release state and remaining launch steps
+An additional canceled Checkout returned directly to the shop. Expiring that
+unpaid sandbox Session left 80 gems and two receipts. Stripe CLI forwarded both
+signed completion events and the expiration to the handler with HTTP 200.
+The all-product test exercised 187 eligible server quotes, exact rewards and
+duplicate delivery with Stripe test doubles. No 187-transaction payment run was
+performed. Foreign-currency settlement, physical wallet payments, a second
+physical device and live charge delivery remain unverified.
 
-The Managed Payments checkout, webhook, catalog and reward-claim functions,
-Firestore rules and Hosting deployment all succeeded. Deployed HTTP checks
-passed: signed harmless probe 200, tampered body 400, webhook GET 405 and guest
-checkout 401. The public catalog reports Managed Payments true, tax exclusive,
-and checkout unavailable. Both starlightfishing.com and starlight-fishing.web.app
-served the exact built payment-checkpoint asset; the subsequent visual release
-and its Hosting verification are described in [POLISH_REVIEW.md](POLISH_REVIEW.md).
-Firebase reports all four functions ACTIVE on Node 22, with live account/mode,
-Managed Payments true, checkout false, API secret version 3 and webhook secret
-version 1 bound to their consumers. The deployed guest shop renders its disabled
-purchase controls and one-time/nonrenewing copy at desktop and 390px width, with
-no page overflow. Existing unrelated inline-handler CSP errors and pre-gesture
-audio warnings remain in the game console; no payment flow was activated by this check.
+## Production and owner review
 
-`GEM_SHOP_CHECKOUT_ENABLED=false` is intentional. No live customer payment was
-created. See [STRIPE_SETUP.md](STRIPE_SETUP.md) for activation and rollback commands.
-
-Payment alerts now use the user-confirmed support address
-`evanbartkowski1@gmail.com`. Google Cloud log alert policy
-`6988425695597005257` and email channel `5185577941720319681` are enabled for
-fulfillment failures and payment follow-up warnings. Alert email delivery has not
-been exercised. Stripe's own account support-email field still requires Dashboard
-configuration; configuring an alert destination does not populate that field.
-
-Before opening purchases, review Managed Payments onboarding/terms in Stripe,
-complete the public support/policy information, and perform an owner-authorized
-production smoke check. Full/partial support refunds and disputes still
-require operator review. Preserve all payment operations/receipts for durable
-retries; never repair delivery by deleting receipts or manually minting gems.
+- Production already reported checkout enabled. Offers report Managed Payments
+  and exclusive tax. The seven payment functions were active on Node 22. The
+  order history index is ready. Payment history, recovery and the administrator
+  console use server-side UID checks and a signed **paymentAdmin** claim for
+  administrator operations. No production administrator was assigned during this review.
+- Stripe returned one enabled webhook matching the URL above and all 11 event
+  types listed in [the runbook](STRIPE_SETUP.md). A signed harmless production
+  probe returned 200, a tampered payload 400, GET 405 and guest checkout, history
+  and administration requests 401. No live charge, refund or payout was initiated.
+- The account has charges and payouts enabled and no currently due verification
+  fields. Its descriptor reads STARLIGHT FISHING. Link handles receipts, eligible
+  payment methods and statement presentation under [Managed Payments](https://docs.stripe.com/payments/managed-payments/how-it-works).
+  The account has a game logo and colors. The hosted Link UI remains standardized.
+- [Support](https://starlightfishing.com/support.html), [terms](https://starlightfishing.com/terms.html),
+  [privacy](https://starlightfishing.com/privacy.html) and [refunds](https://starlightfishing.com/refunds.html)
+  cover one-time billing, pass terms, nonredeemable items and delivery support.
+  Stripe's account support email and URL were still empty. Set the confirmed email
+  and support page in [Dashboard](https://dashboard.stripe.com/settings/public).
+  Google Cloud policy 6988425695597005257 includes checkout, webhook, refund
+  follow-up and reconciliation failures. Email delivery was not exercised.
+- Review [Stripe eligibility](https://docs.stripe.com/payments/managed-payments/eligibility)
+  with Stripe for virtual currency, randomized rewards, casino features and the
+  limited-duration pass. The chosen tax category describes permanent downloaded
+  games. API acceptance alone cannot establish product approval. No new paid
+  service terms or tax registrations were submitted.
+- [Maryland Business Tax Tip 29, page 28](https://www.marylandcomptroller.gov/content/dam/mdcomp/tax/legal-publications/tips/business/bustip29.pdf)
+  covers online games and virtual items. Confirm the seller's filing and
+  registration duties for any sales outside Stripe's merchant-of-record coverage,
+  and business and income tax responsibilities, with a qualified adviser.
+- Replace the full access production key with a [restricted key](https://docs.stripe.com/keys-best-practices)
+  after testing required product, price, Session, PaymentIntent, charge, dispute
+  and duplicate-refund operations. Keep API credentials and endpoint signing
+  secrets separate. Do not store a secret in the repository.

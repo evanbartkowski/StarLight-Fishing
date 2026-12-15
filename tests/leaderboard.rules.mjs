@@ -11,6 +11,18 @@ let env,queryApp;
 before(async()=>{env=await initializeTestEnvironment({projectId:'demo-starlight-fishing',firestore:{rules:await readFile('firestore.rules','utf8')}});});
 after(async()=>{await env?.cleanup();if(queryApp)await deleteApp(queryApp);});
 beforeEach(async()=>{await env.clearFirestore();await env.withSecurityRulesDisabled(async ctx=>{const score=publicScore(identity,{...data,weeklyDerby:null});await setDoc(doc(ctx.firestore(),'leaderboard','captain-a'),{...score,updatedAt:serverTimestamp()});});});
+test('payment records are server-only and wallets are owner-readable but never client writable',async()=>{
+ const owner=env.authenticatedContext('owner').firestore(), stranger=env.authenticatedContext('stranger').firestore();
+ await env.withSecurityRulesDisabled(async ctx=>setDoc(doc(ctx.firestore(),'players','owner'),{gems:12}));
+ await assertSucceeds(getDoc(doc(owner,'players','owner')));
+ await assertFails(getDoc(doc(stranger,'players','owner')));
+ await assertFails(setDoc(doc(owner,'players','owner'),{gems:9999}));
+ for(const name of ['stripeReceipts','stripeProducts','stripeEvents','gemCheckouts','gemShopOrders','gemShopClaims','gemPassClaimReceipts']){
+  await assertFails(getDoc(doc(owner,name,'owner')));
+  await assertFails(setDoc(doc(owner,name,'owner'),{uid:'owner',fulfilled:true}));
+ }
+});
+
 test('real post-dive score payloads can create and update their own leaderboard row',async()=>{
  const db=env.authenticatedContext('captain-a').firestore(),score={...publicScore(identity,data),updatedAt:serverTimestamp()};
  await assertSucceeds(setDoc(doc(db,'leaderboard','captain-a'),score));
