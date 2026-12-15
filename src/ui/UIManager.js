@@ -25,6 +25,8 @@ import { VoyageObjective } from './VoyageObjective.js';
 import { leaveWelcome } from './WelcomeTransition.js';
 import { renderDailyCalendar } from './DailyCalendar.js';
 import { renderProgressionShop, bindShopBrowse } from './ShopProgression.js';
+import { blessingIconSvg } from './ShopBlessingsUI.js';
+import { activeShopBlessings, formatBlessingDuration } from '../../functions/shared/ShopBlessings.js';
 import { openSanctuary } from './SanctuaryPage.js';
 import { playRealmCloudTransition } from './SeaTransition.js';
 import { simpleIcon } from './SimpleIcons.js';
@@ -941,7 +943,16 @@ export class UIManager {
         this.minimapUI.openChartNavigation();
       }
     });
-    document.getElementById('btn-shop')?.addEventListener('click', () => this.openShop());
+    document.getElementById('btn-shop')?.addEventListener('click', () => this.openShop('upgrades'));
+    document.getElementById('hud-buffs')?.addEventListener('click', (e) => {
+      const btn = e.target.closest?.('[data-open-blessing]');
+      if (!btn) return;
+      if (this.gameState === 'SURFACE_IDLE' || !this.gameState) {
+        this.openShop('blessings', { preserveTab: true });
+      } else {
+        this.showToast(btn.dataset.hudTip || btn.getAttribute('title') || 'Blessing active!');
+      }
+    });
     document.getElementById('btn-quests')?.addEventListener('click', () => this.openQuestsModal());
     document.getElementById('btn-inventory')?.addEventListener('click', () => this.openInventory());
     document.getElementById('btn-journal')?.addEventListener('click', () => this.openJournalLogbook('journal'));
@@ -1238,6 +1249,7 @@ export class UIManager {
     }
 
     const hudNow = performance.now();
+    this.gameState = gameState;
     const runSlowHud = !this._lastHudSlowCheck || (hudNow - this._lastHudSlowCheck >= 250) || (this._lastHudGameState !== gameState);
     if (runSlowHud) {
       this._lastHudSlowCheck = hudNow;
@@ -1376,6 +1388,12 @@ export class UIManager {
           const sec = this.saveSystem.getBuffRemainingSeconds('foggedLens');
           const tip = `Brine Mist (${sec}s) — Salt condensation dims your deep-sea lantern beam radius by 28%.`;
           buffsHtml += `<span class="hud-buff-pill hud-debuff-pill" tabindex="0" title="${tip}" data-hud-tip="${tip}">${simpleIcon('fog')} Brine Mist (${sec}s)</span>`;
+        }
+        const activeBlessings = activeShopBlessings(this.saveSystem.data?.buffs, this.saveSystem.getBlessingNow?.() || Date.now());
+        for (const b of activeBlessings) {
+          const dur = formatBlessingDuration(b.remainingSeconds);
+          const tip = `${b.name} (${dur}) — ${b.summary}`;
+          buffsHtml += `<button type="button" class="hud-buff-pill hud-buff-blessing hud-buff-${b.rarity}" data-open-blessing="${b.id}" title="${tip}" data-hud-tip="${tip}" aria-label="${tip}">${blessingIconSvg(b.icon, 'simple-icon')} ${b.shortLabel} (${dur})</button>`;
         }
         if (this._lastBuffsHtml !== buffsHtml) {
           this._lastBuffsHtml = buffsHtml;
@@ -1828,11 +1846,14 @@ export class UIManager {
     openBottleLetter(this, message, returnToMessages, onReturn);
   }
 
-  openShop() {
+  openShop(tab = 'upgrades', { preserveTab = false } = {}) {
+    const resolvedTab = preserveTab && ['upgrades', 'blessings'].includes(tab) ? tab : 'upgrades';
+    this.shopActiveTab = resolvedTab;
     this.activeModal = 'shop';
     const save = this.saveSystem;
-    this.openModal('Starlight Shop', renderProgressionShop(save));
+    this.openModal('Starlight Shop', renderProgressionShop(save, { activeTab: resolvedTab }));
     bindShopBrowse(this);
+    this._activeModalCleanup = () => { this.shopBrowseAbort?.abort(); };
     bindProgressionReview(this);
     document.getElementById('shop-show-recommendation')?.addEventListener('click', e => {
       document.querySelector('.progression-shop')?.dispatchEvent(new Event('shop-reveal-recommendation'));
@@ -1845,6 +1866,26 @@ export class UIManager {
 
     document.getElementById('btn-shop-view-aquarium')?.addEventListener('click', () => {
       this.openAquariumModal();
+    });
+
+    document.querySelectorAll('[data-buy-blessing]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const blessingId = btn.dataset.buyBlessing;
+        const res = save.purchaseTemporaryBlessing?.(blessingId);
+        if (res?.ok) {
+          soundManager.playRareChime();
+          const mins = Math.round((res.blessing.durationMs || 600000) / 60000);
+          this.showToast(`✨ ${res.blessing.name} activated for ${mins}m! (${res.remainingPurchases} left in rotation)`);
+          this.updateHUD?.(null, this.gameState || 'SURFACE_IDLE');
+          this.openShop('blessings', { preserveTab: true });
+        } else if (res?.reason === 'insufficient-gold') {
+          this.showToast(`Need ${res.needed.toLocaleString()} more Gold for this blessing.`);
+        } else if (res?.reason === 'limit-reached') {
+          this.showToast('Purchase limit reached for this rotation.');
+        } else if (res?.reason === 'level-locked') {
+          this.showToast(`Requires Angler Level ${res.reqLevel}.`);
+        }
+      });
     });
 
     document.querySelectorAll('.btn-upgrade').forEach((btn) => {
@@ -1878,7 +1919,7 @@ export class UIManager {
             this.showToast(upg.endgame ? `✧ ${upg.name} has awakened permanently.` : `✨ Upgraded ${upg.name} to Level ${currentLvl + 1}!`);
           }
           this.onUpgradePurchased?.();
-          this.openShop();
+          this.openShop('upgrades', { preserveTab: true });
         }
       });
     });
@@ -1900,7 +1941,7 @@ export class UIManager {
         button.disabled = true;
         if (await premiumPurchase(this, { kind: 'upgrade', key: upgId, cost: gemCost })) {
           soundManager.playUpgrade();
-          this.openShop();
+          this.openShop('upgrades', { preserveTab: true });
         } else {
           button.disabled = false;
         }

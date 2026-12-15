@@ -3,9 +3,10 @@ import { createHash, randomInt } from 'node:crypto';
 import { CATALOG_VERSION, COSMETICS, shopOffers, normalizePremium } from './shared/GemShopCatalog.js';
 import { COSMETIC_PRICES } from './shared/CosmeticPrices.js';
 import { COLLECTION_BY_ID, FIRST_PURCHASE_SET, collectionGemPrice, dailyGiftStatus, pickDailyGiftSurprise, showcaseWindow } from './shared/CelestialCollections.js';
+import { resolveCompanionAlias } from './shared/EmporiumCompanions.js';
 import { CRATE_RANKS } from './shared/CrateData.js';
 import { MONTHLY_GEM_PASS, monthlyGemPassStatus, applyMonthlyGemPassPurchase } from './shared/MonthlyGemPass.js';
-import {ensureManagedProduct,MANAGED_PAYMENTS_API_VERSION} from './managedPayments.js';
+import {ensureManagedProduct,managedProductSpec,MANAGED_PAYMENTS_API_VERSION} from './managedPayments.js';
 import {readStripeEvent,markStripeEvent} from './stripeEvents.js';
 
 const fail = (message, details = {}) => { throw Object.assign(new Error(message), details); };
@@ -107,8 +108,11 @@ export async function createShopCheckout(db, stripe, uid, input, env, fields, no
     const quote = { uid, offerId: offer.offerId, productId: offer.productId, name: offer.name, description:checkoutDescription(offer), amount: offer.amount, currency: 'usd', rewards: offer.rewards, repeatable: offer.repeatable, isMonthlyPass: !!offer.isMonthlyPass, catalogVersion: CATALOG_VERSION, expiresAt, origin: origin.origin, quoteId, paymentMethodConfiguration:managedPayments?null:env.STRIPE_PAYMENT_METHOD_CONFIGURATION||null,
       managedPayments,stripeAccountId:managedPayments?env.STRIPE_ACCOUNT_ID:null,stripeMode:managedPayments?env.STRIPE_MODE:null,stripeApiVersion:managedPayments?MANAGED_PAYMENTS_API_VERSION:null,
       taxEnabled, taxCode:taxEnabled||managedPayments?env.STRIPE_TAX_CODE:null, taxBehavior:taxEnabled||managedPayments?env.STRIPE_TAX_BEHAVIOR:null, firstPurchaseBonus:!wallet.data()?.firstPurchaseBonused };
-    const result = { ...quote, quoteHash: hash(quote), createdAt: fields.serverTimestamp() };
-    result.stripeParameters = managedPayments ? null : checkoutParameters(result, orderId);
+    const spec = managedPayments ? managedProductSpec(quote) : null;
+    const productSnap = spec ? await tx.get(db.doc(`stripeProducts/${spec.key}`)) : null;
+    const readyProduct = productSnap?.exists && productSnap.data().status === 'ready' && productSnap.data().parameters?.id === spec.parameters.id && /^price_[\w]+$/.test(productSnap.data().priceId || '') && productSnap.data().productId ? productSnap.data() : null;
+    const result = { ...quote, quoteHash: hash(quote), createdAt: fields.serverTimestamp(), ...(readyProduct ? { stripeProductId: readyProduct.productId, stripePriceId: readyProduct.priceId } : {}) };
+    result.stripeParameters = !managedPayments || readyProduct ? checkoutParameters(result, orderId) : null;
     tx.create(orderRef, result);
     tx.set(db.doc(`gemShopLimits/${uid}`), { start: count ? limit.start : now, count: count + 1 });
     if (!offer.repeatable) tx.set(claimRef, { orderId, until: expiresAt, paid: false });
@@ -392,7 +396,7 @@ export async function claimShopRewards(db, uid, input, fields) {
     if (record.revision !== input.revision) fail('aborted');
     const state = normalizePremium(parseState(record));
     state.coins = Math.min(Number.MAX_SAFE_INTEGER, number(state.coins) + number(r.rewards.gold));
-    state.ownedPremiumCosmetics = [...new Set([...state.ownedPremiumCosmetics, ...r.rewards.cosmetics.filter(id => Object.hasOwn(COSMETICS, id))])];
+    state.ownedPremiumCosmetics = [...new Set([...state.ownedPremiumCosmetics, ...r.rewards.cosmetics.map(resolveCompanionAlias).filter(id => Object.hasOwn(COSMETICS, id))])];
     const result = { snapshot: JSON.stringify(state), revision: record.revision + 1, gems: number(paid.data()?.gems), rewards: r.rewards,firstPurchaseBonus:!!r.firstPurchaseBonus,isMonthlyPass:!!r.isMonthlyPass };
     tx.update(saveRef, { snapshot: result.snapshot, revision: result.revision, updatedAt: fields.serverTimestamp() });
     tx.update(receiptRef, { claimed: true, claimedAt: fields.serverTimestamp() });

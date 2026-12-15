@@ -1,4 +1,4 @@
-import { EMPORIUM_COMPANIONS, equippedCompanion, equipCompanion } from '../../functions/shared/EmporiumCompanions.js';
+import { EMPORIUM_COMPANIONS, equippedCompanion, equipCompanion, resolveCompanionAlias } from '../../functions/shared/EmporiumCompanions.js';
 import { COMPANION_SPECIES, COMPANION_RARITIES, companionVariant } from '../../functions/shared/CompanionCatalog.js';
 import { companionArtwork } from '../rendering/EmporiumCompanionArt.js';
 import { companionSVG } from '../rendering/MysteryCompanionArt.js';
@@ -10,7 +10,7 @@ const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp
 
 export function ownedCompanionBeasts(save, mysteryCompanion = null) {
   const data = save?.data || {};
-  const ownedCosmetics = Array.isArray(data.ownedPremiumCosmetics) ? data.ownedPremiumCosmetics : [];
+  const ownedCosmetics = Array.isArray(data.ownedPremiumCosmetics) ? data.ownedPremiumCosmetics.map(resolveCompanionAlias) : [];
   const activeBundle = equippedCompanion(data);
   const state = mysteryCompanion?.service?.state || data.companion || null;
   const variant = companionVariant(state?.variantId);
@@ -43,8 +43,8 @@ export function ownedCompanionBeasts(save, mysteryCompanion = null) {
       name: pet.name,
       subtitle: pet.collectionName,
       story: pet.story,
-      badge: 'Bundle Exclusive',
-      rarity: 'legendary',
+      badge: 'Exotic Bundle Exclusive',
+      rarity: pet.rarity || 'mythic',
       accent: pet.colors[2] || '#e6cf98',
       tint: pet.colors[0] || '#cfe8f2',
       deep: pet.colors[3] || '#12263b',

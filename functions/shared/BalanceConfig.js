@@ -153,11 +153,12 @@ export function computeXpRequired(level) {
   );
 }
 
-export function computeEffectiveXpMultiplier(boatXpBonus = 0, companionXpBonus = 0, hasXpSurge = false) {
+export function computeEffectiveXpMultiplier(boatXpBonus = 0, companionXpBonus = 0, hasXpSurge = false, extraXpBonus = 0) {
   const boat = Math.max(0, Number(boatXpBonus) || 0);
   const comp = Math.max(0, Number(companionXpBonus) || 0);
   const surge = hasXpSurge ? 1.0 : 0;
-  const additive = 1 + boat + comp + surge;
+  const extra = Math.max(0, Number(extraXpBonus) || 0);
+  const additive = 1 + boat + comp + surge + extra;
   return softCap(additive, XP_BALANCE.xpBonusKnee, XP_BALANCE.xpBonusCeiling);
 }
 

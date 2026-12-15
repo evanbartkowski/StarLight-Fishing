@@ -1,5 +1,6 @@
 import {activeShopEvent} from './ShopEvents.js';
 import { COLLECTION_COSMETICS, COLLECTION_BY_ID, COSMETIC_SLOTS, collectionProducts, collectionPrice, collectionGemPrice, showcaseWindow } from './CelestialCollections.js';
+import { resolveCompanionAlias } from './EmporiumCompanions.js';
 import { MONTHLY_GEM_PASS, monthlyGemPassStatus } from './MonthlyGemPass.js';
 // Shared display catalog. Only the server can authorize a checkout or award items.
 export const CATALOG_VERSION = 6;
@@ -49,6 +50,8 @@ export function scaledGold(units, state) {
   return Math.round(Math.min(500000, (180 + 22 * level ** 2) * (1 + .12 * (realm - 1))) * units / 10) * 10;
 }
 export function shopOffers(state = {}, now = Date.now(), { owned = [], createdAt = null, cosmetics = [], gemPass = null } = {}) {
+  owned = Array.isArray(owned) ? owned.map(resolveCompanionAlias) : [];
+  cosmetics = Array.isArray(cosmetics) ? cosmetics.map(token => token?.startsWith?.('premium:') ? `premium:${resolveCompanionAlias(token.slice(8))}` : token) : [];
   const eventSale=activeShopEvent(now);
   const passStatus = monthlyGemPassStatus(gemPass || {}, now);
   const utc = new Date(now), year = utc.getUTCFullYear(), month = utc.getUTCMonth();
@@ -137,9 +140,9 @@ export function shopOffers(state = {}, now = Date.now(), { owned = [], createdAt
   return [passOffer, ...standardOffers];
 }
 export function normalizePremium(state) {
-  state.ownedPremiumCosmetics = [...new Set((Array.isArray(state.ownedPremiumCosmetics) ? state.ownedPremiumCosmetics : []).filter(id => Object.hasOwn(COSMETICS, id)))];
+  state.ownedPremiumCosmetics = [...new Set((Array.isArray(state.ownedPremiumCosmetics) ? state.ownedPremiumCosmetics : []).map(resolveCompanionAlias).filter(id => Object.hasOwn(COSMETICS, id)))];
   state.premiumLoadout = Object.fromEntries(COSMETIC_SLOTS.map(slot => {
-    const id = state.premiumLoadout?.[slot];
+    const id = resolveCompanionAlias(state.premiumLoadout?.[slot]);
     return [slot, state.ownedPremiumCosmetics.includes(id) && COSMETICS[id]?.slot === slot ? id : null];
   }));
   return state;

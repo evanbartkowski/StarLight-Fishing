@@ -229,7 +229,8 @@ export const createGemCheckoutSession = onCall({ ...options, secrets: ['STRIPE_S
   if (!request.data?.offerId) throw new HttpsError('failed-precondition', 'Please refresh Starlight Fishing to use the current shop.');
   if (!checkoutAvailable(process.env)) throw new HttpsError('failed-precondition', 'Purchases are currently unavailable. Please check back soon.');
   try {
-    const createdAt = (await getAuth().getUser(uid)).metadata.creationTime;
+    const offerId = String(request.data?.offerId || '');
+    const createdAt = offerId.startsWith('anniversary') ? (await getAuth().getUser(uid)).metadata.creationTime : null;
     return await createShopCheckout(getFirestore(), stripeClient(), uid, request.data, process.env, FieldValue, Date.now(), createdAt);
   } catch (error) { logger.error('Gem checkout creation failed',{uid,reason:error.code||error.type||'validation_or_storage_error'});throw shopError(error); }
 });

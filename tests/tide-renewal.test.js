@@ -6,8 +6,8 @@ import {endgameBonuses} from '../src/systems/EndgameUpgrades.js';
 import {rollCrateLoot,getCrateDropPreview} from '../src/data/CrateData.js';
 globalThis.localStorage={getItem:()=>null,setItem(){},removeItem(){}};
 const{ChatManager}=await import('../src/systems/ChatManager.js');
-test('legacy prices are fivefold and the hidden dominion requires every almanac fish',()=>{
- const ids=['chronosFavor','fortuneForgotten','echoesAbyss','heartOcean','starlightAscension'];[5000000,7500000,11000000,25000000,50000000].forEach((cost,i)=>assert.equal(ENDGAME_UPGRADES[ids[i]].tiers[1].cost,cost));
+test('legacy prices are doubled from their prior tier and the hidden dominion requires every almanac fish',()=>{
+ const ids=['chronosFavor','fortuneForgotten','echoesAbyss','heartOcean','starlightAscension'];[10000000,15000000,22000000,50000000,100000000].forEach((cost,i)=>assert.equal(ENDGAME_UPGRADES[ids[i]].tiers[1].cost,cost));
  assert.ok(ENDGAME_UPGRADES.sevenfoldDominion);const data={level:100,coins:1e9,upgrades:{sevenfoldDominion:1},journal:{}},save={data,getUpgradeLevel:id=>data.upgrades[id]||0};
  assert.equal(endgameBonuses(save).celestialChance,0);let html=renderEndgameShop(save);assert.ok(html.includes('???'));
  for(const z of Object.values(ZONE_ALMANAC_DATA))for(const id of z.speciesIds)data.journal[id]={count:1};assert.equal(endgameBonuses(save).celestialChance,1);assert.equal(endgameBonuses(save).fishValue,7);

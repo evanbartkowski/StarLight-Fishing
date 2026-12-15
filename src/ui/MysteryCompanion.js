@@ -75,7 +75,7 @@ export class MysteryCompanion {
     const phase = this.service.phase, state = this.service.state;
     if (this.world.surfaceY - cameraY < -110 || this.world.surfaceY - cameraY > height + 100) return;
     const pet=equippedCompanion(this.service.save.data);
-    if(pet){const p=this.premiumPose(pet);this.pose={...p,facingScale:1};this.poseId=pet.id;ctx.save();ctx.translate(p.x,p.y-cameraY);ctx.rotate(p.angle);drawEmporiumCompanion(ctx,pet.id,0,0,p.size,this.reduced?0:this.time);ctx.restore();}
+    if(pet){const p=this.premiumPose(pet);this.pose={...p,facingScale:p.facing||1};this.poseId=pet.id;ctx.save();ctx.translate(p.x,p.y-cameraY);ctx.rotate(p.angle);if(pet.form==='leviathan'||pet.form==='serpent')ctx.scale(p.facing<0?-1:1,1);drawEmporiumCompanion(ctx,pet.id,0,0,p.size,this.reduced?0:this.time);ctx.restore();}
     if(phase==='locked')return;
     this.life.renderGift(ctx, cameraY);
     if (phase !== 'bonded' || !state?.revealed) {

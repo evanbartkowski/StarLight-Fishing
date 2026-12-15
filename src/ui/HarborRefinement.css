@@ -47,3 +47,75 @@
 html[data-reduced-motion='true'] .daily-calendar .daily-reward-day.current,html[data-reduced-motion='true'] .daily-calendar .daily-reward-day.current::after { animation:none; }
 
 .daily-calendar .daily-reward-day.current.claimed { opacity:1; }
+
+/* Starlight Shop Tabs & Temporary Blessings Sanctuary */
+.shop-main-tabs { display:flex; gap:8px; margin-top:14px; padding:5px; width:min(100%,540px); border-radius:12px; background:#0d1f30; border:1px solid #355468; }
+.shop-main-tabs button { flex:1 1 0; min-height:42px; display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:8px 14px; border:1px solid transparent; border-radius:8px; background:transparent; color:#9db8c9; font:600 14px Outfit,system-ui,sans-serif; cursor:pointer; white-space:nowrap; transition:background .2s,color .2s,border-color .2s,box-shadow .2s; }
+.shop-main-tabs button:hover { color:#eaf3f7; background:#15314688; }
+.shop-main-tabs button[aria-pressed="true"] { background:linear-gradient(135deg,#21445a,#173247); color:#f3e4be; border-color:#d8be8566; box-shadow:0 4px 16px #040d1755; }
+.shop-main-tabs button:focus-visible { outline:2px solid #e9d49a; outline-offset:2px; }
+.shop-tab-count { font-size:11px; font-weight:700; padding:2px 8px; border-radius:999px; background:#091724cc; color:#9dd4e8; border:1px solid #67e8f933; white-space:nowrap; flex-shrink:0; }
+.shop-main-tabs button.has-active-blessings .shop-tab-count { background:#311e52; color:#f5d0fe; border-color:#c084fc88; box-shadow:0 0 10px #c084fc44; }
+.shop-tab-panel[hidden] { display:none!important; }
+
+.blessings-sanctuary { display:flex; flex-direction:column; gap:16px; margin:14px 0 18px; }
+.blessings-hero { position:relative; overflow:hidden; display:flex; align-items:center; justify-content:space-between; gap:16px; padding:18px 20px; border-radius:15px; border:1px solid #8bb8d652; background:radial-gradient(ellipse at 12% 18%,#38bdf826,transparent 52%),radial-gradient(ellipse at 86% 85%,#c084fc24,transparent 56%),linear-gradient(135deg,#10253c,#0b192c 62%,#1c1939); box-shadow:0 12px 28px #030a1455; }
+.blessings-hero-aurora { position:absolute; inset:-40%; background:conic-gradient(from 0deg at 50% 50%,#38bdf810,transparent 90deg,#c084fc14 180deg,transparent 270deg); animation:blessing-aurora-spin 24s linear infinite; pointer-events:none; }
+.blessings-hero-copy,.blessings-clock-box { position:relative; z-index:1; }
+.blessings-eyebrow { display:block; font-size:10px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:#e6cc93; margin-bottom:4px; }
+.blessings-hero-copy h3 { margin:0 0 5px; font:600 22px Outfit,system-ui,sans-serif; color:#f4ebd4; }
+.blessings-hero-copy p { margin:0; font-size:12.5px; line-height:1.5; color:#b2cad9; max-width:540px; }
+.blessings-clock-box { flex-shrink:0; min-width:154px; padding:10px 14px; border-radius:11px; border:1px solid #7dd3fc55; background:#091727cc; text-align:center; display:flex; flex-direction:column; gap:2px; }
+.blessings-clock-box small { font-size:10px; text-transform:uppercase; letter-spacing:.09em; color:#8eb4c9; }
+.blessings-rotation-clock { font:700 20px/1.2 Outfit,system-ui,sans-serif; color:#fef08a; font-variant-numeric:tabular-nums; text-shadow:0 0 12px #fbbf2444; }
+.blessings-clock-box span { font-size:10.5px; color:#a4c4d6; }
+
+.blessings-active-panel { padding:12px 14px; border-radius:13px; border:1px solid #67e8f944; background:linear-gradient(125deg,#112940cc,#151c3acc); }
+.blessings-active-head { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px; font-size:12px; font-weight:700; color:#e0f2fe; }
+.blessings-active-head small { font-weight:500; color:#9ec3d6; }
+.blessings-active-list { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr)); gap:9px; }
+.blessing-active-chip { display:flex; align-items:center; gap:10px; padding:8px 11px; border-radius:10px; border:1px solid color-mix(in srgb,var(--blessing-accent) 55%,transparent); background:#0a1829cc; color:var(--blessing-accent); }
+.blessing-chip-ico { width:26px; height:26px; flex-shrink:0; }
+.blessing-active-chip div { flex:1; min-width:0; display:flex; flex-direction:column; gap:1px; }
+.blessing-active-chip strong { font-size:12px; color:#f1f5f9; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.blessing-active-chip small { font-size:10px; color:#9cb8c9; line-height:1.3; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+.blessing-live-timer { font-size:11.5px; font-weight:700; color:#fef08a; font-variant-numeric:tabular-nums; white-space:nowrap; padding:3px 8px; border-radius:999px; background:#091423; border:1px solid #fde04744; }
+
+.blessings-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; align-items:stretch; }
+.blessing-card { position:relative; overflow:hidden; display:flex; flex-direction:column; gap:11px; padding:17px; border-radius:15px; background:var(--blessing-bg); border:1px solid color-mix(in srgb,var(--blessing-accent) 52%,#334155); box-shadow:0 8px 24px #030b1655,inset 0 0 22px color-mix(in srgb,var(--blessing-accent) 10%,transparent); color:var(--blessing-accent); transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease; }
+.blessing-card:hover:not(.is-locked):not(.is-soldout) { transform:translateY(-2px); border-color:var(--blessing-glow); box-shadow:0 14px 30px #030b1688,0 0 22px color-mix(in srgb,var(--blessing-accent) 26%,transparent); }
+.blessing-card.is-running { box-shadow:0 10px 26px #030b1677,0 0 20px color-mix(in srgb,var(--blessing-accent) 32%,transparent); }
+.blessing-card.is-locked { opacity:.74; }
+.blessing-card.is-soldout { opacity:.82; }
+.blessing-card-shimmer { position:absolute; inset:0; background:linear-gradient(120deg,transparent 20%,color-mix(in srgb,var(--blessing-glow) 14%,transparent) 50%,transparent 80%); background-size:220% 100%; animation:blessing-card-sheen 7s ease-in-out infinite; pointer-events:none; }
+.blessing-rarity-legendary .blessing-card-shimmer { animation-duration:5s; }
+.blessing-rarity-mythic { border-color:#f472b699; }
+.blessing-rarity-mythic .blessing-card-shimmer { background:linear-gradient(120deg,transparent 15%,#f472b622 42%,#67e8f922 58%,transparent 85%); animation-duration:4s; }
+.blessing-card-top,.blessing-card-head,.blessing-effects,.blessing-meta-grid,.blessing-card-footer { position:relative; z-index:1; }
+.blessing-card-top { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.blessing-rarity-badge { display:inline-flex; align-items:center; gap:5px; padding:3px 10px; border-radius:999px; font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.09em; background:color-mix(in srgb,var(--blessing-accent) 18%,#081322); border:1px solid color-mix(in srgb,var(--blessing-accent) 62%,transparent); color:var(--blessing-glow); }
+.blessing-level-pill { font-size:10.5px; font-weight:600; padding:3px 9px; border-radius:999px; background:#091727cc; border:1px solid #64748b44; color:#cbd5e1; }
+.blessing-level-pill.is-locked { color:#fca5a5; border-color:#f8717155; background:#2b1116cc; }
+.blessing-card-head { display:flex; align-items:center; gap:12px; }
+.blessing-icon-orb { flex:0 0 60px; width:60px; height:60px; padding:8px; border-radius:14px; display:flex; align-items:center; justify-content:center; background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--blessing-accent) 26%,#091625),#081321); border:1px solid color-mix(in srgb,var(--blessing-accent) 55%,transparent); box-shadow:0 0 16px color-mix(in srgb,var(--blessing-accent) 22%,transparent); color:var(--blessing-glow); }
+.blessing-svg-ico { width:100%; height:100%; display:block; animation:blessing-icon-float 4.8s ease-in-out infinite; }
+.blessing-title-wrap { min-width:0; flex:1; }
+.blessing-title-wrap h3 { margin:0 0 4px; font:600 16.5px/1.2 Outfit,system-ui,sans-serif; color:#f6ecd4; }
+.blessing-lore { margin:0; font-size:11.5px; line-height:1.42; color:#9eb9ca; font-style:italic; }
+.blessing-effects { list-style:none; margin:0; padding:10px 12px; border-radius:10px; background:#081625b8; border:1px solid #8eb5cc24; display:flex; flex-direction:column; gap:5px; }
+.blessing-effects li { position:relative; padding-left:14px; font-size:12px; line-height:1.4; color:#d7e7f0; }
+.blessing-effects li::before { content:'✦'; position:absolute; left:0; top:0; font-size:10px; color:var(--blessing-glow); }
+.blessing-meta-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; padding:8px 10px; border-radius:9px; background:#07121fb0; border:1px solid #64748b2b; text-align:center; }
+.blessing-meta-grid small { display:block; font-size:9.5px; text-transform:uppercase; letter-spacing:.06em; color:#86a6ba; margin-bottom:2px; }
+.blessing-meta-grid strong { font-size:12.5px; color:#e6eff5; font-variant-numeric:tabular-nums; }
+.blessing-meta-grid strong.is-active-status { color:#86efac; }
+.blessing-card-footer { margin-top:auto; display:flex; flex-direction:column; gap:5px; }
+.btn-blessing-buy { width:100%; min-height:42px; display:inline-flex; align-items:center; justify-content:center; gap:6px; border-radius:9px; font-weight:700; font-size:13px; background:linear-gradient(120deg,color-mix(in srgb,var(--blessing-glow) 88%,#fef08a),color-mix(in srgb,var(--blessing-accent) 75%,#e5c176)); color:#0c1724; border:1px solid var(--blessing-glow); box-shadow:0 4px 16px color-mix(in srgb,var(--blessing-accent) 26%,transparent); }
+.btn-blessing-buy:hover:not(:disabled) { filter:brightness(1.07); transform:translateY(-1px); }
+.btn-blessing-buy:disabled,.blessing-card .btn-disabled { width:100%; min-height:42px; border-radius:9px; }
+@keyframes blessing-aurora-spin { to { transform:rotate(360deg); } }
+@keyframes blessing-card-sheen { 0%,100% { background-position:200% 0; } 50% { background-position:-20% 0; } }
+@keyframes blessing-icon-float { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-2.5px); } }
+@media(max-width:650px) { .blessings-hero { flex-direction:column; align-items:stretch; padding:15px; } .blessings-grid { grid-template-columns:1fr; } .shop-main-tabs { flex-direction:row; } .shop-main-tabs button { font-size:12px; padding:7px 9px; gap:5px; white-space:normal; line-height:1.2; } }
+@media(prefers-reduced-motion:reduce) { .blessings-hero-aurora,.blessing-card-shimmer,.blessing-svg-ico,.blessing-card { animation:none!important; transition:none!important; } }
+html[data-reduced-motion="true"] :is(.blessings-hero-aurora,.blessing-card-shimmer,.blessing-svg-ico,.blessing-card) { animation:none!important; transition:none!important; }

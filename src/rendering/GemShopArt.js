@@ -148,7 +148,7 @@ export function startShopScene(canvas, ids, { vessel=0, hullStyle='standard', co
     const water=ids.find(id=>style(id)?.slot==='water');if(water)drawCollectionWater(ctx,water,layout.halfWidth,t);
     ctx.save();ctx.translate(0,36);ctx.scale(1,-.42);ctx.globalAlpha=.17;boat();ctx.restore();boat();
     ctx.restore();
-    const familiar=ids.find(id=>style(id)?.slot==='familiar');if(familiar)drawEmporiumCompanion(ctx,familiar,w*.23,horizon+5,78,t);
+    const familiar=ids.find(id=>style(id)?.slot==='familiar');if(familiar)drawEmporiumCompanion(ctx,familiar,w*.23,horizon-(['astral-monarch-familiar','goblin-arcanist-familiar','jormungandr-serpent-familiar'].includes(familiar)?28:2),80,t);
     const pet=!familiar&&ids.find(id=>style(id)?.slot==='companion');
     if(pet){ctx.save();ctx.translate(w*.23,horizon+23+Math.sin(t*.6)*3);ctx.scale(.85,.85);if(!drawSignatureCompanion(ctx,pet,0,0,74,t))drawMarinePet(ctx,'dolphin',t,`premium:${pet}`);drawCompanionRegalia(ctx,pet,0,-8,19,t);ctx.restore();}
     const hook=ids.find(id=>style(id)?.slot==='hook'),effect=ids.find(id=>style(id)?.slot==='fishing');

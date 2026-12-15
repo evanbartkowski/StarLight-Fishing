@@ -27,6 +27,15 @@ export function awakenAncientTreasure(item,save,random=Math.random) {
  return true;
 }
 const echoTraits=['name','lore','size','weight','weightClass','mutation','value','rarity','rarityColor','rarityGlow','isShiny','shinyColors','bodyColors','crown','rareTrait','rareTraitLabel','rareTraitMult','isAberration','aberrationId','aberrationMult','baseSpeciesId','isCloudkissed','cloudValueMultiplier','isCelestial','celestialValueMultiplier','geneticMutation','hairColor','maneColor','scale','depthMeters','gradeTier'];
+export function createCatchEcho(fish,hook,{spectral=false}={}){
+ if(!fish?.species)return null;
+ const echo=new Fish(fish.species,fish.x,fish.y,{disableSpecialRolls:true,shinyChance:0});
+ for(const key of echoTraits)if(fish[key]!==undefined)echo[key]=Array.isArray(fish[key])?[...fish[key]]:fish[key]&&typeof fish[key]==='object'?{...fish[key]}:fish[key];
+ echo.isEcho=true;echo._broadcastedGodTier=true;
+ if(spectral)echo.name=`Spectral ${echo.name}`;
+ echo.hookTo(hook,hook.caughtItems.length);hook.caughtItems.push(echo);
+ return echo;
+}
 export function echoLandedHaul(hook,save,particles,random=Math.random) {
  if(hook.endgameHaulResolved)return 0;
  hook.endgameHaulResolved=true;
@@ -36,9 +45,8 @@ export function echoLandedHaul(hook,save,particles,random=Math.random) {
  for(const fish of [...hook.caughtItems]){
   if(!fish.species||fish.isTreasure||fish.isRelic||fish.isEcho||fish._recordedInInventory||isSalvageSpecies(fish.species)||(!dominion&&random()>=ENDGAME_RULES.echoChance))continue;
   for(let copy=0;copy<(dominion?2:1);copy++){
-  const echo=new Fish(fish.species,fish.x,fish.y,{disableSpecialRolls:true,shinyChance:0});
-  for(const key of echoTraits)if(fish[key]!==undefined)echo[key]=Array.isArray(fish[key])?[...fish[key]]:fish[key]&&typeof fish[key]==='object'?{...fish[key]}:fish[key];
-  echo.isEcho=true;echo._broadcastedGodTier=true;echo.hookTo(hook,hook.caughtItems.length);hook.caughtItems.push(echo);echoes.push(echo);
+   const echo=createCatchEcho(fish,hook);
+   if(echo)echoes.push(echo);
   }
  }
  if(echoes.length)particles?.addFloatingText?.(`THE ABYSS ECHOES ${echoes.length} CATCH${echoes.length===1?'':'ES'}`,hook.x,hook.y-45,'#c5c3ff',18,'#7065ac');

@@ -662,26 +662,29 @@ function handlePointerDown(e) {
         const gift = oceanWorld.shipsCat.collectGift();
         if (gift) {
           const extras = [];
-          let bonusGold = gift.value || 0;
+          const hasBounty = Boolean(save.hasActiveBuff?.('companions_bounty'));
+          const giftGems = (gift.gems || 0) + (hasBounty && gift.gems ? 1 : 0);
+          let bonusGold = (gift.value || 0) * (hasBounty ? 2 : 1);
           save._batchSave = true;
           try {
-            if (gift.gems) {
-              save.addGems(gift.gems);
-              extras.push(`+${gift.gems} 💎 Gem${gift.gems > 1 ? 's' : ''}`);
+            if (giftGems) {
+              save.addGems(giftGems);
+              extras.push(`+${giftGems} 💎 Gem${giftGems > 1 ? 's' : ''}`);
             }
             if (gift.crateRank) {
               const crateDef = CRATE_RANKS.find(c => c.rank === gift.crateRank) || CRATE_RANKS[0];
               if (save.addItemToInventory({ ...crateDef, isCrate: true, category: 'crate', crateRank: crateDef.rank, value: 0 })) {
                 extras.push(`+${crateDef.name}`);
               } else {
-                bonusGold += crateDef.rank * 400;
+                bonusGold += crateDef.rank * 400 * (hasBounty ? 2 : 1);
               }
             }
             if (gift.treasure) {
-              if (save.addItemToInventory(gift.treasure)) {
-                extras.push(`+${gift.treasure.name}`);
+              const prize = hasBounty ? { ...gift.treasure, value: Math.round((gift.treasure.value || 300) * 2) } : gift.treasure;
+              if (save.addItemToInventory(prize)) {
+                extras.push(`+${prize.name}`);
               } else {
-                bonusGold += gift.treasure.value || 300;
+                bonusGold += prize.value || 300;
               }
             }
             save.addCoins(bonusGold);
@@ -1706,24 +1709,27 @@ const update = (rawDt) => {
     oceanWorld.pendingBottleMessage = null;
     if (msg.type === 'pelican_retrieve') {
       const extras = [];
-      let totalGold = msg.value || 0;
-      if (msg.gems) {
-        save.addGems(msg.gems);
-        extras.push(`+${msg.gems} 💎 Gem${msg.gems > 1 ? 's' : ''}`);
+      const hasBounty = Boolean(save.hasActiveBuff?.('companions_bounty'));
+      const giftGems = (msg.gems || 0) + (hasBounty && msg.gems ? 1 : 0);
+      let totalGold = (msg.value || 0) * (hasBounty ? 2 : 1);
+      if (giftGems) {
+        save.addGems(giftGems);
+        extras.push(`+${giftGems} 💎 Gem${giftGems > 1 ? 's' : ''}`);
       }
       if (msg.crateRank) {
         const crateDef = CRATE_RANKS.find(c => c.rank === msg.crateRank) || CRATE_RANKS[0];
         if (save.addItemToInventory({ ...crateDef, isCrate: true, category: 'crate', crateRank: crateDef.rank, value: 0 })) {
           extras.push(`+${crateDef.name}`);
         } else {
-          totalGold += crateDef.rank * 420;
+          totalGold += crateDef.rank * 420 * (hasBounty ? 2 : 1);
         }
       }
       if (msg.treasure) {
-        if (save.addItemToInventory(msg.treasure)) {
-          extras.push(`+${msg.treasure.name}`);
+        const prize = hasBounty ? { ...msg.treasure, value: Math.round((msg.treasure.value || 350) * 2) } : msg.treasure;
+        if (save.addItemToInventory(prize)) {
+          extras.push(`+${prize.name}`);
         } else {
-          totalGold += msg.treasure.value || 350;
+          totalGold += prize.value || 350;
         }
       }
       save.addCoins(totalGold);

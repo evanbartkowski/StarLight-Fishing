@@ -61,16 +61,20 @@ export class CavernSystem {
 
     // The opening dives and starter line belong to open water. Discoveries are
     // spaced apart, and natural entrances stay well below the start of a cast.
-    if (lineDepth < 120 || state.serial <= 2 || state.serial-(state.lastNaturalSerial||-2) < 2) return;
+    const hasBeacon = Boolean(save.hasActiveBuff?.('cavern_beacon'));
+    const hasChronos = Boolean(save.hasActiveBuff?.('chronos_prism'));
+    const blessedDepthOk = (hasBeacon || hasChronos) && lineDepth >= 75;
+    if (!blessedDepthOk && (lineDepth < 120 || state.serial <= 2 || state.serial - (state.lastNaturalSerial || -2) < 2)) return;
 
-    // ~25% natural cave spawn chance per dive (and 100% when forced via /cave spawnInMap)
+    // ~25% natural cave spawn chance per dive (elevated by Deep Cavern Resonance / Infinite Flow blessings)
     let h = (this.seed ^ 0x45d9f3b) >>> 0;
     h = Math.imul(h ^ (h >>> 16), 0x45d9f3b) >>> 0;
     h = Math.imul(h ^ (h >>> 16), 0x45d9f3b) >>> 0;
     const roll = ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-    if (roll < 0.25) {
-      state.lastNaturalSerial=state.serial;
-      this.install(true);
+    const caveChance = hasChronos ? 0.95 : hasBeacon ? 0.70 : 0.25;
+    if (roll < caveChance) {
+      state.lastNaturalSerial = state.serial;
+      this.install(!blessedDepthOk);
     }
   }
 

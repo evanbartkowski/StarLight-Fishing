@@ -79,12 +79,16 @@ export class CompanionLifeUI {
       if(this.owner)this.owner.observedLevel=this.service.save.data.level;
       if(this.service.save.data.level>previousLevel)this.service.save.onLevelUp?.(this.service.save.data.level);
       const r=result.collectedReward;
-      const parts=[`+${(r.coins||0).toLocaleString()} gold`];
+      const bountyMult=this.service.save?.hasActiveBuff?.('companions_bounty')?2:1;
+      const baseCoins=r.coins||0;
+      const extraBounty=bountyMult>1&&baseCoins>0?baseCoins:0;
+      if(extraBounty>0)this.service.save.addCoins?.(extraBounty);
+      const parts=[`+${(baseCoins+extraBounty).toLocaleString()} gold`];
       if(r.xp)parts.push(`+${r.xp.toLocaleString()} base XP`);
       if(r.gems)parts.push(`+${r.gems} 💎 Gem${r.gems>1?'s':''}`);
       if(r.crateRank)parts.push(`+${r.label||'Mystery Crate'}`);
       if(r.treasure?.name)parts.push(`+${r.treasure.name}`);
-      this.ui.showToast(`✨ ${r.label||'Companion Treasure'} brought aboard! (${parts.join(' · ')})`);
+      this.ui.showToast(`✨ ${r.label||'Companion Treasure'} brought aboard! (${parts.join(' · ')})${extraBounty>0?' · 2x Bounty!':''}`);
     }catch(error){
       if(this.giftButton?.isConnected)this.giftButton.hidden=false;
       this.ui.showToast(error.message||'The treasure is safe. Click its marker to try again.');

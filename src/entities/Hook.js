@@ -3,7 +3,7 @@ import {COSMETICS} from '../../functions/shared/GemShopCatalog.js';
 import {drawCosmeticMoment,drawLineParticles} from '../rendering/CosmeticEffects.js';
 import { UPGRADE_DEFINITIONS } from '../data/UpgradesData.js';
 import { soundManager } from '../audio/SoundManager.js';
-import {awakenAncientTreasure,echoLandedHaul,hasSevenfoldDominion} from '../systems/EndgameUpgrades.js';
+import {awakenAncientTreasure,createCatchEcho,echoLandedHaul,hasSevenfoldDominion} from '../systems/EndgameUpgrades.js';
 import {realmPerkBonuses} from '../systems/RealmMastery.js';
 import {
   EQUIPMENT_BALANCE,
@@ -76,12 +76,15 @@ export class Hook {
     const lineTier = UPGRADE_DEFINITIONS.lineLength?.tiers?.[getLvl('lineLength')] || { depth: 50 };
     this.maxDepthMeters = lineTier.depth || 50;
 
+    const hasConfluence = Boolean(saveSystem?.hasActiveBuff?.('astral_confluence'));
+    const hasChronosPrism = Boolean(saveSystem?.hasActiveBuff?.('chronos_prism'));
+
     const capTier = UPGRADE_DEFINITIONS.hookCapacity?.tiers?.[getLvl('hookCapacity')] || { capacity: 3 };
-    this.capacity = capTier.capacity || 3;
+    this.capacity = (capTier.capacity || 3) + (hasConfluence ? 2 : 0);
 
     const reelTier = UPGRADE_DEFINITIONS.reelPower?.tiers?.[getLvl('reelPower')] || { multiplier: 1.0 };
     const barnacleMult = saveSystem.hasActiveBuff?.('cursedBarnacles') ? 0.85 : 1.0;
-    const rawReelSpeed = (reelTier.multiplier || 1.0) * barnacleMult * (1 + (saveSystem.getCompanionBonus?.('reel') || 0)) * mastery.reel;
+    const rawReelSpeed = (reelTier.multiplier || 1.0) * barnacleMult * (1 + (saveSystem.getCompanionBonus?.('reel') || 0)) * mastery.reel * (hasChronosPrism ? 1.25 : 1);
     this.reelSpeed = Math.min(EQUIPMENT_BALANCE.maxReelMultiplier, rawReelSpeed);
 
     const armorLvl = getLvl('lineArmor') || 0;
@@ -96,7 +99,7 @@ export class Hook {
     this.initialBiteWait = Math.max(1.5, 7.5 - luckLvl * 1.0 - reelLvl * 0.5);
 
     const agilTier = UPGRADE_DEFINITIONS.hookAgility?.tiers?.[getLvl('hookAgility')] || { speedMult: 1.0 };
-    const rawAgility = (agilTier.speedMult || 1.0) * (1 + (saveSystem.getCompanionBonus?.('agility') || 0)) * mastery.agility;
+    const rawAgility = (agilTier.speedMult || 1.0) * (1 + (saveSystem.getCompanionBonus?.('agility') || 0)) * mastery.agility * (hasChronosPrism ? 1.25 : 1);
     this.agility = Math.min(EQUIPMENT_BALANCE.maxAgilityMultiplier, rawAgility);
 
     const lanternTier = UPGRADE_DEFINITIONS.abyssalLantern?.tiers?.[getLvl('abyssalLantern')] || { radius: 100 };
@@ -130,6 +133,8 @@ export class Hook {
     this.diveCombo = 0;
     this.cleanCatchStreak = 0;
     this._seenNewSpeciesThisDive = null;
+    this._phantomNetCount = 0;
+    this._astralConfluenceSparked = false;
     this.tookDamage = false;
     this.tension = 0;
     this.maxTension = 100;
@@ -176,6 +181,8 @@ export class Hook {
     this.diveCombo = 0;
     this.cleanCatchStreak = 0;
     this._seenNewSpeciesThisDive = null;
+    this._phantomNetCount = 0;
+    this._astralConfluenceSparked = false;
     this.tookDamage = false;
     this.tension = 0;
     this.maxTension = 100;
@@ -256,6 +263,45 @@ export class Hook {
       }
     }
     entity.hookTo(this, this.caughtItems.length - 1);
+
+    const saveSystem = this.saveSystem;
+    if (saveSystem?.hasActiveBuff?.('abyssal_alchemy') && entity.speciesId && !entity.isTreasure && !entity.isRelic && !entity.isCrate) {
+      if (!entity.mutation && !entity.isMythic && !entity.isGodTier && !entity.species?.isLeviathan && !entity.isAberration && Math.random() < 0.12) {
+        const roll = Math.random();
+        const nextMut = roll < 0.25 ? 'Gold' : roll < 0.68 ? 'Bioluminescent' : 'Albino';
+        const mutMult = nextMut === 'Gold' ? 4 : nextMut === 'Bioluminescent' ? 3 : 2;
+        entity.mutation = nextMut;
+        if (Number.isFinite(entity.value)) entity.value = Math.round(entity.value * mutMult);
+        particles?.addFloatingText?.(`⚗️ TRANSMUTED: ${nextMut.toUpperCase()}!`, this.x, this.y - 46, '#e9d5ff', 16, '#7e22ce');
+      }
+      if (entity.mutation && !entity._alchemyValueApplied && Number.isFinite(entity.value)) {
+        entity._alchemyValueApplied = true;
+        entity.value = Math.round(entity.value * 1.25);
+      }
+    }
+
+    if (saveSystem?.hasActiveBuff?.('astral_confluence') && !this._astralConfluenceSparked) {
+      this._astralConfluenceSparked = true;
+      saveSystem.addXp?.(15);
+      particles?.addFloatingText?.('✨ +15 CONFLUENCE XP!', this.x, this.y - 56, '#f472b6', 14);
+    }
+
+    if (saveSystem?.hasActiveBuff?.('chronos_prism') && (entity.isTreasure || entity.isRelic) && !entity.isCrate && !entity.isBottle && Math.random() < 0.15) {
+      saveSystem.addGems?.(1);
+      particles?.emitSparkles?.(this.x, this.y, 18, '#a5f3fc');
+      particles?.addFloatingText?.('⏳ +1 STARLIGHT GEM!', this.x, this.y - 52, '#a5f3fc', 16, '#0284c7');
+    }
+
+    if (saveSystem?.hasActiveBuff?.('phantom_net') && entity.speciesId && !entity.isTreasure && !entity.isRelic && !entity.isCrate && !entity.isSpectralEcho) {
+      this._phantomNetCount = (this._phantomNetCount || 0) + 1;
+      if (this._phantomNetCount % 3 === 0) {
+        const spectralTwin = createCatchEcho(entity, this, { spectral: true });
+        if (spectralTwin) {
+          particles?.emitSparkles?.(this.x, this.y, 18, '#bae6fd');
+          particles?.addFloatingText?.('🪞 SPECTRAL TWIN CAUGHT!', this.x, this.y - 72, '#bae6fd', 15, '#38bdf8');
+        }
+      }
+    }
 
     if (entity.isGodTier) {
       soundManager.playDivineChime();
@@ -343,7 +389,16 @@ export class Hook {
       particles.emitBubbles(this.x, this.y, 14, 22);
     }
 
-    const shieldCost = hazard.shieldCost || 1;
+    const hasBulwark = Boolean(this.saveSystem?.hasActiveBuff?.('ironclad_bulwark'));
+    const hasChronosPrism = Boolean(this.saveSystem?.hasActiveBuff?.('chronos_prism'));
+    if (hasBulwark && Math.random() < 0.45) {
+      particles?.emitSparkles?.(this.x, this.y, 16, '#7dd3fc');
+      particles?.addFloatingText?.('🛡️ ABYSSAL AEGIS DEFLECTED!', this.x, this.y - 24, '#7dd3fc', 16, '#0369a1');
+      return false;
+    }
+
+    const rawShieldCost = hazard.shieldCost || 1;
+    const shieldCost = hasBulwark ? Math.max(1, rawShieldCost - 1) : rawShieldCost;
     if (this.shields >= shieldCost) {
       this.shields -= shieldCost;
       if (particles) {
@@ -355,7 +410,9 @@ export class Hook {
       if (this.state === 'REELING' && this.caughtItems.length > 0 && !hazard.skipFishLoss) {
         const fishIndexes = this.caughtItems.map((item, index) => item.speciesId && !item.isTreasure && !item.isRelic ? index : -1).filter(index => index >= 0);
         const realmZone = hazard.zone || this.saveSystem?.getCurrentSea?.() || 1;
-        const dropChance = computeCollisionFishLossChance(realmZone, this.depthMeters || 0, shieldCost);
+        let dropChance = computeCollisionFishLossChance(realmZone, this.depthMeters || 0, shieldCost);
+        if (hasChronosPrism) dropChance = 0;
+        else if (hasBulwark) dropChance *= 0.45;
         if (fishIndexes.length && Math.random() < dropChance) {
           const dropCount = (
             shieldCost >= 2
@@ -395,7 +452,13 @@ export class Hook {
           }
         } else {
           if (particles) {
-            particles.addFloatingText(`TANGLED IMPACT!`, this.x, this.y - 20, '#fbbf24', 15);
+            particles.addFloatingText(
+              hasChronosPrism && fishIndexes.length > 0 ? '⏳ INFINITE FLOW HELD CATCH!' : `TANGLED IMPACT!`,
+              this.x,
+              this.y - 20,
+              hasChronosPrism && fishIndexes.length > 0 ? '#a5f3fc' : '#fbbf24',
+              15
+            );
           }
         }
       } else {

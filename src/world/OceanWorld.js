@@ -407,8 +407,14 @@ export class OceanWorld {
     const luckTier = UPGRADE_DEFINITIONS.lureLuck.tiers[luckLevel] || UPGRADE_DEFINITIONS.lureLuck.tiers[0];
     const weatherApexMult = worldCycle.getApexSpawnMultiplier ? worldCycle.getApexSpawnMultiplier() : 1.0;
     const explorerBonus = saveSystem.hasCaveJournalPerk?.() ? 1.15 : 1.0;
+    const hasChromatic = Boolean(saveSystem.hasActiveBuff?.('chromatic_tide'));
+    const hasAbyssalAlchemy = Boolean(saveSystem.hasActiveBuff?.('abyssal_alchemy'));
+    const hasSunkenFortune = Boolean(saveSystem.hasActiveBuff?.('sunken_fortune'));
+    const hasLeviathanLure = Boolean(saveSystem.hasActiveBuff?.('leviathan_lure'));
+    const hasConfluence = Boolean(saveSystem.hasActiveBuff?.('astral_confluence'));
     const buffRareMult = (saveSystem.hasActiveBuff?.('sirensGrace') ? 1.35 : 1.0)
       * (saveSystem.hasActiveBuff?.('cartographerMark') ? 1.25 : 1.0)
+      * (hasConfluence ? 1.60 : 1.0)
       * explorerBonus;
     const ecology = REALM_ECOLOGY[this.currentSeaId];
     const rareEpicBoost = computeEffectiveLuckBoost(luckTier.rareBoost, {
@@ -421,22 +427,25 @@ export class OceanWorld {
     });
     const legendaryBoost = computeEffectiveLuckBoost(luckTier.rareBoost, {
       weatherMult: weatherApexMult,
-      buffMult: buffRareMult,
+      buffMult: buffRareMult * (hasLeviathanLure ? 1.85 : 1.0),
       endgameLuck: endgame.luck,
       ecologyRarity: ecology.rarity,
       companionBonus: saveSystem.getCompanionBonus?.('legendary') || 0,
       tier: 'legendary',
     });
     const rareBoost = rareEpicBoost;
-    const surveyTreasureMult = saveSystem.hasActiveBuff?.('cartographerMark') ? 1.35 : 1.0;
-    const shinyChance = computeEffectiveShinyChance(
+    const surveyTreasureMult = (saveSystem.hasActiveBuff?.('cartographerMark') ? 1.35 : 1.0)
+      * (hasSunkenFortune ? 1.45 : 1.0);
+    const baseShiny = computeEffectiveShinyChance(
       luckTier.shinyChance,
       saveSystem.getCompanionBonus?.('shiny') || 0,
       mastery.shiny
     );
+    const shinyChance = Math.min(0.04, baseShiny * (hasLeviathanLure ? 1.5 : 1.0));
 
     const fossilLevel = saveSystem.getUpgradeLevel('fossilRadar') || 0;
-    const fossilBonus = UPGRADE_DEFINITIONS.fossilRadar.tiers[fossilLevel]?.fossilBonus || 1.0;
+    const fossilBonus = (UPGRADE_DEFINITIONS.fossilRadar.tiers[fossilLevel]?.fossilBonus || 1.0)
+      * (hasSunkenFortune ? 1.35 : 1.0);
 
     const maxLineTier = UPGRADE_DEFINITIONS.lineLength.tiers[saveSystem.getUpgradeLevel('lineLength')] || UPGRADE_DEFINITIONS.lineLength.tiers[0];
     const activeMaxDepth = Math.min(3000, this.maxDepthMeters, maxLineTier.depth + 30);
@@ -448,17 +457,21 @@ export class OceanWorld {
     const weatherEventId = (!currentEvent?.active && localWeatherEvent?.active) ? localWeatherEvent.id : null;
     const specialWeatherActive = Boolean(currentEvent?.active || weatherEventId || worldCycle.getWeather() === 'RAIN' || worldCycle.getWeather() === 'FOG');
     const mutationWeather = /night|storm/i.test(`${worldCycle.getTimeOfDay()} ${worldCycle.getWeather()}`) || specialWeatherActive;
+    const baseAberrationChance = this.currentSeaId === 7 ? (mutationWeather ? .08 : .02) : ((currentEvent?.active || weatherEventId) ? .05 : 0);
+    const aberrationChance = Math.min(0.35, Math.max(hasAbyssalAlchemy ? 0.08 : 0, baseAberrationChance) + (hasChromatic ? 0.04 : 0));
     const fishOptions = {
       shinyChance,
-      glowMutationBoost: mastery.glowMutationBoost,
+      glowMutationBoost: mastery.glowMutationBoost + (hasChromatic ? 0.85 : 0) + (hasAbyssalAlchemy ? 0.12 : 0),
+      rareTraitChance: hasChromatic ? 0.06 : 0,
       surfaceY: this.surfaceY,
       sizeMultiplier: ecology.size,
       valueMultiplier: ecology.value * endgame.fishValue,
-      celestialChance: endgame.celestialChance,
+      celestialChance: Math.max(endgame.celestialChance || 0, hasConfluence ? 0.10 : 0),
       cloudChance: this.currentSeaId === 5 ? CLOUD_CHANCE : 0,
       specialWeather: specialWeatherActive,
       overrideMinDepth: weatherEventId === 'biolume_bloom' ? 5 : undefined,
-      aberrationChance: this.currentSeaId === 7 ? (mutationWeather ? .08 : .02) : ((currentEvent?.active || weatherEventId) ? .05 : 0),
+      aberrationMinDepth: hasAbyssalAlchemy ? 15 : undefined,
+      aberrationChance,
     };
 
     // Depth-band budgets prevent overlapping species habitats crowding the surface.
@@ -745,7 +758,7 @@ export class OceanWorld {
       const rawDeepChance = species.spawnChance ?? (species.rarity === 'legendary' ? 0.18 : 0.85);
       const calmBoost = isDeadCalm ? (species.isMythic || species.rarity === 'legendary' ? 2.1 : 1.0) : 1.0;
       const magmaRareBoost = isAshfall && isMagmaThemedFish(species) && ['rare', 'epic', 'legendary'].includes(species.rarity) ? 2.0 : 1.0;
-      const deepChance = (species.isGodTier ? rawDeepChance : species.isMythic ? rawDeepChance * 0.22 : rawDeepChance * (species.rarity === 'legendary' ? 0.45 : 1)) * calmBoost * magmaRareBoost;
+      const deepChance = (species.isGodTier ? rawDeepChance : species.isMythic ? rawDeepChance * 0.22 : rawDeepChance * (species.rarity === 'legendary' ? 0.45 : 1)) * calmBoost * magmaRareBoost * (hasLeviathanLure ? 1.75 : 1.0);
       if (end <= species.minDepth || (species.conditions && !isConditionMet(species.conditions, environment)) || Math.random() >= deepChance) return;
       const y = this.surfaceY + (species.minDepth + Math.random() * (end - species.minDepth)) * this.pixelsPerMeter;
       this.entities.fish.push(new Fish(species, 70 + Math.random() * (this.worldWidth - 140), y, fishOptions));
@@ -758,7 +771,7 @@ export class OceanWorld {
     LEGENDARY_SPECIES.forEach((mythic) => {
       if (!belongsToRealm(mythic, this.currentSeaId)) return;
       if (mythic.minDepth > activeMaxDepth) return;
-      if (checkMythicSpawn(mythic, timeOfDay, weather, activeMaxDepth, currentEvent, weatherEventId)) {
+      if (checkMythicSpawn(mythic, timeOfDay, weather, activeMaxDepth, currentEvent, weatherEventId) || (hasLeviathanLure && Math.random() < 0.35)) {
         const minSpawnY = this.surfaceY + mythic.minDepth * this.pixelsPerMeter;
         const maxSpawnY = this.surfaceY + Math.min(activeMaxDepth, mythic.maxDepth) * this.pixelsPerMeter;
         if (minSpawnY < maxSpawnY) {
@@ -836,7 +849,7 @@ export class OceanWorld {
 
     populateBands(TREASURE_ITEMS.filter(item => item.category !== 'fossil' && belongsToRealm(item, this.currentSeaId)),
       depth => (0.06 + 0.45 * depthProgress(depth)) * (realmProfile.treasureChance * surveyTreasureMult) / 0.2 * ecology.treasure * endgame.treasure * (1 + (saveSystem.getCompanionBonus?.('treasure') || 0)),
-      item => (rarityWeight[item.rarity] || 0.01) * (item.category === 'fossil' ? fossilBonus : item.isCrate ? .3 * worldCycle.getCrateDropMultiplier() * (isStarfall && (item.id === 'crate_celestial' || item.id === 'realm_3_cache') ? 2.4 : 1) : (item.id === 'bottle' ? 0.018 : 1)),
+      item => (rarityWeight[item.rarity] || 0.01) * (item.category === 'fossil' ? fossilBonus : item.isCrate ? .3 * worldCycle.getCrateDropMultiplier() * (hasSunkenFortune ? 1.30 : 1) * (isStarfall && (item.id === 'crate_celestial' || item.id === 'realm_3_cache') ? 2.4 : 1) : (item.id === 'bottle' ? 0.018 : 1)),
       (item, x, y) => this.entities.treasures.push(new Treasure(item, x, y)));
 
     // Fossils only spawn in realms the captain has already unlocked and never duplicate previously found specimens.
@@ -1267,14 +1280,15 @@ export class OceanWorld {
     // Update vessel companions (only if unlocked)
     const companionLevel = this.saveSystem?.data?.level || 1;
     const companionSeas = this.saveSystem?.data?.unlockedSeas || [1];
+    const companionDt = this.saveSystem?.hasActiveBuff?.('companions_bounty') ? dt * 2 : dt;
     if (this.shipsCat && this.saveSystem?.isPetEquipped('cat')) {
-      this.shipsCat.update(dt);
+      this.shipsCat.update(companionDt);
       const tod = worldCycle.getTimeOfDay();
       const dayCount = worldCycle._dayCount || 0;
       this.shipsCat.checkMorningGift(tod, dayCount, companionLevel, companionSeas);
     }
     if (this.pelican && this.saveSystem?.isPetEquipped('pelican')) {
-      const pelicanResult = this.pelican.update(dt, companionLevel, companionSeas);
+      const pelicanResult = this.pelican.update(companionDt, companionLevel, companionSeas);
       if (pelicanResult && pelicanResult.type === 'retrieve') {
         this.pendingBottleMessage = { type: 'pelican_retrieve', ...pelicanResult };
       }

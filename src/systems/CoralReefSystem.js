@@ -40,12 +40,13 @@ export class CoralReefSystem {
     this.seed = (state.seed + Math.imul(++state.serial, 0x9e3779b1)) >>> 0;
     save.data.coralReefs = state;
 
-    // 20% spawn chance per Realm 1 fishing run at depths between 1-1,000m
+    // 20% spawn chance per Realm 1 fishing run at depths between 1-1,000m (boosted by blessings)
     let h = (this.seed ^ 0x517cc1b7) >>> 0;
     h = Math.imul(h ^ (h >>> 16), 0x85ebca6b) >>> 0;
     h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35) >>> 0;
     const roll = ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-    if (roll < 0.20) {
+    const reefChance = save.hasActiveBuff?.('chronos_prism') ? 0.90 : save.hasActiveBuff?.('cavern_beacon') ? 0.65 : 0.20;
+    if (roll < reefChance) {
       this.install();
     }
   }

@@ -333,7 +333,7 @@ export class Fish {
     this.minY = Math.max(this.minY, y - 120);
     this.maxY = Math.max(this.minY, Math.min(this.maxY, y + 120));
     this.y = Math.max(this.minY, Math.min(this.maxY, this.y));
-    rollAberration(this, options.aberrationChance || 0, Math.random, { specialWeather: Boolean(options.specialWeather) });
+    rollAberration(this, options.aberrationChance || 0, Math.random, { specialWeather: Boolean(options.specialWeather), minDepthOverride: options.aberrationMinDepth });
     rollCloudkissed(this, options.cloudChance || 0);
     if (!options.disableSpecialRolls) rollCelestial(this, options.celestialChance || 0);
   }
@@ -694,24 +694,33 @@ export class Fish {
           this.wiggleTimer += this.wiggleFreq * deltaSec * 1.3;
 
           if (this.thiefStealCooldown <= 0 && dist < (this.radius || 20) + 18 && hook.caughtItems.length >= 1) {
-            const stealableIdx = hook.caughtItems.findLastIndex
-              ? hook.caughtItems.findLastIndex(it => it && it.speciesId && !it.isTreasure && !it.isRelic && !it.isSunkenPage && !it.isGodTier && !it.species?.isGodTier)
-              : -1;
-            const stolen = stealableIdx >= 0 ? hook.caughtItems.splice(stealableIdx, 1)[0] : null;
-            if (stolen) {
-              stolen.state = 'SWIMMING';
-              stolen.hook = null;
-              if ('evasionCooldown' in stolen) stolen.evasionCooldown = 2.0;
-              this.stolenLootVisual = { name: stolen.name || 'Catch', color: stolen.rarityColor || '#fde047' };
+            if (hook.saveSystem?.hasActiveBuff?.('phantom_net') && Math.random() < 0.80) {
               this.thiefPhase = 'flee';
               this.thiefFleeTimer = 4.6;
-              this.thiefStealCooldown = 6.0;
+              this.thiefStealCooldown = 8.0;
               this.direction = this.x >= (worldWidth * 0.5) ? 1 : -1;
-              hook.caughtItems.forEach((item, idx) => item?.hookTo?.(hook, idx));
-              soundManager.playFishEscape();
-              particles?.emitSparkles?.(this.x, this.y, 16, '#ef4444');
-              particles?.addFloatingText?.(`🦹 YOINK! Stole ${stolen.name}!`, this.x, this.y - 26, '#fca5a5', 16, '#991b1b');
-              particles?.addTrauma?.(0.24);
+              particles?.emitSparkles?.(this.x, this.y, 12, '#67e8f9');
+              particles?.addFloatingText?.('👻 SPECTRAL WARD REPELLED THIEF!', this.x, this.y - 24, '#67e8f9', 15);
+            } else {
+              const stealableIdx = hook.caughtItems.findLastIndex
+                ? hook.caughtItems.findLastIndex(it => it && it.speciesId && !it.isTreasure && !it.isRelic && !it.isSunkenPage && !it.isGodTier && !it.species?.isGodTier)
+                : -1;
+              const stolen = stealableIdx >= 0 ? hook.caughtItems.splice(stealableIdx, 1)[0] : null;
+              if (stolen) {
+                stolen.state = 'SWIMMING';
+                stolen.hook = null;
+                if ('evasionCooldown' in stolen) stolen.evasionCooldown = 2.0;
+                this.stolenLootVisual = { name: stolen.name || 'Catch', color: stolen.rarityColor || '#fde047' };
+                this.thiefPhase = 'flee';
+                this.thiefFleeTimer = 4.6;
+                this.thiefStealCooldown = 6.0;
+                this.direction = this.x >= (worldWidth * 0.5) ? 1 : -1;
+                hook.caughtItems.forEach((item, idx) => item?.hookTo?.(hook, idx));
+                soundManager.playFishEscape();
+                particles?.emitSparkles?.(this.x, this.y, 16, '#ef4444');
+                particles?.addFloatingText?.(`🦹 YOINK! Stole ${stolen.name}!`, this.x, this.y - 26, '#fca5a5', 16, '#991b1b');
+                particles?.addTrauma?.(0.24);
+              }
             }
           }
         } else if (this.thiefPhase === 'raid') {

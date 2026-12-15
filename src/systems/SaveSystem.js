@@ -23,6 +23,7 @@ import { accountManager } from './AccountManager.js';
 import { normalizeNPCMemories } from './NPCMemory.js';
 import { SUNKEN_PAGE_BY_ID, normalizeSunkenPages, normalizeSunkenPageRolls } from '../data/SunkenPages.js';
 import { normalizePremium } from '../../functions/shared/GemShopCatalog.js';
+import { syncBlessingRotation, purchaseShopBlessing } from '../../functions/shared/ShopBlessings.js';
 import {PROFILE_COSMETICS} from '../../functions/shared/ProfileCosmetics.js';
 import {syncProgression,progressionEntries} from './ProgressionNotices.js';
 import {
@@ -104,6 +105,7 @@ export class SaveSystem {
       currentZone: 'sunken_shallows',
       unlockedZones: ['sunken_shallows'],
       buffs: {},
+      shopBlessings: null,
       stats: {
         totalFishCaught: 0,
         maxDepthReached: 0,
@@ -428,6 +430,7 @@ export class SaveSystem {
         settings: { ...def.settings, ...(parsed.settings || {}) },
         casinoRound: parsed.casinoRound || null,
         coralReefs: parsed.coralReefs || { seed: 23, serial: 0, visits: 0 },
+        shopBlessings: syncBlessingRotation(parsed.shopBlessings, { ...parsed, level: parsed.level || 1 }, Math.max(Date.now(), Number(parsed.shopBlessings?.lastTimestamp) || 0)).state,
         shownLevelTips: Array.isArray(parsed.shownLevelTips) ? parsed.shownLevelTips : [],
         hasSeenEndgame: Boolean(parsed.hasSeenEndgame),
       };
@@ -765,7 +768,8 @@ export class SaveSystem {
     }
 
     // Award depth exploration XP (logarithmic curve prevents deep casts trivializing leveling)
-    const depthXp = computeDepthExplorationXp(maxDepth);
+    const rawDepthXp = computeDepthExplorationXp(maxDepth);
+    const depthXp = Math.round(rawDepthXp * (this.hasActiveBuff('scholars_astrolabe') ? 1.15 : 1));
     this.addXp(depthXp);
 
     this.checkAchievements();
@@ -1133,7 +1137,9 @@ export class SaveSystem {
   getCoinBonusMultiplier() {
     const surgeBonus = this.hasActiveBuff('goldSurge') ? 1 : 0;
     const compBonus = Math.max(0, this.getCompanionBonus('gold') || 0);
-    return 1 + surgeBonus + compBonus;
+    const blessingBonus = (this.hasActiveBuff('gilded_midas_wake') ? 0.45 : 0)
+      + (this.hasActiveBuff('astral_confluence') ? 0.30 : 0);
+    return 1 + surgeBonus + compBonus + blessingBonus;
   }
 
   getEffectiveSellMultiplier(rodMultiplier = 1, item = null) {
@@ -1144,10 +1150,13 @@ export class SaveSystem {
   getXpBonusMultiplier() {
     const vesselLvl = this.getUpgradeLevel('boatVessel') || 0;
     const vesselTier = UPGRADE_DEFINITIONS.boatVessel?.tiers?.[vesselLvl] || { xpBonus: 0 };
+    const blessingXpBonus = (this.hasActiveBuff('scholars_astrolabe') ? 0.45 : 0)
+      + (this.hasActiveBuff('astral_confluence') ? 0.30 : 0);
     return computeEffectiveXpMultiplier(
       vesselTier.xpBonus || 0,
       this.getCompanionBonus('xp') || 0,
-      this.hasActiveBuff('xpSurge')
+      this.hasActiveBuff('xpSurge'),
+      blessingXpBonus
     );
   }
 
@@ -1181,6 +1190,33 @@ export class SaveSystem {
     }
     if (cleared) this.save();
     return cleared;
+  }
+
+  getBlessingNow() {
+    return this.gemShop?.clock ? Math.max(Date.now(), this.gemShop.serverTime()) : Date.now();
+  }
+
+  getShopBlessingsRotation() {
+    const prevIdx = this.data.shopBlessings?.rotationIndex;
+    const prevSalt = this.data.shopBlessings?.salt;
+    const sync = syncBlessingRotation(this.data.shopBlessings, this.data, this.getBlessingNow());
+    if (!this.data.shopBlessings || sync.state.rotationIndex !== prevIdx || sync.state.salt !== prevSalt) {
+      this.data.shopBlessings = sync.state;
+      this.save();
+    }
+    return sync;
+  }
+
+  purchaseTemporaryBlessing(blessingId) {
+    let outcome = null;
+    this.mutateAtomically(() => {
+      outcome = purchaseShopBlessing(this.data, blessingId, this.getBlessingNow());
+    });
+    if (outcome?.ok) {
+      this.save();
+      this.onCurrencyChange?.();
+    }
+    return outcome || { ok: false, reason: 'invalid-save' };
   }
 
   awardSealedCrate(crateRank = 2) {

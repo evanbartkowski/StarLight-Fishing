@@ -320,7 +320,7 @@ test('Today Gift grants weighted crate/buff/gold variety on non-keepsake days wi
 test('Companion bundles can be purchased with Gems at higher equivalent cost, crediting owned items and preventing double-spend', async () => {
   const { collectionGemPrice } = await import('../shared/CelestialCollections.js');
   const { purchaseStyles } = await import('../gemShop.js');
-  const bundle = COLLECTION_BY_ID['solstice-harbor'];
+  const bundle = COLLECTION_BY_ID['jormungandr-serpent'];
   const fullGemPricing = collectionGemPrice(bundle, []);
   assert.ok(fullGemPricing.gemTotal > 120, 'Gem cost stays above best direct USD-to-gem conversion so USD remains best value');
 
@@ -354,4 +354,68 @@ test('Companion bundles can be purchased with Gems at higher equivalent cost, cr
     purchaseStyles(db, uid, { collectionId: bundle.id, requestId: 'comp_gem_dup2', revision: 2 }, fields),
     /failed-precondition/
   );
+});
+
+test('warm managed checkout reuses ready stripeProducts in transaction 1 without extra product calls', async () => {
+  const { readShop, createShopCheckout } = await import('../gemShop.js');
+  const { managedProductSpec, MANAGED_PAYMENTS_API_VERSION } = await import('../managedPayments.js');
+  const now = Date.UTC(2026, 4, 15, 12);
+  const managedEnv = {
+    APP_URL: 'https://starlightfishing.com',
+    STRIPE_MANAGED_PAYMENTS_ENABLED: 'true',
+    STRIPE_ACCOUNT_ID: 'acct_test123',
+    STRIPE_MODE: 'test',
+    STRIPE_TAX_CODE: 'txcd_10201000',
+    STRIPE_TAX_BEHAVIOR: 'exclusive',
+  };
+  const db = makeDb({ gems: 10, unlockedSeas: [1], level: 5 }, { gems: 0, cosmetics: [] });
+  const offers = await readShop(db, uid, { catalogVersion: 6 }, now);
+  const target = offers.offers.find(o => o.productId === 'jormungandr-serpent');
+  assert.ok(target);
+  const orderStub = {
+    stripeAccountId: managedEnv.STRIPE_ACCOUNT_ID,
+    stripeMode: managedEnv.STRIPE_MODE,
+    productId: target.productId,
+    name: target.name,
+    description: `${target.rewards.gems} gems and ${target.rewards.cosmetics.length} permanent cosmetics. One-time purchase.`,
+    amount: target.amount,
+    currency: 'usd',
+    rewards: target.rewards,
+    taxCode: managedEnv.STRIPE_TAX_CODE,
+    taxBehavior: managedEnv.STRIPE_TAX_BEHAVIOR,
+  };
+  const spec = managedProductSpec(orderStub);
+  db.records.set(`stripeProducts/${spec.key}`, {
+    ...spec,
+    status: 'ready',
+    productId: spec.parameters.id,
+    priceId: 'price_warm_fast_1',
+  });
+  let retrieveCalls = 0, createProductCalls = 0, sessionCalls = 0;
+  const stripe = {
+    products: {
+      retrieve: async () => { retrieveCalls++; throw Error('should not retrieve warm product'); },
+      create: async () => { createProductCalls++; throw Error('should not create warm product'); },
+    },
+    prices: { retrieve: async () => { throw Error('should not retrieve warm price'); } },
+    checkout: {
+      sessions: {
+        create: async (input, opts) => {
+          sessionCalls++;
+          assert.equal(opts.apiVersion, MANAGED_PAYMENTS_API_VERSION);
+          assert.deepEqual(input.line_items, [{ quantity: 1, price: 'price_warm_fast_1' }]);
+          return { id: 'cs_test_warm_1', url: 'https://checkout.stripe.com/c/pay/cs_test_warm_1' };
+        },
+      },
+    },
+  };
+  const res = await createShopCheckout(db, stripe, uid, {
+    offerId: target.offerId,
+    quoteId: target.quoteId,
+    requestId: 'warm_checkout_001',
+  }, managedEnv, fields, now);
+  assert.equal(res.sessionId, 'cs_test_warm_1');
+  assert.equal(retrieveCalls, 0);
+  assert.equal(createProductCalls, 0);
+  assert.equal(sessionCalls, 1);
 });
