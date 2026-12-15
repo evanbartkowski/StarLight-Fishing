@@ -1,3 +1,4 @@
+import {nocturne,hourglass,cherryTree,volcano,phoenixWing} from '../rendering/CelestialLandmarks.js';
 // Authored, theme-specific vector dioramas. Only small groups animate; no canvas loop.
 let serial=0;
 const star=(x,y,r,color)=>`<path d="m${x} ${y-r} ${r*.24} ${r*.76} ${r*.76} ${r*.24}-${r*.76} ${r*.24}-${r*.24} ${r*.76}-${r*.24}-${r*.76}-${r*.76}-${r*.24} ${r*.76}-${r*.24}Z" fill="${color}"/>`;
@@ -13,6 +14,7 @@ export function livingProfileScene(meta){
  const aurora=`<g class="living-aurora" fill="url(#${id}-aurora)"><path d="M310 8Q450 110 597 22T860 29v52Q701 12 592 71T310 27Z"/><path d="M425-6Q581 55 687-8T850 6v34Q715 13 665 31T425 12Z" opacity=".7"/></g>`;
  const island=`<path d="M380 170 419 137 454 150 489 102 543 145 576 123 626 162 696 118 752 152 810 137V175Z" fill="${b}" stroke="${a}66" stroke-width=".6"/>`;
  const coral=Array.from({length:7},(_,i)=>{const x=406+i*60,h=18+(i%3)*13;return `<path d="M${x} 235q-7-${h*.6} 0-${h}m-1 ${h*.4}-12-${h*.3}m12 ${h*.1} 12-${h*.3}" fill="none" stroke="${i%2?a:g}" stroke-opacity=".38" stroke-width="3" stroke-linecap="round"/>`;}).join('');
+ const frame=(scene,css)=>`<g transform="translate(248 0) scale(.61)"><g class="${css}">${scene}</g></g>`;
  switch(key){
  case 'chart-of-stars':
   scene=`<g class="living-orrery" fill="none" stroke="${g}"><circle cx="625" cy="84" r="62" stroke-opacity=".4"/><ellipse cx="625" cy="84" rx="91" ry="23" transform="rotate(-24 625 84)"/><ellipse cx="625" cy="84" rx="30" ry="72" transform="rotate(31 625 84)"/><circle cx="625" cy="84" r="13" fill="url(#${id}-pearl)"/><circle cx="539" cy="111" r="4" fill="${a}"/><circle cx="672" cy="29" r="3" fill="${g}"/></g><path d="m382 126 52-33 43 24 29-70 42 36" stroke="${a}" stroke-opacity=".4" fill="none"/>`;break;
@@ -29,7 +31,7 @@ export function livingProfileScene(meta){
  case 'eighth-sky':
   scene=`<g class="living-orbits" fill="none" stroke="${a}" opacity=".55">${Array.from({length:7},(_,i)=>`<ellipse cx="630" cy="83" rx="${28+i*12}" ry="${12+i*6}" transform="rotate(${i*23} 630 83)" stroke-width="${i===6?1.3:.5}"/>`).join('')}</g><path d="M579 170 625 121h14l-26 49Z" fill="${g}66"/>${Array.from({length:9},(_,i)=>`<path d="M${582+i*4} ${166-i*5}h${28-i*.9}" stroke="${a}" opacity=".7"/>`).join('')}${star(632,74,12,g)}`;weather=`<g class="living-folds" stroke="${a}" fill="none" opacity=".2"><path d="M349 33q260 42 435-9M360 111q220-44 441 20"/></g>`;break;
  case 'unwritten-hour':
-  scene=`<g class="living-orrery" fill="none" stroke="${g}"><circle cx="625" cy="87" r="73"/><circle cx="625" cy="87" r="64" opacity=".5"/>${Array.from({length:12},(_,i)=>`<path d="M625 20v7" transform="rotate(${i*30} 625 87)"/>`).join('')}<path d="M625 87 604 52m21 35 40 12" stroke-width="2"/><circle cx="625" cy="87" r="4" fill="${a}"/></g><path d="M603 161 571 176h107l-32-15" fill="${b}" stroke="${g}"/>`;weather=`<path class="living-folds" d="M355 31q102 22 175 4M699 135q61 31 101 0" fill="none" stroke="${a}" opacity=".4"/>`;break;
+  scene=frame(hourglass(id),'');break;
  case 'abyssal-sovereign':
   scene=`<g class="living-eclipse"><ellipse cx="622" cy="91" rx="112" ry="29" transform="rotate(-24 622 91)" fill="none" stroke="${g}" opacity=".7"/><circle cx="622" cy="91" r="48" fill="#080e20" stroke="${a}" stroke-width="2"/><path d="M575 83q38-52 96 17" fill="none" stroke="${g}" stroke-width="2"/><ellipse cx="622" cy="91" rx="78" ry="16" transform="rotate(-24 622 91)" fill="none" stroke="${a}" opacity=".6"/></g>${key==='abyssal-sovereign'?arch(477,170,60,76,b,g):island}`;weather=`<g class="living-folds" stroke="${a}" fill="none" opacity=".2"><path d="M319 34q300 52 492-9M357 115q217-74 458 20"/></g>`;break;
  case 'sunlit-court':
@@ -37,7 +39,7 @@ export function livingProfileScene(meta){
  case 'aurora-depths':
   underwater=true;weather=aurora;scene=`${arch(626,240,168,177,b,a)}<g class="living-medusa"><path d="M574 103C578 33 678 33 682 103Q672 116 659 105Q645 121 629 106Q613 121 598 105Q585 117 574 103Z" fill="url(#${id}-pearl)" stroke="${a}"/><path d="M583 98Q629 47 673 98M600 96Q629 27 659 97M629 53v50" fill="none" stroke="${a}" opacity=".6"/>${[-35,-20,20,35].map((v,i)=>`<path d="M${629+v} 110q-17 35 0 62t-6 61" stroke="${i%2?a:g}" fill="none" stroke-width=".8"/>`).join('')}<path d="M620 112c-25 25 23 37 0 61s9 35-1 52m21-113c23 33-23 31 0 64s-9 33 0 50" stroke="${a}" opacity=".45" stroke-width="6" fill="none"/></g>${coral}`;break;
  case 'luminous-nocturne':
-  underwater=true;scene=`${coral}<g class="living-medusa">${[0,1,2].map((n)=>{const x=503+n*100,y=89+(n%2)*40,r=24-n*4;return `<path d="M${x-r} ${y}q0-${r*1.9} ${r} -${r*1.9}t${r} ${r*1.9}q-${r} 9-${r*2} 0Z" fill="${a}28" stroke="${a}" stroke-width=".8"/>${[-1,0,1].map(i=>`<path d="M${x+i*r*.65} ${y+3}q-12 26 ${i*3} 48t${-i*2} 32" fill="none" stroke="${n%2?g:a}" stroke-width="${i===0?2:.7}" stroke-opacity=".6"/>`).join('')}`;}).join('')}</g>`;weather=aurora;break;
+  underwater=true;scene=coral+frame(nocturne(id),'living-medusa');break;
  case 'celestial-voyager':
   scene=`<path class="living-clouds" d="M377 165q71-41 148-12t175-5 129 11v17H377Z" fill="${a}18"/><g class="living-whale" stroke="${g}" stroke-width=".8"><path d="M512 139q111 29 204-12l-32 42H545Z" fill="${a}55"/><path d="M606 143V36m4 7q67 9 77 72l-77 17Zm-9 9q-52 21-63 65l63 13Z" fill="${a}26"/><path d="M620 63 650 76l20 28-38-8Z" stroke="${a}" fill="none"/>${star(648,82,4,g)}</g>`;weather=`<path class="living-comet" d="M435 20q87 7 143 42" stroke="${a}" stroke-width="1.5" fill="none"/>`;break;
  case 'falling-orrery':
@@ -49,15 +51,17 @@ export function livingProfileScene(meta){
  case 'dreams-of-atlantis':
   underwater=true;scene=`${arch(479,236,72,123,b,g)}${arch(626,235,127,177,b,g)}${arch(754,236,60,111,b,g)}<path d="M564 77q63-90 125 0m-105-4q42-52 85 0" fill="none" stroke="${a}" stroke-width="1"/>${coral}${fish(677,143,26,a)}`;weather=`<path class="living-rays" d="M590-20 455 240h81L640-20Zm77 0 34 260h75L693-20Z" fill="url(#${id}-ray)"/>`;break;
  case 'eternal-sakura':
-  scene=`${moon}<path d="M490 173q35-72 3-126m10 58 45-41m-42 57-45-27m44-9-15-21" fill="none" stroke="${g}" stroke-width="4"/><g class="living-bloom" fill="${a}80" stroke="${a}" stroke-width=".5">${[[-24,0],[0,-11],[30,3],[-5,21],[49,22]].map(([x,y])=>`<path d="M${497+x} ${61+y}q-29-28-39-7-22 10 3 24 13 23 33 1 29-4 3-18Z"/>`).join('')}</g><path d="M613 174V129h103v45m-120-45q66 4 137-6l-32-22h-71Zm22-28 47-23 42 20m-60 39v35m-25-35v35m51-35v35" fill="${b}" stroke="${g}" stroke-width=".8"/>`;weather=`<g class="living-petals" fill="${a}">${[410,530,610,700].map((x,i)=>`<path d="M${x} ${34+i*27}q-8-13-13-3 1 9 13 3Z"/>`).join('')}</g>`;break;
+  scene=moon+frame(cherryTree(id),'');break;
  case 'lotus-court':
   scene=`${moon}<path d="M482 172v-82m177 82V90M466 89q106 16 210-5M459 76q107 18 223-3m-182 33h145" fill="none" stroke="${g}" stroke-width="5"/><path d="M708 174q-15-67 32-122m-12 45 45-21m-45 21-30-20" fill="none" stroke="${a}" stroke-width="2"/>${lotus(542,170,a)}${lotus(713,172,g)}`;weather=`<g class="living-petals" fill="${a}">${Array.from({length:8},(_,i)=>`<path d="M${420+i*47} ${16+(i*31)%119}q-13-11-16-2 3 9 16 2Z"/>`).join('')}</g>`;break;
  case 'skywhale-veil':
   scene=`<path class="living-clouds" d="M352 151q20-33 58-24 28-46 68-13 35-12 56 26 42-26 72 5t110 2q37-28 75 7v21H352Z" fill="${a}26"/><path class="living-whale" d="M487 84q55-40 127-12 27 17 55 0l18-17q2 34-30 44-55 29-103 4l-34 13 11-21q-23 3-44-11Z" fill="${a}55" stroke="${g}" stroke-width=".65"/>`;break;
  case 'emberglass-covenant':
-  scene=`<path d="m479 173 25-101 78-54 76 32 48 95 59 28Z" fill="${b}" stroke="${a}" stroke-width=".7"/><path class="living-lava" d="M582 18l-20 52 24 22-9 81m9-81 39-27 33-15m-96 20-58 2m121-7 25 60 56 20" fill="none" stroke="${g}" stroke-width="2"/><path d="M601 173v-47q25-34 50 0v47" fill="#08182c" stroke="${g}"/><g class="living-embers">${[490,550,680,735].map((x,i)=>star(x,32+i*29,2,a)).join('')}</g>`;break;
+  scene=frame(volcano(id),'');break;
  case 'ember-overture':
-  scene=`<path d="m359 173 87-75 43 29 77-100 56 80 31-22 89 88Z" fill="${b}" stroke="${g}" stroke-opacity=".3"/><path class="living-lava" d="M565 31q-15 50 12 90l-14 52m19-84 18 38-7 46m-151-70 29 35-14 35" fill="none" stroke="${g}" stroke-width="2"/><g class="living-firebird" stroke="${a}" stroke-width=".65" fill="${a}77"><path d="M641 93q-14-55-56-48 17 44 58 58-10-18 2-24 13-4 13 7l13-5-12 12-7 26-12 24-7-35m13-14q25-42 72-33-21 31-62 43Z"/></g>`;weather=`<g class="living-embers" fill="${g}">${Array.from({length:8},(_,i)=>star(420+i*45,30+(i*17)%109,1.4,g)).join('')}</g>`;break;
+  scene=`<path d="m359 173 87-75 43 29 77-100 56 80 31-22 89 88Z" fill="${b}" stroke="${g}" stroke-opacity=".3"/><path class="living-lava" d="M565 31q-15 50 12 90l-14 52m19-84 18 38-7 46m-151-70 29 35-14 35" fill="none" stroke="${g}" stroke-width="2"/><defs><linearGradient id="${id}-fire" x2=".3" y2="1"><stop stop-color="#ffe2a0"/><stop offset=".4" stop-color="#e88f51"/><stop offset="1" stop-color="#6b3050"/></linearGradient></defs>
+    <g class="living-firebird"><g transform="translate(321 5) scale(.51)">${phoenixWing(-1,id)}${phoenixWing(1,id)}
+    <path transform="translate(602 146)" d="M0 115Q-28 69-8 36Q-27 4-4-30L-14-54L7-39L32-29L16-19Q24 15 8 34Q34 77 45 104L0 61Z" fill="url(#${id}-fire)" stroke="#fff0bf" stroke-width="2"/><circle cx="612" cy="116" r="2.6" fill="#281435"/></g></g>`;weather=`<g class="living-embers" fill="${g}">${Array.from({length:8},(_,i)=>star(420+i*45,30+(i*17)%109,1.4,g)).join('')}</g>`;break;
  case 'heavens-embrace':
   scene=`<circle cx="630" cy="78" r="55" fill="url(#${id}-pearl)"/>${arch(632,171,104,115,'#8b91a344',g)}<g fill="${a}50" stroke="${g}" stroke-width=".6">${[-1,1].map(s=>`<path class="living-feather" d="M630 100Q${630+s*69} 25 ${630+s*119} 48Q${630+s*96} 106 633 130Z"/>`).join('')}</g>`;weather=`<path class="living-rays" d="M601-10 433 240h111L629-10Zm45 0 51 250h92L666-10Z" fill="url(#${id}-ray)"/>`;break;
  case 'winter-court':scene=aurora+island+arch(618,173,137,120,b,g)+lantern(491,103,g)+lantern(746,90,g);break;

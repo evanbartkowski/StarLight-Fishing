@@ -1,3 +1,4 @@
+import { lanternDetails } from './DeepMythicArt.js';
 // Original vector art. Local coordinates keep each creature legible at game scale.
 const TAU = Math.PI * 2;
 function path(c, draw, fill, stroke = '#c6e8f3', width = .8) {
@@ -97,7 +98,7 @@ export function drawCelestialLeviathan(c,s,t=0) {
   path(c,p=>{p.moveTo(-28,0);p.lineTo(-48,-19+w*3);p.quadraticCurveTo(-38,0,-47,18-w*3);p.closePath();},dark,light);
   path(c,p=>{p.moveTo(-30,0);p.bezierCurveTo(-19,-19,16,-19,35,-5);p.quadraticCurveTo(43,0,33,7);p.bezierCurveTo(7,19,-17,17,-30,0);},gradient(c,dark,s.secondaryColor||light),light,1.2);
   path(c,p=>{p.moveTo(1,6);p.quadraticCurveTo(-7,29+w*2,14,17);p.lineTo(20,7);},dark,light);
-  if(sea===2){path(c,p=>{p.moveTo(23,-9);p.quadraticCurveTo(24,-28,39,-20);},null,light,1.2);orb(c,39,-20,3,'#b0fff0',null);for(let i=0;i<5;i++)orb(c,-18+i*7,4,1.1,'#9deee1',null);}
+  if(sea===2){path(c,p=>{p.moveTo(23,-9);p.quadraticCurveTo(24,-28,39,-20);},null,light,1.2);orb(c,39,-20,3,'#b0fff0',null);lanternDetails(c,t);}
   if(sea===4){for(let i=0;i<5;i++)path(c,p=>{p.moveTo(-22+i*8,-8);p.lineTo(-20+i*8,-21-i%2*5);p.lineTo(-16+i*8,-8);},'#77b9b1','#e1d2a5',.8);for(let i=0;i<3;i++)path(c,p=>p.arc(-8+i*9,0,4,Math.PI,TAU),null,'#e0d6aa',.8);}
   if(sea===6){for(let i=0;i<6;i++)path(c,p=>{p.moveTo(-23+i*7,-7);p.lineTo(-24+i*7,-20+i%2*6);p.lineTo(-17+i*7,-8);},'#513248','#ffbd87');for(let i=0;i<4;i++)path(c,p=>{p.moveTo(-15+i*10,-7);p.lineTo(-19+i*10,1);p.lineTo(-12+i*10,7);},null,'#eea57e',1);}
   eye(c,28,-3,light);c.restore();return true;

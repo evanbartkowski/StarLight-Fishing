@@ -1,3 +1,4 @@
+import { geodeCrown } from './DeepMythicArt.js';
 import {drawEelAnatomy,drawRayAnatomy,drawJellyAnatomy} from './AquaticAnatomy.js';
 import { drawSalamanderArtwork } from './SalamanderArtwork.js';
 
@@ -254,7 +255,8 @@ export function drawCavernFish(c, s, time = 0, item = {}) {
           k ? c.lineTo(x, y) : c.moveTo(x, y);
         }
       });
-      for (let i = 0; i < 6; i++) {
+      if (shape === 'mythic_geode') geodeCrown(c,globalThis.__starlightSettings?.reducedMotion?0:t);
+      else for (let i = 0; i < 6; i++) {
         c.save();
         c.translate(-8, -3);
         c.rotate((i - 2.5) * 0.36);

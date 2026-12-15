@@ -3941,8 +3941,7 @@ export class UIManager {
     };
 
     const renderCrewTab = () => `<div class="crew-panel" style="${this.mysteryCompanion?.crewTheme()||''}">
-      ${this.mysteryCompanion?.crewHTML() || ''}
-      ${renderCrewCompanionCollection(save, this.mysteryCompanion)}
+      ${this.mysteryCompanion?.crewHTML(renderCrewCompanionCollection(save, this.mysteryCompanion)) || ''}
       <p class="skeleton-header-tip">Your vessel companions. Bring a friend aboard, or choose a new skin for your next voyage. Purchased skins are yours to reuse.</p>
       <div class="crew-grid">${Object.values(PET_DEFINITIONS).map(pet => {
         const unlocked = save.hasPet(pet.id), aboard = save.isPetEquipped(pet.id), skinId = save.getPetSkin(pet.id);

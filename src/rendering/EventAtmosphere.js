@@ -397,7 +397,7 @@ export function drawEventAtmosphere(ctx, event, time, width, height, surfaceY, c
       if (drawSurfaceY > -40 && drawSurfaceY < height + 40) {
         const surfGlow = ctx.createLinearGradient(0, drawSurfaceY - 22, 0, drawSurfaceY + 66);
         surfGlow.addColorStop(0, 'rgba(94, 234, 212, 0)');
-        surfGlow.addColorStop(0.35, 'rgba(45, 212, 191, 0.28)');
+        surfGlow.addColorStop(0.35, 'rgba(45, 212, 191, 0.44)');
         surfGlow.addColorStop(0.65, 'rgba(56, 189, 248, 0.20)');
         surfGlow.addColorStop(1, 'rgba(15, 23, 42, 0)');
         ctx.fillStyle = surfGlow;
@@ -522,17 +522,35 @@ export function drawEventAtmosphere(ctx, event, time, width, height, surfaceY, c
     } else if (event.id === 'dead_calm') {
       // Dead Calm: eerie muted silver-slate color drain, mirror stillness haze, & hushed tense atmosphere
       const muteVeil = ctx.createLinearGradient(0, 0, 0, height);
-      muteVeil.addColorStop(0, 'rgba(71, 85, 105, 0.28)');
-      muteVeil.addColorStop(0.55, 'rgba(100, 116, 139, 0.22)');
+      muteVeil.addColorStop(0, 'rgba(26, 42, 70, 0.42)');
+      muteVeil.addColorStop(0.55, 'rgba(130, 159, 185, 0.30)');
       muteVeil.addColorStop(1, 'rgba(30, 41, 59, 0.26)');
       ctx.fillStyle = muteVeil;
       ctx.fillRect(0, 0, width, height);
 
+      // Silvery banks of mist and fine, level reflections against glassy water.
+      const horizon = Math.max(0, drawSurfaceY);
+      for (let i=0;i<5;i++){
+        const y = horizon - 20 - i*13;
+        const mist = ctx.createLinearGradient(0,y-26,0,y+25);
+        mist.addColorStop(0,'#dbf9ff00');mist.addColorStop(.58,'#deefff38');mist.addColorStop(1,'#cef5ff00');
+        ctx.fillStyle=mist;
+        ctx.beginPath();
+        ctx.ellipse(width*((i*.38)%1)+Math.sin(t*.075+i)*28,y,width*.46,24,0,0,Math.PI*2);
+        ctx.fill();
+      }
+      for(let i=0;i<4;i++){
+        const phase=(t*.092+i*.27)%1;
+        const x=width*(.12+(i*.49)%.76),y=horizon+26+i*16;
+        ctx.strokeStyle=`rgba(225,246,255,${.56*Math.sin(phase*Math.PI)})`;
+        ctx.lineWidth=1;
+        ctx.beginPath();ctx.ellipse(x,y,phase*84,phase*6,0,0,Math.PI*2);ctx.stroke();
+      }
       if (drawSurfaceY > -30 && drawSurfaceY < height + 30) {
         // Motionless mirror reflection horizon sheen
         const glass = ctx.createLinearGradient(0, drawSurfaceY - 24, 0, drawSurfaceY + 42);
         glass.addColorStop(0, 'rgba(148, 163, 184, 0)');
-        glass.addColorStop(0.5, 'rgba(203, 213, 225, 0.24)');
+        glass.addColorStop(0.5, 'rgba(210, 238, 255, 0.46)');
         glass.addColorStop(1, 'rgba(71, 85, 105, 0)');
         ctx.fillStyle = glass;
         ctx.fillRect(0, drawSurfaceY - 24, width, 66);
@@ -551,13 +569,25 @@ export function drawEventAtmosphere(ctx, event, time, width, height, surfaceY, c
     } else if (event.id === 'heat_haze') {
       // Heat Haze: scorching noon glare, shimmering surface mirage ribbons, & warm atmospheric refraction
       const solarWash = ctx.createLinearGradient(0, 0, 0, height);
-      solarWash.addColorStop(0, 'rgba(254, 240, 138, 0.18)');
-      solarWash.addColorStop(0.45, 'rgba(251, 191, 36, 0.14)');
+      solarWash.addColorStop(0, 'rgba(255, 218, 127, 0.28)');
+      solarWash.addColorStop(0.45, 'rgba(251, 150, 43, 0.22)');
       solarWash.addColorStop(1, 'rgba(234, 88, 12, 0.04)');
       ctx.fillStyle = solarWash;
       ctx.fillRect(0, 0, width, height);
 
       if (drawSurfaceY > -60 && drawSurfaceY < height + 60) {
+        const glare=ctx.createRadialGradient(width*.69,drawSurfaceY,2,width*.69,drawSurfaceY,width*.31);
+        glare.addColorStop(0,'#fffce7bf');glare.addColorStop(.28,'#ffca6963');glare.addColorStop(1,'#ff773300');
+        ctx.fillStyle=glare;ctx.fillRect(0,0,width,height);
+        // Staggered rising ribbons, rather than a full-frame displacement pass.
+        for(let i=0;i<16;i++){
+          const x=width*(i+.5)/16,p=(t*.18+i*.37)%1,y=drawSurfaceY-p*104;
+          const tilt=10*Math.sin(i+t*1.6);
+          ctx.strokeStyle=`rgba(255,248,201,${.31*Math.sin(Math.PI*p)})`;
+          ctx.lineWidth=1+i%3;
+          ctx.beginPath();ctx.moveTo(x,y+15);
+          ctx.bezierCurveTo(x+tilt,y-6,x-tilt,y-20,x+tilt*.6,y-41);ctx.stroke();
+        }
         // Mirage horizon distortion ribbons hovering above the water crest
         for (let hBand = 0; hBand < 6; hBand++) {
           const by = drawSurfaceY - 6 - hBand * 6;
@@ -565,7 +595,7 @@ export function drawEventAtmosphere(ctx, event, time, width, height, surfaceY, c
           const wobble = Math.sin(t * 4.4 + hBand * 1.3) * 14;
           const mirageGrad = ctx.createLinearGradient(0, by - 3, 0, by + 3);
           mirageGrad.addColorStop(0, 'rgba(254, 249, 195, 0)');
-          mirageGrad.addColorStop(0.5, `rgba(254, 240, 138, ${(0.22 - hBand * 0.025).toFixed(3)})`);
+          mirageGrad.addColorStop(0.5, `rgba(254, 240, 138, ${(0.36 - hBand * 0.043).toFixed(3)})`);
           mirageGrad.addColorStop(1, 'rgba(251, 191, 36, 0)');
           ctx.fillStyle = mirageGrad;
           ctx.beginPath();

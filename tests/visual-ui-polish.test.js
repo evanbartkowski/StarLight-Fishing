@@ -145,10 +145,18 @@ test('Vessel Crew companion collection displays only owned companion beasts and 
   assert.equal(entries[1].id, petA.id);
   assert.equal(entries[1].active, false);
   const html = renderCrewCompanionCollection(save, mystery);
-  assert.ok(html.includes('Mochi'));
-  assert.ok(html.includes(petA.name));
-  assert.ok(!html.includes(petB.name));
-  assert.ok(html.includes('Switch to companion'));
+  assert.equal(entries[0].name,'Mochi');
+  assert.equal(entries[1].name,petA.name);
+  assert.ok(!entries.some(entry=>entry.id===petB.id));
+  assert.match(html,/bond-switch has-new/);
+  assert.doesNotMatch(html,/crew-companion-stage|<article/);
+  save.data.settings={seenCompanionBeasts:['bonded',petA.id]};
+  assert.doesNotMatch(renderCrewCompanionCollection(save,mystery),/has-new/);
+  save.data.ownedPremiumCosmetics.push(petB.id);
+  assert.match(renderCrewCompanionCollection(save,mystery),/has-new/);
+  save.data.ownedPremiumCosmetics=[];
+  assert.equal(renderCrewCompanionCollection(save,mystery),'');
+  assert.equal(emptyHtml,'');
 });
 
 test('UI source contracts match Default Sky card, Vessel Crew move, bundle-only Emporium, Treasure Chart, and Gem sparkle', () => {

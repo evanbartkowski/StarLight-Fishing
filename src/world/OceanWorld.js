@@ -385,6 +385,7 @@ export class OceanWorld {
 
   populateWorld(saveSystem) {
     this.setCurrentSea(saveSystem.getCurrentSea());
+    this._calmRefuge = null;
     this.entities.fish = [];
     this.entities.hazards = [];
     this.entities.treasures = [];
@@ -501,7 +502,7 @@ export class OceanWorld {
     const isHeatHaze = weatherEventId === 'heat_haze';
     const eventDensityFactor = (depth) => {
       let factor = 1.0;
-      if (isDeadCalm) factor *= 0.34;
+      // Keep a normal population in reserve so calm can lift mid-dive.
       if (isHeatHaze) {
         if (depth < 45) factor *= 0.16;
         else if (depth < 95) factor *= 0.42;
@@ -1028,6 +1029,29 @@ export class OceanWorld {
     applyNarrativeWaters(this, saveSystem, Math.min(maxLineTier.depth, activeMaxDepth));
     this.caverns.prepare(saveSystem,maxLineTier.depth);
     this.coralReefs.prepare(saveSystem,maxLineTier.depth);
+    this.setCalmRefuge(isDeadCalm);
+  }
+
+  setCalmRefuge(calm) {
+    if (!!this._calmRefuge === calm) return;
+    if (!calm) {
+      this.entities.fish.push(...this._calmRefuge);
+      this._calmRefuge = null;
+      return;
+    }
+    // Remove retreating residents from collisions, hover, schools and rendering together.
+    // Roll once at onset. Keep catches, unique encounters and hazards intact.
+    this._calmRefuge = [];
+    this.entities.fish = this.entities.fish.filter(f => {
+      if (f.state !== 'SWIMMING' || f.isLegendary || f.isThief || f.isMythic ||
+          f.isGodTier || f.isTreasureMimic || f.species?.secretEncounter || f.isShiny ||
+          f.isSpecialEventSpawn || f.isMisleadingMonster || f.isUnionFish || f.isFishingFish) return true;
+      const chance = f.rarity === 'common' ? .012 : f.rarity === 'uncommon' ? .055 :
+        f.rarity === 'rare' ? .52 : .88;
+      if (Math.random() < chance) return true;
+      this._calmRefuge.push(f);
+      return false;
+    });
   }
 
   _enforceHazardFairSpacing() {
@@ -1115,6 +1139,7 @@ export class OceanWorld {
     worldCycle.update(dt, this.worldWidth, this.surfaceY, this.currentSeaId);
     const activeWeatherEv = worldCycle.getWeatherEvent?.(this.currentSeaId);
     const weatherEventId = activeWeatherEv?.active ? activeWeatherEv.id : null;
+    this.setCalmRefuge(weatherEventId === 'dead_calm' && !worldCycle.getGlobalEvent?.()?.active);
     this.optics.update(this, dt, hook, worldCycle);
     this.skyEncounters.update(dt, this.currentSeaId, surfaceEncountersVisible && !this.ufoState.active && !this.realmEncounters.abduction && ['SURFACE_IDLE', 'AIMING'].includes(hook?.state), this.saveSystem);
 

@@ -58,15 +58,16 @@ export function ownedCompanionBeasts(save, mysteryCompanion = null) {
 
 export function renderCrewCompanionCollection(save, mysteryCompanion = null) {
   const entries = ownedCompanionBeasts(save, mysteryCompanion);
-  if (!entries.length) {
-    return `<section class="crew-companion-collection is-empty" aria-label="Companion Collection">
-      <header class="crew-companion-header">
-        <div><h3>Companion Collection</h3><p>Owned companion beasts gather here so you can switch who sails beside your vessel.</p></div>
-        <span class="crew-companion-count">0 owned</span>
-      </header>
-    </section>`;
-  }
+  if (entries.length < 2) return '';
+  const savedIds = save.data.settings?.seenCompanionBeasts;
+  const seen = Array.isArray(savedIds) ? savedIds : [];
+  const fresh = entries.some(entry => !seen.includes(entry.id));
+  return `<button type="button" class="bond-switch${fresh?' has-new':''}" aria-label="Switch companion${fresh?', new companion available':''}" title="Companion Collection" aria-haspopup="dialog">
+    <svg viewBox="0 0 32 32" aria-hidden="true" fill="currentColor"><path d="M6 24Q6 20 12 15Q16 11 20 15Q26 20 26 24Q26 29 20 27Q16 25 12 27Q6 29 6 24"/><ellipse cx="6" cy="13" rx="3" ry="4"/><ellipse cx="13" cy="8" rx="3" ry="4"/><ellipse cx="21" cy="8" rx="3" ry="4"/><ellipse cx="27" cy="14" rx="3" ry="4"/></svg>
+  </button>`;
+}
 
+function collectionPanel(entries) {
   const active = entries.find(entry => entry.active) || entries[0];
   const multiple = entries.length > 1;
   const cards = entries.map(entry => {
@@ -113,9 +114,45 @@ export function renderCrewCompanionCollection(save, mysteryCompanion = null) {
 }
 
 export function bindCrewCompanionCollection(ui, root = document, onChanged = null) {
-  const section = root?.querySelector?.('.crew-companion-collection');
-  if (!section || section.classList.contains('is-empty')) return () => {};
+  const button = root?.querySelector?.('.bond-switch');
+  if (!button) return () => {};
+  let picker = null;
+  const show = () => {
+    if (picker) return;
+    const save = ui.saveSystem;
+    const entries = ownedCompanionBeasts(save, ui.mysteryCompanion);
+    if (entries.length < 2) return;
+    const dialog = document.createElement('dialog');
+    dialog.className = 'bond-picker';
+    dialog.setAttribute('aria-label', 'Companion Collection');
+    dialog.innerHTML = '<button class="bond-dismiss" type="button" aria-label="Close collection" autofocus>×</button>' + collectionPanel(entries);
+    document.body.append(dialog);
+    dialog.showModal();
+    picker = dialog;
+    const stop = bindPicker(ui,dialog.querySelector('.crew-companion-collection'),onChanged);
+    const dismiss = () => {
+      if (picker !== dialog) return;
+      picker = null;
+      stop();
+      dialog.remove();
+      if (button.isConnected) button.focus();
+    };
+    dialog.addEventListener('close',dismiss,{once:true});
+    dialog.addEventListener('keydown',event=>event.stopPropagation());
+    dialog.querySelector('.bond-dismiss').onclick=()=>dialog.close();
+    button.classList.remove('has-new');
+    button.setAttribute('aria-label','Switch companion');
+    (save.data.settings ||= {}).seenCompanionBeasts = entries.map(entry=>entry.id);
+    save.save();
+  };
+  button.addEventListener('click',show);
+  return () => {
+    button.removeEventListener('click',show);
+    picker?.close();
+  };
+}
 
+function bindPicker(ui,section,onChanged) {
   const save = ui.saveSystem;
   const entries = ownedCompanionBeasts(save, ui.mysteryCompanion);
   if (!entries.length) return () => {};

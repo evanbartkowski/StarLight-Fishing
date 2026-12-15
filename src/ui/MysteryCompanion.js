@@ -268,7 +268,7 @@ export class MysteryCompanion {
     const look=v?companionAppearance(v,state):{body:'#7497b5',accent:'#a298c4'};
     return `--bond-primary:${look.body};--bond-secondary:${look.accent}`;
   }
-  crewHTML() {
+  crewHTML(switchButton = '') {
     const state = this.service.state, v = companionVariant(state?.variantId), pet = v && COMPANION_SPECIES[v.speciesId];
     const level = this.service.save.data.level;
     const rarity = v?.rarity || 'sealed';
@@ -276,14 +276,14 @@ export class MysteryCompanion {
     const portrait = v ? companionSVG(v.id, true, 'full', state) : this.service.phase === 'box' ? mysteryBoxSVG() : mysteryEggSVG();
     return `<section class="bond-crew" style="${this.crewTheme()}" data-stage="${state?.growthStage||0}" data-rarity="${rarity}" data-shiny="${!!state?.shiny}" aria-label="Companion Beast">
       ${magic ? '<div class="bond-crew-aura" aria-hidden="true"><i></i><i></i><i></i><i></i></div>' : ''}
-      <header class="bond-crew-heading"><div><h2>Companion Beast</h2></div>${v ? rarityBadge(rarity) : '<span class="bond-awaiting">Awaiting first light</span>'}</header>
+      <header class="bond-crew-heading"><div class="bond-title"><h2>Companion Beast</h2>${switchButton}</div>${v ? `<div class="bond-corner">${rarityBadge(rarity)}<button type="button" class="btn btn-secondary" id="bond-visibility" aria-pressed="${state.visible}">${state.visible ? 'Hide companion' : 'Show companion'}</button></div>` : '<span class="bond-awaiting">Awaiting first light</span>'}</header>
       ${this.previewNotice()}
       <div class="${v ? 'bond-crew-main' : 'bond-crew-unhatched'}"><div class="bond-crew-art">${portrait}</div><div class="bond-crew-identity">
         <div class="bond-name-heading"><h3>${v ? escape(state.name || pet.name) : this.service.phase === 'locked' ? 'A friend on the horizon' : this.service.phase === 'box' ? 'A sealed gift from the sea' : 'Something is stirring'}</h3>${v?`<button type="button" id="bond-edit-name" aria-label="Edit companion name" title="Edit companion name" aria-expanded="false" aria-controls="bond-name-form">${simpleIcon('pencil')}</button>`:''}</div>
         ${v ? `<p class="bond-crew-species">${pet.name} &middot; ${v.name}</p><p>${pet.description}</p>` : '<p>A floating box finds you at Level 25. Its egg hatches at Level 35, revealing one permanent magical companion.</p><p class="bond-fine">One lifelong bond. No swaps or rerolls.</p>'}
       </div></div>
       ${v ? `<div class="bond-ability"><strong>${pet.ability}</strong><span>${companionBenefit(state)}</span><small>${this.service.verified ? 'Always active, including when hidden.' : 'Connect to verify your bond.'}</small></div>
-        <div class="bond-crew-controls"><form id="bond-name-form" hidden><label for="bond-name">Companion name <small>24 characters max</small></label><div class="bond-name-row"><input id="bond-name" value="${escape(state.name||'')}" placeholder="Choose a name" maxlength="48" required autocomplete="off"><button class="btn btn-secondary" type="submit">Save name</button><button class="btn btn-secondary" type="button" id="bond-name-cancel">Cancel</button></div></form><button type="button" class="btn btn-secondary" id="bond-visibility" aria-pressed="${state.visible}">${state.visible ? 'Hide companion' : 'Show companion'}</button></div>
+        <div class="bond-crew-controls"><form id="bond-name-form" hidden><label for="bond-name">Companion name <small>24 characters max</small></label><div class="bond-name-row"><input id="bond-name" value="${escape(state.name||'')}" placeholder="Choose a name" maxlength="48" required autocomplete="off"><button class="btn btn-secondary" type="submit">Save name</button><button class="btn btn-secondary" type="button" id="bond-name-cancel">Cancel</button></div></form></div>
         ${!state.revealed ? '<button type="button" class="btn btn-primary" id="bond-inspect">Meet your companion</button>' : ''}${this.life.crewHTML(state)}` : level >= 25 ? '<button type="button" class="btn btn-primary" id="bond-inspect">Inspect your mystery</button>' : `<span class="bond-milestone">Reach Level 25 &middot; ${25 - level} levels to go</span>`}
       <p class="bond-error" id="bond-preference-status" role="status">${escape(this.service.error)}</p><details class="bond-odds"><summary>Companion field guide &amp; drop rates</summary>${this.catalogHTML()}</details></section>`;
   }

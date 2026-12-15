@@ -218,6 +218,8 @@ export class Fish {
     this.realmVisualBoost = realmVisualBoost;
     const maxScaleCap = (species.isLeviathan || baseScale >= 3.8 || realmSize > 1.5) ? 6.5 : 5.2;
     this.scale = Math.min(maxScaleCap, Math.max(0.55, baseScale * (0.8 + (sizeRatio - 1) * 0.55) * realmSize * realmVisualBoost));
+    if (species.id === 'eldritch_epoch_devourer') this.scale *= 1.21;
+    if (species.shape === 'tardigrade') this.scale *= .87;
     if (species.shape === 'seahorse' && ['common', 'uncommon'].includes(species.rarity)) this.scale *= .86;
 
     // Special species classifications & behaviors
@@ -240,6 +242,7 @@ export class Fish {
     this.turnTilt = 0;
     this.wakeProgress = 0.25;
     this.baseSpeed = species.swimSpeed * (0.85 + Math.random() * 0.35);
+    if (species.shape === 'tardigrade') this.baseSpeed *= .82;
     this.speed = this.baseSpeed;
     this.wiggleTimer = Math.random() * Math.PI * 2;
     this.auraTime = this.wiggleTimer;

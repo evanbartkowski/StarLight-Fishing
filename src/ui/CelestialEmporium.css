@@ -226,7 +226,7 @@
 .gem-pass-actions .gem-primary{width:100%;max-width:310px;font-size:13px}
 .gem-pass-terms{font-size:10px;color:#7c97aa;line-height:1.45;margin:0}
 .gem-pass-burst-layer{position:absolute;inset:0;pointer-events:none}
-.gem-pass-float-gain{position:absolute;left:50%;top:36%;transform:translate(-50%,0);font:700 28px/1 Outfit,sans-serif;color:#fef08a;text-shadow:0 2px 14px #38bdf8aa;animation:gem-pass-rise 1.45s ease-out forwards}
+.gem-pass-float-gain{display:flex;align-items:center;gap:6px;padding:5px 12px;background:#0c2347e0;border:1px solid #ffe9ae72;border-radius:60px;position:absolute;left:50%;top:36%;transform:translate(-50%,0);font:700 28px/1 Outfit,sans-serif;color:#fef08a;text-shadow:0 2px 14px #38bdf8aa;animation:gem-pass-rise 1.45s ease-out forwards}
 .gem-pass-spark{position:absolute;left:50%;top:36%;color:#7dd3fc;font-size:16px;opacity:0;animation:gem-burst 1.5s calc(var(--i)*.025s) ease-out forwards;--angle:calc(var(--i)*22.5deg)}
 @keyframes gem-pass-rise{0%{opacity:0;transform:translate(-50%,16px) scale(.8)}20%{opacity:1;transform:translate(-50%,-10px) scale(1.15)}100%{opacity:0;transform:translate(-50%,-72px) scale(1)}}
 
@@ -363,3 +363,38 @@
 html[data-reduced-motion='true'] :is(.celestial-emporium,.gem-pass-dialog,.emp-crate-dialog) *,html[data-reduced-motion='true'] .celestial-gem-pass::before{animation:none!important;transition:none!important}
 .payment-history{max-width:980px;margin:auto;color:#deebf3}.payment-history header,.payment-history-item{display:flex;align-items:center;justify-content:space-between;gap:20px}.payment-history h2{font:28px 'Sea Antiqua',Georgia,serif;color:#f1dfb8;margin:8px 0}.payment-history p{font-size:13px;line-height:1.65;color:#abc4d4}.payment-history-links{display:flex;gap:15px;align-items:center;flex-wrap:wrap;margin:15px 0}.payment-history-links a,.payment-admin-summary a{color:#bfe3ed;font-size:12px;text-underline-offset:4px}.payment-history-item{border:1px solid #a3c6d435;border-radius:12px;padding:20px;margin:12px 0;background:linear-gradient(145deg,#132f4399,#0c192ccc)}.payment-history-item h3{font:22px 'Sea Antiqua',Georgia,serif;color:#f0e0bc;margin:9px 0}.payment-history-item details{font-size:12px;color:#b1c4d5}.payment-history-item code{display:block;max-width:100%;overflow-wrap:anywhere;font-size:11px;margin:10px 0}.payment-history-actions{display:flex;flex-direction:column;gap:10px;flex-shrink:0}.payment-state{display:inline-block;color:#bad5e4;font-size:11px;letter-spacing:.04em;border:1px solid #9bbfd555;border-radius:99px;padding:5px 10px}.payment-state[data-state=delivered],.payment-state[data-state=ready]{color:#a9e1d2}.payment-state[data-state=failed],.payment-state[data-state=disputed],.payment-state[data-state=dispute_lost]{color:#f3b5b7}.payment-admin-summary{padding:15px;border:1px solid #c2b47d55;border-radius:9px}.payment-admin-summary a{display:inline-block;margin:5px 15px 5px 0}#gem-return-status{color:#d4eadc;padding:12px;border-radius:8px;background:#284a4c66}
 @media(max-width:600px){.payment-history header,.payment-history-item{align-items:stretch;flex-direction:column}.payment-history-actions{flex-direction:row;flex-wrap:wrap}.payment-history-item{padding:15px}.payment-history h2{font-size:25px}}
+
+/* Starlight Tide — meteors stay behind the crest, the burst is a single flight. */
+@media(max-height:610px) and (max-width:450px){
+ .gem-pass-dialog[open] .gem-pass-dialog-inner{padding-block:13px 7px}
+ .gem-pass-dialog .gem-pass-dialog-inner .gem-pass-status-copy{margin:4px auto 7px;font-size:12px}
+ .gem-pass-dialog .gem-pass-dialog-inner .gem-pass-stats{margin-bottom:6px}
+ .gem-pass-dialog .gem-pass-dialog-inner .gem-pass-meter{margin-bottom:6px}
+ .gem-pass-dialog .gem-pass-dialog-inner h2{font-size:21px;margin:4px 10px}
+ .gem-pass-dialog .gem-pass-dialog-inner .gem-pass-crest-wrap{margin:3px auto}
+ .gem-pass-dialog .gem-pass-dialog-inner .gem-pass-svg{width:80px}
+}
+.gem-pass-dialog .gem-pass-meter-meta{display:grid;text-align:center;justify-content:stretch;font-size:12px;gap:5px}
+#gem-pass-next-reset{display:block;border-block:1px solid #e4c58050;padding:8px 2px;color:#ffedbd;background:linear-gradient(90deg,transparent,#ba94581f,transparent);font:600 clamp(15px,4.6vw,20px)/1.3 Outfit,sans-serif;font-variant-numeric:tabular-nums;text-shadow:0 0 12px #ffd78459}
+.gem-pass-meter-fill{transition:width .65s ease-out}
+.gem-pass-crest-wrap{isolation:isolate;background:radial-gradient(ellipse closest-side,#8bc8ff38,transparent)}
+.gem-pass-crest-wrap::before{content:'';position:absolute;inset:8% 4% 18%;background:repeating-conic-gradient(from 13deg,#b2f2ff24 0deg,transparent 6deg 20deg);mask-image:radial-gradient(ellipse closest-side,#000,transparent);z-index:-1}
+.blessing-meteor{position:absolute;top:-85px;width:2px;height:72px;opacity:0;background:linear-gradient(transparent,#b3daff70,#fff5c2);animation:blessing-fall var(--fall) var(--delay) linear infinite}
+.blessing-meteor::after{content:'✦';position:absolute;bottom:-6px;left:-5px;font:14px/1 serif;color:#fff2d5;text-shadow:0 0 9px #9cefff}
+@keyframes blessing-fall{0%,48%,100%{opacity:0;transform:rotate(24deg)}54%{opacity:.85}86%,99%{opacity:0;transform:rotate(24deg) translateY(530px)}}
+.gem-pass-burst-layer{z-index:3}
+.blessing-pulse{position:absolute;top:36%;left:50%;width:190px;aspect-ratio:1;border-radius:50%;border:1px solid #ffefb5;box-shadow:0 0 20px #a8ecff99,inset 0 0 36px #fff2ba77;animation:tide-ring .94s ease-out both}
+@keyframes tide-ring{from{transform:translate(-50%,-50%) scale(.2)}to{opacity:0;transform:translate(-50%,-50%) scale(1.34)}}
+.gem-pass-dialog .gem-pass-spark{--angle:calc(var(--i)*20deg);color:#fff3ba;text-shadow:0 0 6px #b3eaff;animation:tide-scatter 1.32s calc(var(--i)*.017s) cubic-bezier(.15,.55,.3,1) both}
+.gem-pass-spark:nth-child(odd){color:#96f2ff;font-size:11px}
+@keyframes tide-scatter{0%{opacity:0;transform:rotate(var(--angle)) translateY(-12px) scale(.3)}26%{opacity:1}100%{opacity:0;transform:rotate(var(--angle)) translateY(calc(-1*var(--reach))) rotate(100deg) scale(.7)}}
+.gem-pass-dialog.is-celebrating .gem-pass-reward-pill{animation:blessing-collect .66s ease-out both}
+@keyframes blessing-collect{35%{transform:scale(1.09);box-shadow:0 0 24px #fce8a788}}
+@media(max-width:560px),(max-height:760px){
+ .gem-pass-dialog .gem-pass-dialog-inner{padding:20px 14px 14px}
+ .gem-pass-dialog-inner h2{font-size:24px;margin-inline:12px}
+ .gem-pass-dialog .gem-pass-stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+ .gem-pass-dialog .gem-pass-stat{padding:6px 2px}.gem-pass-stat strong{font-size:12px}
+ .gem-pass-dialog .gem-pass-crest-wrap .gem-pass-svg{width:clamp(92px,17vh,142px)}
+}
+@media(prefers-reduced-motion:reduce){.gem-pass-dialog *{animation:none!important;transition:none!important}}

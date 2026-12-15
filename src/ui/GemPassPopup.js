@@ -77,13 +77,14 @@ export function openGemPassPopup(shop, { auto = false, purchased = false } = {})
   dialog.innerHTML = `
     <div class="gem-pass-dialog-sky" aria-hidden="true">
       ${Array.from({ length: 18 }, (_, i) => `<i class="gem-pass-star" style="--i:${i};left:${4+(i*23)%92}%;top:${8+(i*37)%78}%;font-size:${8+i%3*2}px">✦</i>`).join('')}
-      <div class="gem-pass-burst-layer" id="gem-pass-burst-layer"></div>
+      ${purchased&&!reducedMotion?Array.from({length:6},(_,i)=>`<i class="blessing-meteor" style="left:${12+i*18}%;--delay:${-i*1.71}s;--fall:${6+i%3}s"></i>`).join(''):''}
     </div>
     <button type="button" class="gem-pass-close" data-close aria-label="Close daily gem reward">✕</button>
     <div class="gem-pass-dialog-inner">
       <span class="gem-eyebrow">${purchased?'The tide has answered':auto ? 'Your daily blessing' : MONTHLY_GEM_PASS.shortName}</span>
       <h2 id="gem-pass-dialog-title">${escape(MONTHLY_GEM_PASS.name)}</h2>
       <div class="gem-pass-crest-wrap">
+        <div class="gem-pass-burst-layer" id="gem-pass-burst-layer" aria-hidden="true"></div>
         ${monthlyPassArtwork('daily_popup')}
         <div class="gem-pass-reward-pill ${status.claimedToday ? 'is-claimed' : ''}" id="gem-pass-reward-pill">
           <span class="gem-pass-reward-amount">${gemBadgeSvg('emp-gem-ico')} +${purchased?status.instantGems:status.dailyGems}</span>
@@ -91,7 +92,7 @@ export function openGemPassPopup(shop, { auto = false, purchased = false } = {})
         </div>
       </div>
 
-      <p class="gem-pass-status-copy" id="gem-pass-status-copy">
+      <p class="gem-pass-status-copy" id="gem-pass-status-copy" role="status">
         ${purchased?`${status.instantGems} Starlight Gems have arrived in your treasury. Your blessing is active for ${status.remainingDays} days. Visit each day to collect your next ${status.dailyGems} Gems.`:status.canClaimToday
           ? 'Your celestial tide has risen for today. Claim your daily Starlight Gems below.'
           : status.active
@@ -198,12 +199,13 @@ export function openGemPassPopup(shop, { auto = false, purchased = false } = {})
         const burst = dialog.querySelector('#gem-pass-burst-layer');
 
         if (res?.granted) {
+          /* Play only after the wallet confirms delivery. */
           const gained = res.rewards?.gems || res.gemsAwarded || MONTHLY_GEM_PASS.dailyGems;
           soundManager.playUpgrade();
           dialog.classList.add('is-celebrating');
           if (burst && !reducedMotion) {
-            burst.innerHTML = `<div class="gem-pass-float-gain">+${gained} ${gemBadgeSvg('emp-gem-ico')}</div>`
-              + Array.from({ length: 16 }, (_, i) => `<span class="gem-pass-spark" style="--i:${i}">✧</span>`).join('');
+            burst.innerHTML = `<i class="blessing-pulse"></i><div class="gem-pass-float-gain">+${gained} ${gemBadgeSvg('emp-gem-ico')}</div>`
+              + Array.from({ length: 18 }, (_, i) => `<span class="gem-pass-spark" style="--i:${i};--reach:${72+i%4*14}px">${i%3?"✦":gemBadgeSvg("emp-gem-ico")}</span>`).join('');
           }
           if (rewardPill) {
             rewardPill.classList.add('is-claimed');
@@ -213,10 +215,11 @@ export function openGemPassPopup(shop, { auto = false, purchased = false } = {})
           if (statusCopy) {
             statusCopy.textContent = `You received +${gained} Starlight Gems! Return tomorrow after 00:00 UTC for your next daily blessing.`;
           }
-        } else if (res?.duplicate && updated.canClaimToday) {
+        } else if (updated.canClaimToday) {
           if (statusCopy) {
-            statusCopy.textContent = `Previous daily blessing synced. Today’s +${updated.dailyGems} Gems are still ready to claim!`;
+            statusCopy.textContent = res?.duplicate ? `Previous daily blessing synced. Today’s +${updated.dailyGems} Gems are still ready to claim!` : 'Your gems are still available. Please try again.';
           }
+          settled = false;
           claimBtn.disabled = false;
           claimBtn.textContent = `Claim +${updated.dailyGems} Starlight Gems`;
           return;
@@ -226,6 +229,12 @@ export function openGemPassPopup(shop, { auto = false, purchased = false } = {})
 
         if (earnedEl) earnedEl.innerHTML = `${gemBadgeSvg('emp-gem-ico')} ${count(updated.totalGemsEarned)}`;
         if (remEl) remEl.textContent = `${updated.remainingDays} ${updated.remainingDays === 1 ? 'day' : 'days'}`;
+        if(updated.claimedToday){
+          const completed = dialog.querySelector('.gem-pass-meter-meta span');
+          if(completed) completed.textContent = `${count(updated.totalClaimedDays)} daily ${updated.totalClaimedDays===1?'claim':'claims'} completed`;
+          const fill=dialog.querySelector('.gem-pass-meter-fill');
+          if(fill)fill.style.width=Math.min(100,Math.max(4,(MONTHLY_GEM_PASS.durationDays-updated.remainingDays+1)*100/MONTHLY_GEM_PASS.durationDays))+'%';
+        }
         tickCountdown();
 
         claimBtn.disabled = false;

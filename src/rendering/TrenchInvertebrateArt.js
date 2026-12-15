@@ -31,6 +31,7 @@ export function drawSalpChain(c,t=0){
  }c.restore();return true;
 }
 export function drawTrenchTardigrade(c,t=0){
+ t*=.79;
  const pulse=t?Math.sin(t*1.2)*.022:0;
  const legs=tardigradeLegs(t),ink='#2b475d';
  c.save();
@@ -105,22 +106,23 @@ export function drawTrenchTardigrade(c,t=0){
   // Telescopic rim fold + protruding tubular mouth ring
   line(c,p=>{p.moveTo(22.4,-6.8);p.quadraticCurveTo(25.2,-1.5,23.2,5.6);},'#27445966',1.05);
   line(c,p=>{p.moveTo(23.5,-6.2);p.quadraticCurveTo(26.1,-1.5,24.1,5.2);},'#f2fbffaa',.7);
-  oval(c,27.4,.8,2.3,2.7,linear(c,25,-3,30,4,'#e5f4f9','#91b4c7'),'#52768c',.6);
-  oval(c,27.9,.8,1.05,1.5,'#304d62','#d1e7f1a6',.45);
-  for(let j=0;j<6;j++){
-   const ang=j*TAU/6;
-   line(c,p=>{p.moveTo(28.5+Math.cos(ang)*1.7,.3+Math.sin(ang)*2.2);p.lineTo(28.5+Math.cos(ang)*2.9,.3+Math.sin(ang)*3.5);},'#f0f9ffaa',.45);
+  // Paired pigment cups sit behind a telescoping buccal cone.
+  oval(c,20.9,-4.4,1.25,1.45,'#18334a','#eefaffbb',.45);
+  oval(c,20.55,-4.88,.42,.45,'white');
+  oval(c,25,-4.7,.85,1.03,'#213b50');
+  oval(c,24.8,-5,.25,.28,'white');
+  const extension=.48*Math.sin(t*1.6);
+  for(let i=0;i<3;i++){
+   oval(c,25.7+i*(1.5+extension*.4),1.4,2.9-i*.37,4.65-i*.5,
+    linear(c,26,-3,29,6,'#e8f7fd','#7497aa'),'#506e85',.45);
   }
-
-  // Cute expressive tardigrade eye, far-eye hint & warm pearlescent blush
-  oval(c,20.2,-3.2,2.1,1.15,'rgba(244,164,198,0.34)');
-  oval(c,20.8,-5.4,1.8,2.0,'#263c55','#eefaff88',.45);
-  oval(c,20.25,-6,.62,.68,'#ffffff');
-  oval(c,21.35,-4.8,.32,.35,'#bfefff');
-  line(c,p=>{p.moveTo(19,-7.8);p.quadraticCurveTo(20.9,-8.7,22.5,-7.6);},'#2b475d99',.65);
-  // Subtle peek of far eye for endearing 3/4 depth
-  oval(c,24.6,-5.2,.8,1.0,'#263c55');
-  oval(c,24.4,-5.55,.3,.34,'#f4fcff');
+  const x=29.3+extension;
+  oval(c,x,1.4,1.67,2.84,'#324b60','#d4eaf5',.55);
+  for(let i=0;i<10;i++){
+   const a=i*TAU/10;
+   oval(c,x+Math.cos(a)*1.46,1.4+Math.sin(a)*2.45,.38,.48,'#f9f5dd');
+  }
+  oval(c,x,1.4,.8,1.34,'#11283e');
  }finally{c.restore();}
  return true;
 }

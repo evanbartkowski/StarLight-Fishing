@@ -687,18 +687,23 @@ export function drawVesselHull(ctx, vessel = 0, bW = 140, bH = 40, time = 0, ski
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
-      drawSailCloth(ctx, s.mx - 8, s.mx + s.wSail + s.sway, s.hTop + 6, -26, time,pal.skinEffect);
+        // Keep the billowing sail as the clip. Canvas save/restore does not
+        // preserve the current path once cloth embroidery starts drawing.
+        ctx.save();
+        ctx.clip();
+        drawSailCloth(ctx, s.mx - 8, s.mx + s.wSail + s.sway, s.hTop + 6, -26, time,pal.skinEffect);
 
-        ctx.strokeStyle = '#fde047';
-        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = '#ffe1a0';
+        ctx.lineWidth = 1.25;
         const bCount = v < 2 ? 3 : 5;
         for (let b = 0; b < bCount; b++) {
-          const by = s.hTop + 20 + b * 17;
+          const by = s.hTop + 6 + (-32 - s.hTop) * (b + 1) / (bCount + 1);
           ctx.beginPath();
-          ctx.moveTo(s.mx - 7, by);
-          ctx.lineTo(s.mx + s.wSail * 0.88 + s.sway * 0.6, by - 4);
+          ctx.moveTo(s.mx - 9, by);
+          ctx.quadraticCurveTo(s.mx + s.wSail * .38, by + 1.4, s.mx + s.wSail + s.sway, by - 4);
           ctx.stroke();
         }
+        ctx.restore();
       }
 
       const swayL = Math.sin(time * 2.5) * 2.5;

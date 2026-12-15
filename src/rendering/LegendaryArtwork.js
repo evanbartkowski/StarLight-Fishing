@@ -1,3 +1,4 @@
+import { phantomWake, phantomMantle, epochDevourer } from './DeepMythicArt.js';
 import { drawGodTierFish, drawCelestialLeviathan } from './CelestialArtwork.js';
 import { drawEventHorizonOracle } from './EventHorizonOracleArtwork.js';
 import { drawMermaid } from './MermaidArtwork.js';
@@ -196,7 +197,7 @@ function drawRoyalRay(ctx, time, opts) {
   // Translucent veil streamers / wing filigree ribs
   ctx.strokeStyle = opts.runeCol;
   ctx.lineWidth = 1.3;
-  for (const s of [-1, 1]) {
+  if(!opts.phantom) for (const s of [-1, 1]) {
     ctx.beginPath();
     ctx.moveTo(10, s * 3);
     ctx.quadraticCurveTo(-2, s * (16 - wave * 0.4 * s), -12, s * (23 - wave * 0.3 * s));
@@ -306,6 +307,7 @@ function drawMythicKirin(ctx, time, pCol, sCol, fCol, glow) {
 
 export function drawLegendaryOrGodTier(ctx, species, primary, secondary, finColor, time = 0, appearance = null) {
   if (!hasLegendaryArtwork(species)) return false;
+  if(species.id==='eldritch_epoch_devourer')return epochDevourer(ctx,time);
   if(species.id==='realm_3_deep_1')return drawQuasarSquid(ctx,time);
   if(species.id==='realm_5_deep_1')return drawMoonveilManta(ctx,time);
   if (species.shape === 'mermaid') return drawMermaid(ctx, species, time, appearance);
@@ -364,12 +366,13 @@ export function drawLegendaryOrGodTier(ctx, species, primary, secondary, finColo
       }
 
       case 'blacklight_phantom_ray':
+        phantomWake(ctx,time);
         drawRoyalRay(ctx, time, {
-          primary: '#1e1b4b', wingEdge: '#a855f7', core: '#22d3ee', rim: '#c084fc',
+          phantom:true, primary: '#1e1b4b', wingEdge: '#a855f7', core: '#22d3ee', rim: '#c084fc',
           tailCol: '#22d3ee', glowCol: '#f0abfc', runeCol: '#38bdf8', eyeCol: '#67e8f9',
           hasCrown: false, hasMoonHalo: false,
         });
-        // UV glowing skeletal wing tracery
+        phantomMantle(ctx,time);
         star(ctx, 4, 0, 4.2, '#22d3ee');
         return true;
 
@@ -901,12 +904,9 @@ export function drawLegendaryOrGodTier(ctx, species, primary, secondary, finColo
         if (archetype === 'lev_celestial_cloud') {
           ctx.fillStyle = '#e8edff88'; ctx.strokeStyle = '#e3d7f5'; ctx.lineWidth = .6;
           for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.ellipse(-20 + i * 10, -8, 8, 4 + Math.sin(time + i), -.25, 0, TAU); ctx.fill(); ctx.stroke(); }
-        } else if (archetype === 'lev_eternity_serpent' || species.id === 'eldritch_epoch_devourer') {
+        } else if (archetype === 'lev_eternity_serpent') {
           halo(ctx, -13, 0, 15, 14, '#b7c6ef88', 0, .8);
           for (let i = 0; i < 8; i++) { const a = i * TAU / 8; star(ctx, -13 + Math.cos(a) * 15, Math.sin(a) * 14, 1.2, '#dce8fb'); }
-          if (species.id === 'eldritch_epoch_devourer') {
-            for (let i = 0; i < 3; i++) { ctx.strokeStyle = '#a5a8d6'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-20 + i * 10, 2); ctx.bezierCurveTo(-10 + i * 5, 18, -25 + i * 8, 18 + wave * 2, -21 + i * 9, 25); ctx.stroke(); eye(ctx, -10 + i * 10, 0, 1.3, '#c9f1d6'); }
-          }
         } else if (species.id === 'abyssal_biolum_hydra') {
           for (const side of [-1, 1]) {
             ctx.strokeStyle = pCol; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(10, side * 18, 27, side * 13); ctx.stroke();

@@ -1,3 +1,4 @@
+import { AquariumMigration } from './AquariumMigration.js';
 import { aquariumDaylight, paintAquariumDaylight } from './AquariumDaylight.js';
 import { fishBehavior, fishBehaviorProfile, fishSwimBounds } from './SanctuaryFishBehavior.js';
 import { SanctuarySkyFrame, aquariumTankRect } from './SanctuarySkyFrame.js';
@@ -50,6 +51,7 @@ export class SanctuaryScene {
     this.labels = [];
     this.awakenings = new Map();
     this.water = new SanctuaryWater();
+    this.migration = new AquariumMigration();
     this.skyFrame = new SanctuarySkyFrame();
     this.uiInsets = null;
     this._displayTier = Math.max(1, Number(source?.state?.tier) || 1);
@@ -349,6 +351,7 @@ export class SanctuaryScene {
     const safeT = Number.isFinite(t) ? t : performance.now() / 1000;
     this.reduced = this.motion.matches || !!globalThis.__starlightSettings?.reducedMotion;
 
+    this.migration.update(safeDt,this.reduced);
     // Smoothly animate tank expansion when the captain upgrades tiers.
     const goalTier = this.targetTier();
     if (!Number.isFinite(this._displayTier)) this._displayTier = goalTier;
@@ -629,6 +632,7 @@ export class SanctuaryScene {
         c.fillRect(0, 0, tank.w, tank.h);
       }
       this.water.drawCurrent(c, tank.w, tank.h, t, night, this.reduced);
+      if (!this.reduced) this.migration.draw(c,tank.w,tank.h);
       this.water.drawLife(c, tank.w, tank.h, t, this.reduced);
 
       const placements = this.draft || this.state.placements || [];

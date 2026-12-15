@@ -64,6 +64,18 @@ try {
   await page.waitForFunction(() => layoutGame.uiManager.sanctuaryPage?.scene);
   assert.equal(await page.evaluate(() => layoutGame.uiManager.sanctuaryPage.state.musicId), 'blue_depths');
   assert.equal(await page.evaluate(() => layoutGame.uiManager.sanctuaryPage.state.ownedMusic.length), 8);
+  assert.equal(await page.evaluate(()=>window.aquariumTestSound.musicVolume),.23);
+  assert.equal(await page.evaluate(()=>window.aquariumTestSound.isMuted),false);
+  await page.waitForFunction(()=>!document.getElementById('realm-cloud-transition'));
+  await page.evaluate(()=>document.activeElement.blur());
+  await page.keyboard.press('f');
+  await page.waitForFunction(()=>document.fullscreenElement?.id==='aquarium-page');
+  await page.keyboard.press('f');
+  await page.waitForFunction(()=>!document.fullscreenElement);
+  await page.locator('[data-panel="music"]').click();
+  await page.locator('#aq-music-mute').click();
+  await page.evaluate(()=>layoutGame.save.load());
+  assert.deepEqual(await page.evaluate(()=>layoutGame.save.data.settings.aquariumAudio),{volume:.23,muted:true});
   assert.deepEqual(errors, []);
   console.log('PASS aquarium music: eight decoded tracks, purchases, free replay, saved choice, mute/volume, isolated realm audio and ocean resume');
 } finally { await browser.close(); }

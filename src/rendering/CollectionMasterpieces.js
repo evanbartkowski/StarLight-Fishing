@@ -1,3 +1,4 @@
+import {phoenixWing} from './CelestialLandmarks.js';
 // Authored vector scenes share no raster downloads. Geometry is built once per card.
 export const MASTERPIECE_COLLECTIONS = new Set(['ember-overture','lotus-court','winter-court','heavens-embrace','keepers-lantern']);
 const star=(x,y,r,color)=>`<path d="M${x} ${y-r}Q${x+r*.16} ${y-r*.16} ${x+r} ${y}Q${x+r*.16} ${y+r*.16} ${x} ${y+r}Q${x-r*.16} ${y+r*.16} ${x-r} ${y}Q${x-r*.16} ${y-r*.16} ${x} ${y-r}" fill="${color}"/>`;
@@ -8,7 +9,7 @@ export function masterpieceIllustration(c,key,{backdrop=false}={}) {
  const [a,b,gold,deep,water]=c.colors;
  let scene='',weather='';
  if(c.id==='ember-overture'){
-  const wing=side=>`<g transform="translate(602 146) scale(${side} 1)"><path d="M0 22Q33-63 174-94Q147-14 57 52Q32 68 0 22Z" fill="url(#${key}-fire)" stroke="#ffc877" stroke-width="1.2"/>${Array.from({length:12},(_,i)=>{const ex=171-i*10,ey=-94+i*10;return `<path d="M${7+i*.7} ${25+i*1.4}Q${84+i*3} ${-62+i*4} ${ex} ${ey}Q${ex-10} ${ey+39} ${32+i*1.8} ${43+i*1.7}Z" fill="${i%3===0?'#ffe4a9':i%3===1?'#dc6640':'#8d334a'}" fill-opacity=".75" stroke="#ffca83" stroke-width=".65"/><path d="M16 29Q87 ${-29+i*4} ${ex-5} ${ey+8}" fill="none" stroke="#ffecb7" stroke-opacity=".5" stroke-width=".45"/>`;}).join('')}</g>`;
+  const wing=side=>phoenixWing(side,key);
   scene=`<g class="masterpiece-halo" fill="none" stroke="#e5a362"><circle cx="603" cy="139" r="107" stroke-opacity=".35"/><circle cx="603" cy="139" r="117" stroke-dasharray="1 9" stroke-opacity=".5"/><path d="M483 193Q603 270 723 193M490 76Q602 11 715 76" stroke-opacity=".4"/></g>${wing(-1)}${wing(1)}<g transform="translate(602 146)">${[-1,0,1].map((s,i)=>`<path d="M${s*7} 30Q${s*64+20} 100 ${s*59-10} ${117+i*8}Q${s*20} 91 ${s*3} 37Z" fill="url(#${key}-fire)" stroke="#efb56f" stroke-width=".8"/>`).join('')}<path d="M0 44Q-21 12-11-15Q-7-33 5-39Q17-43 21-32L34-27L20-22Q14-2 15 14Q18 34 0 44Z" fill="url(#${key}-gold)" stroke="#fff0bc"/><path d="M-6-24Q-22-49-12-61Q-7-45 2-41M3-36Q4-58 14-64Q11-45 13-36" fill="#ffca7c" stroke="#f4b568"/><circle cx="15" cy="-32" r="2" fill="#3e2035"/>${star(1,5,7,'#fff0c3')}<path d="M-5 31Q-7 49-22 53M6 32Q11 50 24 48" fill="none" stroke="#ffe2a0"/></g>`;
   weather=Array.from({length:18},(_,i)=>`<path class="masterpiece-ember" style="--delay:-${i*.61}s" d="M${390+i*24} ${220-(i%5)*32}q-5-11 2-18q2 9 7 14q-3 7-9 4Z" fill="${i%2?'#f7be78':'#fa7659'}" opacity=".6"/>`).join('');
  }else if(c.id==='lotus-court'){
@@ -69,8 +70,9 @@ export function drawEmberPhoenix(ctx,x,y,r,t,colors) {
  for(const side of [-1,1]){
   ctx.save();ctx.scale(side,1);ctx.rotate(Math.sin(t*.65)*.045);
   for(let i=0;i<7;i++){
-   const ex=33-i*3,ey=-23+i*4;ctx.fillStyle=i%3?enamel:light;ctx.strokeStyle=gold;ctx.lineWidth=.55;
-   ctx.beginPath();ctx.moveTo(1,8);ctx.quadraticCurveTo(14,-15,ex,ey);ctx.quadraticCurveTo(ex-2,ey+12,4,15);ctx.closePath();ctx.fill();ctx.stroke();
+   const ex=37-i*2.8-i*i*.23,ey=-29+i*5.7;ctx.fillStyle=i%3?enamel:light;ctx.strokeStyle=gold;ctx.lineWidth=.55;
+   ctx.beginPath();ctx.moveTo(1,8);ctx.bezierCurveTo(10,-13+i*3,ex-10,ey+10,ex,ey);ctx.quadraticCurveTo(ex-3,ey+13,4,15);ctx.closePath();ctx.fill();ctx.stroke();
+   ctx.beginPath();ctx.moveTo(5,9);ctx.quadraticCurveTo(14,-10+i*3,ex-3,ey+5);ctx.strokeStyle=light;ctx.lineWidth=.42;ctx.stroke();
   }ctx.restore();
   ctx.strokeStyle=light;ctx.lineWidth=.7;ctx.beginPath();ctx.moveTo(side*2,13);ctx.bezierCurveTo(side*18,24,side*17+Math.sin(t*.6)*2,32,side*7,39);ctx.stroke();
  }
