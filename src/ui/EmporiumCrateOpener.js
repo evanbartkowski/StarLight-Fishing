@@ -127,6 +127,7 @@ function runBurstCanvas(canvas, tier) {
 
     ctx.restore();
     if (alive) schedule();
+    else document.removeEventListener('visibilitychange', onVisibility);
   };
 
   schedule();
@@ -250,7 +251,7 @@ export async function runEmporiumCrateOpening(shop, crateId) {
 
 export function showEmporiumCrateRevealDialog(shop, crate, outcome) {
   if (typeof document === 'undefined') return null;
-  document.getElementById('emp-crate-opener-dialog')?.remove();
+  document.getElementById('emp-crate-opener-dialog')?.dispatchEvent(new Event('cancel',{cancelable:true}));
 
   const previous = document.activeElement;
   const fx = TIER_FX[outcome.tier] || TIER_FX.common;
@@ -258,6 +259,8 @@ export function showEmporiumCrateRevealDialog(shop, crate, outcome) {
 
   const dialog = document.createElement('dialog');
   dialog.id = 'emp-crate-opener-dialog';
+  dialog.dataset.crateTheme = crate.theme;
+  dialog.style.setProperty('--charge-ms',fx.chargeMs+'ms');
   dialog.className = `emp-crate-dialog emp-opener-dialog tier-${outcome.tier}`;
   dialog.style.setProperty('--tier-color', outcome.tierColor || fx.colors[0]);
   dialog.setAttribute('aria-labelledby', 'emp-opener-title');
@@ -353,7 +356,7 @@ export function showEmporiumCrateRevealDialog(shop, crate, outcome) {
       soundManager.playButtonClick();
     }
 
-    stopBurst = runBurstCanvas(dialog.querySelector('#emp-opener-canvas'), outcome.tier);
+    if(!reducedMotion)stopBurst = runBurstCanvas(dialog.querySelector('#emp-opener-canvas'), outcome.tier);
     if (shop.ui?.activeModal === 'gem-shop') shop.render();
   };
 

@@ -3,13 +3,21 @@ import {chromium} from '@playwright/test';
 import {openExpandedAquarium} from './aquarium-expansion-fixture.mjs';
 const browser=await chromium.launch({channel:'msedge',headless:true});
 try{for(const width of [1280,390]){
- const p=await browser.newPage({viewport:{width,height:850}}),errors=[];p.on('pageerror',e=>errors.push(e.message));
+ const p=await browser.newPage({viewport:{width,height:850},hasTouch:width===390}),errors=[];p.on('pageerror',e=>errors.push(e.message));
  await p.addInitScript(()=>{window.aquariumTransitions=0;new MutationObserver(changes=>{for(const c of changes)for(const n of c.addedNodes)if(n.id==='realm-cloud-transition')window.aquariumTransitions++;}).observe(document,{childList:true,subtree:true});});
  await openExpandedAquarium(p);
  assert.ok(await p.evaluate(()=>window.aquariumTransitions)>=1,'every aquarium entry has bubbles');
  await p.waitForSelector('#realm-cloud-transition',{state:'detached'});
     await p.evaluate(()=>{const a=layoutGame.uiManager.sanctuaryPage,s=a.state;s.rewards=[{id:'test-gift',kind:'gem',amount:2,x:.55,y:.65}];a.save.data.aquarium.sanctuary=structuredClone(s);a.save.save();});
- await p.locator('#aquarium-canvas').click({position:{x:width*.55,y:850*.65}});
+ const canvas=p.locator('#aquarium-canvas'),position={x:width*.55,y:850*.65};
+ if(width===390){
+  await canvas.tap({position});
+  assert.ok(await p.evaluate(()=>layoutGame.uiManager.sanctuaryPage.scene.crystalPulse),'touch triggers crystal light');
+ }else{
+  await canvas.hover({position});
+  await p.waitForFunction(()=>layoutGame.uiManager.sanctuaryPage.scene.hoveredRewardId==='test-gift');
+  await canvas.click({position});
+ }
  await p.waitForFunction(()=>!layoutGame.save.data.aquarium.sanctuary.rewards.length);
  assert.equal(await p.locator('#aq-status').innerText(),'','collecting gifts does not open the large generic notification');
     assert.equal(await p.evaluate(()=>layoutGame.uiManager.sanctuaryPage.scene.labels.some(l=>l.text==='+2 Gems')),true);

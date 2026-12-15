@@ -95,21 +95,40 @@ export function gemArtwork(theme='moon',kind='bundle') {
   return `<svg viewBox="0 0 240 150" aria-hidden="true" class="gem-art"><defs><radialGradient id="g${artId}"><stop stop-color="${b}" stop-opacity=".38"/><stop offset="1" stop-color="${b}" stop-opacity="0"/></radialGradient><linearGradient id="f${artId}" x2="1" y2="1"><stop stop-color="${a}"/><stop offset=".5" stop-color="${b}"/><stop offset="1" stop-color="${a}"/></linearGradient></defs><ellipse cx="120" cy="81" rx="104" ry="68" fill="url(#g${artId})"/>${dots}<g class="gem-art-orbit" fill="none" stroke="${c}" stroke-width=".75" opacity=".48"><g class="gem-art-ring-a"><ellipse cx="120" cy="77" rx="69" ry="37" transform="rotate(-23 120 77)"/><circle cx="182" cy="52" r="2.6" fill="${c}" stroke="none"/><circle cx="58" cy="102" r="1.9" fill="${a}" stroke="none"/></g><g class="gem-art-ring-b"><ellipse cx="120" cy="77" rx="54" ry="56" stroke-dasharray="3 6"/><circle cx="120" cy="21" r="2.2" fill="${a}" stroke="none"/><circle cx="120" cy="133" r="1.8" fill="${c}" stroke="none"/></g><path d="M32 121Q120 103 208 121M58 131Q120 121 181 131" opacity=".5"/></g><g class="gem-art-crystal">${emblem||`<path d="M120 23L151 53L143 99L120 119L97 99L89 53Z" fill="url(#f${artId})" stroke="${a}"/><path d="M120 23L108 58L120 119L132 58ZM89 53L108 58L97 99M151 53L132 58L143 99M108 58H132" fill="none" stroke="${a}" stroke-opacity=".6"/><path d="M120 23L108 58L89 53Z" fill="#fff" opacity=".4"/>`}</g><g class="gem-art-stars"><path class="gem-art-star-a" d="M174 31Q175 39 183 40Q175 41 174 49Q173 41 165 40Q173 39 174 31Z" fill="${c}"/><circle class="gem-art-star-b" cx="58" cy="90" r="3" fill="${c}"/><path class="gem-art-star-b" d="M117 134H123M120 131V137" stroke="${c}"/><path class="gem-art-star-a" d="M62 34l1.5 4.2 4.2 1.5-4.2 1.5L62 45.4l-1.5-4.2-4.2-1.5 4.2-1.5z" fill="${a}" opacity=".85"/></g></svg>`;
 }
 
+// Reuse decoded art through layer and tab switches, bounding retained surfaces.
+const backdrops=new Map();
+function previewBackdrop(id){
+  if(!id)return null;
+  if(!backdrops.has(id)){
+    const image=new Image();
+    image.src=`data:image/svg+xml;charset=utf-8,${encodeURIComponent(collectionIllustration(id,{backdrop:true}))}`;
+    backdrops.set(id,image);
+    if(backdrops.size>6)backdrops.delete(backdrops.keys().next().value);
+  }
+  return backdrops.get(id);
+}
+
 export function startShopScene(canvas, ids, { vessel=0, hullStyle='standard', collectionId=null, preview=null, appearance=null, maxFps=60 }={}) {
   const ctx=canvas.getContext('2d');if(!ctx)return()=>{};
   const motionPreference=matchMedia('(prefers-reduced-motion: reduce)');let reduced=motionPreference.matches,frame=0,stopped=false,start=performance.now();
   let visible=true,lastPaint=-Infinity;
-  const scheduleDraw=()=>{if(!stopped&&!frame&&!reduced&&visible&&!document.hidden&&canvas.isConnected)frame=requestAnimationFrame(draw);};
-  const visibility=typeof IntersectionObserver==='undefined'?null:new IntersectionObserver(entries=>{const was=visible;visible=entries[0]?.isIntersecting===true;if(visible&&!was&&!stopped){if(reduced)draw(start);else scheduleDraw();}});visibility?.observe(canvas);
-  const onDocVisibility=()=>{if(document.hidden){cancelAnimationFrame(frame);frame=0;}else if(!stopped&&visible){if(reduced)draw(start);else scheduleDraw();}};
+  const scheduleDraw=()=>{if(!stopped&&!frame&&!reduced&&!preview?.paused&&visible&&!document.hidden&&canvas.isConnected)frame=requestAnimationFrame(draw);};
+  const visibility=typeof IntersectionObserver==='undefined'?null:new IntersectionObserver(entries=>{const was=visible;visible=entries[0]?.isIntersecting===true;if(visible&&!was&&!stopped){if(reduced||preview?.paused)repaint();else scheduleDraw();}});visibility?.observe(canvas);
+  const onDocVisibility=()=>{if(document.hidden){cancelAnimationFrame(frame);frame=0;}else if(!stopped&&visible){if(reduced||preview?.paused)repaint();else scheduleDraw();}};
   document.addEventListener('visibilitychange',onDocVisibility);
-  const resize=typeof ResizeObserver!=='undefined'?new ResizeObserver(()=>{if(reduced&&!stopped&&visible)draw(start);}):null;resize?.observe(canvas);
+  const resize=typeof ResizeObserver!=='undefined'?new ResizeObserver(()=>{if((reduced||preview?.paused)&&!stopped&&visible)repaint();}):null;resize?.observe(canvas);
   const motionChange=event=>{reduced=event.matches;cancelAnimationFrame(frame);frame=0;if(!stopped)draw(performance.now());};motionPreference.addEventListener('change',motionChange);
   const objects=ids.map(style).filter(Boolean), palette=objects[0]?.colors||['#acdce9','#a693cb','#e4c88f'];
   const collection=ids.length ? collectionId||objects.find(o=>o.collectionId)?.collectionId : null;
-  const image=new Image();let ready=false;
-  if(collection){image.onload=()=>{ready=true;if(reduced&&!stopped)draw(start);};image.src=`data:image/svg+xml;charset=utf-8,${encodeURIComponent(collectionIllustration(collection,{backdrop:true}))}`;}
-  const displayFish=Array.from({length:4},(_,i)=>specimen({speciesId:FISH_SPECIES[i*3].id,instanceId:`preview-fish-${i}`},0,0));
+  const image=previewBackdrop(collection);
+  const repaint=()=>{
+    cancelAnimationFrame(frame);
+    lastPaint=-Infinity;
+    draw(performance.now());
+  };
+  if(image&&!image.complete)image.addEventListener('load',repaint,{once:true});
+  const mode=preview?.mode||'voyage';
+  const displayFish=Array.from({length:mode==='aquarium'?4:mode==='catch'?1:0},(_,i)=>specimen({speciesId:FISH_SPECIES[i*3].id,instanceId:`preview-fish-${i}`},0,0));
   function draw(timestamp){
     frame=0;
     if(stopped||!canvas.isConnected)return;
@@ -121,8 +140,7 @@ export function startShopScene(canvas, ids, { vessel=0, hullStyle='standard', co
     const t=reduced?0:preview?.paused?(preview.frozenTime||0):(timestamp-start)/1000-(preview?.pausedDuration||0);
     const daytime=preview?.night===false;
     const bg=ctx.createLinearGradient(0,0,w,h);bg.addColorStop(0,daytime?'#7298b8':'#071527');bg.addColorStop(.55,daytime?'#b9c3cf':'#10172e');bg.addColorStop(1,daytime?'#667e9e':'#091d2b');ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
-    if(ready){ctx.save();ctx.globalAlpha=daytime?.3:1;ctx.drawImage(image,0,0,w,h);ctx.restore();drawMasterpieceAtmosphere(ctx,collection,w,h,t);}else{glow(ctx,w*.55,h*.37,w*.46,palette[1]);glow(ctx,w*.2,h*.3,w*.3,palette[0]);}
-    const mode=preview?.mode||'voyage';
+    if(image?.naturalWidth){ctx.save();ctx.globalAlpha=daytime?.3:1;ctx.drawImage(image,0,0,w,h);ctx.restore();drawMasterpieceAtmosphere(ctx,collection,w,h,t);}else{glow(ctx,w*.55,h*.37,w*.46,palette[1]);glow(ctx,w*.2,h*.3,w*.3,palette[0]);}
     const skyEffect=ids.find(id=>style(id)?.slot==='sky');if(skyEffect)drawCosmeticSky(ctx,skyEffect,w,h*.72,t,preview?.night!==false);
     if(['catch','treasure','transition'].includes(mode)){if(mode==='catch'&&displayFish[0]){const f=displayFish[0];f.x=w/2;f.y=h*.64+Math.sin(t*.7)*3;f.scale=Math.min(w/160,h/120);f.render(ctx,0);}const id=ids.find(id=>style(id)?.slot===mode);if(mode==='transition'){if(id)drawCosmeticPortal(ctx,id,w,h,reduced?.5:(t%3)/3);}else if(id)drawCosmeticMoment(ctx,id,mode,w/2,h*.62,Math.min(w*.2,h*.32),reduced?.42:(t%2.8)/2.8);scheduleDraw();return;}
     if(mode==='companion'){const familiar=ids.find(id=>style(id)?.slot==='familiar');if(familiar)drawEmporiumCompanion(ctx,familiar,w*.5,h*.54,Math.min(h*.82,w*.62),t);const pet=ids.find(id=>style(id)?.slot==='companion');if(pet){if(!drawSignatureCompanion(ctx,pet,w*.5,h*.58,Math.min(h*.7,w*.48),t)){
@@ -151,7 +169,7 @@ export function startShopScene(canvas, ids, { vessel=0, hullStyle='standard', co
     const water=ids.find(id=>style(id)?.slot==='water');if(water)drawCollectionWater(ctx,water,layout.halfWidth,t);
     ctx.save();ctx.translate(0,36);ctx.scale(1,-.42);ctx.globalAlpha=.17;boat();ctx.restore();boat();
     ctx.restore();
-    const familiar=ids.find(id=>style(id)?.slot==='familiar');if(familiar)drawEmporiumCompanion(ctx,familiar,w*.17,horizon-(['astral-monarch-familiar','goblin-arcanist-familiar','jormungandr-serpent-familiar'].includes(familiar)?38:2),Math.min(w*.29,familiar==='jormungandr-serpent-familiar'?128:80),t);
+    const familiar=ids.find(id=>style(id)?.slot==='familiar');if(familiar)drawEmporiumCompanion(ctx,familiar,w*.17,horizon-(['astral-monarch-familiar','goblin-arcanist-familiar'].includes(familiar)?38:2),Math.min(w*.29,familiar==='jormungandr-serpent-familiar'?128:80),t,2);
     const pet=!familiar&&ids.find(id=>style(id)?.slot==='companion');
     if(pet){ctx.save();ctx.translate(w*.23,horizon+23+Math.sin(t*.6)*3);ctx.scale(.85,.85);if(!drawSignatureCompanion(ctx,pet,0,0,74,t))drawMarinePet(ctx,'dolphin',t,`premium:${pet}`);drawCompanionRegalia(ctx,pet,0,-8,19,t);ctx.restore();}
     const hook=ids.find(id=>style(id)?.slot==='hook'),effect=ids.find(id=>style(id)?.slot==='fishing');
@@ -159,5 +177,7 @@ export function startShopScene(canvas, ids, { vessel=0, hullStyle='standard', co
     if(hook||effect||line){ctx.save();ctx.translate(w*.79,h*.58+Math.sin(t*.7)*3);ctx.scale(1.7,1.7);ctx.strokeStyle=style(line)?.colors[0]||'#d5e6ee88';ctx.lineWidth=.9;ctx.beginPath();ctx.moveTo(0,-h*.26);ctx.lineTo(0,-3);ctx.stroke();if(line)drawLineParticles(ctx,line,{x:0,y:-h*.26},{x:0,y:-h*.13},{x:0,y:-3},t);if(effect)drawFishingEffect(ctx,effect,0,0,t);if(hook)drawPremiumHook(ctx,hook,t);else{ctx.strokeStyle=palette[0];ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,16);ctx.arc(-7,16,7,0,Math.PI);ctx.stroke();}ctx.restore();}
     scheduleDraw();
   }
-  draw(start);return()=>{stopped=true;cancelAnimationFrame(frame);frame=0;image.onload=null;document.removeEventListener('visibilitychange',onDocVisibility);visibility?.disconnect();resize?.disconnect();motionPreference.removeEventListener('change',motionChange);};
+  draw(start);const stop=()=>{stopped=true;cancelAnimationFrame(frame);frame=0;image?.removeEventListener('load',repaint);document.removeEventListener('visibilitychange',onDocVisibility);visibility?.disconnect();resize?.disconnect();motionPreference.removeEventListener('change',motionChange);};
+  stop.repaint=repaint;
+  return stop;
 }

@@ -331,3 +331,8 @@ test('CavernSystem and CoralReefSystem honor blessing depth & cooldown overrides
   assert.ok(cavernHits >= 15, `expected high cavern frequency with chronos_prism, got ${cavernHits}/25`);
   assert.ok(reefHits >= 15, `expected high coral reef frequency with chronos_prism, got ${reefHits}/25`);
 });
+
+test('ten starter blessings and five spaced progression unlocks',()=>{
+ assert.equal(TEMPORARY_BLESSINGS.filter(b=>b.reqLevel===1).length,10);
+ assert.deepEqual(TEMPORARY_BLESSINGS.filter(b=>b.reqLevel>1).map(b=>b.reqLevel),[7,18,31,42,50]);
+});

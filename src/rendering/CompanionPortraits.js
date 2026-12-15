@@ -84,8 +84,8 @@ function hound(c,side,t){
   paint(c,'M-12 -5Q-12 -14 0 -14Q12 -14 12 -4L15 1L10 2L9 10L3 15L-4 15L-10 8L-10 3L-14 2Z',
     wash(c,-9,-10,8,6,'#573045',mane,'#100c18'),ink,.72);
   if(king){
-    paint(c,'M-10 -11L-13 -21L-5 -16L0 -28L5 -16L13 -21L10 -11L0 -8Z',wash(c,-10,0,10,0,'#995133',gold,'#9f482d'),gold,.48);
-    paint(c,'M0 -23L3 -15L0 -11L-3 -15Z','#b6252d',ivory,.4);
+    paint(c,'M-9 -9Q-6 -14 -12 -18L-4 -15Q-3 -19 -6 -22Q2 -20 4 -14L10 -17L7 -10L1 -6L-2 -11Z',wash(c,0,-22,0,-8,edge,mane,'#241221'));
+    paint(c,'M-5 -16Q-2 -15 0 -10L2 -14L1 -8',null,fire,.65);
   }else if(side<0){
     paint(c,'M-8 -14L-3 -21L1 -16L7 -22L6 -11L-4 -6Z','#35234b',edge,.72);
   }else{

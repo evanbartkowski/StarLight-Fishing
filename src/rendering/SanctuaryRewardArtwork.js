@@ -7,10 +7,10 @@ const sparkle=(c,x,y,r,col='#fffdf2')=>shape(c,q=>{
 export function drawSanctuaryReward(c,reward,t=0,hovered=false){
  const kind=reward.kind,color=({common:'#94a3b8',uncommon:'#22c55e',rare:'#38bdf8',epic:'#a855f7',legendary:'#eab308',mythic:'#c4b5fd',god_tier:'#f0abfc'})[reward.rarity]||(kind==='gem'?'#8fe8ff':kind==='pearl'?'#e9e3f4':'#f5d999');c.save();
  try{const pulse=t?Math.sin(t*2.6):0;
-  const hoverBoost=hovered?1.16:1;
-  const haloR=kind==='gem'?(40+pulse*3.5)*(hovered?1.2:1):32;
+  const focus=Number(hovered),hoverBoost=1+.14*focus;
+  const haloR=kind==='gem'?(40+pulse*3.5)*(1+.2*focus):32;
   const halo=c.createRadialGradient(0,-1,3,0,-1,haloR);
-  halo.addColorStop(0,kind==='gem'?(hovered?'#ffffffcc':'#e6fbff99'):color+'55');
+  halo.addColorStop(0,kind==='gem'?('rgba(236,251,255,'+(.6+.2*focus)+')'):color+'55');
   halo.addColorStop(.45,kind==='gem'?'#b7e9ff58':color+'40');
   halo.addColorStop(1,color+'00');
   c.fillStyle=halo;c.fillRect(-haloR,-haloR,haloR*2,haloR*2);
@@ -18,8 +18,8 @@ export function drawSanctuaryReward(c,reward,t=0,hovered=false){
    // Soft rotating pastel starlight rays behind cute collectible Gems
    c.save();c.globalCompositeOperation='screen';
    for(let i=0;i<6;i++){
-    const a=i*TAU/6+t*.36,len=(25+Math.sin(t*2.2+i)*4.5)*(hovered?1.18:1);
-    c.globalAlpha=(hovered?.34:.22)+.12*Math.sin(t*2+i);
+    const a=i*TAU/6+t*.36,len=(25+Math.sin(t*2.2+i)*4.5)*(1+.18*focus);
+    c.globalAlpha=(.22+.12*focus)+.12*Math.sin(t*2+i);
     line(c,q=>{q.moveTo(0,-1);q.lineTo(Math.cos(a)*len,-1+Math.sin(a)*len);},i%2?'#f5d0fe':'#bae6fd',2.1);
    }
    c.restore();
@@ -30,7 +30,7 @@ export function drawSanctuaryReward(c,reward,t=0,hovered=false){
    // Subtle hover selection shimmer ring so pickup affordance feels crisp and joyful
    if(hovered){
     c.save();
-    c.strokeStyle='#fff7d6cc';c.lineWidth=1.5;
+    c.globalAlpha=focus; c.strokeStyle='#fff7d694';c.lineWidth=1;
     c.beginPath();c.arc(0,-1,23+Math.sin(t*5)*1.4,0,TAU);c.stroke();
     c.restore();
    }
@@ -57,6 +57,19 @@ export function drawSanctuaryReward(c,reward,t=0,hovered=false){
    line(c,q=>{q.moveTo(-13.5,-7.6);q.lineTo(13.5,-7.6);q.moveTo(-6.8,-4.8);q.lineTo(0,15.6);q.moveTo(6.8,-4.8);q.lineTo(0,15.6);},'#ffffffb8',1.05);
    oval(c,-6.2,-11.2,3.4,1.65,'#ffffffeb');
    oval(c,5.4,-10.2,1.6,1.0,'#fdf4ffd9');
+   if(focus){
+    c.save();
+    c.globalAlpha=focus;
+    const edge=[[-16,-7],[-11,-15],[0,-18],[11,-15],[16,-7],[0,17]];
+    poly(c,edge,null,'#ceffff',1.1);
+    c.clip();
+    const x=t?Math.sin(t*2.4)*19:0;
+    const flash=c.createLinearGradient(x-9,-4,x+8,2);
+    ['#edbfff00','#a5fffc66','#fffdebdd','#ffcaec66','#bbdeff00'].forEach((col,i)=>flash.addColorStop(i/4,col));
+    c.fillStyle=flash;c.fillRect(-18,-20,36,40);
+    c.restore();
+    drawCrystalSparks(c,t,focus);
+   }
    // Cute twinkling 4-point star sparkles dancing across & around the gem
    const sparks=[
     {x:-15,y:-15,r:4.8,ph:0,col:'#fffdf2'},
@@ -71,7 +84,7 @@ export function drawSanctuaryReward(c,reward,t=0,hovered=false){
     const dx=t?Math.sin(t*1.6+sp.ph)*1.4:0;
     const dy=t?Math.cos(t*1.4+sp.ph)*1.4:0;
     c.save();
-    c.globalAlpha=Math.min(1,tw*(hovered?1.15:0.95));
+    c.globalAlpha=Math.min(1,tw*(.95+.2*focus));
     sparkle(c,sp.x+dx,sp.y+dy,sp.r*(.65+.45*tw),sp.col);
     c.restore();
    }
@@ -89,4 +102,13 @@ export function drawSanctuaryReward(c,reward,t=0,hovered=false){
    }
   }
  }finally{c.restore();}
+}
+
+export function drawCrystalSparks(c,t,strength,spread=0){
+ c.save();c.globalAlpha*=strength;
+ for(let i=0;i<8;i++){
+  const a=i*TAU/8+t*.25,r=25+spread+3*Math.sin(t*3+i);
+  sparkle(c,r*Math.cos(a),r*Math.sin(a),2.6+1.5*Math.sin(4*t+i),i%2?'#c0ffff':'#fff6d3');
+ }
+ c.restore();
 }

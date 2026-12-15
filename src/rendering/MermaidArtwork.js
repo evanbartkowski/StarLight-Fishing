@@ -36,7 +36,7 @@ function shell(c,x,y,r,shade,tilt){
 function portrait(c,d,hair,t){
   c.save();c.translate(107,16);c.rotate(-.285+.045*Math.sin(t*.88));
   const skin=wash(c,-6,-4,5,5,'#e59e97',d.skin,'#fff0de');
-  paint(c,'M-9 -4C-8 -12 4 -13 6 -6Q7 -4 6 -1L7.6 1L6.8 1.7Q7.4 3 6.9 3.3Q7.4 7 5 8Q-1 9 -6 3L-10 0Z',skin,'#a86169',.25);
+  paint(c,'M-9 -4C-8 -12 4 -13 6 -6Q7 -4 6 -1L7.6 1L6.8 1.7Q7.4 3 6.9 3.3C6.4 4.4 7.3 6 5.4 6.85C3.45 7.65 -1 6.6 -6 2.6L-10 0Z',skin,'#a86169',.25);
   oval(c,-1.6,1.5,2.35,1.05,'#ed768849');
   paint(c,'M4 -1L5.4 .7L4.2 .9M3.6 4.9Q5 5.4 5.9 4.4',null,'#cc7773',.22);
   paint(c,'M2.2 3.6Q4 2.7 4.5 3L6.7 2.9Q5.2 5 2.2 3.6Z','#c35466');

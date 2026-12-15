@@ -4172,6 +4172,11 @@ export class UIManager {
           const fish = new Fish(species, 0, 0);
           fish.isShiny=false; fish.crown=null; fish.direction=1; fish.facingScale=1;
           fish.wiggleTimer=.8;
+          if (species.isMythic) {
+            fish.options.cardPortrait=canvas.classList.contains('silhouette');
+            fish.auraTime=.8;
+            canvas.parentElement.style.setProperty('--mythic-light',species.secondaryColor);
+          }
           const ctx=canvas.getContext('2d');
           if (!ctx) return;
           // Measure actual painted extents, including asymmetric fins and long trailing tails.

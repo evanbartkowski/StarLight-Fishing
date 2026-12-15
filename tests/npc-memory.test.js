@@ -47,3 +47,19 @@ test('the quiet-night clock is saved with its consequence rather than reverting 
  assert.equal(s.data.worldTime,500);assert.equal(isQuietTide(s),true);
  const nights=s.data.npcMemories.nights;director.update(0);assert.equal(s.data.npcMemories.nights,nights);
 });
+
+test('accepting a sounding or survey in the popup keeps the current sea intact',()=>{
+ const s=fresh();
+ let choose,refreshes=0,closed=0;
+ const world={populateWorld(){refreshes++;}};
+ const ui={showNPCModal(n,select){choose=id=>select(n.options.find(o=>o.id===id));},showToast(){},closeModal(){closed++;}};
+ const director=new NPCSystem(s,null,ui,{world});
+ for(const [who,action] of [['wayward_cartographer','trade_fossil_notes'],['tide_researcher','research_advice']]){
+  director.triggerEncounter(NPC_DEFINITIONS.find(n=>n.id===who));
+  choose(action);
+ }
+ assert.equal(closed,2);
+ assert.ok(s.data.npcMemories.alden.mark && s.data.npcMemories.nell.tip);
+ assert.ok(s.hasActiveBuff('cartographerMark'));
+ assert.equal(refreshes,0);
+});

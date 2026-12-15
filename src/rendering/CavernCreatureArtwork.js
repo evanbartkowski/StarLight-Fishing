@@ -242,6 +242,17 @@ export function drawCavernFish(c, s, time = 0, item = {}) {
 
     if (shape === 'mythic_geode' || shape === 'mythic_oracle') {
       for (let i = 0; i < 7; i++) {
+        if (shape === 'mythic_geode') {
+          const phase = t * 1.6 - i * .5;
+          const x = 41 + 2 * Math.sin(phase), y = -5 + i * 3 + 3 * Math.sin(phase - .9);
+          c.beginPath();
+          c.moveTo(6, 4);
+          c.quadraticCurveTo(24, 7 + i * 3 + 5 * Math.sin(phase), x, y);
+          c.quadraticCurveTo(24, 12 + i * 3 + 5 * Math.sin(phase), 6, 7);
+          c.fillStyle = i % 2 ? light : edge;
+          c.fill();
+          continue;
+        }
         line(c, i % 2 ? light : edge, 2.1, () => {
           c.moveTo(6, 5);
           c.quadraticCurveTo(22, 8 + i * 2.6 + Math.sin(t + i) * 5, 35, -3 + i * 2.6);

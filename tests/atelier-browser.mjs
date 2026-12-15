@@ -15,7 +15,8 @@ try{
    uiManager.minimapUI.openChartNavigation();
   });
   await page.waitForTimeout(450);
-  assert.equal(await page.locator('[data-chart-emblem]').count(),4);
+  assert.equal(await page.locator('[data-chart-emblem]').count(),7);
+  assert.equal(await page.locator('[data-chart-emblem=\"7\"]').evaluate(el=>el.getAnimations({subtree:true}).length),0);
   await page.locator('svg:has([data-chart-emblem])').first().screenshot({path:'output/playwright/atelier/chart'+width+'.png'});
   await page.evaluate(()=>{
    const {uiManager,save}=window.layoutGame;

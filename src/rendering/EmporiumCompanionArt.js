@@ -1,7 +1,8 @@
 import {EMPORIUM_COMPANION_BY_ID} from '../../functions/shared/EmporiumCompanions.js';
 import {drawGoblin,drawKerberos,drawMonarch} from './CompanionPortraits.js';
-import {shape,oval,line,linear,TAU} from './CreatureInk.js';
+import {shape,oval,line,linear,TAU,paint,wash} from './CreatureInk.js';
 
+const aquatic=pet=>['serpent','dreadlord','leviathan'].includes(pet.form);
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 function radial(c,x,y,r,stops){
  const rr=Math.max(0.1,r),g=c.createRadialGradient(x,y,0,x,y,rr);
@@ -20,202 +21,153 @@ function glowHalo(c,x,y,r,inner,mid,outer='transparent'){
 }
 
 function drawSerpent(c,pet,t){
- const[light,shade,gold,dark,accent]=pet.colors;
- glowHalo(c,0,-2,47,`${accent}38`,`${shade}1c`,'#00000000');
- // Rotating cosmic Ouroboros rings & orbital runes
- c.save();c.translate(0,-1);c.rotate(-.22+Math.sin(t*.4)*.04);c.scale(1,.36);
- line(c,p=>p.ellipse(0,0,43,43,0,0,TAU),`${gold}cc`,1.15);
- line(c,p=>p.ellipse(0,0,37,37,0,0,TAU),`${accent}77`,.7);
- for(let i=0;i<6;i++){
-  const a=t*.35+i*TAU/6;
-  star(c,Math.cos(a)*43,Math.sin(a)*43,2.5,i%2?light:gold);
- }
+ const [light,shade,gold,dark,accent]=pet.colors;
+ const spine=u=>[u*70-40,6+10*Math.sin(u*10-t*2.2)*(1-u*.45)-22*u**6];
+ const [tx,ty]=spine(0);
+ c.save();c.translate(tx,ty);c.rotate(.3*Math.sin(t*2.2));
+ paint(c,'M4 0Q-10 -4 -5 -19L3 -9L6 -15L8 1Z',wash(c,0,-18,0,1,light,shade,dark),gold);
  c.restore();
-
- // Trace the spine tail-first. Each scale turns with its local tangent.
- const controls=[[-46,31],[-24,27],[6,32],[23,21],[12,10],[-13,11],[-33,1],[-27,-15],[-9,-18],[8,-9],[24,-17]];
- const spine=[];
- for(let i=0;i<controls.length-1;i++){
-  const a=controls[Math.max(0,i-1)],b=controls[i],d=controls[i+1],e=controls[Math.min(controls.length-1,i+2)];
-  for(let k=0;k<6;k++){
-   const u=k/6;
-   const axis=n=>b[n]+.5*u*(d[n]-a[n]+u*(2*a[n]-5*b[n]+4*d[n]-e[n]+u*(3*(b[n]-d[n])+e[n]-a[n])));
-   const v=(i+u)/10;
-   spine.push([axis(0),axis(1)+Math.sin(t*1.65+v*10)*4*(1-v),1+7*Math.sin(v*1.9)]);
-  }
- }
- const jade=linear(c,0,-7,0,7,light,shade);
- for(let i=0;i<spine.length-1;i++){
-  const [x,y,r]=spine[i],next=spine[i+1];
-  c.save();c.translate(x,y);c.rotate(Math.atan2(next[1]-y,next[0]-x));
-  if(i%3===0){
-   shape(c,p=>{p.moveTo(-3,-r*.5);p.quadraticCurveTo(-3,-r-3,-7,-r*1.62);p.lineTo(4,-r*.5);},shade,gold,.48);
-  }
-  oval(c,0,0,Math.max(3.7,r*.86),r,jade,dark,.48);
-  oval(c,0,r*.62,3.8,r*.28,'#f8e3a5');
-  if(i%3===0)oval(c,-r*.54,-r*.28,r*.29,r*.17,gold);
+ // Fit each overlapping scale plate to the tangent of the swimming spine.
+ const plate=wash(c,0,-8,0,8,light,'#34c2aa',shade,dark,'#448997',gold);
+ for(let i=0;i<=25;i++){
+  const u=i/25,[x,y]=spine(u),[a,b]=spine(u+.01),r=.25+.73*Math.sin(u*2.1);
+  c.save();c.translate(x,y);c.rotate(Math.atan2(b-y,a-x));c.scale(1,r);
+  if(i%2===0)paint(c,'M-3 -4L-8 -14Q-1 -12 3 -6Z',shade,gold,.6);
+  paint(c,'M5 -6Q1 -10 -4 -7L-7 -3L-5 4Q-2 9 5 7Z',plate,dark,.45);
+  paint(c,'M-4 -6L-6 -3L-3 0L-5 2L-2 5M0 -5L-2 -2L1 0',null,i%4?light:gold,.55);
+  if(i%4===0)star(c,-3,-3,1.5,gold);
   c.restore();
  }
- // Regal dragon-serpent head
- c.save();c.translate(27,-17);c.rotate(Math.sin(t*1.6)*.06-.06);
- // Swept celestial antlers/horns & whisker barbels
- line(c,p=>{p.moveTo(-4,-5);p.bezierCurveTo(-15,-16,-24,-19,-30,-11);p.moveTo(-16,-14);p.lineTo(-20,-22);},gold,1.75);
- shape(c,p=>{
-  p.moveTo(-8,-6);p.bezierCurveTo(0,-12,14,-10,20,-2);p.lineTo(14,2);p.lineTo(20,5);
-  p.quadraticCurveTo(8,10,-6,6);p.closePath();
- },linear(c,-8,-11,20,8,light,shade),dark,1);
- shape(c,p=>{p.moveTo(2,4);p.quadraticCurveTo(10,7,18,4);p.lineTo(9,8);p.closePath();},'#fef3c7');
- oval(c,16,-2,1.2,.7,dark);
- line(c,p=>{p.moveTo(-7,-1);p.lineTo(0,-6);p.lineTo(10,-6);p.moveTo(-6,2);p.lineTo(-1,-1);},gold,.82);
- shape(c,p=>{p.moveTo(10,2);p.lineTo(12,6);p.lineTo(14,2);},'#fffbde');
- // Crimson-gold eye glow + slit
- oval(c,5.5,-3.2,3.4,2.4,'#fef08a',dark,.6);
- line(c,p=>{p.moveTo(6,-5);p.lineTo(5.2,-1.4);},dark,1.15);
- // Whisker tendrils
- line(c,p=>{
-  p.moveTo(13,2);p.bezierCurveTo(10,12,2,18+Math.sin(t*2.4)*2,-8,14);
-  p.moveTo(15,0);p.bezierCurveTo(19,8,16,15,9,17+Math.cos(t*2.1)*2);
- },`${light}dd`,.85);
+ const [x,y]=spine(1);
+ c.save();c.translate(x-1,y);c.rotate(-.17+.09*Math.cos(2.2*t));
+ paint(c,'M-8 3L-22 -8L-14 -6L-23 -20Q-13 -15 -8 -16L-15 -25Q-7 -23 3 -12Z',wash(c,-9,-23,-6,0,gold,shade,dark),gold,.7);
+ paint(c,'M-9 -9Q-15 -11 -16 -15M-4 -8L-11 -19M-10 -3L-17 -6',null,light);
+ paint(c,'M-6 3Q0 12 14 7L17 1L2 -5Z',dark,gold);
+ paint(c,'M4 2L7 6L8 1L12 5L13 0M4 6L6 3L7 6','#fff7d3');
+ paint(c,'M-12 0Q-10 -16 0 -13L7 -8L16 -7L18 -2L15 1L5 0L0 4L-6 2L-11 6Z',wash(c,0,-13,0,6,light,shade,dark),light,.85);
+ paint(c,'M-5 -8Q0 -4 5 -7Q1 0 -5 -8',gold,dark,.7);
+ oval(c,1,-5.3,.65,1.6,dark);oval(c,14,-5,1.4,.8,dark);
+ paint(c,'M-9 -8L-15 -14L-3 -10L4 -8L-5 -8L-7 -4Z',gold);
+ paint(c,'M-4 -11Q-12 -17 -9 -28Q-6 -20 2 -14L0 -12Z',linear(c,-9,-28,0,-11,'#fffbd5','#be7a30'),gold);
+ glowHalo(c,3,-10,5,light,accent+'55');star(c,3,-10,2.4,'#fff');
+ for(const s of [-1,1])line(c,p=>{p.moveTo(13,-1);p.bezierCurveTo(22,10,0,11,-13,12+s*5+Math.sin(t*2)*4);},gold,.78);
  c.restore();
-
- // Drifting cosmic dust particles
- for(let i=0;i<7;i++){
-  const a=t*.55+i*2.1,px=Math.cos(a)*39,py=Math.sin(a*.9)*27;
-  oval(c,px,py,1.4+(i%2)*.7,1.4+(i%2)*.7,i%2?gold:accent);
- }
-}
-
-function drawDreadlord(c,pet,t){
- const[light,shade,gold,dark,accent]=pet.colors;
- glowHalo(c,0,2,46,`${light}34`,`${accent}1a`,'#00000000');
-
- for(let j=-2;j<=2;j++){
-  c.save();c.translate(j*8,10);c.rotate(j*.28);
-  line(c,p=>{p.moveTo(0,0);p.bezierCurveTo(-16,20,17,21,Math.sin(t*2+j)*10,36);},accent,1.6);
-  c.restore();
- }
- c.scale(1+.04*Math.sin(t*2),1-.04*Math.sin(t*2));
- // Swirling abyssal trench rune halo
- c.save();c.translate(0,-14);c.rotate(t*.25);
- line(c,p=>p.ellipse(0,0,27,27,0,0,TAU),`${light}55`,.85);
- for(let i=0;i<4;i++){const a=i*TAU/4;star(c,Math.cos(a)*27,Math.sin(a)*27,2.4,gold);}
- c.restore();
-
- // Back row undulating kraken tentacles (3 sinuous tapering whips)
- for(const[baseX,spread,phase]of[[-14,-1.2,0],[0,0,1.6],[14,1.2,3.1]]){
-  const w1=Math.sin(t*2.4+phase)*6,w2=Math.cos(t*2.4+phase)*8;
-  shape(c,p=>{
-   p.moveTo(baseX-3,4);
-   p.bezierCurveTo(baseX+spread*12+w1,20,baseX+spread*22+w2,32,baseX+spread*25+w1,42);
-   p.bezierCurveTo(baseX+spread*18+w2,30,baseX+spread*8+w1,18,baseX+3,4);
-   p.closePath();
-  },linear(c,baseX,4,baseX+spread*20,42,shade,dark),dark,.85);
- }
-
- // Sculpted striated cephalopod hood & lateral ear-fins
- for(const s of[-1,1]){
-  const flap=Math.sin(t*2.1)*4;
-  shape(c,p=>{
-   p.moveTo(s*11,-15);p.bezierCurveTo(s*27,-28+flap,s*34,-12+flap,s*15,-2);p.closePath();
-  },linear(c,s*11,-24,s*33,-2,light,shade),dark,.9);
-  line(c,p=>{p.moveTo(s*14,-11);p.quadraticCurveTo(s*23,-17+flap*.6,s*27,-12+flap*.8);},gold,.75);
- }
- shape(c,p=>{
-  p.moveTo(0,-38);
-  p.bezierCurveTo(18,-35,23,-11,14,7);
-  p.quadraticCurveTo(0,12,-14,7);
-  p.bezierCurveTo(-23,-11,-18,-35,0,-38);p.closePath();
- },linear(c,0,-38,0,11,shade,dark),dark,1.1);
- for(let i=-3;i<=3;i++){
-  const x=i*4;
-  line(c,p=>{p.moveTo(x,-23);p.quadraticCurveTo(x*1.4,-16,x,-5+Math.abs(i));},accent,.55);
-  for(let j=0;j<3;j++)oval(c,x,3+j*2-Math.abs(i)*.7,1-j*.22,.52,j===1?light:accent);
- }
- // Bioluminescent hood ribs
- const hoodPulse=.5+.45*Math.sin(t*2.8);
- c.save();c.globalAlpha=hoodPulse;
- line(c,p=>{
-  p.moveTo(0,-34);p.lineTo(0,-7);
-  p.moveTo(-9,-29);p.quadraticCurveTo(-13,-14,-7,-2);
-  p.moveTo(9,-29);p.quadraticCurveTo(13,-14,7,-2);
- },light,1.3);
- c.restore();
-
- // Sunken gold Abyssal Sovereign trident crown & third astral eye
- shape(c,p=>{
-  p.moveTo(-14,-18);p.lineTo(-17,-34);p.lineTo(-7,-25);p.lineTo(0,-42);p.lineTo(7,-25);p.lineTo(17,-34);p.lineTo(14,-18);p.closePath();
- },linear(c,0,-42,0,-18,gold,'#92400e'),dark,.9);
- oval(c,0,-21,3.3,4.2,accent,'#ffffff',.6);star(c,0,-21,2.2,'#ffffff');
-
- // Heavy armored brow & twin fierce glowing cyan eyes
- shape(c,p=>{p.moveTo(-13,-4);p.quadraticCurveTo(-7,-9,-2,-3);p.quadraticCurveTo(0,-1,2,-3);p.quadraticCurveTo(7,-9,13,-4);},dark);
- for(const s of[-1,1]){
-  oval(c,s*7,-3.5,3.2,2.1,light,dark,.7);
-  oval(c,s*7.2,-3.5,1.1,1.6,dark);
- }
-
- // 4 foreground articulated kraken tentacles with luminous suction discs
- for(const[idx,bx,dir]of[[0,-12,-1],[1,-4.5,-.38],[2,4.5,.38],[3,12,1]]){
-  const s1=Math.sin(t*2.8+idx*1.1)*6.5,s2=Math.cos(t*2.5+idx*1.3)*9;
-  const ex=bx+dir*26+s2,ey=43-Math.abs(dir)*5;
-  shape(c,p=>{
-   p.moveTo(bx-3.8,6);
-   p.bezierCurveTo(bx+dir*8+s1,20,ex-dir*6+s1*.5,33,ex,ey);
-   p.bezierCurveTo(ex-dir*2+s1*.5,31,bx+dir*11+s1,19,bx+3.4,6);p.closePath();
-  },linear(c,bx,6,ex,ey,shade,light),dark,.9);
-  for(let j=1;j<=3;j++){
-   const k=j/4,sx=bx+(ex-bx)*k+s1*.35,sy=6+(ey-6)*k;
-   oval(c,sx,sy,1.45,1.45,j===3?gold:light,dark,.45);
-  }
- }
-
- // Abyssal ink/luminescent spores
- for(let i=0;i<6;i++){
-  const ph=(t*.35+i/6)%1,px=Math.sin(i*1.8+t)*38,py=26-ph*58;
-  oval(c,px,py,1.3,1.3,i%2?accent:light);
- }
 }
 
 function drawLeviathan(c,pet,t){
- const [ice,sea,gold,deep,mint]=pet.colors;
- const dive=Math.sin(t*1.55),tail=Math.sin(t*2-1)*9;
- const flipper=(x,y,phase)=>{
-  c.save();c.translate(x,y);c.rotate(.5*Math.sin(t*2+phase));
-  shape(c,p=>{p.moveTo(4,0);p.quadraticCurveTo(3,14,-18,18);p.quadraticCurveTo(-9,11,-6,0);},linear(c,0,0,-9,18,sea,deep),mint,.7);
-  c.restore();
- };
- flipper(12,10,3);flipper(-10,10,4);
- // One continuous outline from the tip of the tail to the jaw.
- shape(c,p=>{
-  p.moveTo(-48,6+tail);p.bezierCurveTo(-32,19,-26,-5,-3,0);
-  p.bezierCurveTo(20,5,5,-29,26,-32+dive);
-  p.quadraticCurveTo(38,-33+dive,42,-25+dive);
-  p.quadraticCurveTo(44,-18,28,-22+dive);
-  p.bezierCurveTo(20,-19,31,12,8,18);
-  p.bezierCurveTo(-14,25,-38,13,-48,6+tail);
- },linear(c,0,-13,0,20,ice,sea),deep,1.2);
- line(c,p=>{p.moveTo(-31,12);p.bezierCurveTo(32,32,12,-14,25,-23);},ice,2);
- for(let i=0;i<10;i++){
-  const x=i*3.4-23,y=5+.02*x*x;
-  oval(c,x,y,1.15,.85,i%2?gold:mint);
+ const [light,shade,gold,dark,accent]=pet.colors;
+ const sway=Math.sin(t*1.5)*3,breath=Math.cos(t*1.5)*1.7;
+ const skin=wash(c,-5,-26,3,26,'#80dcd5','#297c86','#11384a',dark);
+ c.save();c.translate(-8,12);c.rotate(-.3*Math.sin(t*1.6));
+ paint(c,'M-12 1C-33 -13 -35 3 -42 -9Q-38 11 -11 10',skin,accent);
+ paint(c,'M3 0Q19 17 28 11Q26 5 8 -4',shade,dark);
+ c.restore();
+ for(let i=0;i<5;i++){
+  const x=-29+i*6,y=7-Math.sin(i*.82)*6;
+  shape(c,p=>{p.moveTo(x,y);p.quadraticCurveTo(x-1,y-11,x+9,y+1);},shade,accent,.55);
  }
- flipper(-12,12,.8);flipper(12,11,0);
- c.translate(0,dive);
- for(let i=0;i<5;i++)line(c,p=>{p.moveTo(25-i*1.8,-30+i*2);p.quadraticCurveTo(20-i*2,-37+i*2,12-i*2,-34+i*3+dive);},mint,1.35);
- oval(c,29,-27,3,Math.cos(t*2)>.992?.3:3,deep,gold,.7);
- oval(c,30,-28,.85,.85,'white');oval(c,39,-26,1,.6,deep);
- line(c,p=>{p.moveTo(33,-24);p.quadraticCurveTo(36,-22,41,-24);},deep,.65);
+ // One contour carries the back through the neck and into the breast.
+ shape(c,p=>{
+  p.moveTo(-34,15);p.bezierCurveTo(-26,-5,-8,-1,0,3);
+  p.bezierCurveTo(11,5,3,-30,23+sway,-32+breath);
+  p.lineTo(26+sway,-25+breath);p.bezierCurveTo(17,-20,29,15,9,24);
+  p.quadraticCurveTo(-17,33,-34,15);
+ },skin,light,.8);
+ shape(c,p=>{p.moveTo(25+sway,-27+breath);p.bezierCurveTo(14,-14,25,28,-17,25);p.bezierCurveTo(27,35,15,-18,29+sway,-26+breath);},wash(c,0,-20,0,27,gold,accent,shade));
+ for(let i=0;i<14;i++)oval(c,-25+i*2.7,9+3*Math.sin(i*.45),1.15,.85,i%3?accent:gold);
+ c.save();c.translate(2,15);c.rotate(.32*Math.sin(1.6*t));
+ paint(c,'M5 1Q-1 19 -26 22Q-18 8 -6 0',wash(c,-3,4,-15,20,shade,dark,accent),light,.6);
+ paint(c,'M0 4Q-7 14 -20 19M-5 4L-14 13',null,'#71d3c1a1',.6);c.restore();
+ c.save();c.translate(25+sway,-29+breath);c.rotate(-.07+.09*Math.sin(t));
+ paint(c,'M-6 -3Q-12 -4 -19 -14Q-19 -6 -13 -2L-20 -4Q-16 4 -6 3',wash(c,0,-14,0,3,gold,shade,dark),accent);
+ paint(c,'M-10 3C-9 -8 1 -10 7 -4L16 -2Q22 2 15 5Q9 9 1 6L-4 8',wash(c,0,-8,0,8,accent,shade,dark),light,.6);
+ paint(c,'M0 4Q9 7 18 3Q14 11 0 6',gold);
+ oval(c,14,0,1,.6,dark);
+ oval(c,1,-1,3.6,3.1,dark,gold,.6);oval(c,1.6,-1,1.7,2,accent);oval(c,2,-1,.65,1.6,dark);oval(c,.7,-2.3,.8,.8,'white');
+ paint(c,'M-8 0Q-5 -5 4 -5M-8 2L-4 4L-6 6',null,gold,.7);
+ glowHalo(c,6,-6,10,light,accent+'37');oval(c,6,-6,2,light,gold);star(c,6,-6,3.6,'white');c.restore();
 }
 
-export function drawEmporiumCompanion(c,id,x,y,size,t=0){
+function drawDreadlord(c,pet,t){
+ const [light,shade,gold,dark,accent]=pet.colors;
+ const flesh=wash(c,0,-15,0,36,'#673881',shade,'#402460','#ac64ac');
+ const bone=wash(c,-6,0,6,0,'#806055','#d7b886','#fff9d7','#ac805b');
+ for(const s of [-1,1]){
+  c.save();c.scale(s,1);
+  for(let i=0;i<4;i++){
+   const phase=t*1.48+i*1.8+s;
+   c.save();c.translate(6,4);c.rotate(-.45+i*.57+.1*Math.sin(phase));
+   const point=u=>[u*39+6*Math.sin(u*4),Math.sin(phase+u*4)*4*u+8*Math.sin(Math.PI*u*1.45)];
+   const upper=[],lower=[];
+   for(let j=0;j<=24;j++){
+    const u=j/24,[x,y]=point(u),[X,Y]=point(u+.01);
+    const r=(6*(1-u)+.4)/Math.hypot(X-x,Y-y);
+    upper.push([x+r*(Y-y),y-r*(X-x)]);
+    lower.push([x-r*(Y-y),y+r*(X-x)]);
+   }
+   const curl=Math.sin(phase)*4;
+   shape(c,p=>{
+    p.moveTo(...upper[0]);
+    for(const v of upper)p.lineTo(...v);
+    const [x,y]=upper[24];
+    p.bezierCurveTo(x+6,y-9,x-7,y-12+curl,x-4,y-5);
+    p.bezierCurveTo(x-9,y-13+curl,x+9,y-9,...lower[24]);
+    for(let j=23;j>=0;j--)p.lineTo(...lower[j]);
+   },wash(c,0,-8,0,13,accent,shade,'#67307e',dark),accent,.72);
+   line(c,p=>{p.moveTo(0,0);for(let j=1;j<22;j++)p.lineTo(...point(j/24));},'#e195d7',.6);
+   for(let j=5;j<=20;j+=3){
+    const [x,y]=lower[j];
+    oval(c,x,y,2-j*.07,1.8-j*.06,dark,j%2?accent:light,.58);
+   }
+   c.restore();
+  }
+  c.restore();
+ }
+ paint(c,'M0 -31Q23 -26 19 -9L24 -2L18 0L14 11L7 8L0 20L-7 8L-14 11L-18 0L-24 -2L-19 -9Q-23 -26 0 -31Z',wash(c,-20,-20,15,5,accent,shade,'#592d71',dark),accent,.8);
+ for(const s of [-1,1]){
+  c.save();c.scale(s,1);
+  glowHalo(c,10,-3,10,light,accent+'48');
+  paint(c,'M3 -4L17 -9Q13 4 5 0Z',light,dark,1);
+  oval(c,10,-3.5,.9,2.8,dark);
+  paint(c,'M2 -5L5 -12L6 -8L20 -14L14 -9Z',shade,accent);
+  paint(c,'M5 5Q16 10 10 24Q16 16 14 5L18 8L16 0',flesh,accent,.6);
+  paint(c,'M3 -18Q17 -16 25 -35Q24 -17 16 -14L18 -10L3 -14Z',bone,'#513344',.8);
+  for(let j=0;j<3;j++){
+   c.save();c.translate(5+j*4,-17-j);c.rotate(.24+j*.16);
+   paint(c,'M-2 2Q0 -5 -2 -11Q-5 -14 -1 -15Q1 -18 3 -14Q5 -11 1 -11Q1 -5 3 0Z',bone,'#5d3b46',.55);c.restore();
+  }
+  c.restore();
+ }
+ paint(c,'M-3 5L0 2L3 5L0 15Z',linear(c,-3,5,3,5,gold,dark),gold);
+ paint(c,'M-8 -20C-14 -33 -5 -39 0 -38C8 -38 12 -29 8 -20L5 -18L4 -14L-4 -14L-5 -18Z',bone,dark,.85);
+ paint(c,'M-7 -26L-1 -23Q-7 -18 -7 -26M7 -26L1 -23Q7 -18 7 -26M0 -21L2 -18L-2 -18Z',dark);
+ paint(c,'M-2 -14L-2 -17M0 -14L0 -17M2 -14L2 -17',null,shade,.55);
+ glowHalo(c,0,-32,8,accent,accent+'45');star(c,0,-32,4,light);
+}
+
+function wake(c,y,t){
+ c.save();c.translate(0,y);
+ const tint=radial(c,0,0,48,[[0,'#83f2ff52'],[.55,'#1d718b60'],[1,'#1d718b00']]);
+ shape(c,p=>{p.moveTo(-49,0);p.quadraticCurveTo(0,Math.sin(t)*3,49,0);p.quadraticCurveTo(39,44,0,47);p.quadraticCurveTo(-39,44,-49,0);},tint);
+ for(let i=0;i<5;i++){
+  const u=(t*.54+i*.2)%1;
+  c.globalAlpha=Math.sin(Math.PI*u)*.8;
+  line(c,p=>p.ellipse(Math.sin(i*8)*17,u*7,10+u*27,1+u*4,0,0.1,3.05),i%2?'#e1fffa':'#65dceb',1.25-u*.6);
+ }
+ c.restore();
+}
+
+export function drawEmporiumCompanion(c,id,x,y,size,t=0,surface=null,angle=0){
  const pet=EMPORIUM_COMPANION_BY_ID[id];if(!pet||!c)return false;
  c.save();c.translate(x,y);c.scale(size/100,size/100);c.lineCap='round';c.lineJoin='round';
+ c.rotate(angle);
  if(pet.form==='serpent')drawSerpent(c,pet,t);
  else if(pet.form==='monarch')drawMonarch(c,pet,t);
  else if(pet.form==='kerberos')drawKerberos(c,pet,t);
  else if(pet.form==='dreadlord')drawDreadlord(c,pet,t);
  else if(pet.form==='leviathan')drawLeviathan(c,pet,t);
  else drawGoblin(c,pet,t);
+ if(surface!==null && aquatic(pet)){c.rotate(-angle);wake(c,surface*100/size,t);}
  c.restore();return true;
 }
 
@@ -236,11 +188,11 @@ export function companionArtwork(id){return `<img class="emporium-pet-art" src="
 /** Exotic movement kinematics tailored per companion while staying safely onscreen across all hulls & screens. */
 export function emporiumCompanionPose(pet,time,boat,layout,width,surfaceY,reduced=false){
  const t=reduced?0:time,half=layout.halfWidth;
- const water=pet.form==='dreadlord'||pet.form==='leviathan';
- const edgeGuard=pet.form==='kerberos'?22:pet.form==='dreadlord'?2:48;
+ const water=aquatic(pet);
+ const edgeGuard=pet.form==='kerberos'?22:48;
  const right=width-boat.x-half,left=boat.x-half,side=right>=left?1:-1,room=Math.max(left,right)>=76;
- const baseX=room?boat.x+side*(half+(pet.form==="serpent"?74:48)):boat.x+side*Math.min(half*.65,width*.2);
- const size=pet.form==='serpent'?Math.min(128,width*.33):water?84:pet.form==='goblin'?82:92;
+ const baseX=(water||room)?boat.x+side*(half+(pet.form==="serpent"?74:48)):boat.x+side*Math.min(half*.65,width*.2);
+ const size=water?Math.min(pet.form==='serpent'?128:84,width*.33,Math.max(54,Math.max(left,right)-6)):pet.form==='goblin'?82:92;
  const minX=size/2+2,maxX=Math.max(minX,width-size/2-2);
  let swayX=0,bobY=0,angle=0;
 
@@ -271,7 +223,7 @@ export function emporiumCompanionPose(pet,time,boat,layout,width,surfaceY,reduce
  }
 
  const x=reduced?clamp(baseX,minX,maxX):clamp(baseX+swayX,minX,maxX);
- const baseY=water?(room?surfaceY-4:surfaceY+Math.max(50,boat.height+20)):surfaceY-(room?edgeGuard:96);
+ const baseY=water?surfaceY-3:surfaceY-(room?edgeGuard:96);
  const y=reduced?baseY:baseY+bobY;
- return {x,y,angle:reduced?0:angle,size,facing:-side};
+ return {x,y,angle:reduced?0:angle,size,facing:-side,...(water?{waterline:surfaceY-y}:{})};
 }

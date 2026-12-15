@@ -233,19 +233,36 @@ export function emporiumCrateSvg(theme = 'tidepool', id = '') {
         </linearGradient>
         ${crackBeamDef(uid, '#e0e7ff', '#38bdf8')}
       </defs>
-      <ellipse cx="90" cy="74" rx="82" ry="54" fill="url(#${uid}_glow)"/>
-      <ellipse cx="90" cy="74" rx="72" ry="23" transform="rotate(-14 90 74)" stroke="#a5b4fc" stroke-opacity=".62" stroke-width="1.6"/>
-      <ellipse cx="90" cy="74" rx="64" ry="18" transform="rotate(15 90 74)" stroke="#67e8f9" stroke-opacity=".46" stroke-width="1.1" stroke-dasharray="3 4"/>
-      <polygon points="90,20 140,48 134,110 90,124 46,110 40,48" fill="url(#${uid}_body)" stroke="url(#${uid}_silver)" stroke-width="2.2"/>
-      <polygon class="emp-crate-lid" points="90,20 140,48 90,64 40,48" fill="#4f46e5" opacity=".64"/>
-      <polygon points="90,64 140,48 134,110 90,124" fill="#1e1b4b" opacity=".52"/>
-      <path d="M90 64v60M40 48l50 16 50-16" stroke="#c7d2fe" stroke-opacity=".68" stroke-width="1.4"/>
-      <polygon points="90,48 106,68 90,90 74,68" fill="#e0e7ff" stroke="#38bdf8" stroke-width="1.5"/>
-      <polygon points="90,55 99,68 90,81 81,68" fill="#38bdf8" opacity=".85"/>
-      <circle cx="90" cy="68" r="3.4" fill="#ffffff" opacity=".88"/>
-      <path d="M32 34l2.5 6 6 2.5-6 2.5-2.5 6-2.5-6-6-2.5 6-2.5z" fill="#e0e7ff"/>
-      <path d="M148 34l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#67e8f9"/>
-      <circle cx="144" cy="96" r="2.2" fill="#a5b4fc"/>
+      <ellipse cx="90" cy="74" rx="87" ry="65" fill="url(#${uid}_glow)"/>
+      <g stroke="#adbcff" stroke-width=".8">
+        <circle cx="90" cy="68" r="55" stroke-dasharray="1 4"/>
+        <ellipse cx="90" cy="74" rx="83" ry="22" transform="rotate(-25 90 74)"/>
+        <ellipse cx="90" cy="74" rx="78" ry="29" transform="rotate(24 90 74)" stroke="#8eeeff"/>
+      </g>
+      <g class="astral-shards">
+        ${[[21,63],[151,29],[162,78],[29,101],[47,24],[134,109]].map(([x,y],i)=>`<g transform="translate(${x} ${y}) rotate(${i*41}) scale(${i%2?.65:1})"><path d="M0 -12L5 0L0 10L-5 0Z" fill="url(#${uid}_silver)" stroke="#defcff"/><path d="M0 -12L0 10L-5 0Z" fill="#9165e6"/></g>`).join('')}
+      </g>
+      <path d="M37 60L41 104L90 128L139 104L143 60Z" fill="url(#${uid}_body)" stroke="url(#${uid}_silver)" stroke-width="3"/>
+      <path d="M90 77V126L138 103L142 61Z" fill="#0d1437"/>
+      <g class="emp-crate-lid">
+       <path d="M35 59L46 35L90 18L134 35L145 59L90 83Z" fill="url(#${uid}_body)" stroke="#ffdfa2" stroke-width="2"/>
+       <path d="M46 35L90 55L134 35L90 18Z" fill="url(#${uid}_silver)"/>
+       <path d="M57 35L90 22L123 35L90 49Z" fill="#3c317e" stroke="#ebecff"/>
+       <path d="M37 55L90 77L143 55M49 39L90 58L131 39M64 46L56 63M116 46L124 63" stroke="#ffdfac" stroke-width="2"/>
+       <path d="M90 6L104 32L90 49L76 32Z" fill="url(#${uid}_silver)" stroke="#f3e8ff"/>
+       <path d="M90 6L96 32L90 49L83 32Z" fill="#63eaff"/><path d="M90 6L96 32L90 30L83 32Z" fill="white"/>
+      </g>
+      ${[1,-1].map(k=>`<g transform="translate(90 0) scale(${k} 1)">
+        <path d="M47 67L44 101L5 120M5 87L39 72L37 97L8 111Z" stroke="#c5b8fa" stroke-width="1.3"/>
+        <path d="M53 62L50 86L42 77L39 69ZM50 94L50 107L33 113L38 102Z" fill="url(#${uid}_silver)" stroke="#ffe5ae"/>
+        <path class="astral-seal" d="M1 82L54 58M18 104Q31 91 21 83Q32 82 29 94L34 91M28 82L32 78" stroke="#79f8ff" stroke-width="2"/>
+        <path d="M13 90L17 94L14 102L10 97Z" fill="#e4cfff"/>
+      </g>`).join('')}
+      <circle cx="90" cy="80" r="19" fill="url(#${uid}_body)" stroke="#eed2a1" stroke-width="2"/>
+      <circle cx="90" cy="80" r="15" stroke="#abbfff" stroke-dasharray="1 3"/>
+      <path class="astral-seal" d="M90 54L96 73L110 80L96 85L90 106L84 86L70 80L84 74Z" fill="url(#${uid}_silver)" stroke="#a8faff"/>
+      <path d="M90 66L97 80L90 94L83 80Z" fill="#4f62cb" stroke="#fff"/><path d="M90 67L90 93L84 80Z" fill="#80fcff"/>
+      <g class="astral-seal" fill="#fffce2">${[[13,39],[39,24],[167,56],[123,18],[90,79],[29,86],[149,95]].map(([x,y])=>`<path d="M${x} ${y}l2 5 5 2-5 2-2 5-2-5-5-2 5-2Z"/>`).join('')}</g>
       ${crateCrackOverlay(uid, '#e0e7ff', '#38bdf8')}
     </svg>`;
   }

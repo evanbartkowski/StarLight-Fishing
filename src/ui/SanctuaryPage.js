@@ -295,7 +295,9 @@ export class SanctuaryPage {
     else{const resident=this.scene.residentAt(p);if(resident){const norm=this.scene.toTankNorm(resident.x,resident.y);this.editor.selectedResident=resident.id;this.editor.selected=null;this.drag={kind:'resident',id:resident.id,start:p,before:this.editor.snapshot(),x:norm.x,y:norm.y};}}
     if(this.drag){canvas.setPointerCapture(e.pointerId);this.syncEditor();this.panel('edit',true);}return;
    }
-   if(!this.visitor){const reward=this.scene.rewardAt(p);if(reward){this.act({op:'collect',rewardId:reward.id},'A little gift from your fish.').then(r=>{if(r?.collected){this.scene.flash(p.x,p.y);soundManager.playCoin();}});return;}
+   if(!this.visitor){const reward=this.scene.rewardAt(p);if(reward){
+     if(reward.kind==='gem'&&!this.scene.reduced)this.scene.crystalPulse={x:reward.x,y:reward.y,start:performance.now()};
+     this.act({op:'collect',rewardId:reward.id},'A little gift from your fish.').then(r=>{if(r?.collected){this.scene.flash(p.x,p.y);soundManager.playCoin();}});return;}
     if(this.feeding){if(!this.controller.availableFood(this.selectedFood)){this.message('Your pantry is empty. Choose another food or buy more rations.');return;}const fishIds=this.scene.nearest(p,6).map(a=>a.id);if(!fishIds.length){this.message('Invite a fish before scattering food.');return;}const meal=this.controller.queueFeed(this.selectedFood,fishIds);this.scene.releaseFood(p.x,p.y,this.selectedFood);this.updateFeedIndicator();if(performance.now()-(this._lastScatterSound||0)>110){soundManager.playButtonClick();this._lastScatterSound=performance.now();}meal.catch(error=>this.message(error.message)).finally(()=>this.updateFeedIndicator());return;}}
    const resident=this.scene.residentAt(p);if(resident)this.inspect(resident.id);else{const d=this.scene.interact(p);if(d)this.message(d.name);}
   });

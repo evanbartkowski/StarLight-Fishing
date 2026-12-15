@@ -65,7 +65,15 @@ export class MysteryCompanion {
     this.shopPetButton.hidden=!safe||!pet;
     if(pet){const p=this.premiumPose(pet);this.life.petButton.hidden=true;this.life.place(this.shopPetButton,p,31);this.shopPetButton.setAttribute('aria-label',`${pet.name}: open Vessel Crew`);this.shopPetButton.title=pet.name;}
   }
-  premiumPose(pet){return emporiumCompanionPose(pet,this.time,this.world.boat,this.layout(),this.world.worldWidth||innerWidth,this.world.surfaceY,this.reduced);}
+  premiumPose(pet){
+    const w=this.world;
+    const p=emporiumCompanionPose(pet,this.time,w.boat,this.layout(),w.worldWidth||innerWidth,w.surfaceY,this.reduced);
+    if(p.waterline!==undefined){
+      const wave=w.getWaveHeight?.(p.x,w.waveTimer)||0;
+      p.y+=wave;
+    }
+    return p;
+  }
   layout() { return getVesselLayout(this.service.save.getUpgradeLevel('boatVessel') || 0, this.world.boat.width, this.world.boat.height, this.service.save.getBoatHull()); }
   boxPose() {
     const width = this.world.worldWidth || innerWidth, halfWidth = this.layout().halfWidth;
@@ -80,7 +88,7 @@ export class MysteryCompanion {
     const phase = this.service.phase, state = this.service.state;
     if (this.world.surfaceY - cameraY < -110 || this.world.surfaceY - cameraY > height + 100) return;
     const pet=equippedCompanion(this.service.save.data);
-    if(pet){const p=this.premiumPose(pet);this.pose={...p,facingScale:p.facing||1};this.poseId=pet.id;ctx.save();ctx.translate(p.x,p.y-cameraY);ctx.rotate(p.angle);if(pet.form==='leviathan'||pet.form==='serpent')ctx.scale(p.facing<0?-1:1,1);drawEmporiumCompanion(ctx,pet.id,0,0,p.size,this.reduced?0:this.time);ctx.restore();}
+    if(pet){const p=this.premiumPose(pet);this.pose={...p,facingScale:p.facing||1};this.poseId=pet.id;ctx.save();ctx.translate(p.x,p.y-cameraY);if(pet.form==='leviathan'||pet.form==='serpent')ctx.scale(p.facing<0?-1:1,1);drawEmporiumCompanion(ctx,pet.id,0,0,p.size,this.reduced?0:this.time,p.waterline,p.angle);ctx.restore();}
     if(phase==='locked')return;
     this.life.renderGift(ctx, cameraY);
     if (phase !== 'bonded' || !state?.revealed) {

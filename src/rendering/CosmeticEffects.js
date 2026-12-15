@@ -54,14 +54,16 @@ export function drawCosmeticSky(c,id,w,h,time=0,night=true){
      star(c,r*j*Math.cos(time/j),r*j*.28*Math.sin(time/j),3,e.colors[2]);
    }
    c.restore();
-   for(let i=0;i<4;i++){
-     const p=(time+i*3.1)%(6.4+i*.95);
-     if(p>1)continue;
-     const x=w*(.12+i*.21+p*.26),y=h*(.04+p*.47);
-     const trail=c.createLinearGradient(x-w*.1,y-h*.18,x,y);
-     trail.addColorStop(0,'#aceeff00');trail.addColorStop(1,'#fcffff');
-     c.save();c.globalAlpha=Math.sin(p*Math.PI);c.strokeStyle=trail;c.lineWidth=1.6;
-     c.beginPath();c.moveTo(x-w*.1,y-h*.18);c.lineTo(x,y);c.stroke();star(c,x,y,3,'#fff');c.restore();
+   for(let i=0;i<3;i++){
+     const u=((time+i*2.35+.35)%7.05)/1.45;
+     if(u>=1||time===0)continue;
+     const x=w*(.04+i*.13+u*.63),y=h*(.05+i*.09+u*.53);
+     const tailX=x-w*.21,tailY=y-h*.177;
+     const trail=c.createLinearGradient(tailX,tailY,x,y);
+     trail.addColorStop(0,'#9bbaff00');trail.addColorStop(.65,'#b9dcff9a');trail.addColorStop(1,'#fffde9');
+     c.save();c.globalAlpha=Math.sin(u*Math.PI);c.fillStyle=trail;
+     c.beginPath();c.moveTo(tailX,tailY);c.lineTo(x,y-1.6);c.lineTo(x,y+1.6);c.fill();
+     glow(c,x,y,10,e.colors[0]);star(c,x,y,3.5,'#fff');c.restore();
    }
  }else if(ember){
    for(let j=0;j<32;j++){

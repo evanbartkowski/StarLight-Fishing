@@ -47,7 +47,7 @@ test('CelestialEmporium removes standalone supporter tab, folds Supporter into S
   assert.ok(emporiumSrc.includes("if(shop.tab==='supporter')shop.tab='signature';"), 'Legacy supporter tab redirects cleanly to signature');
   assert.ok(emporiumSrc.includes('c.signature||c.supporter'), 'Supporter collection must render inside Signature Collections');
   assert.ok(emporiumSrc.includes('data-daily-gift-collapsed="true"'), 'Claimed daily gift must auto-collapse as <details>');
-  assert.ok(emporiumSrc.includes('monthlyPassHero(shop)'), 'Monthly Gem Pass hero must be featured');
+  assert.ok(emporiumSrc.includes('${monthlyPassHero(shop,catalog)}'), 'Monthly Gem Pass hero must be featured');
 
   const uiSrc = readFileSync(new URL('../src/ui/UIManager.js', import.meta.url), 'utf8');
   assert.ok(!uiSrc.includes("shop.className = 'crate-purchase-grid'"), 'Crate purchases must be moved out of Inventory');

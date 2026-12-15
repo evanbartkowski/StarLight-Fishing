@@ -1,3 +1,4 @@
+import {drawMythicRadiance} from '../rendering/MythicRadiance.js';
 import { drawMermaid } from '../rendering/MermaidArtwork.js';
 import {updateCreatureRadiance,drawCreatureWake,drawCreatureAccent,isAlbinoCreature} from '../rendering/CreatureRadiance.js';
 import {drawHollowFish} from '../rendering/HollowCreatureArtwork.js';
@@ -1082,6 +1083,11 @@ export class Fish {
     const drawY = posY - (Number.isFinite(cameraY) ? cameraY : 0);
     const s = this.species;
     if (!s) return;
+    const isMythicFish = Boolean(this.isMythic || s.isMythic);
+    if (isMythicFish && !this.disguised && !this.options.cardPortrait) {
+      drawMythicRadiance(ctx,s,posX,drawY,this.scale,globalThis.__starlightSettings?.reducedMotion ? 0 : this.auraTime,
+        !this.isAquarium && !this._inTank && !isHooked);
+    }
     if(s.cavernShape){
       const rawFace = Number.isFinite(this.facingScale) ? this.facingScale : (this.direction || 1);
       const safeFace = Math.abs(rawFace) < 0.08 ? (this.direction || 1) * 0.08 : rawFace;
@@ -1224,7 +1230,6 @@ export class Fish {
     const isRainbow = s.isRainbow;
     const isEpic = s.rarity === 'epic';
     const isRare = s.rarity === 'rare';
-    const isMythicFish = Boolean(this.isMythic || s.isMythic);
     const isGodFish = Boolean(this.isGodTier || s.isGodTier);
     const isLegendary = this.isLegendary || s.rarity === 'legendary' || this.rarity === 'legendary' || !!s.isLegendary || isMythicFish || isGodFish || !!s.isLeviathan;
     const isVoidFish = this.isVoidRealm || s.zone === 7 || this.zone === 7 || s.realmId === 7 || (s.id && s.id.startsWith('realm_7_'));
@@ -1305,91 +1310,7 @@ export class Fish {
           }
           ctx.restore();
         }
-      } else if (isMythicFish) {
-        const isGoldMythic = s.id === 'golden_coelacanth';
-        drawAura(ctx, t, isGoldMythic ? '#f59e0b' : '#c084fc', 72, isGoldMythic ? 0.78 : 0.80, isGoldMythic ? '#fef9c3' : '#e0f2fe');
-        ctx.save();
-        ctx.scale(1, 0.62);
-        const hueShift = (t * 24) % 360;
-        const mythGrad = ctx.createRadialGradient(0, 0, 3, 0, 0, 64);
-        if (isGoldMythic) {
-          mythGrad.addColorStop(0, 'rgba(255, 251, 235, 0.42)');
-          mythGrad.addColorStop(0.45, 'rgba(253, 224, 71, 0.26)');
-          mythGrad.addColorStop(0.78, 'rgba(245, 158, 11, 0.14)');
-          mythGrad.addColorStop(1, 'rgba(245, 158, 11, 0)');
-        } else {
-          mythGrad.addColorStop(0, 'rgba(236, 254, 255, 0.42)');
-          mythGrad.addColorStop(0.32, `hsla(${(192 + hueShift * 0.25) % 360}, 94%, 74%, 0.28)`);
-          mythGrad.addColorStop(0.66, `hsla(${(292 + hueShift * 0.25) % 360}, 88%, 68%, 0.20)`);
-          mythGrad.addColorStop(1, 'rgba(139, 92, 246, 0)');
-        }
-        ctx.fillStyle = mythGrad;
-        ctx.beginPath();
-        ctx.arc(0, 0, 64, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-
-        if (isGoldMythic && !isHooked && !this.isAquarium && !this._inTank) {
-          // Shimmering golden dust motes & trailing gilded particles (replacing the old blue dots)
-          ctx.save();
-          ctx.globalCompositeOperation = 'lighter';
-          for (let g = 0; g < 7; g++) {
-            const p = ((t * 0.42 + g * 0.143) % 1 + 1) % 1;
-            const gx = -12 - p * 44 + Math.sin(t * 2.1 + g * 1.9) * 5;
-            const gy = Math.sin(g * 1.4 + t * 1.5) * 18 - p * 6;
-            const alpha = Math.sin(p * Math.PI) * 0.85;
-            const r = 1.4 + (g % 3) * 0.65;
-            ctx.fillStyle = g % 2 === 0 ? `rgba(254, 249, 195, ${alpha})` : `rgba(251, 191, 36, ${alpha * 0.9})`;
-            ctx.beginPath();
-            ctx.arc(gx, gy, r, 0, Math.PI * 2);
-            ctx.fill();
-            if (!hideRainbow && g % 2 === 0) {
-              drawRainbowStarSparkle(ctx, gx, gy, 1.45, t * 0.9 + g, 45 + (g % 3) * 5, alpha * 0.9);
-            }
-          }
-          ctx.restore();
-        }
-
-        if (!hideRainbow && !this.isAquarium && !this._inTank) {
-          ctx.save();
-          ctx.globalCompositeOperation = 'lighter';
-          if (!isGoldMythic) {
-            // Ethereal astral veil rays for Mythic entities
-            for (let ray = 0; ray < 8; ray++) {
-              const ang = (ray * Math.PI) / 4 + t * 0.22;
-              const rayGrad = ctx.createLinearGradient(0, 0, Math.cos(ang) * 58, Math.sin(ang) * 36);
-              rayGrad.addColorStop(0, ray % 2 === 0 ? 'rgba(165, 243, 252, 0.34)' : 'rgba(244, 114, 182, 0.30)');
-              rayGrad.addColorStop(1, 'rgba(168, 85, 247, 0)');
-              ctx.strokeStyle = rayGrad;
-              ctx.lineWidth = ray % 2 === 0 ? 2.6 : 1.8;
-              ctx.beginPath();
-              ctx.moveTo(Math.cos(ang) * 18, Math.sin(ang) * 11);
-              ctx.lineTo(Math.cos(ang) * 58, Math.sin(ang) * 36);
-              ctx.stroke();
-            }
-          }
-          for (let ring = 0; ring < 2; ring++) {
-            ctx.save();
-            ctx.rotate(ring === 0 ? 0.22 : -0.24);
-            ctx.scale(1, 0.56);
-            ctx.strokeStyle = isGoldMythic
-              ? (ring === 0 ? 'rgba(253, 224, 71, 0.42)' : 'rgba(251, 191, 36, 0.32)')
-              : (ring === 0 ? 'rgba(103, 232, 249, 0.44)' : 'rgba(244, 114, 182, 0.38)');
-            ctx.lineWidth = 1.45;
-            ctx.beginPath();
-            ctx.arc(0, 0, isGoldMythic ? (ring === 0 ? 44 : 36) : (ring === 0 ? 54 : 43), 0, Math.PI * 2);
-            ctx.stroke();
-            ctx.restore();
-          }
-          for (let i = 0; i < 6; i++) {
-            const angle = i * (Math.PI / 3) + t * 0.28;
-            const px = Math.cos(angle) * (isGoldMythic ? 40 : 50);
-            const py = Math.sin(angle) * (isGoldMythic ? 23 : 28);
-            drawRainbowStarSparkle(ctx, px, py, i % 2 === 0 ? 2.2 : 1.6, t * 0.8 + i, isGoldMythic ? 44 + (i % 3) * 5 : 185 + i * 28, isGoldMythic ? 0.72 : 0.76);
-          }
-          ctx.restore();
-        }
-      } else {
+      } else if (!isMythicFish) {
         drawAura(ctx, t, '#e8bb60', 52, 0.68, '#fff0be');
       }
     }

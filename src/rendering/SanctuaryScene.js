@@ -5,7 +5,7 @@ import { SanctuarySkyFrame, aquariumTankRect } from './SanctuarySkyFrame.js';
 import { premiumLook } from './GemShopArt.js';
 import { drawCollectionAquarium } from './CollectionArtwork.js';
 import { sanctuaryVistaRevision, drawSanctuaryHabitatMotion } from './SanctuaryVistas.js';
-import { drawSanctuaryReward } from './SanctuaryRewardArtwork.js';
+import { drawCrystalSparks, drawSanctuaryReward } from './SanctuaryRewardArtwork.js';
 import { SanctuaryWater } from './SanctuaryWater.js';
 import { drawFoodMorsel } from './SanctuaryFoodArtwork.js';
 import { specimen } from '../ui/CatchCard.js';
@@ -745,6 +745,19 @@ export class SanctuaryScene {
         oval(c, x - 2, y - 11, 2.5, 3.5, nest.tier === 'godTier' ? '#f5d0fe' : '#fff8e8');
       }
 
+      const now=performance.now();
+      const blend=this.reduced?1:1-Math.exp(-Math.min(60,now-(this.focusTime??now))/100);
+      this.focusTime=now;
+      this.rewardFocus??=new WeakMap();
+      if(this.crystalPulse){
+        const {x,y,start}=this.crystalPulse,age=(now-start)/550;
+        if(age>=1)this.crystalPulse=null;
+        else{
+          c.save();c.translate(x*tank.w,y*tank.h);
+          drawCrystalSparks(c,t,1-age,age*26);
+          c.restore();
+        }
+      }
       for (const reward of this.state.rewards || []) {
         const x = reward.x * tank.w;
         const y = reward.y * tank.h + (this.reduced ? 0 : Math.sin(t * 1.5 + reward.x) * 3);
@@ -752,7 +765,11 @@ export class SanctuaryScene {
         c.translate(x, y);
         const size = Math.max(1.12, Math.min(1.6, w / Math.max(1, this.displayWidth) * 1.12));
         c.scale(size, size);
-        drawSanctuaryReward(c, reward, this.reduced ? 0 : t, Boolean(this.hoveredRewardId && this.hoveredRewardId === reward.id));
+        const old=this.rewardFocus.get(reward)||0;
+        const focus=old+(Number(this.hoveredRewardId===reward.id)-old)*blend;
+        if(focus>.001)this.rewardFocus.set(reward,focus);
+        else this.rewardFocus.delete(reward);
+        drawSanctuaryReward(c, reward, this.reduced ? 0 : t, focus>.001?focus:0);
         c.restore();
       }
 

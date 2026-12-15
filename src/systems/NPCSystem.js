@@ -456,7 +456,6 @@ export class NPCSystem {
     if (!option) return;
     try {
       const result = typeof option.action === 'function' ? option.action(this.saveSystem) : { success: true, message: 'Thank you, captain!' };
-      if (result?.success && ['research_advice','trade_fossil_notes'].includes(option.id)) this.context.world?.populateWorld?.(this.saveSystem);
       if (this.soundManager) {
         if (result?.success) this.soundManager.playQuestComplete();
         else this.soundManager.playButtonClick();
