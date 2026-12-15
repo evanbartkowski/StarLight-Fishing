@@ -407,7 +407,12 @@ test('journal opens every realm and renders the current realm roster', async () 
       let html = '';
       ui.openModal = (title, body) => { html = body; };
       ui.openJournalLogbook('journal', 'fieldlog');
-      assert.ok(html.includes(`${sea.name} Almanac`));
+      const name=sea.id===4?'Throne of Atlantis':sea.name;
+      assert.ok(html.includes(`${name} Almanac`));
+      assert.equal(html.split(`Life in the ${name} Cavernas`).length,2);
+      const ids=[...html.matchAll(/data-species="([^"]+)"/g)].map(m=>m[1]);
+      assert.equal(new Set(ids).size,ids.length);
+      assert.ok(ids.includes('cavern_mythic_'+sea.id));
       for (const realm of FANTASY_SEAS) assert.ok(html.includes(`data-zone="sea_${realm.id}"`));
     }
   } finally { globalThis.document = oldDocument; }

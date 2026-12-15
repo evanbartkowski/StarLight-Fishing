@@ -128,3 +128,9 @@ html[data-reduced-motion=true] #journal-tab-content .journal-discovered:after{an
 .trophy-room-container .achievement-group h3{color:#f1d398;font-family:Georgia,serif;letter-spacing:.02em}
 .trophy-room-container .achievement-card{background:linear-gradient(115deg,#dbaf6512,transparent 32%),#101e32;border-color:#d4b37852}
 .trophy-room-container .achievement-ready{border-color:#f4ca76;background:linear-gradient(145deg,#513957,#1c2d45 70%)}
+
+.almanac-cavern-heading{grid-column:1/-1;padding:14px 0 4px;border-top:1px solid #5eead448}
+.almanac-cavern-heading h3{font:600 1.13rem Georgia,serif;color:#abf5e7;margin:0 0 5px;text-wrap:balance}
+.almanac-cavern-heading p{margin:0;color:#a4bdd1;font-size:.84rem}
+#journal-tab-content .almanac-zone-pills{grid-auto-rows:1fr}
+#journal-tab-content .almanac-pill-btn{min-block-size:3.3rem;text-wrap:balance;line-height:1.25}

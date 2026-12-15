@@ -6,13 +6,13 @@ export const LEGENDARY_SPECIES = [
   {
     id: 'star_weaver',
     name: 'Abyssal Star-Weaver',
-    isMythic: true,
+    isMythic: false,
     isSpecialDeep: true,
     zone: 5,
     minDepth: 480,
     maxDepth: 2200,
     rarity: 'legendary',
-    baseValue: 7600, // doubled sell reward for legendary achievement
+    baseValue: 6100,
     baseWeight: 22.0,
     sizeRange: [220, 380], // cm
     scaleFactor: 3.6,
@@ -30,18 +30,18 @@ export const LEGENDARY_SPECIES = [
       timesOfDay: ['NIGHT'],
       weathers: ['CLEAR'],
       minDepth: 480,
-      chance: 0.09, // Halved spawn rate
+      chance: 0.09,
     },
   },
   {
     id: 'mossback_leviathan',
     name: 'Old Mossback Leviathan',
-    isMythic: true,
+    isMythic: false,
     zone: 2,
     minDepth: 340,
     maxDepth: 1650,
     rarity: 'legendary',
-    baseValue: 6200, // doubled sell reward for legendary achievement
+    baseValue: 5000,
     baseWeight: 140.0,
     sizeRange: [280, 460], // cm
     scaleFactor: 3.9,
@@ -59,18 +59,18 @@ export const LEGENDARY_SPECIES = [
       timesOfDay: ['DAWN'],
       weathers: ['FOG', 'RAIN'],
       minDepth: 340,
-      chance: 0.11, // Halved spawn rate
+      chance: 0.11,
     },
   },
   {
     id: 'aurora_sailfin',
     name: 'Aurora Sailfin',
-    isMythic: true,
+    isMythic: false,
     zone: 3,
     minDepth: 380,
     maxDepth: 1750,
     rarity: 'legendary',
-    baseValue: 7000, // doubled sell reward for legendary achievement
+    baseValue: 5600,
     baseWeight: 48.0,
     sizeRange: [210, 340], // cm
     scaleFactor: 3.4,
@@ -88,19 +88,19 @@ export const LEGENDARY_SPECIES = [
       timesOfDay: ['DUSK', 'NIGHT'],
       weathers: ['CLEAR'],
       minDepth: 380,
-      chance: 0.10, // Halved spawn rate
+      chance: 0.10,
     },
   },
   {
     id: 'golden_coelacanth',
     name: 'Golden Coelacanth',
-    isMythic: true,
+    isMythic: false,
     isSpecialDeep: true,
     zone: 6,
     minDepth: 550,
     maxDepth: 2300,
     rarity: 'legendary',
-    baseValue: 9200, // doubled sell reward for legendary achievement
+    baseValue: 7400,
     baseWeight: 68.0,
     sizeRange: [190, 310], // cm
     scaleFactor: 3.35,
@@ -118,18 +118,18 @@ export const LEGENDARY_SPECIES = [
       timesOfDay: ['DAWN', 'DAY', 'DUSK', 'NIGHT'],
       weathers: ['CLEAR', 'FOG', 'RAIN'],
       minDepth: 550,
-      chance: 0.04, // Halved spawn rate
+      chance: 0.08,
     },
   },
   {
     id: 'whispering_siren_ray',
     name: 'The Whispering Siren Ray',
-    isMythic: true,
+    isMythic: false,
     zone: 4,
     minDepth: 420,
     maxDepth: 1900,
     rarity: 'legendary',
-    baseValue: 8200, // doubled sell reward for legendary achievement
+    baseValue: 6600,
     baseWeight: 95.0,
     sizeRange: [260, 420], // cm
     scaleFactor: 3.85,
@@ -147,19 +147,19 @@ export const LEGENDARY_SPECIES = [
       timesOfDay: ['DUSK', 'NIGHT'],
       weathers: ['CLEAR'],
       minDepth: 420,
-      chance: 0.09, // Halved spawn rate
+      chance: 0.09,
     },
   },
   {
     id: 'aether_sea_unicorn',
     name: 'Aetherian Water Unicorn',
-    isMythic: true,
+    isMythic: false,
     isSpecialDeep: true,
     zone: 5,
     minDepth: 650,
     maxDepth: 2500,
     rarity: 'legendary',
-    baseValue: 9800, // doubled sell reward
+    baseValue: 7800,
     baseWeight: 85.0,
     sizeRange: [260, 420],
     scaleFactor: 3.8,
@@ -177,19 +177,19 @@ export const LEGENDARY_SPECIES = [
       timesOfDay: ['DAWN', 'DAY', 'DUSK', 'NIGHT'],
       weathers: ['CLEAR', 'FOG', 'RAIN'],
       minDepth: 650,
-      chance: 0.12, // Halved spawn rate
+      chance: 0.12,
     },
   },
   {
     id: 'chrono_void_mermaid',
     name: 'Celestial Chrono Mermaid',
-    isMythic: true,
+    isMythic: false,
     isSpecialDeep: true,
     zone: 7,
     minDepth: 540,
     maxDepth: 2600,
     rarity: 'legendary',
-    baseValue: 13000, // doubled sell reward
+    baseValue: 10400,
     baseWeight: 52.0,
     sizeRange: [210, 340],
     scaleFactor: 3.55,
@@ -209,7 +209,7 @@ export const LEGENDARY_SPECIES = [
       timesOfDay: ['DAWN', 'DAY', 'DUSK', 'NIGHT'],
       weathers: ['CLEAR', 'FOG', 'RAIN'],
       minDepth: 540,
-      chance: 0.125, // Halved spawn rate
+      chance: 0.125,
     },
   },
   {
@@ -220,7 +220,7 @@ export const LEGENDARY_SPECIES = [
     minDepth: 280,
     maxDepth: 1500,
     rarity: 'legendary',
-    baseValue: 5800, // doubled sell reward
+    baseValue: 7800,
     baseWeight: 42.0,
     sizeRange: [190, 310],
     scaleFactor: 3.3,
@@ -238,18 +238,18 @@ export const LEGENDARY_SPECIES = [
       timesOfDay: ['DAWN', 'DAY'],
       weathers: ['CLEAR'],
       minDepth: 280,
-      chance: 0.11, // Halved spawn rate
+      chance: 0.11,
     },
   },
   {
     id: 'stardust_pegasus_fish',
     name: 'Stardust Winged Hippocampus',
-    isMythic: true,
+    isMythic: false,
     zone: 3,
     minDepth: 520,
     maxDepth: 2200,
     rarity: 'legendary',
-    baseValue: 7800, // doubled sell reward
+    baseValue: 6200,
     baseWeight: 62.0,
     sizeRange: [220, 360],
     scaleFactor: 3.5,
@@ -267,19 +267,19 @@ export const LEGENDARY_SPECIES = [
       timesOfDay: ['DUSK', 'NIGHT'],
       weathers: ['CLEAR', 'FOG'],
       minDepth: 520,
-      chance: 0.11, // Halved spawn rate
+      chance: 0.11,
     },
   },
   {
     id: 'pyroclast_phoenix_ray',
     name: 'Solar Flare Phoenix Ray',
-    isMythic: true,
+    isMythic: false,
     isSpecialDeep: true,
     zone: 6,
     minDepth: 680,
     maxDepth: 2600,
     rarity: 'legendary',
-    baseValue: 10800, // doubled sell reward
+    baseValue: 8600,
     baseWeight: 115.0,
     sizeRange: [290, 460],
     scaleFactor: 4.0,
@@ -297,19 +297,19 @@ export const LEGENDARY_SPECIES = [
       timesOfDay: ['DAWN', 'DAY', 'DUSK', 'NIGHT'],
       weathers: ['CLEAR', 'FOG', 'RAIN'],
       minDepth: 680,
-      chance: 0.12, // Halved spawn rate
+      chance: 0.12,
     },
   },
   {
     id: 'singularity_astral_drake',
     name: 'Singularity Astral Drake',
-    isMythic: true,
+    isMythic: false,
     isSpecialDeep: true,
     zone: 7,
     minDepth: 680,
     maxDepth: 3000,
     rarity: 'legendary',
-    baseValue: 15600, // doubled sell reward
+    baseValue: 12500,
     baseWeight: 240.0,
     sizeRange: [410, 680],
     scaleFactor: 4.8,
@@ -327,19 +327,19 @@ export const LEGENDARY_SPECIES = [
       timesOfDay: ['DAWN', 'DAY', 'DUSK', 'NIGHT'],
       weathers: ['CLEAR', 'FOG', 'RAIN'],
       minDepth: 680,
-      chance: 0.125, // Halved spawn rate
+      chance: 0.125,
     },
   },
   // --- New Catchable Legendary & Mythical Variety Across Realms ---
   {
     id: 'lagoon_sun_emperor',
     name: 'Lagoon Sun Emperor',
-    isMythic: true,
+    isMythic: false,
     zone: 1,
     minDepth: 480,
     maxDepth: 2100,
     rarity: 'legendary',
-    baseValue: 6000,
+    baseValue: 4800,
     baseWeight: 88.0,
     sizeRange: [250, 400],
     scaleFactor: 3.7,
@@ -369,7 +369,7 @@ export const LEGENDARY_SPECIES = [
     minDepth: 620,
     maxDepth: 2400,
     rarity: 'legendary',
-    baseValue: 7200,
+    baseValue: 9700,
     baseWeight: 110.0,
     sizeRange: [280, 450],
     scaleFactor: 3.9,
@@ -398,7 +398,7 @@ export const LEGENDARY_SPECIES = [
     minDepth: 750,
     maxDepth: 2600,
     rarity: 'legendary',
-    baseValue: 8400,
+    baseValue: 11300,
     baseWeight: 135.0,
     sizeRange: [310, 500],
     scaleFactor: 4.1,
@@ -422,12 +422,12 @@ export const LEGENDARY_SPECIES = [
   {
     id: 'atlantean_sun_crown_leviathan',
     name: 'Atlantean Sun-Crown Leviathan',
-    isMythic: true,
+    isMythic: false,
     zone: 4,
     minDepth: 680,
     maxDepth: 2500,
     rarity: 'legendary',
-    baseValue: 9600,
+    baseValue: 7700,
     baseWeight: 210.0,
     sizeRange: [340, 560],
     scaleFactor: 4.25,
@@ -456,7 +456,7 @@ export const LEGENDARY_SPECIES = [
     minDepth: 820,
     maxDepth: 2700,
     rarity: 'legendary',
-    baseValue: 11200,
+    baseValue: 15100,
     baseWeight: 92.0,
     sizeRange: [270, 440],
     scaleFactor: 3.85,
@@ -486,7 +486,7 @@ export const LEGENDARY_SPECIES = [
     minDepth: 850,
     maxDepth: 2800,
     rarity: 'legendary',
-    baseValue: 12400,
+    baseValue: 16700,
     baseWeight: 180.0,
     sizeRange: [340, 580],
     scaleFactor: 4.4,
@@ -516,7 +516,7 @@ export const LEGENDARY_SPECIES = [
     minDepth: 880,
     maxDepth: 3100,
     rarity: 'legendary',
-    baseValue: 18000,
+    baseValue: 24300,
     baseWeight: 310.0,
     sizeRange: [480, 820],
     scaleFactor: 5.0,
@@ -540,7 +540,7 @@ export const LEGENDARY_SPECIES = [
   {
     id: 'roseveil_pearl_siren', name: 'Roseveil, the Pearl Siren',
     zone: 4, rarity: 'legendary', isMythic: true, isSpecialDeep: true,
-    minDepth: 900, maxDepth: 2600, baseValue: 16500, baseWeight: 58,
+    minDepth: 900, maxDepth: 2600, baseValue: 22300, baseWeight: 58,
     sizeRange: [220, 350], scaleFactor: 3.4, shape: 'mermaid', movementType: 'sine_wave',
     primaryColor: '#f9dfad', secondaryColor: '#fff0cc', finColor: '#56bdd4',
     hairColors: MERMAID_DESIGNS.roseveil_pearl_siren.hairColors, previewBounds: MERMAID_PREVIEW_BOUNDS,
@@ -577,7 +577,7 @@ export function getCrownMultiplier(crown) {
   return 1.0;
 }
 
-export function checkMythicSpawn(species, timeOfDay, weather, depthMeters, event = null, weatherEvent = null) {
+export function checkMythicSpawn(species, timeOfDay, weather, depthMeters, event = null, weatherEvent = null, lure = false, rng = Math.random) {
   if (!species.spawnConditions) return true;
   const cond = species.spawnConditions;
   const localEvId = typeof weatherEvent === 'string' ? weatherEvent : (weatherEvent?.active ? weatherEvent.id : null);
@@ -595,9 +595,9 @@ export function checkMythicSpawn(species, timeOfDay, weather, depthMeters, event
   if (depthMeters < cond.minDepth) {
     return false;
   }
-  const baseChance = cond.chance || 0.15;
+  const baseChance = cond.chance ?? 0.15;
   // Mythical encounters remain rarer than normal Legendaries while staying consistently obtainable in matching windows.
-  const scale = species.isMythic ? 0.24 : 0.45;
+  const scale = species.isMythic ? 0.05 : 0.45;
   const eventBoost = localEvId === 'dead_calm'
     ? 1.9
     : (localEvId === 'ashfall' && species.zone === 6)
@@ -607,6 +607,9 @@ export function checkMythicSpawn(species, timeOfDay, weather, depthMeters, event
         : (localEvId === 'starfall' && species.zone === 3)
           ? 1.35
           : 1;
-  const effectiveChance = baseChance >= 1 ? 1 : (baseChance <= 0.01 ? baseChance * eventBoost : Math.min(0.85, baseChance * scale * eventBoost));
-  return Math.random() < effectiveChance;
+  // Ultra-rare entries already supply a final probability. A lure boosts one eligible roll.
+  const rate = baseChance <= .01 ? baseChance : baseChance * scale;
+  const cap = species.isMythic ? .015 : .85;
+  const effectiveChance = baseChance >= 1 ? 1 : Math.min(cap, rate * eventBoost * (lure ? 1.75 : 1));
+  return rng() < effectiveChance;
 }

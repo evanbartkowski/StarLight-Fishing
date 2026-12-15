@@ -603,9 +603,9 @@ export class OceanWorld {
       }
     }
 
-    // Dead Calm: elevate legendary & mythical predators stalking empty dangerous waters
+    // Dead Calm adds Legendary visitors. Mythicals still use their individual encounter rolls.
     if (isDeadCalm) {
-      const trophyPool = FISH_SPECIES.filter(s => belongsToRealm(s, this.currentSeaId) && !s.isGodTier && !s.caveExclusive && (s.rarity === 'legendary' || s.isMythic) && s.minDepth < activeMaxDepth);
+      const trophyPool = FISH_SPECIES.filter(s => belongsToRealm(s, this.currentSeaId) && !s.isGodTier && !s.caveExclusive && !s.isMythic && s.rarity === 'legendary' && s.minDepth < activeMaxDepth);
       for (let i = 0; i < 2 && trophyPool.length; i++) {
         if (Math.random() < 0.72) {
           const sp = trophyPool[Math.floor(Math.random() * trophyPool.length)];
@@ -771,7 +771,7 @@ export class OceanWorld {
     LEGENDARY_SPECIES.forEach((mythic) => {
       if (!belongsToRealm(mythic, this.currentSeaId)) return;
       if (mythic.minDepth > activeMaxDepth) return;
-      if (checkMythicSpawn(mythic, timeOfDay, weather, activeMaxDepth, currentEvent, weatherEventId) || (hasLeviathanLure && Math.random() < 0.35)) {
+      if (checkMythicSpawn(mythic, timeOfDay, weather, activeMaxDepth, currentEvent, weatherEventId, hasLeviathanLure)) {
         const minSpawnY = this.surfaceY + mythic.minDepth * this.pixelsPerMeter;
         const maxSpawnY = this.surfaceY + Math.min(activeMaxDepth, mythic.maxDepth) * this.pixelsPerMeter;
         if (minSpawnY < maxSpawnY) {

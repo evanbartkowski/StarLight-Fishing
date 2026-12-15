@@ -1067,7 +1067,8 @@ test('15 improvements verification: sound persistence, rare quest gems, NPC real
   // 3. Legendary 2x rarity and 2x selling prices
   assert.equal(VALUE_BY_RARITY.legendary, 84, 'VALUE_BY_RARITY.legendary must be doubled to 84');
   const speciesMossback = LEGENDARY_SPECIES.find(s => s.id === 'mossback_leviathan');
-  assert.ok(speciesMossback && speciesMossback.baseValue >= 6200, 'Legendary base value must be doubled');
+  assert.equal(speciesMossback.baseValue,5000,'Reclassified Mossback pays its Legendary base reward');
+  assert.equal(speciesMossback.isMythic,false);
   assert.ok(speciesMossback.spawnConditions.chance <= 0.12, 'Legendary spawn chance must be halved');
   const speciesAbyssal = FISH_SPECIES.find(s => s.id === 'abyssal_chimera');
   assert.ok(speciesAbyssal && speciesAbyssal.baseValue >= 560, 'FishData legendary base value must be doubled');

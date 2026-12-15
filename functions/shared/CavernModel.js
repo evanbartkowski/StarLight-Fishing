@@ -183,20 +183,20 @@ export function generateCavern(seed, { width = 1280, surfaceY = 220, lineDepth =
 
   // Realm + Unique Grotto + Exclusive Cave Mythicals (strictly zone-matched, bounded <= 14)
   const realmNatives = REALM_CAVERN_FISH.filter(f => f.zone === safeSeaId && !f.caveMythic);
-  const realmMythics = CAVERN_MYTHICAL_FISH.filter(f => f.zone === safeSeaId);
+  const guardians = CAVERN_MYTHICAL_FISH.filter(f => f.zone === safeSeaId);
+  const legend = guardians.find(f => !f.isMythic);
+  const mythic = guardians.find(f => f.isMythic);
   const fishPool = safeSeaId === 1
     ? [...CAVERN_FISH, ...realmNatives]
     : [...realmNatives];
   const fishCount = safeSeaId === 5 ? clamp(Math.round(height / 640), 3, 5) : clamp(Math.round(height / 380), 5, 11);
   const weights = { common: 14, uncommon: 8, rare: 2.8, epic: 0.9, legendary: 0.18 };
-  let spawnedMythic = false;
   for (let i = 0; i < fishCount; i++) {
-    let species;
-    // Deep caves (or lucky shallows) have a rare chance to host the Realm's Cave Mythical
-    if (!spawnedMythic && realmMythics.length && i === fishCount - 1 && rng() < (top > 120 ? 0.24 : 0.14)) {
-      species = realmMythics[Math.floor(rng() * realmMythics.length)];
-      spawnedMythic = true;
-    } else {
+    // One reserved encounter roll per cave. Only the three grotto guardians are Mythical.
+    const roll = i === fishCount - 1 ? rng() : 1;
+    let species = mythic && roll < (top > 120 ? .01 : .005) ? mythic
+      : roll < (top > 120 ? .16 : .09) ? legend : null;
+    if (!species) {
       const totalW = fishPool.reduce((sum, f) => sum + (weights[f.rarity] || 1) * (f.zone === safeSeaId ? 1.65 : 1), 0);
       let roll = rng() * totalW;
       species = fishPool.find(f => (roll -= (weights[f.rarity] || 1) * (f.zone === safeSeaId ? 1.65 : 1)) <= 0) || fishPool[0];

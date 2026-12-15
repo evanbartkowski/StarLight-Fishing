@@ -2181,6 +2181,8 @@ export class SaveSystem {
       pool = ALL_CAVERN_CREATURES.filter(f => f.zone === seaId);
       if (!pool.length) pool = ALL_CAVERN_CREATURES;
     }
+    // Keep the normal cave egg and legendary egg from bypassing mythical rarity.
+    if (pool.some(f => f.isMythic) && Math.random() >= .01) pool = pool.filter(f => !f.isMythic);
     const chosen = pool[Math.floor(Math.random() * pool.length)] || ALL_CAVERN_CREATURES[0];
     if (!chosen) return null;
     const eggId = 'cave_egg_' + Date.now() + '_' + Math.floor(Math.random() * 10000);

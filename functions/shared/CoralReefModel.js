@@ -350,7 +350,7 @@ export function generateCoralReef(seed, { width = 1280, surfaceY = 220, lineDept
   let spawnedMythic = false;
   for (let i = 0; i < fishCount; i++) {
     let sp;
-    if (!spawnedMythic && mythic && i === fishCount - 1 && rng() < 0.22) {
+    if (!spawnedMythic && mythic && i === fishCount - 1 && rng() < 0.01) {
       sp = mythic;
       spawnedMythic = true;
     } else {

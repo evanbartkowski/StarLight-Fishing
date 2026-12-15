@@ -22,31 +22,31 @@ export const CAVERN_FISH = Object.freeze(rows.map(([key,name,rarity,cavernShape,
 const realmRows = [
   // Realm 1 additional exotic + mythical
   ['cave_sun_tetra','Shoals Pearl Tetra','uncommon','tetra','oval',.95,45,.25,[12,22],'#7dd3fc','#fef3c7','#38bdf8','hover',1,false,false,true],
-  ['cavern_mythic_1','Opal Sovereign Koi','legendary','mythic_koi','oval',2.2,2400,26,[110,175],'#fb7185','#fef08a','#38bdf8','sine_wave',1,true,true,true],
+  ['cavern_mythic_1','Opal Sovereign Koi','legendary','mythic_koi','oval',2.2,1920,26,[110,175],'#fb7185','#fef08a','#38bdf8','sine_wave',1,false,true,true],
   // Realm 2: Bioluminescent Expanse Caverns
   ['cavern_spore_goby','Sporecap Cave Goby','common','darter','oval',.88,36,.35,[12,22],'#34d399','#a7f3d0','#10b981','hover',2,false,false,true],
   ['cavern_uv_eel','Blacklight Cave Eel','rare','eel','eel',1.25,180,2.4,[45,80],'#818cf8','#22d3ee','#c084fc','sine_wave',2,false,false,true],
-  ['cavern_mythic_2','Abyssal Crystal Wyrm','legendary','mythic_wyrm','eel',2.45,4800,48,[160,260],'#22d3ee','#c084fc','#34d399','sine_wave',2,true,true,true,[2],{type:'smoke',smokeColor:'#22d3ee',cooldown:4.2,label:'💎 CRYSTAL MIST VEIL!'}],
+  ['cavern_mythic_2','Abyssal Crystal Wyrm','legendary','mythic_wyrm','eel',2.45,3840,48,[160,260],'#22d3ee','#c084fc','#34d399','sine_wave',2,false,true,true,[2],{type:'smoke',smokeColor:'#22d3ee',cooldown:4.2,label:'💎 CRYSTAL MIST VEIL!'}],
   // Realm 3: Astral Shimmerfall Caverns
   ['cavern_starglass_shrimp','Starglass Grotto Shrimp','uncommon','shrimp','shrimp',1.0,95,.22,[12,24],'#c4b5fd','#e0e7ff','#67e8f9','hover',3,false,false,true],
   ['cavern_comet_mothfin','Cometwing Mothfin','rare','mothfin','oval',1.3,310,1.9,[24,42],'#a5b4fc','#f0abfc','#67e8f9','diagonal_glide',3,false,false,true],
-  ['cavern_mythic_3','Astral Geode Leviathan','legendary','mythic_geode','nautilus',2.6,8200,88,[190,310],'#818cf8','#fef08a','#38bdf8','hover',3,true,true,true],
+  ['cavern_mythic_3','Astral Geode Leviathan','legendary','mythic_geode','nautilus',2.6,6560,88,[190,310],'#818cf8','#fef08a','#38bdf8','hover',3,false,true,true],
   // Realm 4: Forgotten Throne of Atlantis Vaults
   ['cavern_marble_loach','Marble Vault Loach','common','loach','oval',1.0,120,.9,[22,40],'#e2e8f0','#facc15','#10b981','bottom_feeder',4,false,false,false],
   ['cavern_brass_coelacanth','Clockwork Cave Coelacanth','rare','coelacanth','oval',1.4,480,6.5,[55,92],'#d97706','#2dd4bf','#fef3c7','hover',4,false,false,true],
-  ['cavern_mythic_4','Sunken Oracle Sphinx-Fish','legendary','mythic_oracle','cuttlefish',2.65,11500,115,[200,320],'#10b981','#fef08a','#fbbf24','diagonal_glide',4,true,true,true,[4],{type:'teleport',blinkDist:105,cooldown:4.3,label:'🏛️ ORACLE RIFT BLINK!'}],
+  ['cavern_mythic_4','Sunken Oracle Sphinx-Fish','legendary','mythic_oracle','cuttlefish',2.65,9200,115,[200,320],'#10b981','#fef08a','#fbbf24','diagonal_glide',4,false,true,true,[4],{type:'teleport',blinkDist:105,cooldown:4.3,label:'🏛️ ORACLE RIFT BLINK!'}],
   // Realm 5: Divine Aether Sky-Cisterns
   ['cavern_cloud_darter','Cloudmist Cistern Darter','uncommon','darter','oval',1.05,210,.55,[16,30],'#f5d0fe','#f8fafc','#c084fc','hover',5,false,false,true],
   ['cavern_zephyr_ray','Zephyr Grotto Ray','rare','ray','ray',1.45,740,5.2,[52,88],'#a855f7','#e0f2fe','#f472b6','diagonal_glide',5,false,false,true],
-  ['cavern_mythic_5','Cloudstone Seraph Manta','legendary','mythic_seraph','ray',2.8,15000,130,[230,370],'#e879f9','#fef9c3','#7dd3fc','diagonal_glide',5,true,true,true],
+  ['cavern_mythic_5','Cloudstone Seraph Manta','legendary','mythic_seraph','ray',2.8,12000,130,[230,370],'#e879f9','#fef9c3','#7dd3fc','diagonal_glide',5,false,true,true],
   // Realm 6: Magma Caldera Lava Tubes
   ['cavern_ember_loach','Embervein Tube Loach','uncommon','loach','oval',1.15,320,1.6,[26,46],'#f97316','#fde047','#991b1b','bottom_feeder',6,false,false,true],
   ['cavern_obsidian_cuttlefish','Obsidian Tube Cuttlefish','rare','cuttlefish','cuttlefish',1.45,1100,4.8,[42,72],'#44403c','#fb923c','#fde047','jet_burst',6,false,false,true],
-  ['cavern_mythic_6','Caldera Diamond Salamander','legendary','mythic_salamander','coelacanth',2.9,19500,155,[240,390],'#ea580c','#fef08a','#38bdf8','lunge',6,true,true,true],
+  ['cavern_mythic_6','Caldera Diamond Salamander','legendary','mythic_salamander','coelacanth',2.9,15600,155,[240,390],'#ea580c','#fef08a','#38bdf8','lunge',6,false,true,true],
   // Realm 7: Eternal Horizon Paradox Cavities
   ['cavern_null_nautilus','Paradox Rift Nautilus','rare','nautilus','nautilus',1.45,1650,9.5,[48,84],'#7c3aed','#67e8f9','#f43f5e','hover',7,false,false,true],
   ['cavern_epoch_eel','Chronolith Mirror Eel','epic','eel','eel',1.55,3400,11.0,[68,118],'#38bdf8','#f472b6','#fde047','sine_wave',7,false,false,true],
-  ['cavern_mythic_7','Chronolith Void Axolotl','legendary','mythic_axolotl','coelacanth',3.1,26000,190,[260,420],'#7c3aed','#22d3ee','#f472b6','figure_eight',7,true,true,true,[7],{type:'teleport',blinkDist:115,cooldown:4.2,label:'⏳ PARADOX BLINK!'}],
+  ['cavern_mythic_7','Chronolith Void Axolotl','legendary','mythic_axolotl','coelacanth',3.1,20800,190,[260,420],'#7c3aed','#22d3ee','#f472b6','figure_eight',7,false,true,true,[7],{type:'teleport',blinkDist:115,cooldown:4.2,label:'⏳ PARADOX BLINK!'}],
   // Unique New Grotto Creatures & Fun Mythological Cave Legends
   ['grotto_crystal_axolotl','Crystal Whisker Axolotl','rare','axolotl','oval',1.28,260,3.2,[24,42],'#f472b6','#bae6fd','#38bdf8','figure_eight',2,false,false,true],
   ['grotto_amethyst_nautilus','Amethyst Geode Nautilus','rare','geode_nautilus','nautilus',1.35,440,5.6,[32,56],'#a855f7','#e0e7ff','#67e8f9','spiral',3,false,false,true],
@@ -74,7 +74,7 @@ export const REALM_CAVERN_FISH = Object.freeze(realmRows.map(([id,name,rarity,ca
   caveSeas:Array.isArray(caveSeas)&&caveSeas.length?Object.freeze([...caveSeas]):Object.freeze([zone]),
   minDepth:0,maxDepth:3000,caveExclusive:true,isMythic:Boolean(isMythic),caveMythic:Boolean(caveMythic),
   isBioluminescent:Boolean(isBioluminescent),
-  swimSpeed:caveMythic?.62:rarity==='common'?.55:.45,wiggleSpeed:caveMythic?3.1:2.3,xpMultiplier:1+(zone-1)*.35+(caveMythic?1.5:0),
+  swimSpeed:caveMythic?.62:rarity==='common'?.55:.45,wiggleSpeed:caveMythic?3.1:2.3,xpMultiplier:1+(zone-1)*.35+(isMythic?1.5:caveMythic?.75:0),
   evasion:customEvasion||(caveMythic?{type:'dash',cooldown:1.7,speedMult:3.6,label:'CAVERN SURGE!'}:undefined),
   description:caveMythic?`A legendary mythological creature haunting subterranean Realm ${zone} caverns with ancient magic.`:`A rare subterranean species native to Realm ${zone} underwater caves.`,
   lore:caveMythic?`${name} weaves through hidden crystal chambers, confounding careless anglers with spectral motion and cavern tricks.`:`Adapted to eternal stone shelter beneath Realm ${zone}.`,

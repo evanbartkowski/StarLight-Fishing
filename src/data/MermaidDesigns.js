@@ -63,8 +63,8 @@ export const MERMAID_DESIGNS = Object.freeze({
   // Chrono Void Legendary: iridescent aurora prism hair, starlight halo tiara, sapphire-orchid tail
   chrono_void_mermaid: design(
     'chrono', 'legendary',
-    ['#e879f9', '#00e5ff', '#ff6ec7', '#fde047', '#60a5fa'],
-    '#5084d4', '#e0e7ff', '#c084fc', '#e879f9', 'star_tiara', '#ffece6',
+    ['#c4b3fc', '#b6caff', '#e2bbff', '#caabf7', '#a7d8fa'],
+    '#5084d4', '#e0e7ff', '#b1a6fc', '#e2c2f7', 'star_tiara', '#ffece6',
     { bodiceType: 'shells', bodiceTrim: '#fae8ff', waistTrim: '#38bdf8', eye: '#a855f7',
       tailColors: ['#5084d4', '#a855f7', '#06b6d4', '#f43f5e'] },
   ),

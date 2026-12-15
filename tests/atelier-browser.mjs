@@ -23,6 +23,20 @@ try{
   });
   await page.waitForTimeout(450);
   await page.screenshot({path:'output/playwright/atelier/guide'+width+'.png'});
+  for(let sea=1;sea<=7;sea++){
+   const pill=page.locator('.almanac-pill-btn[data-zone=sea_'+sea+']');
+   await pill.click();
+   const realm=(await pill.innerText()).trim();
+   if(sea===4) assert.equal(realm,'Throne of Atlantis');
+   assert.equal(await page.locator('.almanac-cavern-heading h3').allTextContents().then(headings=>headings.join('|')),'Life in the '+realm+' Cavernas');
+   const ids=await page.locator('canvas[data-species]').evaluateAll(nodes=>nodes.map(node=>node.dataset.species));
+   assert.equal(new Set(ids).size,ids.length);
+   if(sea===4){
+    const heights=await page.locator('.almanac-pill-btn').evaluateAll(nodes=>nodes.map(n=>n.offsetHeight));
+    assert.equal(new Set(heights).size,1,'realm buttons should share a height at '+width);
+    await page.screenshot({path:'output/playwright/atelier/atlantis'+width+'.png'});
+   }
+  }
   await page.locator('[data-zone=aberrations]').first().click();
   assert.equal(await page.locator('.silhouette .specimen-thumbnail').count(),8);
   await page.evaluate(async()=>{

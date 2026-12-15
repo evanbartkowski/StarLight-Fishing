@@ -59,7 +59,7 @@ import { Fish } from '../entities/Fish.js';
 import { FANTASY_SEAS } from '../entities/SeasData.js';
 import { Treasure } from '../entities/Treasure.js';
 import { ANGLER_OPTIONS, AQUARIUM_OPTIONS, normalizeCustomization, normalizeBoatColors, BOAT_PART_PALETTES, drawAngler, drawAquariumDecor, BOAT_TRINKETS, BOAT_SKIN_OPTIONS, EXOTIC_BOAT_HULLS, drawBoatTrinket, MERCHANT_EXCLUSIVE_HATS, ROD_SKINS, drawFishingRod, PLAYER_TITLES } from '../data/CustomizationData.js';
-import { CAVERN_FISH, ALL_CAVERN_CREATURES, CAVERN_STYLES_BY_REALM, CAVE_JOURNAL_PAGES, CAVE_JOURNAL_PERK, CAVE_MASTERY_REWARDS } from '../../functions/shared/CavernCatalog.js';
+import { ALL_CAVERN_CREATURES, CAVERN_STYLES_BY_REALM, CAVE_JOURNAL_PAGES, CAVE_JOURNAL_PERK, CAVE_MASTERY_REWARDS } from '../../functions/shared/CavernCatalog.js';
 import { normalizeCavernState } from '../../functions/shared/CavernModel.js';
 import { CORAL_REEF_CREATURES } from '../../functions/shared/CoralReefModel.js';
 import { getMerchantShipTheme, purchaseMerchantOffer } from '../systems/TravelingMerchant.js';
@@ -3404,19 +3404,20 @@ export class UIManager {
     if (defaultSubTab === 'fossils') defaultSubTab = 'skeletons';
     this.activeModal = primaryMenu === 'logbook' ? 'achievements' : 'journal';
     const save = this.saveSystem;
-    const allSpecies = [...FISH_SPECIES, ...LEGENDARY_SPECIES, ...MYTHICAL_RARE_CREATURES, ...TIME_EVENT_SPECIES, ...ALL_CAVERN_CREATURES, ...CORAL_REEF_CREATURES];
+    const allSpecies = [...FISH_SPECIES, ...LEGENDARY_SPECIES, ...MYTHICAL_RARE_CREATURES, ...TIME_EVENT_SPECIES, ...CORAL_REEF_CREATURES];
     const caughtSpeciesCount = Object.keys(save.data.journal).length;
     const allFossilItems = TREASURE_ITEMS.filter(item => item.category === 'fossil');
     const fossilCount = Object.keys(save.data.fossils || {}).length;
 
     let currentAlmanacZone = `sea_${save.getCurrentSea()}`;
 
+    const almanacName = sea => sea.id === 4 ? 'Throne of Atlantis' : sea.name;
     const renderAlmanacHtml = (zoneKey = currentAlmanacZone) => {
       currentAlmanacZone = zoneKey;
       const isAberrations = zoneKey === 'aberrations';
       const isCaverns = zoneKey === 'caverns';
 
-      const zonePills = [...FANTASY_SEAS.map(sea => ({ id: `sea_${sea.id}`, realmId: sea.id, name: sea.name, icon: REALM_ART[sea.id] || sea.icon })), { id: 'caverns', name: 'Sea Caverns', icon: JOURNAL_TAB_ART.caverns }, { id: 'aberrations', name: 'Aberrations', icon: JOURNAL_TAB_ART.aberrations }];
+      const zonePills = [...FANTASY_SEAS.map(sea => ({ id: `sea_${sea.id}`, realmId: sea.id, name: almanacName(sea), icon: REALM_ART[sea.id] || sea.icon })), { id: 'caverns', name: 'Sea Caverns', icon: JOURNAL_TAB_ART.caverns }, { id: 'aberrations', name: 'Aberrations', icon: JOURNAL_TAB_ART.aberrations }];
 
       let navHtml = '<div class="almanac-zone-pills">';
       zonePills.forEach((z) => {
@@ -3437,7 +3438,7 @@ export class UIManager {
           const done = mastered.includes(sea.id);
           const styles = (CAVERN_STYLES_BY_REALM[sea.id] || []).map(st => st.name).join(' / ');
           return `<div style="padding:8px 10px;border-radius:8px;border:1px solid ${done ? '#2dd4bf' : '#334155'};background:${done ? 'rgba(13,148,136,0.22)' : 'rgba(15,23,42,0.55)'};font-size:0.8rem;">
-            <div style="font-weight:700;color:${done ? '#99f6e4' : '#cbd5e1'};">${simpleIcon(done ? 'check' : 'cavern')} Sea ${sea.id}: ${sea.name}</div>
+            <div style="font-weight:700;color:${done ? '#99f6e4' : '#cbd5e1'};">${simpleIcon(done ? 'check' : 'cavern')} Sea ${sea.id}: ${almanacName(sea)}</div>
             <div style="color:#94a3b8;font-size:0.75rem;">${styles || 'Deep Cavern'}</div>
           </div>`;
         }).join('');
@@ -3569,6 +3570,7 @@ export class UIManager {
       const zoneData = ZONE_ALMANAC_DATA[zoneKey] || ZONE_ALMANAC_DATA.sea_1;
       const progress = getZoneProgress(zoneKey, save);
       const zoneNum = parseInt(zoneKey.replace('sea_', ''), 10) || 1;
+      const realmName = almanacName(FANTASY_SEAS.find(sea => sea.id === zoneNum));
       const zoneArtwork = REALM_ART[zoneNum] || zoneData.icon;
       const perkIconKey = { 1: 'palm', 2: 'clear', 3: 'crystal', 4: 'trophy', 5: 'feather', 6: 'ember', 7: 'hourglass' }[zoneNum] || 'star';
       const perkStateClass = (progress.completed && progress.perkUnlocked) ? 'is-active' : progress.completed ? 'is-ready' : 'is-locked';
@@ -3590,7 +3592,7 @@ export class UIManager {
               <div style="display: flex; gap: 14px; align-items: center;">
                 <span class="almanac-header-art">${zoneArtwork}</span>
                 <div>
-                  <h3 style="color: #f8fafc; margin: 0 0 4px 0; font-size: 1.25rem;">${zoneData.name} Almanac</h3>
+                  <h3 style="color: #f8fafc; margin: 0 0 4px 0; font-size: 1.25rem;">${realmName} Almanac</h3>
                   <p style="color: #94a3b8; font-size: 0.88rem; margin: 0; max-width: 520px;">${zoneData.description}</p>
                 </div>
               </div>
@@ -3618,10 +3620,9 @@ export class UIManager {
       };
       const rareWonderIds = MYTHICAL_RARE_CREATURES.filter(c => c.zone === zoneNum).map(c => c.id);
       const reefIds = zoneNum === 1 ? CORAL_REEF_CREATURES.map(s => s.id) : [];
-      const cavernIds = zoneNum === 1
-        ? CAVERN_FISH.map(s => s.id)
-        : allSpecies.filter(s => s.cavernShape && Number(s.zone || 1) === zoneNum).map(s => s.id);
-      const sortedSpeciesIds = [...zoneData.speciesIds, ...rareWonderIds].filter(id => !cavernIds.includes(id)).sort((aId, bId) => {
+      const cavernIds = ALL_CAVERN_CREATURES.filter(s => s.zone === zoneNum).map(s => s.id);
+      const specialIds = new Set([...reefIds, ...cavernIds]);
+      const sortedSpeciesIds = [...new Set([...zoneData.speciesIds, ...rareWonderIds])].filter(id => !specialIds.has(id)).sort((aId, bId) => {
         const spA = allSpecies.find((s) => s.id === aId);
         const spB = allSpecies.find((s) => s.id === bId);
         const rankDiff = getAlmanacRarityRank(spA) - getAlmanacRarityRank(spB);
@@ -3635,14 +3636,22 @@ export class UIManager {
         const species = allSpecies.find((s) => s.id === spId);
         if (!species) return;
         if (reefIds.length && spId === reefIds[0]) html += '<div style="grid-column: 1 / -1; margin-top: 8px; padding-top: 10px; border-top: 1px solid rgba(56, 189, 248, 0.28);"><h3 style="margin:0 0 4px 0;">Explorable Coral Reefs</h3><p style="margin:0; font-size:0.84rem; color:#94a3b8;">These vibrant reef creatures dwell inside sunlit coral reefs spawning occasionally between 1–1,000m beneath Dawnkissed Shores.</p></div>';
-        if (spId === cavernIds[0]) html += zoneNum === 1
-          ? '<div style="grid-column: 1 / -1; margin-top: 8px; padding-top: 10px; border-top: 1px solid rgba(94, 234, 212, 0.28);"><h3 style="margin:0 0 4px 0;">Life in the caverns</h3><p style="margin:0; font-size:0.84rem; color:#94a3b8;">These residents live in the mineral passages beneath Dawnkissed Shores. Watch the stone for pale fins and living flowers.</p></div>'
-          : `<div style="grid-column: 1 / -1; margin-top: 8px; padding-top: 10px; border-top: 1px solid rgba(94, 234, 212, 0.28);"><h3 style="margin:0 0 4px 0;">Life in the Sea ${zoneNum} Caverns</h3><p style="margin:0; font-size:0.84rem; color:#94a3b8;">These bioluminescent residents, disguised mimics, and cave mythicals inhabit the subterranean chambers beneath Sea ${zoneNum}.</p></div>`;
+        if (spId === cavernIds[0]) html += `
+          <div class="almanac-cavern-heading">
+            <h3>Life in the ${realmName} Cavernas</h3>
+            <p>Watch for pale fins, glowing scales and camouflaged mimics in the passages beneath ${realmName}.</p>
+          </div>`;
 
         const entry = save.getSpeciesJournalEntry(species.id);
         const isDiscovered = !!entry;
-        const zoneName = FANTASY_SEAS.find(sea => sea.id === species.zone)?.name || 'Unknown Realm';
-        const hint = zoneData.hints[species.id] || {};
+        const zoneName = realmName;
+        const hint = { ...zoneData.hints[species.id] };
+        const conditions = species.spawnConditions;
+        if (conditions) {
+          const words = values => values.map(value => value.charAt(0) + value.slice(1).toLowerCase()).join(' / ');
+          if (conditions.weathers) hint.weather = words(conditions.weathers);
+          if (conditions.timesOfDay) hint.time = conditions.timesOfDay.length === 4 ? 'Any time' : words(conditions.timesOfDay);
+        }
 
         if (isDiscovered) {
           const goldCrownBadge = entry.goldCrown ? `<span class="crown-badge gold-crown" title="Gold Crown (Giant)">${simpleIcon('crown_gold')}</span>` : '';
@@ -3687,7 +3696,7 @@ export class UIManager {
               </div>
               <div class="journal-card-info">
                 <h4>??? Undiscovered Species</h4>
-                <p class="journal-lore">Dwells between ${species.minDepth}m and ${species.maxDepth}m.${species.isMythic ? ' Responds to specific atmospheric weather and time of day!' : ' Cast deep to discover!'}</p>
+                <p class="journal-lore">Dwells between ${species.minDepth}m and ${species.maxDepth}m.${species.spawnConditions ? ' Responds to specific atmospheric weather and time of day!' : ' Cast deep to discover!'}</p>
                 <div style="font-size: 0.82rem; color: #94a3b8; display: flex; flex-direction: column; gap: 3px; background: rgba(15, 23, 42, 0.4); padding: 8px; border-radius: 6px; margin-top: 6px;">
                   <div>${simpleIcon('anchor')} <strong>Depth:</strong> ${hint.depth || (species.minDepth + ' - ' + species.maxDepth + 'm')}</div>
                   <div>${simpleIcon('cloud')} <strong>Weather:</strong> ${hint.weather || 'Any weather'}</div>
