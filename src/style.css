@@ -3915,9 +3915,9 @@ canvas.journal-fish-preview { width: 240px; height: 100px; max-width: 100%; obje
 .user-banner-col { display: flex; flex-direction: column; gap: 4px; }
 .scoreboard-header-actions { margin-top: 12px; margin-bottom: 0; }
 .scoreboard-table-wrap { overflow-x: auto; border: 1px solid #334155; border-radius: 12px; }
-.scoreboard-table { width: 100%; border-collapse: collapse; min-width: 620px; font-size: .85rem; }
-.scoreboard-table th { background: #1e293b; color: #94a3b8; padding: 12px; }
-.scoreboard-table td { padding: 12px; border-top: 1px solid #334155; }
+.scoreboard-table { width: 100%; border-collapse: collapse; min-width: 440px; font-size: .85rem; }
+.scoreboard-table th { background: #1e293b; color: #94a3b8; padding: 10px 12px; }
+.scoreboard-table td { padding: 8px 12px; border-top: 1px solid #334155; }
 .scoreboard-row:nth-child(even) { background: rgba(30,41,59,.4); }
 .scoreboard-row.row-current-user { background: rgba(14,116,144,.3); }
 .captain-cell { display: flex; align-items: center; gap: 8px; }

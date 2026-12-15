@@ -278,3 +278,80 @@ test('openEmporiumCrate checks wallet boatSkin/boatTrinket tokens and avoids red
   assert.equal(goldRoll.outcome.rewardKind, 'nothing');
   assert.equal(walletWrites, 0, 'players/{uid} should not be written when wallet gems and cosmetics are unchanged');
 });
+
+test('Today Gift grants weighted crate/buff/gold variety on non-keepsake days without duplicating rewards', async () => {
+  const { claimDailyShopGift } = await import('../gemShop.js');
+  // Visit count = 1 (second visit -> non-keepsake day)
+  const db = makeDb({ level: 20, coins: 100, inventory: [], buffs: {} }, { gems: 5, cosmetics: ['premium:tideglass-title'] });
+  db.records.set(`gemShopDaily/${uid}`, { day: Math.floor((now - 86400000) / 86400000), count: 1 });
+
+  // Roll 0.74 -> Sealed Driftwood Crate
+  const crateGift = await claimDailyShopGift(db, uid, { requestId: 'gift_crate_1' }, fields, now, { roll: 0.74 });
+  assert.equal(crateGift.granted, true);
+  assert.equal(crateGift.rewards.gems, 1);
+  assert.deepEqual(crateGift.rewards.crates, [1]);
+  assert.equal(db.records.get(`players/${uid}`).gems, 6);
+  const savedAfterCrate = JSON.parse(db.records.get(`captainSaves/${uid}`).snapshot);
+  assert.ok(savedAfterCrate.inventory.some(i => i.isCrate && i.crateRank === 1));
+
+  // Replay with same requestId must not duplicate crate or gem
+  const replay = await claimDailyShopGift(db, uid, { requestId: 'gift_crate_1' }, fields, now, { roll: 0.91 });
+  assert.equal(replay.granted, false);
+  assert.equal(replay.duplicate, true);
+  assert.equal(db.records.get(`players/${uid}`).gems, 6);
+
+  // Next UTC day with gold roll (0.91) grants level-scaled coins
+  const nextDay = now + PASS_DAY_MS;
+  const goldGift = await claimDailyShopGift(db, uid, { requestId: 'gift_gold_2' }, fields, nextDay, { roll: 0.91 });
+  assert.equal(goldGift.granted, true);
+  assert.ok(goldGift.rewards.gold >= 500 && goldGift.rewards.gold <= 2000);
+  const savedAfterGold = JSON.parse(db.records.get(`captainSaves/${uid}`).snapshot);
+  assert.equal(savedAfterGold.coins, 100 + goldGift.rewards.gold);
+
+  // Next UTC day with buff roll (0.83) grants active timed buff
+  const day3 = now + 2 * PASS_DAY_MS;
+  const buffGift = await claimDailyShopGift(db, uid, { requestId: 'gift_buff_3' }, fields, day3, { roll: 0.83 });
+  assert.equal(buffGift.granted, true);
+  assert.ok(buffGift.rewards.buff?.id);
+  const savedAfterBuff = JSON.parse(db.records.get(`captainSaves/${uid}`).snapshot);
+  assert.ok(savedAfterBuff.buffs[buffGift.rewards.buff.id] > day3);
+});
+
+test('Companion bundles can be purchased with Gems at higher equivalent cost, crediting owned items and preventing double-spend', async () => {
+  const { collectionGemPrice } = await import('../shared/CelestialCollections.js');
+  const { purchaseStyles } = await import('../gemShop.js');
+  const bundle = COLLECTION_BY_ID['solstice-harbor'];
+  const fullGemPricing = collectionGemPrice(bundle, []);
+  assert.ok(fullGemPricing.gemTotal > 120, 'Gem cost stays above best direct USD-to-gem conversion so USD remains best value');
+
+  // Pre-own the title piece so only familiar + profile remain credited properly
+  const partialPricing = collectionGemPrice(bundle, [`premium:${bundle.pieces.title}`]);
+  assert.ok(partialPricing.gemTotal < fullGemPricing.gemTotal);
+  assert.ok(!partialPricing.newItems.includes(bundle.pieces.title));
+
+  // Reject insufficient gems cleanly
+  const brokeDb = makeDb({ gems: 10 }, { gems: 5, cosmetics: [] });
+  await assert.rejects(
+    purchaseStyles(brokeDb, uid, { collectionId: bundle.id, requestId: 'comp_gem_fail', revision: 1 }, fields),
+    e => e?.message === 'insufficient-gems'
+  );
+
+  // Spend earned + wallet gems atomically when pre-owning title
+  const db = makeDb({ gems: 50, ownedPremiumCosmetics: [bundle.pieces.title] }, { gems: 100, cosmetics: [`premium:${bundle.pieces.title}`] });
+  const res = await purchaseStyles(db, uid, { collectionId: bundle.id, requestId: 'comp_gem_ok', revision: 1 }, fields);
+  const expectedRemainingPaid = 100 - (partialPricing.gemTotal - 50);
+  assert.equal(res.gems, expectedRemainingPaid);
+  for (const pieceId of Object.values(bundle.pieces)) {
+    assert.ok(res.cosmetics.includes(`premium:${pieceId}`));
+  }
+
+  // Idempotent replay with same requestId returns receipt without charging again
+  const replay = await purchaseStyles(db, uid, { collectionId: bundle.id, requestId: 'comp_gem_ok', revision: 1 }, fields);
+  assert.equal(replay.gems, expectedRemainingPaid);
+
+  // Re-purchasing already-owned companion bundle fails
+  await assert.rejects(
+    purchaseStyles(db, uid, { collectionId: bundle.id, requestId: 'comp_gem_dup2', revision: 2 }, fields),
+    /failed-precondition/
+  );
+});

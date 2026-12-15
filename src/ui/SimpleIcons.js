@@ -32,6 +32,7 @@ const motifs={
  gem:'<path d="m4 12 7-7h10l7 7-12 16Z" fill="#a8d9ed" stroke="#709bbb" stroke-width="1.3"/><path d="M4 12h24M11 5l5 23 5-23" fill="none" stroke="#e0f6fa" stroke-width="1.3"/>',
  shield:'<path d="m16 3 11 5v9q-1 8-11 13C6 25 6 22 5 17V8Z" fill="#9fcfca" stroke="#568c9e"/><path d="m11 16 4 4 7-9" fill="none" stroke="#edf4da" stroke-width="2" stroke-linecap="round"/>',
  star:'<path d="m16 3 4 8 9 1-6 7 1 10-8-5-8 5 1-10-6-7 9-1Z" fill="#f2d798" stroke="#c4a578"/>',
+ inspect:'<circle cx="14" cy="14" r="9.5" fill="#132e46" stroke="#e5c88e" stroke-width="2"/><circle cx="14" cy="14" r="5.2" fill="#2a6882" stroke="#8ad8ec" stroke-width="1.2"/><circle cx="12.5" cy="12.2" r="1.8" fill="#fef9c3"/><path d="m21 21 7.5 7.5" stroke="#e5c88e" stroke-width="3" stroke-linecap="round"/><path d="m14 7 1.1 2.4 2.4 1.1-2.4 1.1L14 14l-1.1-2.4L10.5 10.5l2.4-1.1Z" fill="#fde68a" opacity=".7"/>',
  wind:'<path d="M4 12h18q8 0 5-6-4-5-7 0M3 18h19q9 0 5 7-3 4-6 0M6 24h8" fill="none" stroke="#b9dce0" stroke-width="2.2" stroke-linecap="round"/>',
  anchor:'<path d="M16 9v19M6 20q0 9 10 9t10-9M10 13h12M3 22l3-4 4 3m12 0 4-3 3 4" fill="none" stroke="#a9c6d9" stroke-width="2.2" stroke-linecap="round"/><circle cx="16" cy="6" r="3" fill="none" stroke="#a9c6d9" stroke-width="2"/>',
  map:'<path d="m3 7 8-3 10 3 8-3v22l-8 3-10-3-8 3Z" fill="#d7d9ba" stroke="#86a8aa"/><path d="M11 4v22M21 7v22" stroke="#a5b4a8"/><path d="m15 10 6 7-6 6-3-6Z" fill="#92b7be"/>',

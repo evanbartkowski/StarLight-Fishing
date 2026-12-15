@@ -9,7 +9,7 @@ export const FREE_COLLECTION = 'tideglass';
 const definition=(id,name,motif,colors,story,names,options={})=>({id,name,motif,colors,story,names,...options});
 const signature=(form,species)=>({signature:true,companionForm:form,companionSpecies:species,baseDiscount:0,gems:25,goldUnits:.15,goldCap:20000,prices:{vessel:800,companion:500,hook:300,fishing:300,water:250,title:150,profile:350,aquarium:350}});
 const definitions=[
- ...EMPORIUM_COMPANIONS.map(p=>definition(p.collectionId,p.collectionName,p.motif,p.colors,p.story,[p.name,p.profile,p.title],{companionCollection:true,slots:['familiar','profile','title'],prices:{familiar:399,profile:200,title:100},baseDiscount:15})),
+ ...EMPORIUM_COMPANIONS.map(p=>definition(p.collectionId,p.collectionName,p.motif,p.colors,p.story,[p.name,p.profile,p.title],{companionCollection:true,slots:['familiar','profile','title'],prices:{familiar:399,profile:200,title:100},gemPrices:{familiar:115,profile:45,title:30},baseDiscount:15})),
  definition('celestial-voyager','Celestial Voyager Collection','voyager',['#e1f4ff','#485a9f','#f1d79c','#10203d','#9dbce4'],'An observatory under sail: silver star charts, sapphire cosmic silk and little constellations that answer your wake.',
  ['The Asterion','Nebula-Fur Familiar','The Sidereal Crescent','Written in Starlight','The Constellation Wake','Starbound Voyager','The Living Star Atlas','The Astral Conservatory'],signature('cosmic-fox','fox')),
  definition('eternal-sakura','Eternal Sakura Collection','sakura',['#fff1df','#bd718e','#f1cb93','#342338','#f1b8d1'],'An ivory lacquer vessel carries a flowering garden, while lanterns and scattered petals keep spring upon the water.',
@@ -77,10 +77,42 @@ export function collectionProducts(){
   for(const slot of c.slots){const id=c.pieces[slot];if(slot==='familiar'||seen.has(id))continue;seen.add(id);result.push({id:`piece_${id}`,name:c.pieceNames[slot],gems:0,goldUnits:0,amount:c.prices?.[slot]??Math.round(SLOT_PRICES[slot]*(c.priceWeight||1)),cosmetics:[id],description:details[slot],collectionId:c.id,requiredRealm:c.realm||null,pieceSlot:slot,season:c.season||null,supporter:!!c.supporter});}
  }return result;
 }
+export function collectionGemPrice(collection,tokens=[],discount=collection?.baseDiscount??15){
+ const owned=new Set(Array.isArray(tokens)?tokens:[]),slots=collection?.slots||[];
+ const price=slot=>collection?.gemPrices?.[slot]??100;
+ const listSubtotal=slots.reduce((sum,slot)=>sum+price(slot),0);
+ const ownedItems=slots.filter(slot=>owned.has(`premium:${collection.pieces[slot]}`)).map(slot=>collection.pieces[slot]);
+ const ownedCredit=slots.reduce((sum,slot)=>sum+(owned.has(`premium:${collection.pieces[slot]}`)?price(slot):0),0);
+ const subtotal=Math.max(0,listSubtotal-ownedCredit);
+ const effectiveDiscount=ownedItems.length>=slots.length?0:Math.min(100,Math.max(0,discount));
+ const discountAmount=Math.round(subtotal*effectiveDiscount/100);
+ const newItems=slots.map(slot=>collection.pieces[slot]).filter(id=>!owned.has(`premium:${id}`));
+ return{listSubtotal,ownedCredit,subtotal,discountPercent:effectiveDiscount,discountAmount,gemTotal:subtotal-discountAmount,ownedItems,newItems};
+}
+export const DAILY_GIFT_SURPRISES=Object.freeze([
+ {kind:'crate',id:'tidepool_crate',name:'Weathered Driftwood Crate',crateRank:1,weight:9},
+ {kind:'buff',id:'sirens_grace',name:"Siren's Grace Blessing",buffId:'sirensGrace',durationMs:240000,weight:4},
+ {kind:'buff',id:'starlight_clarity',name:'Starlight Sight Blessing',buffId:'starlightClarity',durationMs:240000,weight:4},
+ {kind:'gold',id:'tide_satchel',name:'Driftwood Gold Satchel',goldBase:260,goldPerLevel:18,maxGold:2000,weight:7},
+ {kind:'crate',id:'strongbox_crate',name:'Sunken Ironbound Strongbox',crateRank:2,weight:4},
+]);
+export function pickDailyGiftSurprise({level=1,roll=0}={}){
+ if(!Number.isFinite(roll)||roll<0.72)return null;
+ let offset=(roll-0.72)*100;
+ for(const entry of DAILY_GIFT_SURPRISES){
+  if(offset<entry.weight){
+   const lvl=Math.max(1,Math.min(100,Math.floor(Number(level)||1)));
+   const gold=entry.kind==='gold'?Math.min(entry.maxGold,Math.round((entry.goldBase+lvl*entry.goldPerLevel)/10)*10):0;
+   return{kind:entry.kind,id:entry.id,name:entry.name,crateRank:entry.crateRank||null,buffId:entry.buffId||null,durationMs:entry.durationMs||0,gold};
+  }
+  offset-=entry.weight;
+ }
+ return null;
+}
 export function dailyGiftStatus(daily={},now=Date.now()){
  const day=Math.floor(now/86400000),count=Number.isSafeInteger(daily.count)?Math.max(0,daily.count):0,available=!Number.isSafeInteger(daily.day)||day>daily.day;
  const nextCount=count+1,order=['title','profile','fishing','water','hook','companion','vessel','aquarium'];
  const piece=nextCount<=29&&(nextCount-1)%4===0?COLLECTION_BY_ID[FREE_COLLECTION].pieces[order[(nextCount-1)/4]]:null;
  const nextPieceIndex=Math.min(7,Math.ceil(count/4)),nextMilestone=nextPieceIndex*4+1;
- return{available,day,claimCount:count,nextReset:(day+1)*86400000,rewards:{gems:1,gold:0,cosmetics:piece?[piece]:[]},nextKeepsake:count>=29?null:{id:COLLECTION_BY_ID[FREE_COLLECTION].pieces[order[nextPieceIndex]],claimsAway:Math.max(1,nextMilestone-count)}};
+ return{available,day,claimCount:count,nextReset:(day+1)*86400000,rewards:{gems:1,gold:0,cosmetics:piece?[piece]:[],crates:[],buff:null},nextKeepsake:count>=29?null:{id:COLLECTION_BY_ID[FREE_COLLECTION].pieces[order[nextPieceIndex]],claimsAway:Math.max(1,nextMilestone-count)}};
 }

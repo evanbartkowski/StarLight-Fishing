@@ -63,8 +63,21 @@ export function updateDailyHud(ui) {
 
 export function animateDailyClaim(ui, reward) {
   const root = document.querySelector('.daily-calendar'); if (!root) return;
-  const burst = document.createElement('div'); burst.className = 'daily-claim-reveal'; burst.setAttribute('role','status');
-  burst.innerHTML = `<span class="daily-claim-orbit" aria-hidden="true">${DAILY_GIFT_BADGE}</span><strong>Treasure collected</strong><span>${Number(reward?.gems || 0)} Gems${reward?.xp ? ` · ${Number(reward.xp).toLocaleString()} XP` : ''}</span>${Array.from({length:12},(_,i)=>`<i style="--i:${i}" aria-hidden="true"></i>`).join('')}`;
-  root.append(burst); const timer = setTimeout(() => burst.remove(), 1900), cleanup = ui._activeModalCleanup;
-  ui._activeModalCleanup = () => { clearTimeout(timer); burst.remove(); cleanup?.(); };
+  root.querySelector('.daily-claim-reveal')?.remove();
+  const todayCard = root.querySelector('.daily-today');
+  todayCard?.classList.add('is-just-claimed');
+  const pills = [
+    Number(reward?.gems || 0) ? `<span class="daily-claim-pill is-gem">+${Number(reward.gems).toLocaleString()} Gems</span>` : '',
+    Number(reward?.xp || 0) ? `<span class="daily-claim-pill is-xp">+${Number(reward.xp).toLocaleString()} XP</span>` : '',
+    Array.isArray(reward?.crates) && reward.crates.length ? `<span class="daily-claim-pill is-crate">+${reward.crates.length} ${reward.crates.length === 1 ? 'Mystery Crate' : 'Mystery Crates'}</span>` : '',
+    reward?.mystery?.name ? `<span class="daily-claim-pill is-mystery">✦ ${String(reward.mystery.name)}</span>` : '',
+  ].filter(Boolean).join('');
+  const burst = document.createElement('div');
+  burst.className = 'daily-claim-reveal';
+  burst.setAttribute('role', 'status');
+  burst.innerHTML = `<div class="daily-claim-rays" aria-hidden="true"></div><div class="daily-claim-ring" aria-hidden="true"></div><span class="daily-claim-orbit" aria-hidden="true">${DAILY_GIFT_BADGE}</span><span class="daily-claim-eyebrow">Check-in verified</span><strong>Daily Reward Claimed!</strong><div class="daily-claim-pills">${pills || '<span>Treasure added to your manifest</span>'}</div>${Array.from({ length: 18 }, (_, i) => `<i style="--i:${i}" aria-hidden="true"></i>`).join('')}`;
+  root.append(burst);
+  const timer = setTimeout(() => { burst.remove(); todayCard?.classList.remove('is-just-claimed'); }, 2600);
+  const cleanup = ui._activeModalCleanup;
+  ui._activeModalCleanup = () => { clearTimeout(timer); burst.remove(); todayCard?.classList.remove('is-just-claimed'); cleanup?.(); };
 }

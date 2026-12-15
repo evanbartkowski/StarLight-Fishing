@@ -37,7 +37,7 @@ export const DRIFT_MESSAGES = [
   {
     id: 'haiku_trench_ember',
     title: 'Embers Beneath Ice',
-    author: 'Bathysphere Log #14',
+    author: 'Deep Survey',
     type: 'haiku',
     lines: [
       'Cold black water sleeps,',
@@ -70,7 +70,7 @@ export const DRIFT_MESSAGES = [
   {
     id: 'poem_sunken_bell',
     title: 'The Sunken Harbor Bell',
-    author: 'Found Sealed in Green Sea-Glass',
+    author: 'An Unknown Mariner',
     type: 'poem',
     lines: [
       'A thousand bells are cast for noise,',
@@ -102,7 +102,7 @@ export const DRIFT_MESSAGES = [
   {
     id: 'poem_cats_watch',
     title: 'Letter to Nobody in Particular',
-    author: 'Scribbled in Charcoal on Sailcloth',
+    author: 'An Unknown Sailor',
     type: 'poem',
     lines: [
       'If you have fished until the dark',
@@ -151,12 +151,11 @@ export const DRIFT_MESSAGES = [
   },
   {
     id: 'secret_freq_777',
-    title: 'Waterlogged Brass Radio Scrap',
-    author: 'Broadcast Phantom · Dead Channel',
+    title: 'The Frequency Below the Trench',
+    author: 'Dead Channel Transmission',
     type: 'lore',
     unlocksFrequency: '7.77',
     lines: [
-      'Scrawled hastily in fading blue grease-pencil along the cork margin:',
       '"When the midnight ocean goes dead silent, tune your brass dial past Station 9...',
       'Dial in frequency 7.77 MHz to hear what sings beneath the trench floor."',
     ],
@@ -209,13 +208,17 @@ export function archiveBottleMessages(messages) {
   return [...unique.values()].filter(entry => SEA_ECHO_IDS.has(entry.id) || legacyCount++ < 128);
 }
 
+const FLAVOR_AUTHOR_RE = /^(Scribbled in |Found Sealed in |Bathysphere Log|Waterlogged |Written on )/i;
 // The same normalization is used for surface bottles, dredged bottles and old saves.
 export function normalizeBottleMessage(message) {
   const input = typeof message === 'string' ? { text: message } : (message || {});
   const canonical = DRIFT_MESSAGES.find(entry => entry.id === input.id);
   const merged = { ...canonical, ...input };
-  const rawLines = Array.isArray(merged.lines) && merged.lines.length ? merged.lines :
-    merged.text ? String(merged.text).split('\n') : (canonical?.lines || []);
+  if (canonical?.author) merged.author = canonical.author;
+  else if (typeof merged.author === 'string' && FLAVOR_AUTHOR_RE.test(merged.author.trim())) merged.author = 'An unknown sailor';
+  const rawLines = canonical?.id === 'secret_freq_777' ? canonical.lines
+    : Array.isArray(merged.lines) && merged.lines.length ? merged.lines
+    : merged.text ? String(merged.text).split('\n') : (canonical?.lines || []);
   const lines = rawLines.filter(line => typeof line === 'string')
     .flatMap(line => line.replace(/\\r\\n|\\n|\r\n?/g, '\n').split('\n')).map(line => line.trim()).filter(Boolean);
   if (!lines.length) return normalizeBottleMessage(DRIFT_MESSAGES.find(entry => entry.type === 'poem'));

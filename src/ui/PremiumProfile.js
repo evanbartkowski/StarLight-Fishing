@@ -20,7 +20,14 @@ export function profilePreviewMarkup(profileId,titleId,name='Your captain',appea
 export function captainCosmeticsMarkup(save,name){const p=profileSelection(save);return profilePreviewMarkup(p.background,p.title,name,save?.data?.appearance,save?.data?.level,p.border,p.legacyTitle);}
 export function scoreboardCosmeticsMarkup(item){
  const p=item.profileAppearance||{},background=profileMeta(p.background||p.profile),border=Object.hasOwn(PROFILE_COSMETICS,p.borderStyle)?p.borderStyle:'matching';
- return{customBackground:!!background,markup:profilePreviewMarkup(background?.id,p.title,item.username,p.appearance||{},item.level,border,p.anglerTitle)};
+ const title=COSMETICS[p.title],collection=COLLECTION_BY_ID[background?.collectionId||title?.collectionId],frame=PROFILE_COSMETICS[border]||background;
+ const [a,b,gold]=background?.colors||frame?.colors||['#a9dce9','#193648','#e4cc9e'];
+ const titleText=title?.name||(p.anglerTitle&&p.anglerTitle!=='No title'&&p.anglerTitle!=='Voyager'?p.anglerTitle:'');
+ const bgTint=background?profileScenery(background):'';
+ return{
+  customBackground:!!background,
+  markup:`<div class="scoreboard-compact-profile" data-border-style="${border}" data-profile-id="${background?.id||''}" style="--score-light:${a};--score-enamel:${b};--score-gold:${frame?.colors?.[2]||gold}">${bgTint?`<div class="scoreboard-bg-layer" aria-hidden="true">${bgTint}</div>`:''}<div class="scoreboard-compact-identity"><span class="captain-username">${esc(item.username)}</span>${titleText?`<span class="scoreboard-compact-title">${titleBannerMarkup(titleText,p.title)}</span>`:''}${collection?.supporter?'<span class="scoreboard-supporter-dot" title="Supporter of Starlight Fishing" aria-label="Supporter">✦</span>':''}</div></div>`,
+ };
 }
 export function applyCaptainTheme(save){
  if(typeof document==='undefined'||!document.documentElement)return;

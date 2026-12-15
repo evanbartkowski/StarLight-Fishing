@@ -13,7 +13,7 @@ import { playCrateCelebration, playCrateOpeningBeat, crateSeaTheme, crateMateria
 import {canUnlockLegacy} from '../../functions/shared/EndgameCatalog.js';
 import {playTreasureCosmetic,stopCosmeticPresentation} from './CosmeticPresentation.js';
 import {premiumLook} from '../rendering/GemShopArt.js';
-import { premiumTitleMeta, captainCosmeticsMarkup, scoreboardCosmeticsMarkup, profileSelection } from './PremiumProfile.js';
+import { premiumTitleMeta, captainCosmeticsMarkup, scoreboardCosmeticsMarkup, profilePreviewMarkup, profileSelection } from './PremiumProfile.js';
 import {openPasswordRecovery, openGuestUpgrade, openRecoveryEmail} from './CaptainAccountUI.js';
 import {playRealmCinematic} from './RealmCinematic.js';
 import {playRealmFreedom} from '../rendering/RealmFreedomScene.js';
@@ -4376,7 +4376,7 @@ export class UIManager {
                 ${standings.slice(0, 50).map((entry, idx) => {const own=entry.isCurrent&&this.saveSystem?profileSelection(this.saveSystem):null;const appearance=own?{background:own.background,borderStyle:own.border,title:own.title,anglerTitle:own.legacyTitle,appearance:this.saveSystem.data.appearance}:entry.profileAppearance;const custom=appearance?scoreboardCosmeticsMarkup({...entry,profileAppearance:appearance}):null;return `
                   <tr class="scoreboard-row ${idx === 0 ? 'row-top-1' : idx === 1 ? 'row-top-2' : idx === 2 ? 'row-top-3' : ''} ${entry.isCurrent ? 'row-current-user' : ''} ${custom?.customBackground?'has-custom-profile':''}" ${custom?.customBackground?`style="--score-profile:${profileMeta(appearance.background||appearance.profile)?.colors?.[1]||'#18344c'}"`:''}>
                     <td style="text-align:center;">${idx < 3 ? `<span class="rank-medal">${simpleIcon(['medal','medal_silver','medal_bronze'][idx])} ${idx + 1}</span>` : `#${idx + 1}`}</td>
-                    <td style="text-align:left;">${custom?`<div class="scoreboard-cosmetic-profile">${custom.markup}</div>`:`<strong>${escapeScoreboardText(entry.username)}</strong>`} ${entry.isCurrent ? '<span class="badge-you">YOU</span>' : ''}</td>
+                    <td style="text-align:left;"><div class="captain-cell">${custom?`<div class="scoreboard-cosmetic-profile">${custom.markup}</div>`:`<div class="captain-identity-inline"><span class="captain-avatar">${simpleIcon('captain')}</span><span class="captain-username">${escapeScoreboardText(entry.username)}</span></div>`}<div class="captain-row-actions"><button type="button" class="scoreboard-inspect-btn" data-inspect-derby="${idx}" aria-label="Inspect ${escapeScoreboardText(entry.username)}'s profile" title="Inspect captain profile">${simpleIcon('inspect')}</button>${entry.isCurrent ? '<span class="badge-you">YOU</span>' : ''}</div></div></td>
                     <td style="text-align:center;color:#facc15;font-weight:800;">${Number(entry.score || 0).toLocaleString()} ${derby.unit}</td>
                     <td style="text-align:right;color:#93c5fd;">${entry.bestCatchName ? escapeScoreboardText(entry.bestCatchName) : '—'}</td>
                   </tr>
@@ -4389,7 +4389,15 @@ export class UIManager {
       if (board.syncFailed) html += '<p role="status">Your score could not be uploaded yet. Your game is saved locally; use Refresh to retry.</p>';
       html += `</div>`;
       container.innerHTML = html;
+      bindProfileMotion(this, container);
       this.startScoreboardUpdates(sortMode, container);
+      const derbySlice = standings.slice(0, 50);
+      container.querySelectorAll('[data-inspect-derby]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const picked = derbySlice[Number(btn.dataset.inspectDerby)];
+          if (picked) { soundManager.playButtonClick(); this.openPlayerProfileModal(picked, { derby, sortMode: 'derby' }); }
+        });
+      });
       container.querySelector('#btn-scoreboard-refresh')?.addEventListener('click', () => this.renderScoreboardTab('derby'));
       container.querySelectorAll('.scoreboard-pill-btn[data-sort]').forEach((btn) => {
         btn.addEventListener('click', (e) => {
@@ -4459,16 +4467,13 @@ export class UIManager {
     } else {
       html += `
         <div class="scoreboard-table-wrap" tabindex="0" role="region" aria-label="Captain rankings">
-          <table class="scoreboard-table">
+          <table class="scoreboard-table scoreboard-table-compact">
             <thead>
               <tr>
-                <th style="width: 70px; text-align: center;">Rank</th>
-                <th style="text-align: left;">Captain Account</th>
+                <th style="width: 68px; text-align: center;">Rank</th>
+                <th style="text-align: left;">Captain</th>
                 <th style="text-align: center;">${sortMode === 'level' ? `${simpleIcon('star')} Level` : `${simpleIcon('coin')} Coins`}</th>
-                <th style="text-align: center;">${sortMode === 'level' ? `${simpleIcon('coin')} Coins` : `${simpleIcon('star')} Level`}</th>
-                <th style="text-align: center;">${simpleIcon('fish')} Fish Caught</th>
-                <th style="text-align: center;">${simpleIcon('anchor')} Max Depth</th>
-                <th style="text-align: right;">Joined</th>
+                <th style="text-align: right;">${sortMode === 'level' ? `${simpleIcon('coin')} Coins` : `${simpleIcon('star')} Level`}</th>
               </tr>
             </thead>
             <tbody>
@@ -4494,12 +4499,6 @@ export class UIManager {
           rowClass += ' row-current-user';
         }
 
-        const dateStr = new Date(item.createdAt).toLocaleDateString(undefined, {
-          month: 'short',
-          day: 'numeric',
-          year: 'numeric'
-        });
-
         const primaryCol = sortMode === 'level'
           ? `<span class="level-badge-tag">Lv. ${item.level}</span>`
           : `<span class="coin-gold-tag">${simpleIcon('coin')} ${item.coins.toLocaleString()}</span>`;
@@ -4512,21 +4511,22 @@ export class UIManager {
         const appearance=ownStyle?{background:ownStyle.background,borderStyle:ownStyle.border,title:ownStyle.title,anglerTitle:ownStyle.legacyTitle,appearance:this.saveSystem.data.appearance}:item.profileAppearance;
         const custom=appearance?scoreboardCosmeticsMarkup({...item,profileAppearance:appearance}):null;
         html += `
-          <tr class="${rowClass}${custom?.customBackground?' has-custom-profile':''}" ${custom?.customBackground?`style="--score-profile:${profileMeta(appearance.background||appearance.profile)?.colors?.[1]||'#18344c'}"`:''}>
+          <tr class="${rowClass}${custom?.customBackground?' has-custom-profile':''}" ${custom?.customBackground?`style="--score-profile:${profileMeta(appearance.background||appearance.profile)?.colors?.[1]||'#18344c'};--score-accent:${profileMeta(appearance.background||appearance.profile)?.colors?.[2]||'#e4cc9e'}"`:''}>
             <td style="text-align: center;">${rankBadge}</td>
             <td style="text-align: left;">
               <div class="captain-cell">
                 ${custom?`<div class="scoreboard-cosmetic-profile">${custom.markup}</div>`:`
-                <span class="captain-avatar">${simpleIcon('captain')}</span>
-                <span class="captain-username">${escapeScoreboardText(item.username)}</span>`}${item.id ? `<button class="btn btn-secondary btn-sm" data-visit-aquarium="${escapeScoreboardText(item.id)}" data-visit-username="${escapeScoreboardText(item.username)}">Visit</button>` : ''}
-                ${item.isCurrent ? '<span class="badge-you">YOU</span>' : ''}
+                <div class="captain-identity-inline"><span class="captain-avatar">${simpleIcon('captain')}</span>
+                <span class="captain-username">${escapeScoreboardText(item.username)}</span></div>`}
+                <div class="captain-row-actions">
+                  <button type="button" class="scoreboard-inspect-btn" data-inspect-captain="${idx}" aria-label="Inspect ${escapeScoreboardText(item.username)}'s profile" title="Inspect captain profile">${simpleIcon('inspect')}</button>
+                  ${item.id ? `<button class="btn btn-secondary btn-sm scoreboard-visit-btn" data-visit-aquarium="${escapeScoreboardText(item.id)}" data-visit-username="${escapeScoreboardText(item.username)}">Visit</button>` : ''}
+                  ${item.isCurrent ? '<span class="badge-you">YOU</span>' : ''}
+                </div>
               </div>
             </td>
             <td style="text-align: center;">${primaryCol}</td>
-            <td style="text-align: center;">${secondaryCol}</td>
-            <td style="text-align: center; color: #cbd5e1;">${item.totalFishCaught.toLocaleString()}</td>
-            <td style="text-align: center; color: #38bdf8;">${Math.round(item.maxDepthReached)}m</td>
-            <td style="text-align: right; color: #94a3b8; font-size: 0.8rem;">${dateStr}</td>
+            <td style="text-align: right;">${secondaryCol}</td>
           </tr>
         `;
       });
@@ -4543,6 +4543,12 @@ export class UIManager {
 
     container.innerHTML = html;
     container.querySelectorAll('[data-visit-aquarium]').forEach(button => { button.onclick = () => visitAquarium(this, button.dataset.visitAquarium, button.dataset.visitUsername); });
+    container.querySelectorAll('[data-inspect-captain]').forEach(button => {
+      button.onclick = () => {
+        const picked = top50[Number(button.dataset.inspectCaptain)];
+        if (picked) { soundManager.playButtonClick(); this.openPlayerProfileModal(picked, { sortMode }); }
+      };
+    });
     bindProfileMotion(this,container);
 
     // Bind events for sorting & account buttons
@@ -4571,6 +4577,93 @@ export class UIManager {
     container.querySelector('#btn-scoreboard-open-auth')?.addEventListener('click', openAuthHandler);
     container.querySelector('#btn-scoreboard-register-empty')?.addEventListener('click', openAuthHandler);
     this.startScoreboardUpdates(sortMode, container);
+  }
+
+  openPlayerProfileModal(entry, { derby = null, sortMode = 'level' } = {}) {
+    if (!entry) return;
+    const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
+    const ownStyle = entry.isCurrent && this.saveSystem ? profileSelection(this.saveSystem) : null;
+    const appearance = ownStyle
+      ? { background: ownStyle.background, borderStyle: ownStyle.border, title: ownStyle.title, anglerTitle: ownStyle.legacyTitle, appearance: this.saveSystem.data.appearance }
+      : (entry.profileAppearance || {});
+    const bgId = appearance.background || appearance.profile || '';
+    const bgMeta = profileMeta(bgId);
+    const borderMeta = profileMeta(appearance.borderStyle);
+    const titleMeta = profileMeta(appearance.title);
+    const titleLabel = titleMeta?.name || (appearance.anglerTitle && appearance.anglerTitle !== 'No title' ? appearance.anglerTitle : 'Starlight Voyager');
+    const levelVal = entry.isCurrent && this.saveSystem ? this.saveSystem.data.level : entry.level;
+    const coinsVal = entry.isCurrent && this.saveSystem ? this.saveSystem.data.coins : entry.coins;
+    const caughtVal = entry.isCurrent && this.saveSystem ? this.saveSystem.data.stats?.totalFishCaught : entry.totalFishCaught;
+    const depthVal = entry.isCurrent && this.saveSystem ? this.saveSystem.data.stats?.maxDepthReached : entry.maxDepthReached;
+    const goldEarnedVal = entry.isCurrent && this.saveSystem ? this.saveSystem.data.stats?.totalGoldEarned : entry.totalGoldEarned;
+    const joinedDate = entry.createdAt ? new Date(entry.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : 'Chartered';
+
+    const heroMarkup = profilePreviewMarkup(
+      bgId,
+      appearance.title,
+      entry.username,
+      appearance.appearance || {},
+      Number.isFinite(levelVal) ? levelVal : undefined,
+      appearance.borderStyle || 'matching',
+      appearance.anglerTitle || ''
+    );
+
+    const statCards = [
+      Number.isFinite(levelVal) ? { icon: 'star', label: 'Angler Level', value: `Lv. ${Math.max(1, Math.floor(levelVal)).toLocaleString()}` } : null,
+      Number.isFinite(coinsVal) ? { icon: 'coin', label: 'Purse Wealth', value: `${Math.max(0, Math.floor(coinsVal)).toLocaleString()} Gold` } : null,
+      Number.isFinite(caughtVal) ? { icon: 'fish', label: 'Fish Caught', value: Math.max(0, Math.floor(caughtVal)).toLocaleString() } : null,
+      Number.isFinite(depthVal) ? { icon: 'anchor', label: 'Deepest Dive', value: `${Math.round(Math.max(0, depthVal))}m` } : null,
+      Number.isFinite(goldEarnedVal) && goldEarnedVal > 0 ? { icon: 'coin', label: 'Lifetime Gold', value: Math.max(0, Math.floor(goldEarnedVal)).toLocaleString() } : null,
+      derby && Number.isFinite(entry.score) ? { icon: 'trophy', label: 'Weekly Derby', value: `${Number(entry.score).toLocaleString()} ${derby.unit}` } : null,
+      derby && entry.bestCatchName ? { icon: 'fish', label: 'Highlight Catch', value: entry.bestCatchName } : null,
+      entry.createdAt ? { icon: 'scroll', label: 'Joined Fleet', value: joinedDate } : null,
+    ].filter(Boolean);
+
+    const stylePills = [
+      titleLabel ? `<span>Title: <b>${esc(titleLabel)}</b></span>` : '',
+      bgMeta ? `<span>Scenery: <b>${esc(bgMeta.name)}</b></span>` : '',
+      borderMeta ? `<span>Frame: <b>${esc(borderMeta.name)}</b></span>` : '',
+    ].filter(Boolean).join('');
+
+    this.activeModal = 'captain-inspect';
+    this.openModal(`${entry.username} · Captain Profile`, `
+      <div class="player-inspect-view">
+        <button type="button" class="btn captain-return" id="btn-inspect-back"><span>←</span> Back to Scoreboard</button>
+        <div class="player-inspect-hero">${heroMarkup}</div>
+        ${stylePills ? `<div class="player-inspect-cosmetics">${stylePills}</div>` : ''}
+        <section class="player-inspect-stats" aria-label="Captain statistics">
+          ${statCards.map(card => `
+            <article class="player-inspect-stat">
+              <span class="player-inspect-stat-icon">${simpleIcon(card.icon)}</span>
+              <div>
+                <strong>${esc(card.value)}</strong>
+                <span>${esc(card.label)}</span>
+              </div>
+            </article>
+          `).join('')}
+        </section>
+        <footer class="player-inspect-actions">
+          ${entry.id ? `<button type="button" class="btn btn-primary" data-visit-aquarium="${esc(entry.id)}" data-visit-username="${esc(entry.username)}">Visit Aquarium ↗</button>` : ''}
+          <button type="button" class="btn btn-secondary" id="btn-inspect-close">Close</button>
+        </footer>
+      </div>
+    `, 'captain-inspect-modal');
+
+    const root = document.querySelector('.player-inspect-view');
+    if (root) {
+      bindProfileMotion(this, root);
+      root.querySelector('#btn-inspect-back')?.addEventListener('click', () => {
+        soundManager.playButtonClick();
+        this.openJournalLogbook('scoreboard', sortMode);
+      });
+      root.querySelector('#btn-inspect-close')?.addEventListener('click', () => {
+        soundManager.playButtonClick();
+        this.closeModal();
+      });
+      root.querySelectorAll('[data-visit-aquarium]').forEach(button => {
+        button.onclick = () => visitAquarium(this, button.dataset.visitAquarium, button.dataset.visitUsername);
+      });
+    }
   }
 
   // Cabin Shelf: Displays unique historical & archaeological artifacts with bespoke illustrations

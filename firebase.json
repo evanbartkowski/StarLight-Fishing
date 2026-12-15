@@ -312,6 +312,23 @@
           {
             "key": "Cache-Control",
             "value": "public, max-age=0, must-revalidate"
+          },
+          {
+            "key": "X-Robots-Tag",
+            "value": "noindex, follow"
+          }
+        ]
+      },
+      {
+        "source": "/@(privacy-policy|terms-of-service)",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "public, max-age=0, must-revalidate"
+          },
+          {
+            "key": "X-Robots-Tag",
+            "value": "noindex, follow"
           }
         ]
       },
@@ -334,7 +351,24 @@
         ]
       }
     ],
-    "rewrites": [],
+    "rewrites": [
+      {
+        "source": "/privacy-policy",
+        "destination": "/privacy.html"
+      },
+      {
+        "source": "/privacy-policy/",
+        "destination": "/privacy.html"
+      },
+      {
+        "source": "/terms-of-service",
+        "destination": "/terms.html"
+      },
+      {
+        "source": "/terms-of-service/",
+        "destination": "/terms.html"
+      }
+    ],
     "redirects": [
       {
         "source": "/index.html",

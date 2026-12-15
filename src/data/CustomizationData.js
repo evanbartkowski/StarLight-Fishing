@@ -687,9 +687,24 @@ export function drawFishingRod(ctx, rig, rodSkinId = 'classic', options = {}) {
   const sx = rig.rodStart.x, sy = rig.rodStart.y;
   const cx = rig.rodControl.x, tx = rig.rodTip.x;
 
+  const pt = u => {
+    const m = 1 - u;
+    return {
+      x: m * m * sx + 2 * m * u * cx + u * u * tx,
+      y: m * m * sy + 2 * m * u * ctrlY + u * u * tipY,
+    };
+  };
+  const tangent = u => {
+    const dx = 2 * (1 - u) * (cx - sx) + 2 * u * (tx - cx);
+    const dy = 2 * (1 - u) * (ctrlY - sy) + 2 * u * (tipY - ctrlY);
+    const len = Math.hypot(dx, dy) || 1;
+    return { dx: dx / len, dy: dy / len };
+  };
+
   ctx.save();
   try {
     ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
     if (hullStyle === 'submarine') {
       ctx.strokeStyle = '#94a3b8';
       ctx.lineWidth = 3.2;
@@ -699,53 +714,144 @@ export function drawFishingRod(ctx, rig, rodSkinId = 'classic', options = {}) {
       ctx.stroke();
     }
 
-    // Outer rod silhouette
-    ctx.strokeStyle = skin.id === 'magma_forge' ? '#0c0a09' : skin.shaft;
-    ctx.lineWidth = skin.id === 'chrono_halberd' || skin.id === 'gilded_sovereign' ? 3.8 : 3.2;
+    // Tapered segmented blank (thick butt -> slim responsive tip)
+    const blankColor = skin.id === 'magma_forge' ? '#1c1917' : skin.shaft;
+    const baseThick = skin.id === 'chrono_halberd' || skin.id === 'gilded_sovereign' ? 4.3 : 3.7;
+    const segs = 4;
+    for (let i = 0; i < segs; i++) {
+      const u0 = i / segs, u1 = (i + 1) / segs, um = (u0 + u1) * 0.5;
+      const p0 = pt(u0), p1 = pt(u1), pm = pt(um);
+      ctx.strokeStyle = blankColor;
+      ctx.lineWidth = Math.max(1.4, baseThick * (1 - u0 * 0.54));
+      ctx.beginPath();
+      ctx.moveTo(p0.x, p0.y);
+      ctx.quadraticCurveTo(pm.x * 2 - (p0.x + p1.x) * 0.5, pm.y * 2 - (p0.y + p1.y) * 0.5, p1.x, p1.y);
+      ctx.stroke();
+    }
+
+    // Cork / lacquered grip wrap + ferrule collar + butt pommel
+    const gripEnd = pt(0.21);
+    const gripMid = pt(0.105);
+    ctx.strokeStyle = skin.id === 'classic' ? '#92400e' : skin.id === 'jade_bamboo' ? '#064e3b' : skin.id === 'gilded_sovereign' ? '#7f1d1d' : '#1e293b';
+    ctx.lineWidth = baseThick + 1.8;
     ctx.beginPath();
     ctx.moveTo(sx, sy);
-    ctx.quadraticCurveTo(cx, ctrlY, tx, tipY);
+    ctx.quadraticCurveTo(gripMid.x * 2 - (sx + gripEnd.x) * 0.5, gripMid.y * 2 - (sy + gripEnd.y) * 0.5, gripEnd.x, gripEnd.y);
     ctx.stroke();
 
-    // Inner gleam / filigree / molten seam along shaft
+    ctx.fillStyle = skin.highlight;
+    ctx.beginPath(); ctx.arc(sx, sy, baseThick * 0.62, 0, Math.PI * 2); ctx.fill();
+    const ferruleT = tangent(0.21);
+    ctx.strokeStyle = skin.tipColor;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(gripEnd.x - ferruleT.dy * 2.6, gripEnd.y + ferruleT.dx * 2.6);
+    ctx.lineTo(gripEnd.x + ferruleT.dy * 2.6, gripEnd.y - ferruleT.dx * 2.6);
+    ctx.stroke();
+
+    // Inner gleam, filigree, crystalline facet, or magma seam along shaft
     if (skin.id !== 'classic') {
       ctx.strokeStyle = skin.highlight;
-      ctx.lineWidth = 1.4;
-      ctx.setLineDash(skin.effect === 'bamboo' ? [5, 3] : skin.effect === 'magma' ? [4, 4] : []);
+      ctx.lineWidth = skin.id === 'starlight_prism' || skin.id === 'spelaean_crystal' ? 1.8 : 1.3;
+      ctx.setLineDash(skin.effect === 'bamboo' ? [5, 4] : skin.effect === 'magma' ? [3, 4] : []);
+      ctx.globalAlpha = skin.effect === 'magma' ? 0.72 + 0.25 * Math.sin(t * 3.4) : 0.9;
       ctx.beginPath();
-      ctx.moveTo(sx, sy);
+      ctx.moveTo(gripEnd.x, gripEnd.y);
       ctx.quadraticCurveTo(cx, ctrlY, tx, tipY);
       ctx.stroke();
       ctx.setLineDash([]);
-    }
-
-    // Rod tip accents
-    if (skin.effect === 'trident') {
-      ctx.strokeStyle = skin.tipColor;
-      ctx.lineWidth = 1.5;
+      ctx.globalAlpha = 1;
+    } else {
+      ctx.strokeStyle = 'rgba(254, 240, 138, 0.36)';
+      ctx.lineWidth = 0.9;
       ctx.beginPath();
-      ctx.moveTo(tx - 3, tipY - 2); ctx.lineTo(tx + aimDir * 4, tipY - 4);
-      ctx.moveTo(tx, tipY); ctx.lineTo(tx + aimDir * 5, tipY);
-      ctx.moveTo(tx - 2, tipY + 3); ctx.lineTo(tx + aimDir * 3, tipY + 4);
+      ctx.moveTo(gripEnd.x, gripEnd.y);
+      ctx.quadraticCurveTo(cx, ctrlY, tx, tipY);
       ctx.stroke();
-    } else if (skin.effect === 'prism' || skin.effect === 'chrono') {
-      ctx.strokeStyle = skin.highlight;
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.moveTo(tx, tipY - 3); ctx.lineTo(tx + 2, tipY); ctx.lineTo(tx, tipY + 3); ctx.lineTo(tx - 2, tipY); ctx.closePath();
-      ctx.fillStyle = skin.tipColor; ctx.fill(); ctx.stroke();
-    } else if (skin.id !== 'classic') {
-      ctx.fillStyle = skin.tipColor;
-      ctx.beginPath(); ctx.arc(tx, tipY, 2.2, 0, Math.PI * 2); ctx.fill();
     }
 
-    // Small steel reel housing and crank, without the circular ornament.
-    ctx.fillStyle = '#334155';
-    ctx.fillRect(rig.rodSpool.x - 2.5, rig.rodSpool.y - 2, 5, 4);
-    ctx.strokeStyle = '#b4c7d5'; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(rig.rodSpool.x, rig.rodSpool.y);
-    ctx.lineTo(rig.rodSpool.x + aimDir * 4, rig.rodSpool.y + 2);
-    ctx.lineTo(rig.rodSpool.x + aimDir * 4, rig.rodSpool.y + 4); ctx.stroke();
+    if (skin.effect === 'bamboo') {
+      for (const u of [0.34, 0.56, 0.78]) {
+        const gp = pt(u), gt = tangent(u);
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(gp.x - gt.dy * 2.5, gp.y + gt.dx * 2.5);
+        ctx.lineTo(gp.x + gt.dy * 2.5, gp.y - gt.dx * 2.5);
+        ctx.stroke();
+      }
+    }
+
+    // Guide eyelets along the flex curve
+    for (const u of [0.38, 0.62, 0.84]) {
+      const gp = pt(u), gt = tangent(u);
+      const gx = gp.x - gt.dy * 2.3 * aimDir, gy = gp.y + gt.dx * 2.3 * aimDir;
+      ctx.strokeStyle = skin.id === 'classic' ? '#cbd5e1' : skin.tipColor;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(gx, gy, 1.5, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Bespoke finial per rod skin
+    const tipT = tangent(1);
+    if (skin.effect === 'trident') {
+      ctx.strokeStyle = '#fef08a';
+      ctx.lineWidth = 1.5;
+      const nx = tipT.dx * 6, ny = tipT.dy * 6;
+      const px = -tipT.dy * 3.8, py = tipT.dx * 3.8;
+      ctx.beginPath();
+      ctx.moveTo(tx + px * 0.85, tipY + py * 0.85); ctx.lineTo(tx + nx * 0.85 + px, tipY + ny * 0.85 + py);
+      ctx.moveTo(tx, tipY); ctx.lineTo(tx + nx * 1.15, tipY + ny * 1.15);
+      ctx.moveTo(tx - px * 0.85, tipY - py * 0.85); ctx.lineTo(tx + nx * 0.85 - px, tipY + ny * 0.85 - py);
+      ctx.stroke();
+      ctx.fillStyle = skin.tipColor;
+      ctx.beginPath(); ctx.arc(tx, tipY, 2.1, 0, Math.PI * 2); ctx.fill();
+    } else if (skin.effect === 'prism' || skin.effect === 'chrono') {
+      if (skin.effect === 'chrono') {
+        ctx.strokeStyle = skin.highlight;
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.arc(tx, tipY, 4.4, 0, Math.PI * 1.65);
+        ctx.stroke();
+      }
+      ctx.fillStyle = skin.tipColor;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      ctx.moveTo(tx, tipY - 4); ctx.lineTo(tx + 2.8, tipY); ctx.lineTo(tx, tipY + 4); ctx.lineTo(tx - 2.8, tipY); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+    } else if (skin.effect === 'sovereign') {
+      ctx.fillStyle = skin.tipColor;
+      ctx.beginPath();
+      ctx.moveTo(tx, tipY - 4); ctx.lineTo(tx + 1.4, tipY - 1.2); ctx.lineTo(tx + 4, tipY); ctx.lineTo(tx + 1.4, tipY + 1.2);
+      ctx.lineTo(tx, tipY + 4); ctx.lineTo(tx - 1.4, tipY + 1.2); ctx.lineTo(tx - 4, tipY); ctx.lineTo(tx - 1.4, tipY - 1.2);
+      ctx.closePath(); ctx.fill();
+    } else if (skin.effect === 'magma') {
+      ctx.fillStyle = 'rgba(249, 115, 22, 0.35)';
+      ctx.beginPath(); ctx.arc(tx, tipY, 4.6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath(); ctx.arc(tx, tipY, 2.2, 0, Math.PI * 2); ctx.fill();
+    } else {
+      ctx.fillStyle = skin.id === 'classic' ? '#e2e8f0' : skin.tipColor;
+      ctx.beginPath(); ctx.arc(tx, tipY, 2.3, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Small steel/anodized reel housing and crank (no circular ornament > r=3 at spool center)
+    const rx = rig.rodSpool.x, ry = rig.rodSpool.y;
+    ctx.fillStyle = skin.spool || '#334155';
+    ctx.fillRect(rx - 3, ry - 2.2, 6, 4.4);
+    ctx.strokeStyle = skin.highlight || '#94a3b8';
+    ctx.lineWidth = 0.9;
+    ctx.strokeRect(rx - 3, ry - 2.2, 6, 4.4);
+    ctx.fillStyle = skin.tipColor || '#f8fafc';
+    ctx.beginPath(); ctx.arc(rx, ry, 1.3, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1.05;
+    ctx.beginPath();
+    ctx.moveTo(rx, ry);
+    ctx.lineTo(rx + aimDir * 4.2, ry + 2.2);
+    ctx.lineTo(rx + aimDir * 4.2, ry + 4.4);
+    ctx.stroke();
   } finally {
     ctx.restore();
   }

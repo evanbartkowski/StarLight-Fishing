@@ -19,8 +19,14 @@ const chunks = {
   },
 };
 
+const legalRewrites = () => {
+  const routes = { '/privacy-policy': '/privacy.html', '/privacy-policy/': '/privacy.html', '/terms-of-service': '/terms.html', '/terms-of-service/': '/terms.html' };
+  const middleware = (req, _res, next) => { const clean = req.url?.split('?')[0]; if (clean && routes[clean]) req.url = routes[clean]; next(); };
+  return { name: 'starlight-legal-rewrites', configureServer: s => { s.middlewares.use(middleware); }, configurePreviewServer: s => { s.middlewares.use(middleware); } };
+};
+
 const site = {
-  plugins: [offlineBuild()],
+  plugins: [legalRewrites(), offlineBuild()],
   build: {...chunks,rollupOptions:{...chunks.rollupOptions,input:{main:'index.html',accountAction:'account-action.html'}}},
 };
 

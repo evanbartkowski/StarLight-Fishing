@@ -8,6 +8,7 @@ import { ITCH_BUILD, OFFICIAL_SITE } from '../platform/itchHost.js';
 import { PET_SKINS } from '../data/PetSkins.js';
 import { merchantPrice, merchantOwnershipToken, merchantOwned } from '../data/MerchantPrices.js';
 import { COSMETICS, PRODUCTS, shopOffers, normalizePremium } from '../../functions/shared/GemShopCatalog.js';
+import { COLLECTION_BY_ID, collectionGemPrice } from '../../functions/shared/CelestialCollections.js';
 import { monthlyGemPassStatus } from '../../functions/shared/MonthlyGemPass.js';
 import { EMPORIUM_CRATE_BY_ID, resolveEmporiumCrateRoll } from '../../functions/shared/EmporiumCrates.js';
 import { gemArtwork, startShopScene } from '../rendering/GemShopArt.js';
@@ -157,8 +158,24 @@ export class GemShop {
       const previous=JSON.parse(localStorage.getItem(key)||'null'),pending=previous||{requestId:crypto.randomUUID()};localStorage.setItem(key,JSON.stringify(pending));
       const result=await(await this.backend).shopCall('claimGemShopGift',{requestId:pending.requestId});
       if(this.uid!==uid||storage!==this.save.getActiveStorageKey()||!this.matchesUser(uid))return false;
-      this.balance=result.gems;this.mergeOwnership(result.cosmetics||[]);this.dailyGift=result.dailyGift;this.clock={server:result.serverNow,local:performance.now()};this._lastRefreshAt=Date.now();this.save.save();localStorage.removeItem(key);updateDailyHud(this.ui);this.ui.updateHud?.();
-      if(result.granted)this.reveal({sessionId:`gift_${result.dailyGift.day}`,source:'daily',name:'Your daily Tideglass gift',rewards:result.rewards});
+      this.balance=result.gems;this.mergeOwnership(result.cosmetics||[]);this.dailyGift=result.dailyGift;this.clock={server:result.serverNow,local:performance.now()};this._lastRefreshAt=Date.now();
+      const cloud=accountManager.cloudSession;
+      if(result.granted){
+        if(result.snapshot&&cloud&&cloud.snapshot===localStorage.getItem(storage)){acceptServerSave(this.save,cloud,result);}
+        else{
+          if(Number.isSafeInteger(result.revision)&&cloud)cloud.revision=result.revision;
+          const r=result.rewards||{};
+          if(r.gold>0||r.crates?.length||r.buff){
+            this.save.mutateAtomically(()=>{
+              if(r.gold>0){this.save.data.coins=(this.save.data.coins||0)+r.gold;this.save.data.stats||={};this.save.data.stats.totalGoldEarned=(this.save.data.stats.totalGoldEarned||0)+r.gold;}
+              if(r.buff?.id){this.save.data.buffs||={};this.save.data.buffs[r.buff.id]=Math.max(Number(this.save.data.buffs[r.buff.id])||0,result.serverNow||Date.now())+(r.buff.durationMs||240000);}
+              if(Array.isArray(r.crates))for(const rank of r.crates)this.save.awardSealedCrate?.(rank);
+            });
+          }
+        }
+      }
+      this.save.save();localStorage.removeItem(key);updateDailyHud(this.ui);this.ui.updateHud?.();
+      if(result.granted)this.reveal({sessionId:`gift_${result.dailyGift.day}`,source:'daily',name:result.rewards?.surpriseName?`Your daily Tideglass gift · ${result.rewards.surpriseName}`:'Your daily Tideglass gift',rewards:result.rewards});
       else{this.ui.showToast(result.duplicate&&result.dailyGift.available?"Previous gift recovered. Today's shop gift is ready to collect.":'Your shop gift is already collected today.');this.render();}
       return !!result.granted;
     }catch(error){if(['functions/failed-precondition','functions/invalid-argument','functions/aborted','functions/permission-denied','functions/unauthenticated'].includes(error.code))localStorage.removeItem(key);this.ui.showToast(error.message||'Your gift is safe. Reconnect and try again.');return false;}
@@ -268,6 +285,54 @@ export class GemShop {
       if(this.ui.activeModal==='gem-shop')this.refresh({force:true});
     }catch(error){if(error.code==='functions/permission-denied'){this.setReturnMessage('Sign in to the captain account used for this purchase.');this.stopReturnRetry();}else{this.setReturnMessage('Waiting for payment confirmation. Your reference is saved; reconnect or check Purchase history.');this.scheduleReturnRetry();}}
     finally{this.verifying=false;}
+  }
+  async purchaseCompanionBundleWithGems(collectionId){
+    const c=COLLECTION_BY_ID[collectionId];
+    if(!c?.companionCollection||this.busy)return false;
+    const effectiveOwned=[...new Set([...(this.cosmetics||[]),...((this.save.data.ownedPremiumCosmetics||[]).map(id=>`premium:${id}`))])];
+    const pricing=collectionGemPrice(c,effectiveOwned);
+    const cost=pricing.gemTotal;
+    if(!pricing.newItems.length||cost<=0){this.ui.showToast('You already own every item in this companion bundle.');return false;}
+    const balance=this.save.getGemBalance();
+    if(balance<cost)return this.insufficient(cost,balance);
+    if(accountManager.isGuest()||ITCH_BUILD||(!accountManager.cloudSession&&(this.save.data.gems||0)>=cost)){
+      const earned=this.save.data.gems||0;
+      if(earned<cost)return this.insufficient(cost,earned);
+      this.save.mutateAtomically(()=>{
+        this.save.data.gems=Math.max(0,(this.save.data.gems||0)-cost);
+        this.mergeOwnership(pricing.newItems.map(id=>`premium:${id}`));
+      });
+      this.save.save();
+      const el=globalThis.document?.getElementById('gem-wallet-total');if(el)el.textContent=count(this.save.getGemBalance());
+      this.ui.updateHud?.();
+      this.reveal({sessionId:`gem_bundle_${collectionId}_${Date.now()}`,source:'bundle',name:c.name,rewards:{gems:0,gold:0,cosmetics:pricing.newItems}});
+      return true;
+    }
+    if(!this.ready||!this.matchesUser()){this.ui.showToast('Connect your captain account before unlocking this companion bundle.');return false;}
+    this.busy=true;const uid=this.uid,storage=this.save.getActiveStorageKey(),key=`${storage}_companion_gem_bundle`;let session;
+    try{
+      this.save.save();await accountManager.syncCloudSave();session=accountManager.cloudSession;
+      if(!session||session.busy||!this.matchesUser(uid)||session.snapshot!==localStorage.getItem(storage))throw Error('Sync your captain progress and try again.');
+      session.busy=true;
+      const previous=JSON.parse(localStorage.getItem(key)||'null');
+      const pending=previous||{collectionId,requestId:crypto.randomUUID()};localStorage.setItem(key,JSON.stringify(pending));
+      const result=await(await this.backend).shopCall('buyGemStyles',{collectionId:pending.collectionId,requestId:pending.requestId,revision:session.revision});
+      if(!this.matchesUser(uid))return false;
+      acceptServerSave(this.save,session,result);
+      if(Number.isSafeInteger(result.gems))this.balance=result.gems;
+      this.mergeOwnership(result.cosmetics||[]);
+      localStorage.removeItem(key);
+      if(this.authoritative)this.offers=null;
+      const el=globalThis.document?.getElementById('gem-wallet-total');if(el)el.textContent=count(this.save.getGemBalance());
+      this.ui.updateHud?.();
+      this.reveal({sessionId:`gem_bundle_${pending.requestId}`,source:'bundle',name:c.name,rewards:result.rewards||{gems:0,gold:0,cosmetics:pricing.newItems}});
+      return true;
+    }catch(e){
+      if(['functions/failed-precondition','functions/invalid-argument','functions/aborted','functions/permission-denied','functions/unauthenticated'].includes(e.code))localStorage.removeItem(key);
+      if(e.details?.reason==='insufficient-gems')return this.insufficient(e.details.cost,e.details.balance);
+      this.ui.showToast(e.message||'Unable to purchase this companion bundle.');
+      return false;
+    }finally{if(session)session.busy=false;this.busy=false;}
   }
   reveal(receipt){if(receipt.isMonthlyPass)return openGemPassPopup(this,{purchased:true});return revealEmporium(this,receipt);}
 }

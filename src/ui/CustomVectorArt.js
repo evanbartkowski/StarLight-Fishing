@@ -462,41 +462,44 @@ export const SHOP_ART = {
  * 2. SEVEN FANTASY SEAS REALM DESTINATION ART
  */
 export const REALM_ART = {
-  // Sea 1: Dawnkissed Shores — Sunlit turquoise cove, coral cay silhouette, swaying palms & golden horizon shimmer
+  // Sea 1: Dawnkissed Shores — Luminous sunlit lagoon, cove ridge, twin palms & horizon sail
   1: svgWrap(`
     <defs>
-      <linearGradient id="sea1Sky" x1="0" y1="0" x2="0" y2="33" gradientUnits="userSpaceOnUse">
+      <linearGradient id="sea1Sky" x1="0" y1="0" x2="0.2" y2="38" gradientUnits="userSpaceOnUse">
         <stop offset="0%" stop-color="#0ea5e9"/>
-        <stop offset="55%" stop-color="#38bdf8"/>
-        <stop offset="100%" stop-color="#fde68a"/>
+        <stop offset="52%" stop-color="#38bdf8"/>
+        <stop offset="86%" stop-color="#fde68a"/>
+        <stop offset="100%" stop-color="#fed7aa"/>
       </linearGradient>
       <linearGradient id="sea1Water" x1="0" y1="30" x2="0" y2="48" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stop-color="#22d3ee"/>
-        <stop offset="60%" stop-color="#0284c7"/>
+        <stop offset="0%" stop-color="#2dd4bf"/>
+        <stop offset="55%" stop-color="#0284c7"/>
         <stop offset="100%" stop-color="#0c4a6e"/>
       </linearGradient>
-      <radialGradient id="sea1Sun" cx="35" cy="13" r="14" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stop-color="#fef9c3" stop-opacity="0.95"/>
-        <stop offset="45%" stop-color="#facc15" stop-opacity="0.5"/>
-        <stop offset="100%" stop-color="#fde047" stop-opacity="0"/>
+      <radialGradient id="sea1Sun" cx="35" cy="14" r="15" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#fffbeb" stop-opacity="0.98"/>
+        <stop offset="40%" stop-color="#fde047" stop-opacity="0.65"/>
+        <stop offset="100%" stop-color="#fb923c" stop-opacity="0"/>
       </radialGradient>
     </defs>
     <rect width="48" height="48" rx="10" fill="url(#sea1Sky)"/>
-    <circle cx="35" cy="13" r="14" fill="url(#sea1Sun)"/>
-    <circle cx="35" cy="13" r="5.2" fill="#fef08a" stroke="#fde047" stroke-width="1"/>
-    <path d="M9 14q2.5-2 5 0q2.5-2 5 0" fill="none" stroke="#0c4a6e" stroke-width="1.1" stroke-linecap="round" opacity="0.55"/>
-    <path d="M16 9q1.8-1.4 3.5 0q1.8-1.4 3.5 0" fill="none" stroke="#0c4a6e" stroke-width="0.9" stroke-linecap="round" opacity="0.45"/>
-    <!-- Sandy lagoon island & palms -->
-    <path d="M2 34c7-5 19-6 29-2c5 2 9 2 14 2v14H2V34z" fill="#f6d57a"/>
-    <path d="M4 34c8-3.5 18-3.5 28 0" fill="none" stroke="#fef3c7" stroke-width="1" opacity="0.8"/>
-    <path d="M14 33c1-6 4-12 7.5-15" stroke="#78350f" stroke-width="2.2" stroke-linecap="round" fill="none"/>
-    <path d="M21.5 18c-4.5-3.5-9.5-2-11.5 0m11.5 0c1-4.5 5.5-6 9-4.5m-9 .5c3.5 2.5 7.5 3 9.5 1.5m-9.5-1.5c-3 3.5-6.5 4.5-9 3.5" stroke="#15803d" stroke-width="1.8" stroke-linecap="round" fill="none"/>
-    <path d="M10 33c0.5-3.5 2-7 4-9" stroke="#92400e" stroke-width="1.5" stroke-linecap="round" fill="none"/>
-    <path d="M14 24c-3-2-6-1-7.5 0.5m7.5-.5c1-3 4-4 6.5-2.5" stroke="#16a34a" stroke-width="1.5" stroke-linecap="round" fill="none"/>
-    <!-- Turquoise lagoon water & sun shimmer -->
-    <path d="M0 34c8-2.5 16 2 24-.5s16 2.5 24 0V48H0V34z" fill="url(#sea1Water)"/>
-    <path d="M28 36h13M30 39h9M32 42h6" stroke="#fef9c3" stroke-width="1.2" stroke-linecap="round" opacity="0.7"/>
-    <path d="M0 40c8-1.2 16 1.5 24 0s16 1.5 24-0.5" fill="none" stroke="#67e8f9" stroke-width="1.1" opacity="0.65"/>
+    <circle cx="35" cy="14" r="15" fill="url(#sea1Sun)"/>
+    <circle cx="35" cy="14" r="5" fill="#fef9c3" stroke="#facc15" stroke-width="0.9"/>
+    <path d="M18 11q2-1.6 4 0q2-1.6 4 0" fill="none" stroke="#0c4a6e" stroke-width="1" stroke-linecap="round" opacity="0.55"/>
+    <path d="M24 7.5q1.4-1.2 2.8 0q1.4-1.2 2.8 0" fill="none" stroke="#0c4a6e" stroke-width="0.85" stroke-linecap="round" opacity="0.45"/>
+    <path d="M28 29l2.5-5 2.5 5z" fill="#fffbeb" opacity="0.9"/>
+    <path d="M27.2 29.5h6l-1 1.6h-4z" fill="#78350f" opacity="0.85"/>
+    <path d="M0 24c4-2 8 2 13 5c5 2.5 11 2 18 3.5V48H0z" fill="#0f766e" opacity="0.55"/>
+    <path d="M0 31.5c8-4 18-4 27.5-.5c5 1.8 11 1 20.5 1.5V48H0V31.5z" fill="#fcd34d"/>
+    <path d="M2 31.5c7.5-3 17-3 25 0" fill="none" stroke="#fef9c3" stroke-width="1.1" opacity="0.88"/>
+    <path d="M14.5 32c1-7 4-13 8-16.5" stroke="#78350f" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+    <path d="M22.5 15.5c-5-3.5-10-1.8-12 0.4m12-.4c1-4.8 6-6.2 9.5-4.4m-9.5.4c3.8 2.4 7.8 3 9.8 1.2m-9.8-1.2c-3.2 3.8-6.8 5-9.5 4" stroke="#15803d" stroke-width="1.75" stroke-linecap="round" fill="none"/>
+    <circle cx="21.5" cy="17.2" r="1.2" fill="#92400e"/><circle cx="23.2" cy="17.5" r="1.1" fill="#78350f"/>
+    <path d="M8.5 31.5c0.4-4 2.2-8 4.8-10" stroke="#92400e" stroke-width="1.5" stroke-linecap="round" fill="none"/>
+    <path d="M13.3 21.5c-3.4-2.2-6.5-1-8 0.8m8-.8c1-3.2 4.2-4.2 6.8-2.4" stroke="#16a34a" stroke-width="1.45" stroke-linecap="round" fill="none"/>
+    <path d="M0 33.5c8-2.2 16 1.8 24-.4s16 2 24 0V48H0V33.5z" fill="url(#sea1Water)"/>
+    <path d="M29 36h13M31 39h9M33 42h5" stroke="#fef9c3" stroke-width="1.2" stroke-linecap="round" opacity="0.78"/>
+    <path d="M0 40c8-1.2 16 1.4 24 0s16 1.4 24-.4" fill="none" stroke="#99f6e4" stroke-width="1.05" opacity="0.7"/>
   `),
 
   // Sea 2: Bioluminescent Expanse — Midnight abyssal chasm walls, bioluminescent jellyfish & lantern spore glow
@@ -559,7 +562,7 @@ export const REALM_ART = {
     <path d="M0 39c9-1.5 18 1.5 27 0s14 1.5 21 0v9H0z" fill="#312e81" fill-opacity="0.85"/>
   `),
 
-  // Sea 4: Forgotten Throne of Atlantis — Emerald sunbeams cutting across marble columns & golden core
+  // Sea 4: Forgotten Throne of Atlantis — Sculpted submerged royal throne, pearl seal & emerald sunbeams
   4: svgWrap(`
     <defs>
       <linearGradient id="sea4Atlan" x1="0" y1="0" x2="0" y2="48" gradientUnits="userSpaceOnUse">
@@ -567,21 +570,29 @@ export const REALM_ART = {
         <stop offset="60%" stop-color="#064e3b"/>
         <stop offset="100%" stop-color="#022c22"/>
       </linearGradient>
+      <linearGradient id="sea4Throne" x1="0" y1="8" x2="0" y2="40" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#f8fafc"/>
+        <stop offset="55%" stop-color="#cbd5e1"/>
+        <stop offset="100%" stop-color="#94a3b8"/>
+      </linearGradient>
     </defs>
     <rect width="48" height="48" rx="10" fill="url(#sea4Atlan)"/>
-    <!-- Underwater sunbeam shafts -->
-    <polygon points="8,0 18,0 26,48 13,48" fill="#a7f3d0" opacity="0.1"/>
-    <polygon points="24,0 32,0 38,48 29,48" fill="#fde68a" opacity="0.1"/>
-    <!-- Temple pediment & fluted marble colonnade -->
-    <path d="M7 18l17-8 17 8v3H7z" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1"/>
-    <path d="M11 17.5l13-6 13 6" fill="none" stroke="#94a3b8" stroke-width="0.8"/>
-    <rect x="10.5" y="21" width="5" height="20" rx="0.8" fill="#e2e8f0" stroke="#94a3b8" stroke-width="0.8"/>
-    <rect x="21.5" y="21" width="5" height="20" rx="0.8" fill="#f8fafc" stroke="#94a3b8" stroke-width="0.8"/>
-    <rect x="32.5" y="21" width="5" height="20" rx="0.8" fill="#e2e8f0" stroke="#94a3b8" stroke-width="0.8"/>
-    <rect x="6" y="40.5" width="36" height="5.5" rx="1.5" fill="#cbd5e1" stroke="#64748b" stroke-width="0.8"/>
-    <!-- Golden Atlantean seal & drifting kelp -->
-    <circle cx="24" cy="14.5" r="2.2" fill="#facc15" stroke="#ca8a04" stroke-width="0.7"/>
-    <path d="M8 43c2.5-6-1.5-12 2-18M39 43c-2-5 1.5-10-1.5-15" stroke="#34d399" stroke-width="1.5" stroke-linecap="round" fill="none" opacity="0.85"/>
+    <polygon points="8,0 18,0 26,48 13,48" fill="#a7f3d0" opacity="0.11"/>
+    <polygon points="24,0 32,0 38,48 29,48" fill="#fde68a" opacity="0.12"/>
+    <!-- Stepped royal dais -->
+    <rect x="6" y="40.5" width="36" height="5" rx="1.2" fill="#94a3b8" stroke="#64748b" stroke-width="0.7"/>
+    <rect x="10.5" y="36.5" width="27" height="4" rx="1" fill="#cbd5e1" stroke="#64748b" stroke-width="0.7"/>
+    <!-- High sculpted Atlantean Throne backrest & crown crest -->
+    <path d="M16 32V16l8-7 8 7v16z" fill="url(#sea4Throne)" stroke="#e2e8f0" stroke-width="0.9"/>
+    <path d="M24 6.5l1.6 3.5-1.6 1.5-1.6-1.5z" fill="#fde047" stroke="#b45309" stroke-width="0.5"/>
+    <circle cx="24" cy="19.5" r="3.4" fill="#0f766e" stroke="#facc15" stroke-width="1"/>
+    <circle cx="24" cy="19.5" r="1.3" fill="#99f6e4"/>
+    <!-- Sweeping carved armrests & seat cushion -->
+    <path d="M11 24h5v13h-4V27c0-1.8-.5-2.5-1-3zM37 24h-5v13h4V27c0-1.8.5-2.5 1-3z" fill="#e2e8f0" stroke="#94a3b8" stroke-width="0.8"/>
+    <rect x="16" y="29.5" width="16" height="7" rx="1" fill="#134e4a" stroke="#facc15" stroke-width="0.8"/>
+    <path d="M16 32.5h16" stroke="#fde047" stroke-width="0.8" opacity="0.75"/>
+    <!-- Swaying emerald kelp flanking dais -->
+    <path d="M7.5 44c2.5-6-1.5-12 2-17M40.5 44c-2-5 1.5-10-1.5-15" stroke="#34d399" stroke-width="1.5" stroke-linecap="round" fill="none" opacity="0.85"/>
   `),
 
   // Sea 5: Divine Aether Sea — Floating aerolith sky-island, cascades & pastel cloudsea
@@ -632,31 +643,36 @@ export const REALM_ART = {
     <circle cx="15" cy="11" r="1.4" fill="#fb923c"/><circle cx="24" cy="8" r="1.8" fill="#fef08a"/><circle cx="33" cy="13" r="1.3" fill="#ef4444"/><circle cx="19" cy="14" r="1" fill="#fde047"/>
   `),
 
-  // Sea 7: Eternal Horizon — Relativistic black hole accretion disc, lens halo & prismatic void
+  // Sea 7: Eternal Horizon — Luminous opal-gold infinite horizon, mirrored timeless ocean & celestial timepiece arc
   7: svgWrap(`
     <defs>
-      <linearGradient id="sea7Void" x1="0" y1="0" x2="0" y2="48" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stop-color="#050814"/>
-        <stop offset="60%" stop-color="#0f172a"/>
-        <stop offset="100%" stop-color="#1e1b4b"/>
+      <linearGradient id="sea7HorizonSky" x1="0" y1="0" x2="0" y2="27" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#0f172a"/>
+        <stop offset="55%" stop-color="#1e3a5f"/>
+        <stop offset="100%" stop-color="#fde68a"/>
       </linearGradient>
-      <radialGradient id="sea7Lens" cx="24" cy="24" r="18" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stop-color="#67e8f9" stop-opacity="0.5"/>
-        <stop offset="50%" stop-color="#a855f7" stop-opacity="0.24"/>
-        <stop offset="100%" stop-color="#020617" stop-opacity="0"/>
+      <linearGradient id="sea7MirrorSea" x1="0" y1="27" x2="0" y2="48" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#f5d08a" stop-opacity="0.85"/>
+        <stop offset="35%" stop-color="#0e4a5e"/>
+        <stop offset="100%" stop-color="#040d18"/>
+      </linearGradient>
+      <radialGradient id="sea7Gate" cx="24" cy="26" r="14" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#fffbeb" stop-opacity="0.98"/>
+        <stop offset="45%" stop-color="#67e8f9" stop-opacity="0.35"/>
+        <stop offset="100%" stop-color="#0f172a" stop-opacity="0"/>
       </radialGradient>
     </defs>
-    <rect width="48" height="48" rx="10" fill="url(#sea7Void)"/>
-    <circle cx="24" cy="24" r="18" fill="url(#sea7Lens)"/>
-    <circle cx="10" cy="11" r="1" fill="#e0f2fe"/><circle cx="39" cy="10" r="1.2" fill="#f0abfc"/><circle cx="12" cy="38" r="1.1" fill="#fde68a"/><circle cx="37" cy="37" r="1" fill="#67e8f9"/>
-    <!-- Tilted relativistic accretion rings -->
-    <ellipse cx="24" cy="24" rx="18" ry="6.2" transform="rotate(-24 24 24)" fill="none" stroke="#c084fc" stroke-width="1.5" opacity="0.82"/>
-    <ellipse cx="24" cy="24" rx="14.5" ry="4.8" transform="rotate(-24 24 24)" fill="none" stroke="#67e8f9" stroke-width="1.2" opacity="0.9"/>
-    <!-- Event horizon core & photon ring -->
-    <circle cx="24" cy="24" r="6.8" fill="#020617" stroke="#f0abfc" stroke-width="1.4"/>
-    <circle cx="24" cy="24" r="5.2" fill="#020617" stroke="#fef08a" stroke-width="0.9" opacity="0.85"/>
-    <!-- Vertical light jet accent -->
-    <path d="M24 10v5M24 33v5" stroke="#67e8f9" stroke-width="1.1" stroke-linecap="round" opacity="0.7"/>
+    <rect width="48" height="48" rx="10" fill="url(#sea7HorizonSky)"/>
+    <rect y="27" width="48" height="21" rx="0" fill="url(#sea7MirrorSea)"/>
+    <circle cx="24" cy="26" r="14" fill="url(#sea7Gate)"/>
+    <!-- Timeless brass celestial meridian ring straddling the horizon -->
+    <circle cx="24" cy="24" r="13.5" fill="none" stroke="#f5d08a" stroke-width="1.35" stroke-dasharray="3.5 2.5"/>
+    <path d="M24 8v4.5M24 35.5V40M8 24h4.5M35.5 24H40" stroke="#fef08a" stroke-width="1.1" stroke-linecap="round"/>
+    <!-- Glowing infinite horizon beam & sunlit mirror reflections -->
+    <line x1="2" y1="27" x2="46" y2="27" stroke="#fffbeb" stroke-width="1.8" stroke-linecap="round"/>
+    <circle cx="24" cy="27" r="3.4" fill="#ffffff" stroke="#fde047" stroke-width="0.9"/>
+    <path d="M16 32h16M19 36h10M21 40h6" stroke="#fef08a" stroke-width="1.1" stroke-linecap="round" opacity="0.72"/>
+    <circle cx="11" cy="11" r="1" fill="#e0f2fe"/><circle cx="37" cy="10" r="1.2" fill="#fef08a"/><circle cx="15" cy="16" r="0.8" fill="#bae6fd"/>
   `),
 };
 

@@ -1,8 +1,9 @@
 import {activeShopEvent} from './shared/ShopEvents.js';
-import { createHash } from 'node:crypto';
+import { createHash, randomInt } from 'node:crypto';
 import { CATALOG_VERSION, COSMETICS, shopOffers, normalizePremium } from './shared/GemShopCatalog.js';
 import { COSMETIC_PRICES } from './shared/CosmeticPrices.js';
-import { COLLECTION_BY_ID, FIRST_PURCHASE_SET, dailyGiftStatus, showcaseWindow } from './shared/CelestialCollections.js';
+import { COLLECTION_BY_ID, FIRST_PURCHASE_SET, collectionGemPrice, dailyGiftStatus, pickDailyGiftSurprise, showcaseWindow } from './shared/CelestialCollections.js';
+import { CRATE_RANKS } from './shared/CrateData.js';
 import { MONTHLY_GEM_PASS, monthlyGemPassStatus, applyMonthlyGemPassPurchase } from './shared/MonthlyGemPass.js';
 import {ensureManagedProduct,MANAGED_PAYMENTS_API_VERSION} from './managedPayments.js';
 import {readStripeEvent,markStripeEvent} from './stripeEvents.js';
@@ -252,18 +253,74 @@ export async function reconcileShopRefund(db, refund, fields, eventId = null, ev
 
 // Free gifts share no Stripe dependency. Both the UTC day and the growing keepsake
 // collection are private server state; a durable receipt also spans midnight retries.
-export async function claimDailyShopGift(db,uid,input,fields,now=Date.now()){
-  if(!uid)fail('unauthenticated');if(!validRequest(input?.requestId))fail('invalid-argument');
-  return db.runTransaction(async tx=>{
-    const walletRef=db.doc(`players/${uid}`),dailyRef=db.doc(`gemShopDaily/${uid}`),receiptRef=db.doc(`gemShopGiftReceipts/${uid}_${input.requestId}`);
-    const[paid,saved,receipt]=await Promise.all([tx.get(walletRef),tx.get(dailyRef),tx.get(receiptRef)]),wallet=paid.data()||{},daily=saved.data()||{},status=dailyGiftStatus(daily,now);
-    if(receipt.exists)return{granted:false,duplicate:true,gems:number(wallet.gems),cosmetics:wallet.cosmetics||[],rewards:receipt.data().rewards,dailyGift:status,serverNow:now};
-    if(!status.available)return{granted:false,gems:number(wallet.gems),cosmetics:wallet.cosmetics||[],rewards:{gems:0,gold:0,cosmetics:[]},dailyGift:status,serverNow:now};
-    const rewards=status.rewards,cosmetics=[...new Set([...(wallet.cosmetics||[]),...rewards.cosmetics.map(id=>`premium:${id}`)])],gems=number(wallet.gems)+rewards.gems;
-    const next={day:status.day,count:status.claimCount+1,updatedAt:fields.serverTimestamp()};
-    tx.set(walletRef,{gems,cosmetics,updatedAt:fields.serverTimestamp()},{merge:true});tx.set(dailyRef,next);
-    tx.create(receiptRef,{uid,day:status.day,rewards,claimedAt:fields.serverTimestamp()});
-    return{granted:true,gems,cosmetics,rewards,dailyGift:dailyGiftStatus(next,now),serverNow:now};
+export async function claimDailyShopGift(db, uid, input, fields, now = Date.now(), options = {}) {
+  if (!uid) fail('unauthenticated');
+  if (!validRequest(input?.requestId)) fail('invalid-argument');
+  const roll = Number.isFinite(options?.roll) ? options.roll : randomInt(10000) / 10000;
+  return db.runTransaction(async tx => {
+    const walletRef = db.doc(`players/${uid}`), dailyRef = db.doc(`gemShopDaily/${uid}`), receiptRef = db.doc(`gemShopGiftReceipts/${uid}_${input.requestId}`), saveRef = db.doc(`captainSaves/${uid}`);
+    const [paid, saved, receipt, saveSnap] = await Promise.all([tx.get(walletRef), tx.get(dailyRef), tx.get(receiptRef), tx.get(saveRef)]);
+    const wallet = paid.data() || {}, daily = saved.data() || {}, status = dailyGiftStatus(daily, now);
+    if (receipt.exists) return { granted: false, duplicate: true, gems: number(wallet.gems), cosmetics: wallet.cosmetics || [], rewards: receipt.data().rewards, dailyGift: status, serverNow: now };
+    if (!status.available) return { granted: false, gems: number(wallet.gems), cosmetics: wallet.cosmetics || [], rewards: { gems: 0, gold: 0, cosmetics: [], crates: [], buff: null }, dailyGift: status, serverNow: now };
+
+    const base = status.rewards;
+    const saveRecord = saveSnap?.exists ? saveSnap.data() : null;
+    const state = saveRecord && typeof saveRecord.snapshot === 'string' ? (() => { try { const parsed = JSON.parse(saveRecord.snapshot); return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : null; } catch { return null; } })() : null;
+    const surprise = !base.cosmetics.length ? pickDailyGiftSurprise({ level: state?.level || 1, roll }) : null;
+    const rewards = {
+      gems: base.gems,
+      gold: surprise?.gold || 0,
+      cosmetics: [...base.cosmetics],
+      crates: surprise?.crateRank ? [surprise.crateRank] : [],
+      buff: surprise?.buffId ? { id: surprise.buffId, name: surprise.name, durationMs: surprise.durationMs || 240000 } : null,
+      surpriseName: surprise?.name || null,
+    };
+
+    const cosmetics = [...new Set([...(wallet.cosmetics || []), ...rewards.cosmetics.map(id => `premium:${id}`)])];
+    const gems = number(wallet.gems) + rewards.gems;
+    const next = { day: status.day, count: status.claimCount + 1, updatedAt: fields.serverTimestamp() };
+    tx.set(walletRef, { gems, cosmetics, updatedAt: fields.serverTimestamp() }, { merge: true });
+    tx.set(dailyRef, next);
+    tx.create(receiptRef, { uid, day: status.day, rewards, claimedAt: fields.serverTimestamp() });
+
+    let nextSave = null;
+    if (state && (rewards.gold > 0 || rewards.crates.length || rewards.buff)) {
+      if (rewards.gold > 0) {
+        state.coins = Math.min(Number.MAX_SAFE_INTEGER, number(state.coins) + rewards.gold);
+        state.stats ||= {};
+        state.stats.totalGoldEarned = number(state.stats.totalGoldEarned) + rewards.gold;
+      }
+      if (rewards.buff) {
+        state.buffs ||= {};
+        state.buffs[rewards.buff.id] = Math.max(number(state.buffs[rewards.buff.id]), now) + rewards.buff.durationMs;
+      }
+      if (rewards.crates.length) {
+        const rank = rewards.crates[0];
+        const crateCfg = CRATE_RANKS.find(c => c.rank === rank) || CRATE_RANKS[0];
+        state.inventory ||= [];
+        state.inventory.push({
+          instanceId: `daily_gift_${status.day}_${rank}`,
+          id: crateCfg.id,
+          name: crateCfg.name,
+          type: 'trinket',
+          category: 'crate',
+          isCrate: true,
+          crateRank: crateCfg.rank,
+          rarity: crateCfg.rarity,
+          value: 0,
+          unboxed: false,
+          icon: crateCfg.icon,
+          caughtAt: now,
+        });
+      }
+      const snapshot = JSON.stringify(state);
+      const revision = (Number.isSafeInteger(saveRecord.revision) ? saveRecord.revision : 0) + 1;
+      tx.update(saveRef, { snapshot, revision, updatedAt: fields.serverTimestamp() });
+      nextSave = { snapshot, revision };
+    }
+
+    return { granted: true, gems, cosmetics, rewards, dailyGift: dailyGiftStatus(next, now), serverNow: now, ...(nextSave || {}) };
   });
 }
 
@@ -358,7 +415,46 @@ export function styleOwnership(state, token, add = false) {
   return target.includes(id);
 }
 
+export async function purchaseCompanionBundleWithGems(db, uid, input, fields) {
+  if (!uid) fail('unauthenticated');
+  const collection = COLLECTION_BY_ID[input?.collectionId];
+  if (!collection?.companionCollection || !validRequest(input?.requestId)) fail('invalid-argument');
+  return db.runTransaction(async tx => {
+    const saveRef = db.doc(`captainSaves/${uid}`), walletRef = db.doc(`players/${uid}`), receiptRef = db.doc(`premiumReceipts/${uid}_${input.requestId}`);
+    const [saved, paid, receipt] = await Promise.all([tx.get(saveRef), tx.get(walletRef), tx.get(receiptRef)]);
+    const record = saved.data(); if (!record) fail('failed-precondition');
+    const wallet = paid.data() || {};
+    if (receipt.exists) {
+      if (receipt.data().collectionId !== collection.id) fail('invalid-argument');
+      return { ...record, gems: number(wallet.gems), cosmetics: wallet.cosmetics || [], rewards: receipt.data().rewards, collectionId: collection.id };
+    }
+    if (record.revision !== input.revision) fail('aborted');
+    const state = normalizePremium(parseState(record));
+    const effectiveOwned = [...new Set([...(wallet.cosmetics || []), ...state.ownedPremiumCosmetics.map(id => `premium:${id}`)])];
+    const pricing = collectionGemPrice(collection, effectiveOwned);
+    const newItems = pricing.newItems.filter(id => Object.hasOwn(COSMETICS, id));
+    const cost = pricing.gemTotal;
+    if (!newItems.length || cost <= 0) fail('failed-precondition');
+    const earned = number(state.gems), paidGems = number(wallet.gems), balance = earned + paidGems;
+    if (balance < cost) fail('insufficient-gems', { needed: cost - balance, cost, balance });
+    const earnedSpent = Math.min(earned, cost);
+    const nextPaidGems = paidGems - (cost - earnedSpent);
+    state.gems = earned - earnedSpent;
+    state.ownedPremiumCosmetics = [...new Set([...state.ownedPremiumCosmetics, ...newItems])];
+    normalizePremium(state);
+    const nextWalletCosmetics = [...new Set([...(wallet.cosmetics || []), ...newItems.map(id => `premium:${id}`)])];
+    const nextBundleProducts = [...new Set([...(wallet.bundleProducts || []), collection.id])];
+    const rewards = { gems: 0, gold: 0, cosmetics: newItems };
+    const result = { snapshot: JSON.stringify(state), revision: record.revision + 1, gems: nextPaidGems, cosmetics: nextWalletCosmetics, rewards, collectionId: collection.id };
+    tx.update(saveRef, { snapshot: result.snapshot, revision: result.revision, updatedAt: fields.serverTimestamp() });
+    tx.set(walletRef, { gems: nextPaidGems, cosmetics: nextWalletCosmetics, bundleProducts: nextBundleProducts, updatedAt: fields.serverTimestamp() }, { merge: true });
+    tx.create(receiptRef, { uid, kind: 'companion-bundle-gems', collectionId: collection.id, cost, rewards, createdAt: fields.serverTimestamp() });
+    return result;
+  });
+}
+
 export async function purchaseStyles(db, uid, input, fields) {
+  if (input?.collectionId) return purchaseCompanionBundleWithGems(db, uid, input, fields);
   if (!validRequest(input?.requestId) || !Array.isArray(input.tokens) || !input.tokens.length || input.tokens.length > 8
     || input.tokens.some(token => !Object.hasOwn(COSMETIC_PRICES, token))) fail('invalid-argument');
   const tokens = [...new Set(input.tokens)].sort(), signature = hash(tokens);
