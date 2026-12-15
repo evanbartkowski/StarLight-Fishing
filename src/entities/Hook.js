@@ -78,20 +78,22 @@ export class Hook {
 
     const hasConfluence = Boolean(saveSystem?.hasActiveBuff?.('astral_confluence'));
     const hasChronosPrism = Boolean(saveSystem?.hasActiveBuff?.('chronos_prism'));
+    const hasCalmCurrent = Boolean(saveSystem?.hasActiveBuff?.('calm_current'));
+    const hasLanternWick = Boolean(saveSystem?.hasActiveBuff?.('lantern_wick'));
 
     const capTier = UPGRADE_DEFINITIONS.hookCapacity?.tiers?.[getLvl('hookCapacity')] || { capacity: 3 };
     this.capacity = (capTier.capacity || 3) + (hasConfluence ? 2 : 0);
 
     const reelTier = UPGRADE_DEFINITIONS.reelPower?.tiers?.[getLvl('reelPower')] || { multiplier: 1.0 };
     const barnacleMult = saveSystem.hasActiveBuff?.('cursedBarnacles') ? 0.85 : 1.0;
-    const rawReelSpeed = (reelTier.multiplier || 1.0) * barnacleMult * (1 + (saveSystem.getCompanionBonus?.('reel') || 0)) * mastery.reel * (hasChronosPrism ? 1.25 : 1);
+    const rawReelSpeed = (reelTier.multiplier || 1.0) * barnacleMult * (1 + (saveSystem.getCompanionBonus?.('reel') || 0)) * mastery.reel * (hasChronosPrism ? 1.25 : 1) * (hasCalmCurrent ? 1.15 : 1);
     this.reelSpeed = Math.min(EQUIPMENT_BALANCE.maxReelMultiplier, rawReelSpeed);
 
     const armorLvl = getLvl('lineArmor') || 0;
     const armorTier = UPGRADE_DEFINITIONS.lineArmor?.tiers?.[armorLvl] || { shields: 0, impactGuard: 0 };
     const baseResistance = Math.min(0.4, (getLvl('highTensionLine') || 0) * 0.05);
     const guardResistance = Math.min(0.4, armorTier.impactGuard || 0);
-    this.knockbackResistance = 1 - (1 - baseResistance) * (1 - guardResistance * 0.5) * (1 - (saveSystem.getCompanionBonus?.('resistance') || 0));
+    this.knockbackResistance = 1 - (1 - baseResistance) * (1 - guardResistance * 0.5) * (1 - (saveSystem.getCompanionBonus?.('resistance') || 0)) * (hasCalmCurrent ? 0.90 : 1);
 
     const luckLvl = getLvl('lureLuck') || 0;
     this.lureLuckLevel = luckLvl;
@@ -99,12 +101,12 @@ export class Hook {
     this.initialBiteWait = Math.max(1.5, 7.5 - luckLvl * 1.0 - reelLvl * 0.5);
 
     const agilTier = UPGRADE_DEFINITIONS.hookAgility?.tiers?.[getLvl('hookAgility')] || { speedMult: 1.0 };
-    const rawAgility = (agilTier.speedMult || 1.0) * (1 + (saveSystem.getCompanionBonus?.('agility') || 0)) * mastery.agility * (hasChronosPrism ? 1.25 : 1);
+    const rawAgility = (agilTier.speedMult || 1.0) * (1 + (saveSystem.getCompanionBonus?.('agility') || 0)) * mastery.agility * (hasChronosPrism ? 1.25 : 1) * (hasCalmCurrent ? 1.15 : 1);
     this.agility = Math.min(EQUIPMENT_BALANCE.maxAgilityMultiplier, rawAgility);
 
     const lanternTier = UPGRADE_DEFINITIONS.abyssalLantern?.tiers?.[getLvl('abyssalLantern')] || { radius: 100 };
     const fogLensMult = saveSystem.hasActiveBuff?.('foggedLens') ? 0.72 : 1.0;
-    this.lanternRadius = Math.round((lanternTier.radius || 100) * fogLensMult * (1 + (saveSystem.getCompanionBonus?.('lantern') || 0)));
+    this.lanternRadius = Math.round((lanternTier.radius || 100) * fogLensMult * (1 + (saveSystem.getCompanionBonus?.('lantern') || 0)) * (hasLanternWick ? 1.25 : 1));
 
     const sonarTier = UPGRADE_DEFINITIONS.treasureSonar?.tiers?.[getLvl('treasureSonar')] || { levelName: 'None' };
     this.sonarLevel = sonarTier.levelName || 'None';

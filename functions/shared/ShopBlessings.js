@@ -1,74 +1,138 @@
 // ShopBlessings.js — Rotating Temporary Blessings catalog, 12-hour rotation engine,
-// dynamic level/realm price scaling, purchase-limit validation, and HUD formatting.
+// 5 rarity tiers (Common..Legendary), per-rotation randomized market pricing, level/realm scaling,
+// purchase-limit validation, and HUD formatting.
 
 export const BLESSING_ROTATION_MS = 12 * 60 * 60 * 1000; // 12 hours
 
 export const BLESSING_RARITIES = Object.freeze({
+  common: Object.freeze({
+    id: 'common',
+    label: 'Common',
+    accent: '#94c5e8',
+    glow: '#e0f2fe',
+    bg: 'radial-gradient(circle at 85% 15%, #38bdf818, transparent 52%), linear-gradient(152deg, #162a3e, #0d1b2c)',
+    priceMult: 0.72,
+    weight: 1.35,
+  }),
+  uncommon: Object.freeze({
+    id: 'uncommon',
+    label: 'Uncommon',
+    accent: '#34d399',
+    glow: '#a7f3d0',
+    bg: 'radial-gradient(circle at 85% 15%, #34d39920, transparent 52%), linear-gradient(152deg, #11332c, #0c1d25)',
+    priceMult: 0.96,
+    weight: 1.12,
+  }),
   rare: Object.freeze({
     id: 'rare',
     label: 'Rare',
     accent: '#38bdf8',
-    glow: '#7dd3fc',
-    bg: 'linear-gradient(150deg, #102a42, #0b1c30)',
-    priceMult: 1.0,
-    weight: 1.0,
+    glow: '#bae6fd',
+    bg: 'radial-gradient(circle at 82% 16%, #38bdf826, transparent 54%), linear-gradient(152deg, #102d4a, #0a1c33)',
+    priceMult: 1.24,
+    weight: 0.86,
   }),
   epic: Object.freeze({
     id: 'epic',
     label: 'Epic',
     accent: '#c084fc',
-    glow: '#e9d5ff',
-    bg: 'linear-gradient(150deg, #211942, #121530)',
-    priceMult: 1.22,
-    weight: 0.78,
+    glow: '#f3e8ff',
+    bg: 'radial-gradient(circle at 82% 16%, #c084fc29, transparent 54%), linear-gradient(152deg, #251748, #121530)',
+    priceMult: 1.58,
+    weight: 0.56,
   }),
   legendary: Object.freeze({
     id: 'legendary',
     label: 'Legendary',
     accent: '#fbbf24',
     glow: '#fef08a',
-    bg: 'linear-gradient(150deg, #332415, #17182a)',
-    priceMult: 1.52,
-    weight: 0.45,
-  }),
-  mythic: Object.freeze({
-    id: 'mythic',
-    label: 'Mythic',
-    accent: '#f472b6',
-    glow: '#a5f3fc',
-    bg: 'linear-gradient(150deg, #2d1636, #13253b 62%, #1d1438)',
-    priceMult: 1.95,
-    weight: 0.24,
+    bg: 'radial-gradient(circle at 82% 16%, #fbbf2430, transparent 50%), radial-gradient(circle at 18% 84%, #f472b61c, transparent 50%), linear-gradient(152deg, #3b2410, #1c1831 60%, #10243a)',
+    priceMult: 2.05,
+    weight: 0.28,
   }),
 });
 
 export const TEMPORARY_BLESSINGS = Object.freeze([
+  // --- COMMON (longer steady utility charms, generous stock, affordable baseline) ---
   Object.freeze({
-    id: 'chromatic_tide',
-    name: 'Prismatic Mutagen Blessing',
-    rarity: 'rare',
+    id: 'lantern_wick',
+    name: 'Luminous Lantern Oil',
+    rarity: 'common',
     reqLevel: 1,
-    durationMs: 12 * 60 * 1000,
-    maxPurchases: 3,
-    costFactor: 0.56,
-    icon: 'mutagen',
-    shortLabel: 'Prismatic Tide',
-    lore: 'Mutated currents ripple across every depth band, waking rare fin pigments.',
+    durationMs: 10 * 60 * 1000,
+    maxPurchases: 4,
+    costFactor: 0.44,
+    icon: 'lantern',
+    shortLabel: '+25% Lantern & Gold',
+    lore: 'Filtered star-wax burns steady through murky currents, guiding extra coin to the net.',
     effects: Object.freeze([
-      '+85% Gold, Bioluminescent & Albino mutation rate',
-      '+6% Rare Visual Trait rate (Crystal, Gilded, Starforged)',
-      '+4% Weather Aberration encounter rate',
+      '+25% Abyssal Lantern illumination radius',
+      '+15% Bonus Gold earned when selling catches',
     ]),
-    summary: 'Significantly increases mutated, rare-trait & aberrant fish spawns for 12m.',
+    summary: 'Widens underwater lantern visibility by +25% and grants +15% sale Gold for 10m.',
+  }),
+  Object.freeze({
+    id: 'calm_current',
+    name: 'Steadying Tide Knot',
+    rarity: 'common',
+    reqLevel: 1,
+    durationMs: 8 * 60 * 1000,
+    maxPurchases: 4,
+    costFactor: 0.46,
+    icon: 'wave_knot',
+    shortLabel: '+15% Reel & Agility',
+    lore: 'An old harbor splice that keeps the line supple and agile around shoal rocks.',
+    effects: Object.freeze([
+      '+15% Reel Winch speed & +15% Hook Agility',
+      '+10% Obstacle knockback resistance',
+    ]),
+    summary: 'Improves hook agility, winch recovery speed, and hazard stability for 8m.',
+  }),
+  Object.freeze({
+    id: 'scholars_astrolabe',
+    name: "Tidal Scholar's Astrolabe",
+    rarity: 'common',
+    reqLevel: 1,
+    durationMs: 8 * 60 * 1000,
+    maxPurchases: 3,
+    costFactor: 0.52,
+    icon: 'astrolabe',
+    shortLabel: '+40% XP Insight',
+    lore: 'Turns every cast, catch, and salvaged specimen into lasting mariner mastery.',
+    effects: Object.freeze([
+      '+40% Captain XP earned from catches & salvage',
+      '+15% Dive depth exploration XP bonus',
+    ]),
+    summary: 'Grants +40% bonus Captain Experience from fishing and depth dives for 8m.',
+  }),
+
+  // --- UNCOMMON (6–7 minute versatile buffs) ---
+  Object.freeze({
+    id: 'tidal_drift_charter',
+    name: "Drifter's Bounty Tideglass",
+    rarity: 'uncommon',
+    reqLevel: 2,
+    durationMs: 7 * 60 * 1000,
+    maxPurchases: 3,
+    costFactor: 0.58,
+    icon: 'tideglass',
+    shortLabel: 'Tideglass Bounty',
+    lore: 'Drift sands betray forgotten lockboxes and fossils to watchful captains.',
+    effects: Object.freeze([
+      '+25% Underwater Treasure discovery rate',
+      '+20% Fossil & Ancient Relic find chance',
+      '+20% Bonus Captain XP earned',
+    ]),
+    summary: 'Boosts Treasure, Fossil/Relic finds, and XP gain across all depths for 7m.',
   }),
   Object.freeze({
     id: 'sunken_fortune',
     name: "Sunken Explorer's Charter",
-    rarity: 'rare',
-    reqLevel: 1,
-    durationMs: 12 * 60 * 1000,
+    rarity: 'uncommon',
+    reqLevel: 3,
+    durationMs: 6 * 60 * 1000,
     maxPurchases: 3,
-    costFactor: 0.62,
+    costFactor: 0.64,
     icon: 'compass',
     shortLabel: "Explorer's Charter",
     lore: 'Pinpoints lost coffers, fossil seams, and sunken crates hidden in reef silt.',
@@ -77,33 +141,16 @@ export const TEMPORARY_BLESSINGS = Object.freeze([
       '+30% Mystery Crate drop multiplier',
       '+35% Fossil & Ancient Relic discovery chance',
     ]),
-    summary: '+45% Treasures, +30% Crates & +35% Fossils/Relics across all dives for 12m.',
-  }),
-  Object.freeze({
-    id: 'scholars_astrolabe',
-    name: "Tidal Scholar's Astrolabe",
-    rarity: 'rare',
-    reqLevel: 1,
-    durationMs: 15 * 60 * 1000,
-    maxPurchases: 3,
-    costFactor: 0.58,
-    icon: 'astrolabe',
-    shortLabel: '+45% XP Insight',
-    lore: 'Turns every cast, catch, and salvaged specimen into lasting mariner mastery.',
-    effects: Object.freeze([
-      '+45% Captain XP earned from catches & salvage',
-      '+15% Dive depth exploration XP bonus',
-    ]),
-    summary: 'Grants +45% bonus Captain Experience from fishing and quests for 15m.',
+    summary: '+45% Treasures, +30% Crates & +35% Fossils/Relics across all dives for 6m.',
   }),
   Object.freeze({
     id: 'ironclad_bulwark',
     name: 'Abyssal Aegis Charm',
-    rarity: 'rare',
+    rarity: 'uncommon',
     reqLevel: 4,
-    durationMs: 12 * 60 * 1000,
-    maxPurchases: 2,
-    costFactor: 0.66,
+    durationMs: 6 * 60 * 1000,
+    maxPurchases: 3,
+    costFactor: 0.68,
     icon: 'shield',
     shortLabel: 'Abyssal Aegis',
     lore: 'Weaves woven ironlight around the hook to turn aside reefs and stings.',
@@ -112,16 +159,36 @@ export const TEMPORARY_BLESSINGS = Object.freeze([
       'Heavy 2-shield impacts reduced to 1 shield cost',
       '55% lower chance to lose fish on unprotected hits',
     ]),
-    summary: 'Reduces obstacle damage, softens heavy hits & protects catches for 12m.',
+    summary: 'Reduces obstacle damage, softens heavy hits & protects catches for 6m.',
+  }),
+
+  // --- RARE (5–7 minute focused multipliers) ---
+  Object.freeze({
+    id: 'chromatic_tide',
+    name: 'Prismatic Mutagen Blessing',
+    rarity: 'rare',
+    reqLevel: 5,
+    durationMs: 5 * 60 * 1000,
+    maxPurchases: 3,
+    costFactor: 0.78,
+    icon: 'mutagen',
+    shortLabel: 'Prismatic Tide',
+    lore: 'Mutated currents ripple across every depth band, waking rare fin pigments.',
+    effects: Object.freeze([
+      '+85% Gold, Bioluminescent & Albino mutation rate',
+      '+6% Rare Visual Trait rate (Crystal, Gilded, Starforged)',
+      '+4% Weather Aberration encounter rate',
+    ]),
+    summary: 'Significantly elevates mutated, rare-trait & aberrant fish spawns for 5m.',
   }),
   Object.freeze({
     id: 'companions_bounty',
     name: "Familiar's Golden Favor",
-    rarity: 'epic',
+    rarity: 'rare',
     reqLevel: 6,
-    durationMs: 18 * 60 * 1000,
+    durationMs: 7 * 60 * 1000,
     maxPurchases: 2,
-    costFactor: 0.88,
+    costFactor: 0.86,
     icon: 'crown_paw',
     shortLabel: '2x Companion Gifts',
     lore: 'Calls fortune to your crewmates—Angela, Evan, and your bonded companion.',
@@ -130,16 +197,16 @@ export const TEMPORARY_BLESSINGS = Object.freeze([
       'Extra Starlight Gem on companion gem finds & faster checks',
       '+100% Bonus gold payout on Bonded Companion discoveries',
     ]),
-    summary: 'Doubles companion gift gold rewards & boosts gem/treasure finds for 18m.',
+    summary: 'Doubles companion gift gold rewards & boosts gem/treasure finds for 7m.',
   }),
   Object.freeze({
     id: 'gilded_midas_wake',
     name: 'Gilded Wake Incantation',
-    rarity: 'epic',
+    rarity: 'rare',
     reqLevel: 8,
-    durationMs: 15 * 60 * 1000,
+    durationMs: 5 * 60 * 1000,
     maxPurchases: 2,
-    costFactor: 0.96,
+    costFactor: 0.94,
     icon: 'sun_coin',
     shortLabel: '+45% Gold',
     lore: 'Laces your haul net with solstice filigree so every catch glitters.',
@@ -147,16 +214,18 @@ export const TEMPORARY_BLESSINGS = Object.freeze([
       '+45% Gold earned when selling caught fish & treasures',
       'Stacks cleanly alongside rods, companions & realm perks',
     ]),
-    summary: 'Boosts Gold earned from fish and treasure sales by +45% for 15m.',
+    summary: 'Boosts Gold earned from fish and treasure sales by +45% for 5m.',
   }),
+
+  // --- EPIC (4–6 minute reality-warping expedition charms) ---
   Object.freeze({
     id: 'cavern_beacon',
     name: 'Deep Cavern Resonance',
     rarity: 'epic',
     reqLevel: 12,
-    durationMs: 15 * 60 * 1000,
+    durationMs: 6 * 60 * 1000,
     maxPurchases: 2,
-    costFactor: 1.06,
+    costFactor: 1.04,
     icon: 'cavern',
     shortLabel: 'Cavern Beacon',
     lore: 'Sends resonant chimes down to secret sea grottos and coral sanctuaries.',
@@ -165,14 +234,14 @@ export const TEMPORARY_BLESSINGS = Object.freeze([
       '65% Coral Reef Sanctuary spawn chance in Dawnkissed Shores',
       'Overrides cavern cooldown between consecutive dives',
     ]),
-    summary: 'Dramatically increases Sea Cavern & Coral Reef discoveries for 15m.',
+    summary: 'Dramatically increases Sea Cavern & Coral Reef discoveries for 6m.',
   }),
   Object.freeze({
     id: 'abyssal_alchemy',
     name: 'Tide-Transmutation Phial',
     rarity: 'epic',
     reqLevel: 16,
-    durationMs: 14 * 60 * 1000,
+    durationMs: 4 * 60 * 1000,
     maxPurchases: 2,
     costFactor: 1.15,
     icon: 'alchemy',
@@ -183,16 +252,16 @@ export const TEMPORARY_BLESSINGS = Object.freeze([
       '+8% Aberration spawn chance across all realms regardless of weather',
       '+25% Sell value multiplier on mutated catches',
     ]),
-    summary: 'Unique: Transmutes ordinary fish mid-reel & awakens weatherless Aberrations for 14m.',
+    summary: 'Unique: Transmutes ordinary fish mid-reel & awakens weatherless Aberrations for 4m.',
   }),
   Object.freeze({
     id: 'leviathan_lure',
     name: 'Apex Tidecaller Horn',
-    rarity: 'legendary',
+    rarity: 'epic',
     reqLevel: 20,
-    durationMs: 15 * 60 * 1000,
-    maxPurchases: 1,
-    costFactor: 1.48,
+    durationMs: 4 * 60 * 1000,
+    maxPurchases: 2,
+    costFactor: 1.32,
     icon: 'leviathan',
     shortLabel: 'Apex Tidecaller',
     lore: 'Carved from a kraken spire to summon crowned titans from the abyss.',
@@ -201,16 +270,18 @@ export const TEMPORARY_BLESSINGS = Object.freeze([
       '1.75x Mythic encounter rate during eligible conditions',
       '+50% Shiny creature appearance rate',
     ]),
-    summary: 'Strongly elevates Legendary, Mythic & Shiny encounter rates for 15m.',
+    summary: 'Strongly elevates Legendary, Mythic & Shiny encounter rates for 4m.',
   }),
+
+  // --- LEGENDARY (2.5–3 minute apex bursts, strict 1 per rotation) ---
   Object.freeze({
     id: 'phantom_net',
     name: 'Spectral Twin-Line',
     rarity: 'legendary',
     reqLevel: 26,
-    durationMs: 12 * 60 * 1000,
+    durationMs: 3 * 60 * 1000,
     maxPurchases: 1,
-    costFactor: 1.62,
+    costFactor: 1.56,
     icon: 'spectral_net',
     shortLabel: 'Spectral Twin-Line',
     lore: 'A ghostly silver filament mirrors every third landed catch beside your hook.',
@@ -218,16 +289,16 @@ export const TEMPORARY_BLESSINGS = Object.freeze([
       'Unique: Every 3rd fish caught spawns a free Spectral Twin beyond capacity',
       '80% Thief Fish ambush & theft resistance',
     ]),
-    summary: 'Unique: Every 3rd catch spawns a duplicate Spectral Twin + fends off thieves for 12m.',
+    summary: 'Unique: Every 3rd catch spawns a duplicate Spectral Twin + fends off thieves for 3m.',
   }),
   Object.freeze({
     id: 'astral_confluence',
     name: 'Celestial Confluence',
-    rarity: 'mythic',
+    rarity: 'legendary',
     reqLevel: 35,
-    durationMs: 10 * 60 * 1000,
+    durationMs: 3 * 60 * 1000,
     maxPurchases: 1,
-    costFactor: 2.15,
+    costFactor: 1.92,
     icon: 'orrery',
     shortLabel: 'Celestial Confluence',
     lore: 'All seven constellations align overhead, blessing every cast with star-mantles.',
@@ -236,16 +307,16 @@ export const TEMPORARY_BLESSINGS = Object.freeze([
       '+2 Bonus tackle capacity & +60% Legendary luck lift',
       '+30% Bonus Gold & +30% Bonus Captain XP',
     ]),
-    summary: 'Mythic Synergy: 10% Celestial catch chance, +2 Capacity, +30% Gold & XP for 10m.',
+    summary: 'Legendary Synergy: 10% Celestial catch chance, +2 Capacity, +30% Gold & XP for 3m.',
   }),
   Object.freeze({
     id: 'chronos_prism',
     name: 'Hourglass of Infinite Flow',
-    rarity: 'mythic',
+    rarity: 'legendary',
     reqLevel: 45,
-    durationMs: 10 * 60 * 1000,
+    durationMs: 150 * 1000, // 2m 30s
     maxPurchases: 1,
-    costFactor: 2.50,
+    costFactor: 2.25,
     icon: 'chronos',
     shortLabel: 'Infinite Flow',
     lore: 'Freezes hazard chaos in amber while gems crystallize around sunken relics.',
@@ -254,7 +325,7 @@ export const TEMPORARY_BLESSINGS = Object.freeze([
       '15% chance per Treasure/Relic catch to grant +1 Starlight Gem',
       '+25% Reel Winch speed, +25% Agility & 95% Cavern/Reef discovery rate',
     ]),
-    summary: 'Mythic Relic: Zero fish loss on hits, +25% Speed/Agility & Gem strikes on treasure for 10m.',
+    summary: 'Legendary Relic: Zero fish loss on hits, +25% Speed/Agility & Gem strikes on treasure for 2m 30s.',
   }),
 ]);
 
@@ -282,19 +353,54 @@ function hashSeed(salt, index) {
   return (h ^ (h >>> 16)) >>> 0 || 1;
 }
 
-export function computeBlessingPrice(blessingOrId, state = {}) {
+function roundMarketPrice(raw) {
+  if (raw < 10000) return Math.max(120, Math.round(raw / 50) * 50);
+  if (raw < 100000) return Math.round(raw / 250) * 250;
+  return Math.round(raw / 1000) * 1000;
+}
+
+export function computeBlessingMarketFactor(salt, rotationIndex, blessingId) {
+  let h = hashSeed(salt, rotationIndex);
+  const str = String(blessingId || '');
+  for (let i = 0; i < str.length; i++) {
+    h = Math.imul(h ^ str.charCodeAt(i), 0x01000193) >>> 0;
+  }
+  const rng = xorshift32(h || 1);
+  const bandRoll = rng();
+  const fineRoll = rng();
+  if (bandRoll < 0.28) {
+    const mult = 0.56 + fineRoll * 0.16; // 0.56 .. 0.72 (-28% to -44%)
+    return { marketTier: 'bargain', varianceMult: mult };
+  }
+  if (bandRoll > 0.74) {
+    const mult = 1.24 + fineRoll * 0.24; // 1.24 .. 1.48 (+24% to +48%)
+    return { marketTier: 'surge', varianceMult: mult };
+  }
+  const mult = 0.90 + fineRoll * 0.22; // 0.90 .. 1.12
+  return { marketTier: 'standard', varianceMult: mult };
+}
+
+export function computeBlessingBasePrice(blessingOrId, state = {}) {
   const b = typeof blessingOrId === 'string' ? BLESSING_BY_ID[blessingOrId] : blessingOrId;
   if (!b) return 0;
   const level = Math.max(1, Math.min(150, Math.floor(Number(state?.level) || 1)));
   const unlockedSeas = Array.isArray(state?.unlockedSeas) ? state.unlockedSeas : [1];
   const realmCount = Math.max(1, Math.min(7, new Set(unlockedSeas.filter(n => Number.isInteger(n) && n >= 1 && n <= 7)).size || 1));
-  const levelAnchor = 750 + level * 220 + Math.pow(level, 1.92) * 32;
+  const levelAnchor = 720 + level * 210 + Math.pow(level, 1.92) * 31;
   const realmMult = 1 + (realmCount - 1) * 0.28;
   const rarityMult = BLESSING_RARITIES[b.rarity]?.priceMult || 1.0;
   const raw = levelAnchor * realmMult * rarityMult * (b.costFactor || 1);
-  if (raw < 10000) return Math.max(150, Math.round(raw / 50) * 50);
-  if (raw < 100000) return Math.round(raw / 250) * 250;
-  return Math.round(raw / 1000) * 1000;
+  return roundMarketPrice(raw);
+}
+
+export function computeBlessingPrice(blessingOrId, state = {}, { salt = null, rotationIndex = null, forceMarket = null } = {}) {
+  const b = typeof blessingOrId === 'string' ? BLESSING_BY_ID[blessingOrId] : blessingOrId;
+  if (!b) return 0;
+  const basePrice = computeBlessingBasePrice(b, state);
+  const market = forceMarket || (salt != null && rotationIndex != null
+    ? computeBlessingMarketFactor(salt, rotationIndex, b.id)
+    : { marketTier: 'standard', varianceMult: 1.0 });
+  return roundMarketPrice(basePrice * (market.varianceMult || 1.0));
 }
 
 export function getRotationIndex(now = Date.now()) {
@@ -328,7 +434,7 @@ export function generateRotationOfferIds(salt, rotationIndex, level = 1) {
   const lvl = Math.max(1, Math.floor(Number(level) || 1));
   const eligible = TEMPORARY_BLESSINGS.filter(b => b.reqLevel <= lvl);
   const upcoming = TEMPORARY_BLESSINGS.filter(b => b.reqLevel > lvl && b.reqLevel <= Math.max(16, lvl + 14));
-  const targetCount = lvl >= 8 ? (rng() < 0.72 ? 4 : 3) : 3;
+  const targetCount = lvl >= 6 ? (rng() < 0.72 ? 4 : 3) : 3;
   const picked = [];
   const pickedIds = new Set();
 
@@ -340,7 +446,7 @@ export function generateRotationOfferIds(salt, rotationIndex, level = 1) {
   }
 
   // Mix remaining slots across unlocked blessings and occasional aspirational next-level preview
-  const previewIncluded = upcoming.length > 0 && rng() < 0.45 && picked.length < targetCount - 1;
+  const previewIncluded = upcoming.length > 0 && rng() < 0.40 && picked.length < targetCount - 1;
   while (picked.length < targetCount) {
     if (previewIncluded && picked.length === targetCount - 1) {
       const nextUnlock = pickWeightedBlessing(upcoming, rng, pickedIds);
@@ -354,7 +460,7 @@ export function generateRotationOfferIds(salt, rotationIndex, level = 1) {
     pickedIds.add(pick.id);
   }
 
-  const rarityOrder = { mythic: 0, legendary: 1, epic: 2, rare: 3 };
+  const rarityOrder = { legendary: 0, epic: 1, rare: 2, uncommon: 3, common: 4 };
   return picked
     .sort((a, b) => (rarityOrder[a.rarity] ?? 9) - (rarityOrder[b.rarity] ?? 9) || a.reqLevel - b.reqLevel)
     .map(b => b.id);
@@ -400,16 +506,30 @@ export function syncBlessingRotation(rawState, playerData = {}, now = Date.now()
   }
 
   const window = getRotationWindow(state.rotationIndex);
-  const offers = state.offerIds.map(id => {
+  // Compute per-rotation market modifiers; guarantee at least 1 standout bargain each rotation
+  const markets = state.offerIds.map(id => computeBlessingMarketFactor(state.salt, state.rotationIndex, id));
+  if (markets.length >= 2 && !markets.some(m => m.marketTier === 'bargain')) {
+    const dealSlot = hashSeed(state.salt, state.rotationIndex + 7) % markets.length;
+    const dealFrac = ((hashSeed(state.salt, state.rotationIndex + 13) % 100) / 100);
+    markets[dealSlot] = { marketTier: 'bargain', varianceMult: 0.58 + dealFrac * 0.14 };
+  }
+
+  const offers = state.offerIds.map((id, idx) => {
     const blessing = BLESSING_BY_ID[id];
     const bought = state.purchased[id] || 0;
     const remaining = Math.max(0, blessing.maxPurchases - bought);
-    const price = computeBlessingPrice(blessing, playerData);
+    const market = markets[idx];
+    const basePrice = computeBlessingBasePrice(blessing, playerData);
+    const price = computeBlessingPrice(blessing, playerData, { forceMarket: market });
     const unlocked = level >= blessing.reqLevel;
+    const deltaPct = Math.round(((price - basePrice) / Math.max(1, basePrice)) * 100);
     return {
       ...blessing,
       rarityMeta: BLESSING_RARITIES[blessing.rarity],
+      basePrice,
       price,
+      marketTier: deltaPct <= -15 ? 'bargain' : deltaPct >= 15 ? 'surge' : 'standard',
+      marketDeltaPct: deltaPct,
       bought,
       remaining,
       unlocked,
@@ -456,6 +576,8 @@ export function purchaseShopBlessing(saveData, blessingId, now = Date.now()) {
     ok: true,
     blessing,
     price: offer.price,
+    basePrice: offer.basePrice,
+    marketTier: offer.marketTier,
     remainingPurchases: Math.max(0, blessing.maxPurchases - saveData.shopBlessings.purchased[blessingId]),
     expiresAt: saveData.buffs[blessingId],
     rotationEndsAt: sync.endsAt,

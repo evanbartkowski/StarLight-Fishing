@@ -12,7 +12,21 @@
 .shop-search-label { display:flex; align-items:center; gap:10px; color:#a9c3cf; font-size:12px; }.shop-search-label span { flex-shrink:0; }.shop-search-label input { width:100%; min-width:0; min-height:40px; padding:9px 12px; border:1px solid #3c5b70; border-radius:8px; background:#142a3e; color:#e3f0f2; font:14px Outfit,system-ui,sans-serif; }.shop-search-label input::placeholder { color:#8caaba; }
 .shop-purpose-tabs { display:flex; gap:6px; margin-top:10px; flex-wrap:wrap; }.shop-purpose-tabs button { border:1px solid transparent; border-radius:20px; background:transparent; color:#adc2d0; min-height:36px; padding:7px 14px; font:13px Outfit,system-ui,sans-serif; cursor:pointer; }.shop-purpose-tabs button[aria-pressed=true] { background:#274a55; color:#e0eee5; border-color:#537f83; }.shop-purpose-tabs button:hover { background:#203e4e; }.progression-shop [hidden] { display:none!important; }
 .progression-shop .shop-section-heading { font-size:17px; margin-bottom:4px; }.progression-shop .shop-purpose > h3 { font-size:12px; text-transform:none; letter-spacing:0; color:#91b8c8; margin:18px 0 10px; }
-.progression-shop .shop-grid { gap:14px; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:stretch; }.progression-shop .shop-card { padding:18px; border:1px solid #3b5868; background:linear-gradient(145deg,#1a3447,#14283b); border-radius:14px; display:flex; flex-direction:column; gap:0; box-shadow:0 5px 12px #051b271e; transition:border-color .15s; }.progression-shop .shop-card:hover { transform:none; border-color:#72969c; }.progression-shop .shop-card-header { gap:12px; margin:0; align-items:center; }.progression-shop .shop-icon { flex:0 0 64px; width:64px; height:64px; padding:7px; border:0; background:#0a213580; box-shadow:inset 0 0 0 1px #46617560; border-radius:13px; }.progression-shop .shop-icon svg { width:100%; height:100%; }.progression-shop .shop-info h3 { font-size:16px; line-height:1.25; color:#e8efed; margin:0 0 6px; }.shop-tier-label { color:#9db9c9; font-size:11px; }
+.progression-shop .shop-grid { gap:14px; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:stretch; }
+.progression-shop .shop-card { position:relative; overflow:hidden; padding:18px; border:1px solid color-mix(in srgb,var(--upg-a,#38bdf8) 32%,#365063); background:linear-gradient(155deg,color-mix(in srgb,var(--upg-a,#38bdf8) 12%,var(--upg-c,#13273b)),var(--upg-c,#0f2033) 68%,color-mix(in srgb,var(--upg-b,#818cf8) 14%,#091523)); border-radius:14px; display:flex; flex-direction:column; gap:0; box-shadow:0 6px 18px #04132240,inset 0 1px 0 #ffffff0d; transition:border-color .22s ease,box-shadow .22s ease; }
+.progression-shop .shop-card > :not(.shop-card-fx) { position:relative; z-index:1; }
+.progression-shop .shop-card:hover { transform:none; border-color:color-mix(in srgb,var(--upg-a,#7dd3fc) 66%,#cbd5e1); box-shadow:0 10px 24px #04132266,0 0 18px color-mix(in srgb,var(--upg-a,#38bdf8) 20%,transparent); }
+.shop-card-fx { position:absolute; inset:-35%; pointer-events:none; z-index:0; opacity:.78; }
+.shop-card-fx::after { content:''; position:absolute; inset:0; background:radial-gradient(circle at 20% 24%,color-mix(in srgb,var(--upg-b,#818cf8) 16%,transparent) 0,transparent 46%),radial-gradient(circle at 82% 76%,color-mix(in srgb,var(--upg-a,#38bdf8) 15%,transparent) 0,transparent 50%); }
+[data-upg-motion="drift"] .shop-card-fx { background:radial-gradient(circle at 26% 24%,color-mix(in srgb,var(--upg-a) 22%,transparent),transparent 52%),radial-gradient(circle at 76% 78%,color-mix(in srgb,var(--upg-b) 18%,transparent),transparent 54%); animation:upg-drift-anim 12s ease-in-out infinite alternate; }
+[data-upg-motion="sweep"] .shop-card-fx { background:linear-gradient(122deg,transparent 28%,color-mix(in srgb,var(--upg-a) 22%,transparent) 47%,color-mix(in srgb,var(--upg-b) 16%,transparent) 55%,transparent 72%); background-size:210% 100%; animation:upg-sweep-anim 9s ease-in-out infinite; }
+[data-upg-motion="orbit"] .shop-card-fx { background:conic-gradient(from 0deg at 78% 24%,color-mix(in srgb,var(--upg-a) 20%,transparent),transparent 110deg,color-mix(in srgb,var(--upg-b) 18%,transparent) 210deg,transparent 320deg); animation:upg-orbit-anim 26s linear infinite; }
+[data-upg-motion="pulse"] .shop-card-fx { background:radial-gradient(circle at 78% 22%,color-mix(in srgb,var(--upg-a) 24%,transparent),transparent 48%),radial-gradient(circle at 22% 80%,color-mix(in srgb,var(--upg-b) 16%,transparent),transparent 52%); animation:upg-pulse-anim 7.5s ease-in-out infinite; }
+@keyframes upg-drift-anim { from { transform:translate3d(-4%,-3%,0) scale(1); } to { transform:translate3d(4%,4%,0) scale(1.06); } }
+@keyframes upg-sweep-anim { 0%,100% { background-position:190% 0; } 50% { background-position:-20% 0; } }
+@keyframes upg-orbit-anim { to { transform:rotate(360deg); } }
+@keyframes upg-pulse-anim { 0%,100% { transform:scale(.96); opacity:.58; } 50% { transform:scale(1.05); opacity:.86; } }
+.progression-shop .shop-card-header { gap:12px; margin:0; align-items:center; }.progression-shop .shop-icon { flex:0 0 64px; width:64px; height:64px; padding:7px; border:0; background:#0a213580; box-shadow:inset 0 0 0 1px #46617560; border-radius:13px; }.progression-shop .shop-icon svg { width:100%; height:100%; }.progression-shop .shop-info h3 { font-size:16px; line-height:1.25; color:#e8efed; margin:0 0 6px; }.shop-tier-label { color:#9db9c9; font-size:11px; }
 .progression-shop .shop-desc { color:#aec3ce; font-size:13px; line-height:1.5; margin:12px 0; min-height:39px; }.shop-tier-track { height:3px; background:#0d2133; border-radius:2px; overflow:hidden; margin-bottom:12px; }.shop-tier-track i { display:block; height:100%; background:#c9b77f; }
 .progression-shop .shop-stat { display:grid; grid-template-columns:1fr 1fr; gap:12px; background:#0c213159; border-radius:8px; padding:12px; margin:0 0 14px; }.progression-shop .shop-stat > div { min-width:0; margin:0; font-size:12px; line-height:1.4; }.progression-shop .shop-stat small { display:block; color:#84a6b9; font-size:10px; margin-bottom:5px; }.progression-shop .stat-perk span { color:#b8d1df; }.progression-shop .stat-next span { color:#d7dfb7; }
 .progression-shop .shop-card-action { margin-top:auto; display:flex; flex-direction:column; }.progression-shop .btn-upgrade { background:#bdb183; border:1px solid #ded2a2; color:#162a33; font-weight:700; min-height:42px; }.progression-shop .btn-upgrade:disabled { background:#283c4b; color:#879da7; border-color:#3b5360; }.shop-shortfall { color:#a6b9c6; font-size:11px; text-align:center; padding-top:5px; }.progression-shop .btn-upgrade-gem { background:transparent; border-color:transparent; color:#b8c0da; min-height:32px; padding:5px; font-weight:400; }.progression-shop .shop-card-locked { opacity:.8; }.progression-shop .shop-future { border-color:#354c5e; background:#11243655; }
@@ -48,15 +62,24 @@ html[data-reduced-motion='true'] .daily-calendar .daily-reward-day.current,html[
 
 .daily-calendar .daily-reward-day.current.claimed { opacity:1; }
 
-/* Starlight Shop Tabs & Temporary Blessings Sanctuary */
-.shop-main-tabs { display:flex; gap:8px; margin-top:14px; padding:5px; width:min(100%,540px); border-radius:12px; background:#0d1f30; border:1px solid #355468; }
-.shop-main-tabs button { flex:1 1 0; min-height:42px; display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:8px 14px; border:1px solid transparent; border-radius:8px; background:transparent; color:#9db8c9; font:600 14px Outfit,system-ui,sans-serif; cursor:pointer; white-space:nowrap; transition:background .2s,color .2s,border-color .2s,box-shadow .2s; }
-.shop-main-tabs button:hover { color:#eaf3f7; background:#15314688; }
-.shop-main-tabs button[aria-pressed="true"] { background:linear-gradient(135deg,#21445a,#173247); color:#f3e4be; border-color:#d8be8566; box-shadow:0 4px 16px #040d1755; }
+/* Starlight Shop Tabs, Recommendation Toggle & Temporary Blessings Sanctuary */
+.shop-main-tabs { display:flex; align-items:center; gap:5px; margin-top:2px; padding:4px; width:min(100%,490px); border-radius:12px; background:rgba(9,21,34,.92); border:1px solid rgba(99,144,173,.34); box-shadow:inset 0 1px 0 rgba(255,255,255,.05); }
+.shop-main-tabs button { flex:1 1 0; min-height:36px; display:inline-flex; align-items:center; justify-content:center; gap:7px; padding:6px 12px; border:1px solid transparent; border-radius:8px; background:transparent; color:#96b3c5; font:600 13px/1.2 Outfit,system-ui,sans-serif; cursor:pointer; white-space:nowrap; transition:background .18s,color .18s,border-color .18s,box-shadow .18s; }
+.shop-main-tabs button:hover { color:#eaf3f7; background:rgba(28,62,86,.45); }
+.shop-main-tabs button[aria-pressed="true"] { background:linear-gradient(155deg,#244d68,#163248); color:#f5e4bc; border-color:rgba(229,198,130,.46); box-shadow:inset 0 1px 0 rgba(255,244,214,.2),0 3px 12px rgba(3,10,20,.42); }
 .shop-main-tabs button:focus-visible { outline:2px solid #e9d49a; outline-offset:2px; }
-.shop-tab-count { font-size:11px; font-weight:700; padding:2px 8px; border-radius:999px; background:#091724cc; color:#9dd4e8; border:1px solid #67e8f933; white-space:nowrap; flex-shrink:0; }
-.shop-main-tabs button.has-active-blessings .shop-tab-count { background:#311e52; color:#f5d0fe; border-color:#c084fc88; box-shadow:0 0 10px #c084fc44; }
+.shop-tab-count { font-size:10.5px; font-weight:700; padding:2px 7px; border-radius:999px; background:#081523dd; color:#9dd4e8; border:1px solid #67e8f936; white-space:nowrap; flex-shrink:0; font-variant-numeric:tabular-nums; }
+.shop-main-tabs button.has-active-blessings .shop-tab-count { background:#351f59; color:#f5d0fe; border-color:#c084fc88; box-shadow:0 0 10px #c084fc44; }
 .shop-tab-panel[hidden] { display:none!important; }
+
+.shop-rec-controls { display:flex; justify-content:flex-end; margin:0 0 8px; }
+.shop-rec-toggle { display:inline-flex; align-items:center; gap:7px; padding:4px 10px; border-radius:999px; border:1px solid rgba(111,152,175,.28); background:rgba(13,30,45,.72); color:#a7c3d4; font:500 11.5px/1.2 Outfit,system-ui,sans-serif; cursor:pointer; user-select:none; transition:border-color .15s,color .15s,background .15s; }
+.shop-rec-toggle:hover { border-color:rgba(229,198,130,.45); color:#e7eff3; background:rgba(20,45,66,.85); }
+.shop-rec-toggle input { width:14px; height:14px; margin:0; accent-color:#e5c682; cursor:pointer; }
+.progression-shop .shop-recommendation { display:flex; align-items:center; justify-content:space-between; gap:14px; border:1px solid #547e78; border-radius:13px; background:linear-gradient(125deg,#1b3d47,#14283b); padding:13px 16px; margin:0 0 16px; }
+.progression-shop .shop-recommendation h3 { color:var(--shop-gold); font-size:16px; margin:0; }
+.progression-shop .shop-recommendation small { text-transform:uppercase; letter-spacing:.08em; font-size:10px; color:#9cc9c6; }
+.progression-shop .shop-recommendation p { margin:2px 0 0; font-size:12px; color:#c5dce3; }
 
 .blessings-sanctuary { display:flex; flex-direction:column; gap:16px; margin:14px 0 18px; }
 .blessings-hero { position:relative; overflow:hidden; display:flex; align-items:center; justify-content:space-between; gap:16px; padding:18px 20px; border-radius:15px; border:1px solid #8bb8d652; background:radial-gradient(ellipse at 12% 18%,#38bdf826,transparent 52%),radial-gradient(ellipse at 86% 85%,#c084fc24,transparent 56%),linear-gradient(135deg,#10253c,#0b192c 62%,#1c1939); box-shadow:0 12px 28px #030a1455; }
@@ -88,11 +111,19 @@ html[data-reduced-motion='true'] .daily-calendar .daily-reward-day.current,html[
 .blessing-card.is-locked { opacity:.74; }
 .blessing-card.is-soldout { opacity:.82; }
 .blessing-card-shimmer { position:absolute; inset:0; background:linear-gradient(120deg,transparent 20%,color-mix(in srgb,var(--blessing-glow) 14%,transparent) 50%,transparent 80%); background-size:220% 100%; animation:blessing-card-sheen 7s ease-in-out infinite; pointer-events:none; }
-.blessing-rarity-legendary .blessing-card-shimmer { animation-duration:5s; }
-.blessing-rarity-mythic { border-color:#f472b699; }
-.blessing-rarity-mythic .blessing-card-shimmer { background:linear-gradient(120deg,transparent 15%,#f472b622 42%,#67e8f922 58%,transparent 85%); animation-duration:4s; }
+.blessing-rarity-common .blessing-card-shimmer { animation-duration:9s; opacity:.65; }
+.blessing-rarity-uncommon .blessing-card-shimmer { animation-duration:7.5s; opacity:.8; }
+.blessing-rarity-rare .blessing-card-shimmer { animation-duration:6s; }
+.blessing-rarity-epic .blessing-card-shimmer { background:linear-gradient(120deg,transparent 18%,#c084fc24 46%,#38bdf81c 56%,transparent 84%); animation-duration:5s; }
+.blessing-rarity-legendary { border-color:#fbbf24b0; }
+.blessing-rarity-legendary .blessing-card-shimmer { background:linear-gradient(120deg,transparent 15%,#fde0472b 42%,#f472b624 58%,transparent 85%); animation-duration:3.8s; }
+.blessing-card.is-bargain { box-shadow:0 8px 24px #030b1655,inset 0 0 18px #34d3991e; }
 .blessing-card-top,.blessing-card-head,.blessing-effects,.blessing-meta-grid,.blessing-card-footer { position:relative; z-index:1; }
-.blessing-card-top { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.blessing-card-top { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+.blessing-badges-left { display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap; }
+.blessing-market-pill { display:inline-flex; align-items:center; padding:2px 8px; border-radius:999px; font-size:9.5px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; }
+.blessing-market-pill.is-bargain { background:#0c3b2fdd; border:1px solid #34d39999; color:#a7f3d0; box-shadow:0 0 10px #34d3992e; }
+.blessing-market-pill.is-surge { background:#3b1e14dd; border:1px solid #fb923c88; color:#fed7aa; }
 .blessing-rarity-badge { display:inline-flex; align-items:center; gap:5px; padding:3px 10px; border-radius:999px; font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.09em; background:color-mix(in srgb,var(--blessing-accent) 18%,#081322); border:1px solid color-mix(in srgb,var(--blessing-accent) 62%,transparent); color:var(--blessing-glow); }
 .blessing-level-pill { font-size:10.5px; font-weight:600; padding:3px 9px; border-radius:999px; background:#091727cc; border:1px solid #64748b44; color:#cbd5e1; }
 .blessing-level-pill.is-locked { color:#fca5a5; border-color:#f8717155; background:#2b1116cc; }
@@ -116,6 +147,6 @@ html[data-reduced-motion='true'] .daily-calendar .daily-reward-day.current,html[
 @keyframes blessing-aurora-spin { to { transform:rotate(360deg); } }
 @keyframes blessing-card-sheen { 0%,100% { background-position:200% 0; } 50% { background-position:-20% 0; } }
 @keyframes blessing-icon-float { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-2.5px); } }
-@media(max-width:650px) { .blessings-hero { flex-direction:column; align-items:stretch; padding:15px; } .blessings-grid { grid-template-columns:1fr; } .shop-main-tabs { flex-direction:row; } .shop-main-tabs button { font-size:12px; padding:7px 9px; gap:5px; white-space:normal; line-height:1.2; } }
-@media(prefers-reduced-motion:reduce) { .blessings-hero-aurora,.blessing-card-shimmer,.blessing-svg-ico,.blessing-card { animation:none!important; transition:none!important; } }
-html[data-reduced-motion="true"] :is(.blessings-hero-aurora,.blessing-card-shimmer,.blessing-svg-ico,.blessing-card) { animation:none!important; transition:none!important; }
+@media(max-width:650px) { .blessings-hero { flex-direction:column; align-items:stretch; padding:15px; } .blessings-grid { grid-template-columns:1fr; } .shop-rec-controls { justify-content:center; } .shop-main-tabs { flex-direction:row; } .shop-main-tabs button { font-size:12px; padding:6px 8px; gap:5px; white-space:normal; line-height:1.2; } }
+@media(prefers-reduced-motion:reduce) { .blessings-hero-aurora,.blessing-card-shimmer,.blessing-svg-ico,.blessing-card,.shop-card-fx { animation:none!important; transition:none!important; } }
+html[data-reduced-motion="true"] :is(.blessings-hero-aurora,.blessing-card-shimmer,.blessing-svg-ico,.blessing-card,.shop-card-fx) { animation:none!important; transition:none!important; }

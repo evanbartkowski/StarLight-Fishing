@@ -1862,6 +1862,11 @@ export class UIManager {
       card?.scrollIntoView({block:'center', behavior:globalThis.__starlightSettings?.reducedMotion?'instant':'smooth'}); card?.focus({preventScroll:true});
     });
 
+    document.getElementById('shop-toggle-recommendation')?.addEventListener('change', (e) => {
+      save.setShowShopRecommendation?.(e.target.checked);
+      this.openShop(this.shopActiveTab || 'upgrades', { preserveTab: true });
+    });
+
     document.getElementById('shop-gems')?.addEventListener('click', () => save.gemShop?.open());
 
     document.getElementById('btn-shop-view-aquarium')?.addEventListener('click', () => {
@@ -1874,8 +1879,9 @@ export class UIManager {
         const res = save.purchaseTemporaryBlessing?.(blessingId);
         if (res?.ok) {
           soundManager.playRareChime();
-          const mins = Math.round((res.blessing.durationMs || 600000) / 60000);
-          this.showToast(`✨ ${res.blessing.name} activated for ${mins}m! (${res.remainingPurchases} left in rotation)`);
+          const secs = Math.max(30, Math.round((res.blessing.durationMs || 60000) / 1000));
+          const durStr = secs % 60 === 0 ? `${Math.round(secs / 60)}m` : formatBlessingDuration(secs);
+          this.showToast(`✨ ${res.blessing.name} activated for ${durStr}! (${res.remainingPurchases} left in rotation)`);
           this.updateHUD?.(null, this.gameState || 'SURFACE_IDLE');
           this.openShop('blessings', { preserveTab: true });
         } else if (res?.reason === 'insufficient-gold') {

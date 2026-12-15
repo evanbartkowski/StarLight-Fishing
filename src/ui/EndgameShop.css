@@ -6,8 +6,9 @@
 .endgame-divider::before,.endgame-divider::after { content:''; flex:1; height:1px; background:linear-gradient(90deg,transparent,#b8a17766); }
 .endgame-divider::after { transform:scaleX(-1); }
 .endgame-shop-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:13px; }
-.endgame-card { position:relative; overflow:hidden; display:flex; flex-direction:column; min-width:0; border:1px solid #8b85b345; border-radius:13px; background:radial-gradient(ellipse at 50% 22%,#51507844,transparent 65%),linear-gradient(145deg,#22283d,#111b2a); box-shadow:inset 0 1px #eee5ce10,0 5px 15px #02071340; }
-.endgame-card::before { content:''; position:absolute; inset:7px; border:1px solid #9a91b01a; border-radius:9px; pointer-events:none; }
+.endgame-card { position:relative; overflow:hidden; display:flex; flex-direction:column; min-width:0; border:1px solid color-mix(in srgb,var(--upg-a,#8b85b3) 38%,#4b5563); border-radius:13px; background:radial-gradient(ellipse at 50% 22%,color-mix(in srgb,var(--upg-a,#515078) 24%,transparent),transparent 65%),linear-gradient(145deg,color-mix(in srgb,var(--upg-a,#22283d) 12%,var(--upg-c,#1a2136)),#0f1928); box-shadow:inset 0 1px #eee5ce10,0 5px 15px #02071340; }
+.endgame-card > :not(.shop-card-fx) { position:relative; z-index:1; }
+.endgame-card::before { content:''; position:absolute; inset:7px; border:1px solid #9a91b01a; border-radius:9px; pointer-events:none; z-index:2; }
 .endgame-art-stage { padding:5px 12px 0; min-width:0; background:radial-gradient(ellipse at center,#c9bcf015,transparent 68%); }
 .endgame-art { width:100%; height:128px; display:block; overflow:visible; }
 .endgame-emblem { filter:drop-shadow(0 0 9px #b9a8ef55); }

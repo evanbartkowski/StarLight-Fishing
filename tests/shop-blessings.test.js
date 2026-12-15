@@ -34,17 +34,29 @@ function resetStorage() {
   storage.clear();
 }
 
-test('ShopBlessings catalog has 12 blessings across all rarities and deterministic 12h rotations with anti-rollback guard', () => {
-  assert.equal(TEMPORARY_BLESSINGS.length, 12);
+test('ShopBlessings catalog covers Common..Legendary with shortened varied durations and deterministic 12h rotations', () => {
+  assert.equal(TEMPORARY_BLESSINGS.length, 15);
   const rarities = new Set(TEMPORARY_BLESSINGS.map(b => b.rarity));
-  assert.deepEqual([...rarities].sort(), ['epic', 'legendary', 'mythic', 'rare']);
+  assert.deepEqual([...rarities].sort(), ['common', 'epic', 'legendary', 'rare', 'uncommon']);
+  for (const b of TEMPORARY_BLESSINGS) {
+    assert.ok(b.durationMs >= 150_000 && b.durationMs <= 600_000, `${b.id} duration ${b.durationMs}ms out of 2.5m..10m range`);
+  }
 
   const t0 = 5000 * BLESSING_ROTATION_MS + 12345;
   const syncA = syncBlessingRotation({ salt: 424242 }, { level: 30, unlockedSeas: [1, 2, 3] }, t0);
   const syncB = syncBlessingRotation({ salt: 424242 }, { level: 30, unlockedSeas: [1, 2, 3] }, t0 + 60000);
   assert.equal(syncA.offers.length >= 3 && syncA.offers.length <= 4, true);
   assert.deepEqual(syncA.offers.map(o => o.id), syncB.offers.map(o => o.id));
+  assert.deepEqual(syncA.offers.map(o => o.price), syncB.offers.map(o => o.price));
+  assert.equal(syncA.offers.some(o => o.marketTier === 'bargain'), true, 'rotation always highlights at least one bargain');
   assert.equal(syncA.rotationIndex, getRotationIndex(t0));
+
+  // Verify prices randomize across rotations within balanced bargain..surge range
+  const pricesSeen = new Set();
+  for (let i = 0; i < 8; i++) {
+    pricesSeen.add(computeBlessingPrice('gilded_midas_wake', { level: 25, unlockedSeas: [1, 2, 3] }, { salt: 424242, rotationIndex: 5000 + i }));
+  }
+  assert.ok(pricesSeen.size >= 4, `expected randomized rotation prices across 8 rotations, saw ${pricesSeen.size}`);
 
   // Forward 12h rotates cleanly
   const syncNext = syncBlessingRotation(syncA.state, { level: 30, unlockedSeas: [1, 2, 3] }, t0 + BLESSING_ROTATION_MS);
@@ -160,20 +172,56 @@ test('Legacies of the Seven Seas prices are doubled while preserving order and S
   save.data.unlockedSeas = [1, 2, 3, 4, 5, 6, 7];
 
   const defaultHtml = renderProgressionShop(save);
+  assert.match(defaultHtml, /Prepare for the Wonders Beyond/);
+  assert.doesNotMatch(defaultHtml, /Ready for the next voyage|A little better tackle/);
   assert.match(defaultHtml, /data-shop-tab="upgrades"[^>]*aria-selected="true"/);
   assert.match(defaultHtml, /data-shop-tab="blessings"[^>]*aria-selected="false"/);
   assert.match(defaultHtml, /<div class="shop-tab-panel" data-shop-panel="upgrades"\s*>/);
   assert.match(defaultHtml, /<div class="shop-tab-panel" data-shop-panel="blessings"\s+hidden>/);
+  assert.match(defaultHtml, /id="shop-toggle-recommendation"[^>]*checked/);
+  assert.match(defaultHtml, /class="shop-recommendation"/);
+  assert.match(defaultHtml, /class="shop-card-fx"/);
+  assert.match(defaultHtml, /data-upg-motion="(?:drift|sweep|orbit|pulse)"/);
+
+  // Toggling recommendation preference persists across SaveSystem reload and hides .shop-recommendation
+  save.setShowShopRecommendation(false);
+  const reloadedPref = new SaveSystem();
+  reloadedPref.load();
+  assert.equal(reloadedPref.getShowShopRecommendation(), false);
+  const hiddenRecHtml = renderProgressionShop(reloadedPref);
+  assert.match(hiddenRecHtml, /id="shop-toggle-recommendation"/);
+  assert.doesNotMatch(hiddenRecHtml, /class="shop-recommendation"/);
 
   const blessingsHtml = renderProgressionShop(save, { activeTab: 'blessings' });
   assert.match(blessingsHtml, /data-shop-tab="blessings"[^>]*aria-selected="true"/);
   assert.match(blessingsHtml, /<div class="shop-tab-panel" data-shop-panel="upgrades"\s+hidden>/);
   assert.match(blessingsHtml, /<div class="shop-tab-panel" data-shop-panel="blessings"\s*>/);
   assert.match(blessingsHtml, /class="blessings-sanctuary"/);
+  assert.match(blessingsHtml, /Limited use tide charms that bend reality for a short period of time\./);
   assert.match(blessingsHtml, /data-blessing-rotation-until="/);
 
   const directTabHtml = renderBlessingsTab(save);
   assert.match(directTabHtml, /Temporary Blessings/);
+});
+
+test('Common lantern_wick, calm_current, and Uncommon tidal_drift_charter apply real Hook and SaveSystem bonuses', () => {
+  resetStorage();
+  const baseSave = new SaveSystem();
+  const baseHook = new Hook();
+  baseHook.applyUpgrades(baseSave);
+
+  const buffedSave = new SaveSystem();
+  const future = Date.now() + 600_000;
+  buffedSave.data.buffs = { lantern_wick: future, calm_current: future, tidal_drift_charter: future };
+  const buffedHook = new Hook();
+  buffedHook.applyUpgrades(buffedSave);
+
+  assert.ok(buffedHook.lanternRadius > baseHook.lanternRadius, 'lantern_wick widens lantern radius');
+  assert.ok(buffedHook.reelSpeed > baseHook.reelSpeed, 'calm_current boosts reel speed');
+  assert.ok(buffedHook.agility > baseHook.agility, 'calm_current boosts agility');
+  assert.ok(buffedHook.knockbackResistance > baseHook.knockbackResistance, 'calm_current boosts stability');
+  assert.ok(buffedSave.getCoinBonusMultiplier() > 1, 'lantern_wick increases coin multiplier');
+  assert.ok(buffedSave.getXpBonusMultiplier() > 1, 'tidal_drift_charter increases XP multiplier');
 });
 
 test('Hook applies astral_confluence, chronos_prism, phantom_net, abyssal_alchemy, and ironclad_bulwark cleanly', () => {

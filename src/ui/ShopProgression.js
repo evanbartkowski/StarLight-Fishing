@@ -5,6 +5,27 @@ import { simpleIcon } from './SimpleIcons.js';
 import {renderEndgameShop} from './EndgameShop.js';
 import { renderBlessingsTab } from './ShopBlessingsUI.js';
 import { activeShopBlessings, formatBlessingDuration } from '../../functions/shared/ShopBlessings.js';
+
+const UPGRADE_VISUAL_THEMES = Object.freeze({
+  lineLength:         { motion: 'drift', a: '#38bdf8', b: '#1d4ed8', c: '#071c33' },
+  abyssalLantern:     { motion: 'pulse', a: '#fbbf24', b: '#0ea5e9', c: '#0b1e34' },
+  treasureSonar:      { motion: 'pulse', a: '#2dd4bf', b: '#0369a1', c: '#081b2a' },
+  fossilRadar:        { motion: 'sweep', a: '#d97706', b: '#38bdf8', c: '#171f2e' },
+  nauticalAstrolabe:  { motion: 'orbit', a: '#f5d08a', b: '#818cf8', c: '#111c36' },
+  reelPower:          { motion: 'sweep', a: '#60a5fa', b: '#22d3ee', c: '#0d2138' },
+  hookAgility:        { motion: 'drift', a: '#67e8f9', b: '#2dd4bf', c: '#092234' },
+  highTensionLine:    { motion: 'sweep', a: '#93c5fd', b: '#6366f1', c: '#101c35' },
+  lineArmor:          { motion: 'orbit', a: '#7dd3fc', b: '#4f46e5', c: '#111c34' },
+  hookCapacity:       { motion: 'drift', a: '#f59e0b', b: '#14b8a6', c: '#172334' },
+  tackleBox:          { motion: 'sweep', a: '#fb923c', b: '#60a5fa', c: '#192136' },
+  lureLuck:           { motion: 'orbit', a: '#f472b6', b: '#fde047', c: '#211838' },
+  fishingRod:         { motion: 'sweep', a: '#fcd34d', b: '#38bdf8', c: '#14243b' },
+  boatVessel:         { motion: 'drift', a: '#93c5fd', b: '#f59e0b', c: '#12243b' },
+  seabedTraps:        { motion: 'pulse', a: '#34d399', b: '#0d9488', c: '#0c2429' },
+  seabedTrapBait:     { motion: 'drift', a: '#a7f3d0', b: '#22d3ee', c: '#0c2530' },
+  personalAquarium:   { motion: 'orbit', a: '#5eead4', b: '#a78bfa', c: '#0e2239' },
+  maritimeRadio:      { motion: 'pulse', a: '#38bdf8', b: '#f59e0b', c: '#102136' },
+});
 export const EQUIPMENT_GROUPS = [
   { id:'exploration', name:'Explore deeper', ids:['lineLength','abyssalLantern','treasureSonar','fossilRadar','nauticalAstrolabe'] },
   { id:'handling', name:'Steering & protection', ids:['reelPower','hookAgility','highTensionLine','lineArmor'] },
@@ -35,6 +56,7 @@ export function shopRecommendation(data) {
 export function renderProgressionShop(save, { activeTab = 'upgrades' } = {}) {
   const tab = activeTab === 'blessings' ? 'blessings' : 'upgrades';
   const allStock=shopInventory(save.data),recommendation=shopRecommendation(save.data);
+  const showRec = save.getShowShopRecommendation?.() ?? (save.data?.settings?.showShopRecommendation !== false);
   const stock=Object.fromEntries(Object.entries(allStock).map(([key,entries])=>[key,entries.filter(e=>!e.endgame)]));
   const rotation = save.getShopBlessingsRotation?.();
   const activeBlessings = activeShopBlessings(save.data?.buffs, save.getBlessingNow?.() || Date.now());
@@ -43,7 +65,9 @@ export function renderProgressionShop(save, { activeTab = 'upgrades' } = {}) {
     const goldReady=e.unlocked&&save.data.coins>=next.cost;
     const gemCost=next?Math.max(1,Math.ceil(next.cost/600)):0;
     const notice=save.data.progressionNotices?.unseen?.find(id=>id===`available:${e.id}:${e.currentLevel+1}`||id===`upgrade:${e.id}:${e.currentLevel}`)||'';
-    return `<article tabindex="-1" data-unlock-id="${notice}" data-upgrade-card="${e.id}" data-equipment-group="${e.group}" class="shop-card ${!next?'shop-card-max':!e.unlocked?'shop-card-locked':''}">
+    const vis = UPGRADE_VISUAL_THEMES[e.id] || { motion: 'sweep', a: '#38bdf8', b: '#818cf8', c: '#11253a' };
+    return `<article tabindex="-1" data-unlock-id="${notice}" data-upgrade-card="${e.id}" data-equipment-group="${e.group}" data-upg-motion="${vis.motion}" style="--upg-a:${vis.a};--upg-b:${vis.b};--upg-c:${vis.c}" class="shop-card ${!next?'shop-card-max':!e.unlocked?'shop-card-locked':''}">
+      <div class="shop-card-fx" aria-hidden="true"></div>
       <div class="shop-card-header"><span class="shop-icon">${SHOP_ART[e.id]||e.icon}</span><div class="shop-info"><h3>${e.name}</h3><span class="shop-tier-label">Tier ${e.currentLevel} / ${e.tiers.length-1}</span></div></div><p class="shop-desc">${e.description}</p>
       <div class="shop-tier-track" aria-hidden="true"><i style="width:${e.currentLevel/(e.tiers.length-1)*100}%"></i></div>
       <div class="shop-stat"><div class="stat-perk"><small>Equipped</small><span class="perk-highlight">${current.label}</span></div>${next?`<div class="stat-next"><small>Next upgrade</small><span>${next.label}</span></div>`:'<div class="stat-max">Fully upgraded</div>'}</div>
@@ -51,13 +75,14 @@ export function renderProgressionShop(save, { activeTab = 'upgrades' } = {}) {
       ${e.id==='personalAquarium'&&e.currentLevel>0?'<button class="btn btn-secondary btn-sm" id="btn-shop-view-aquarium">View Aquarium</button>':''}</div></article>`;
   };
   const grouped=entries=>`<div class="shop-grid">${entries.map(card).join('')}</div>`;
-  return `<div class="progression-shop" data-active-shop-tab="${tab}"><div class="shop-intro"><div class="shop-welcome"><span class="shop-welcome-art">${rewardArtwork('chest','shop-chest')}</span><div><h2>Ready for the next voyage</h2><p>A little better tackle. A little deeper water.</p></div></div><div class="shop-top-bar"><div class="shop-purse"><span aria-label="${save.data.coins} gold">${rewardArtwork('purse','shop-gold')}<strong>${save.data.coins.toLocaleString()}</strong></span><span aria-label="${save.data.gems||0} gems">${rewardArtwork('gem','shop-gems')}<strong>${(save.data.gems||0).toLocaleString()}</strong></span></div></div>
+  return `<div class="progression-shop" data-active-shop-tab="${tab}"><div class="shop-intro"><div class="shop-welcome"><span class="shop-welcome-art">${rewardArtwork('chest','shop-chest')}</span><div><h2>Prepare for the Wonders Beyond</h2></div></div><div class="shop-top-bar"><div class="shop-purse"><div class="shop-purse-slot is-gold" aria-label="${save.data.coins} gold">${rewardArtwork('purse','shop-gold')}<div class="shop-purse-copy"><small>Gold Reserve</small><strong>${save.data.coins.toLocaleString()}</strong></div></div><div class="shop-purse-slot is-gems" aria-label="${save.data.gems||0} gems">${rewardArtwork('gem','shop-gems')}<div class="shop-purse-copy"><small>Starlight Gems</small><strong>${(save.data.gems||0).toLocaleString()}</strong></div></div></div></div>
     <nav class="shop-main-tabs" role="tablist" aria-label="Starlight Shop sections">
-      <button type="button" role="tab" data-shop-tab="upgrades" aria-selected="${tab==='upgrades'}" aria-pressed="${tab==='upgrades'}">Permanent Upgrades <span class="shop-tab-count">${stock.available.length}</span></button>
-      <button type="button" role="tab" data-shop-tab="blessings" aria-selected="${tab==='blessings'}" aria-pressed="${tab==='blessings'}" class="${activeBlessings.length?'has-active-blessings':''}">Temporary Blessings <span class="shop-tab-count">${activeBlessings.length?`${activeBlessings.length} Active`:(rotation?.offers?.length||0)}</span></button>
+      <button type="button" role="tab" data-shop-tab="upgrades" aria-selected="${tab==='upgrades'}" aria-pressed="${tab==='upgrades'}"><span class="shop-tab-label">Permanent Upgrades</span><span class="shop-tab-count">${stock.available.length}</span></button>
+      <button type="button" role="tab" data-shop-tab="blessings" aria-selected="${tab==='blessings'}" aria-pressed="${tab==='blessings'}" class="${activeBlessings.length?'has-active-blessings':''}"><span class="shop-tab-label">Temporary Blessings</span><span class="shop-tab-count">${activeBlessings.length?`${activeBlessings.length} Active`:(rotation?.offers?.length||0)}</span></button>
     </nav></div>
     <div class="shop-tab-panel" data-shop-panel="upgrades" ${tab==='upgrades'?'':'hidden'}>
-      ${recommendation?`<div class="shop-recommendation"><div class="shop-recommendation-copy"><small>Recommended next</small><h3>${recommendation.title}</h3><p>${recommendation.detail.replace(/\bGold\b/g,simpleIcon('coin'))}</p></div><button class="btn btn-secondary btn-sm" id="shop-show-recommendation" data-target="${recommendation.id}">View upgrade</button></div>`:''}
+      ${recommendation?`<div class="shop-rec-controls"><label class="shop-rec-toggle"><input type="checkbox" id="shop-toggle-recommendation" ${showRec?'checked':''}/><span>Show Recommended Next</span></label></div>`:''}
+      ${recommendation&&showRec?`<div class="shop-recommendation"><div class="shop-recommendation-copy"><small>Recommended next</small><h3>${recommendation.title}</h3><p>${recommendation.detail.replace(/\bGold\b/g,simpleIcon('coin'))}</p></div><button class="btn btn-secondary btn-sm" id="shop-show-recommendation" data-target="${recommendation.id}">View upgrade</button></div>`:''}
       <div class="shop-upgrades" data-shop-available><h2 class="shop-section-heading">Upgrades <span>${stock.available.length}</span></h2>${stock.available.length?grouped(stock.available):`<p class="shop-empty">${stock.locked.length?`Your next equipment unlocks at Lv. ${stock.locked[0].nextTier.reqLevel}. Catch fish to earn XP and sell your haul.`:'The finest tackle is yours. New legends await below.'}</p>`}</div>
       ${renderEndgameShop(save)}
       ${stock.locked.length?`<details class="shop-future" data-shop-locked><summary>Future equipment <span>${stock.locked.length} · next at Lv. ${stock.locked[0].nextTier.reqLevel}</span></summary>${grouped(stock.locked)}</details>`:''}

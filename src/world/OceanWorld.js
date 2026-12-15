@@ -412,6 +412,7 @@ export class OceanWorld {
     const hasSunkenFortune = Boolean(saveSystem.hasActiveBuff?.('sunken_fortune'));
     const hasLeviathanLure = Boolean(saveSystem.hasActiveBuff?.('leviathan_lure'));
     const hasConfluence = Boolean(saveSystem.hasActiveBuff?.('astral_confluence'));
+    const hasTidalDrift = Boolean(saveSystem.hasActiveBuff?.('tidal_drift_charter'));
     const buffRareMult = (saveSystem.hasActiveBuff?.('sirensGrace') ? 1.35 : 1.0)
       * (saveSystem.hasActiveBuff?.('cartographerMark') ? 1.25 : 1.0)
       * (hasConfluence ? 1.60 : 1.0)
@@ -435,7 +436,8 @@ export class OceanWorld {
     });
     const rareBoost = rareEpicBoost;
     const surveyTreasureMult = (saveSystem.hasActiveBuff?.('cartographerMark') ? 1.35 : 1.0)
-      * (hasSunkenFortune ? 1.45 : 1.0);
+      * (hasSunkenFortune ? 1.45 : 1.0)
+      * (hasTidalDrift ? 1.25 : 1.0);
     const baseShiny = computeEffectiveShinyChance(
       luckTier.shinyChance,
       saveSystem.getCompanionBonus?.('shiny') || 0,
@@ -445,7 +447,8 @@ export class OceanWorld {
 
     const fossilLevel = saveSystem.getUpgradeLevel('fossilRadar') || 0;
     const fossilBonus = (UPGRADE_DEFINITIONS.fossilRadar.tiers[fossilLevel]?.fossilBonus || 1.0)
-      * (hasSunkenFortune ? 1.35 : 1.0);
+      * (hasSunkenFortune ? 1.35 : 1.0)
+      * (hasTidalDrift ? 1.20 : 1.0);
 
     const maxLineTier = UPGRADE_DEFINITIONS.lineLength.tiers[saveSystem.getUpgradeLevel('lineLength')] || UPGRADE_DEFINITIONS.lineLength.tiers[0];
     const activeMaxDepth = Math.min(3000, this.maxDepthMeters, maxLineTier.depth + 30);

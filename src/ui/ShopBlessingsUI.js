@@ -12,6 +12,29 @@ export function blessingIconSvg(kind, className = 'blessing-svg-ico') {
     `<svg class="${className}" viewBox="${viewBox}" fill="none" aria-hidden="true">${inner}</svg>`;
 
   switch (kind) {
+    case 'lantern':
+      return wrap(`
+        <circle cx="24" cy="24" r="18.5" stroke="currentColor" stroke-opacity=".28" stroke-width="1.2"/>
+        <path d="M18 13h12l-1.5-4h-9L18 13Z" fill="currentColor" fill-opacity=".35" stroke="currentColor" stroke-width="1.6"/>
+        <path d="M16 14h16l-2.2 19a3 3 0 0 1-3 2.7h-5.6a3 3 0 0 1-3-2.7L16 14Z" fill="currentColor" fill-opacity=".2" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+        <path d="M24 19c2.8 3 3.8 5.2 2.2 7.5a3 3 0 0 1-4.4 0C20.2 24.2 21.2 22 24 19Z" fill="#fef08a" stroke="#fde047" stroke-width="1.2"/>
+        <path d="M15 38.5h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      `);
+    case 'wave_knot':
+      return wrap(`
+        <circle cx="24" cy="24" r="18" stroke="currentColor" stroke-opacity=".3" stroke-width="1.2" stroke-dasharray="3 3"/>
+        <path d="M9 28q7.5-9 15 0t15 0" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M12 20q6-7 12 0t12 0" stroke="#bae6fd" stroke-width="1.8" stroke-linecap="round"/>
+        <circle cx="24" cy="24" r="4" fill="#fef08a" stroke="currentColor" stroke-width="1.4"/>
+      `);
+    case 'tideglass':
+      return wrap(`
+        <rect x="13" y="9" width="22" height="3" rx="1.5" fill="currentColor" fill-opacity=".55" stroke="currentColor" stroke-width="1.3"/>
+        <rect x="13" y="36" width="22" height="3" rx="1.5" fill="currentColor" fill-opacity=".55" stroke="currentColor" stroke-width="1.3"/>
+        <path d="M16 12c0 7 6.5 9.5 8 12-1.5 2.5-8 5-8 12h16c0-7-6.5-9.5-8-12 1.5-2.5 8-5 8-12H16Z" fill="currentColor" fill-opacity=".22" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+        <path d="M18.5 34.5q5.5-5 11 0Z" fill="#a7f3d0"/>
+        <circle cx="24" cy="18" r="2" fill="#fef08a"/>
+      `);
     case 'mutagen':
       return wrap(`
         <circle cx="24" cy="24" r="19" stroke="currentColor" stroke-opacity=".28" stroke-width="1.2"/>
@@ -131,24 +154,36 @@ export function renderBlessingsTab(save) {
     </div>` : '';
 
   const cards = rotation.offers.map(offer => {
-    const r = offer.rarityMeta || BLESSING_RARITIES.rare;
+    const r = offer.rarityMeta || BLESSING_RARITIES.common;
     const runningExp = Number(save.data?.buffs?.[offer.id]) || 0;
     const isRunning = runningExp > now;
     const affordable = offer.unlocked && !offer.soldOut && coins >= offer.price;
-    const mins = Math.round(offer.durationMs / 60000);
+    const totalSecs = Math.max(30, Math.round((offer.durationMs || 60000) / 1000));
+    const durationLabel = totalSecs % 60 === 0
+      ? `${Math.round(totalSecs / 60)} min`
+      : formatBlessingDuration(totalSecs);
     const needed = Math.max(0, offer.price - coins);
+    const marketBadge = offer.marketTier === 'bargain'
+      ? `<span class="blessing-market-pill is-bargain">Bargain &minus;${Math.abs(offer.marketDeltaPct || 30)}%</span>`
+      : offer.marketTier === 'surge'
+        ? `<span class="blessing-market-pill is-surge">High Demand +${Math.abs(offer.marketDeltaPct || 25)}%</span>`
+        : '';
 
     let ctaLabel = `Bless &middot; ${simpleIcon('coin')} ${offer.price.toLocaleString()}`;
     if (!offer.unlocked) ctaLabel = `Unlocks at Angler Lv. ${offer.reqLevel}`;
     else if (offer.soldOut) ctaLabel = 'Rotation Limit Reached';
 
     return `
-      <article class="blessing-card blessing-rarity-${offer.rarity} ${isRunning ? 'is-running' : ''} ${!offer.unlocked ? 'is-locked' : ''} ${offer.soldOut ? 'is-soldout' : ''}"
+      <article class="blessing-card blessing-rarity-${offer.rarity} ${isRunning ? 'is-running' : ''} ${!offer.unlocked ? 'is-locked' : ''} ${offer.soldOut ? 'is-soldout' : ''} ${offer.marketTier === 'bargain' ? 'is-bargain' : ''}"
         data-blessing-card="${offer.id}"
+        data-market-tier="${offer.marketTier || 'standard'}"
         style="--blessing-accent:${r.accent};--blessing-glow:${r.glow};--blessing-bg:${r.bg}">
         <div class="blessing-card-shimmer" aria-hidden="true"></div>
         <div class="blessing-card-top">
-          <span class="blessing-rarity-badge">${esc(r.label)}</span>
+          <div class="blessing-badges-left">
+            <span class="blessing-rarity-badge">${esc(r.label)}</span>
+            ${marketBadge}
+          </div>
           <span class="blessing-level-pill ${offer.unlocked ? 'is-unlocked' : 'is-locked'}">${offer.unlocked ? (offer.reqLevel > 1 ? `Lv. ${offer.reqLevel}+` : 'All Levels') : `Requires Lv. ${offer.reqLevel}`}</span>
         </div>
         <div class="blessing-card-head">
@@ -166,7 +201,7 @@ export function renderBlessingsTab(save) {
         <div class="blessing-meta-grid">
           <div>
             <small>Duration</small>
-            <strong>${mins} min</strong>
+            <strong>${durationLabel}</strong>
           </div>
           <div>
             <small>Stock left</small>
@@ -196,9 +231,9 @@ export function renderBlessingsTab(save) {
       <header class="blessings-hero">
         <div class="blessings-hero-aurora" aria-hidden="true"></div>
         <div class="blessings-hero-copy">
-          <span class="blessings-eyebrow">Rotating Celestial Shrines</span>
+          <span class="blessings-eyebrow">Rotating Celestial Shrines &middot; Lv. ${level} &middot; ${realmCount}/7 Realms</span>
           <h3>Temporary Blessings</h3>
-          <p>Limited-use tide charms that bend luck, mutations, caves, and gold in your favor. Stock &amp; prices adapt to your Angler Level (${level}) and ${realmCount}/7 Realms unlocked.</p>
+          <p>Limited use tide charms that bend reality for a short period of time.</p>
         </div>
         <div class="blessings-clock-box">
           <small>Next Rotation</small>

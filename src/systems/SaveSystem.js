@@ -179,6 +179,7 @@ export class SaveSystem {
         showHoverNames: true,
         disableLegendaryRainbowLights: false,
         echoesAuraEnabled: false,
+        showShopRecommendation: true,
       },
       shownLevelTips: [],
       hasSeenEndgame: false,
@@ -1138,7 +1139,8 @@ export class SaveSystem {
     const surgeBonus = this.hasActiveBuff('goldSurge') ? 1 : 0;
     const compBonus = Math.max(0, this.getCompanionBonus('gold') || 0);
     const blessingBonus = (this.hasActiveBuff('gilded_midas_wake') ? 0.45 : 0)
-      + (this.hasActiveBuff('astral_confluence') ? 0.30 : 0);
+      + (this.hasActiveBuff('astral_confluence') ? 0.30 : 0)
+      + (this.hasActiveBuff('lantern_wick') ? 0.15 : 0);
     return 1 + surgeBonus + compBonus + blessingBonus;
   }
 
@@ -1150,8 +1152,9 @@ export class SaveSystem {
   getXpBonusMultiplier() {
     const vesselLvl = this.getUpgradeLevel('boatVessel') || 0;
     const vesselTier = UPGRADE_DEFINITIONS.boatVessel?.tiers?.[vesselLvl] || { xpBonus: 0 };
-    const blessingXpBonus = (this.hasActiveBuff('scholars_astrolabe') ? 0.45 : 0)
-      + (this.hasActiveBuff('astral_confluence') ? 0.30 : 0);
+    const blessingXpBonus = (this.hasActiveBuff('scholars_astrolabe') ? 0.40 : 0)
+      + (this.hasActiveBuff('astral_confluence') ? 0.30 : 0)
+      + (this.hasActiveBuff('tidal_drift_charter') ? 0.20 : 0);
     return computeEffectiveXpMultiplier(
       vesselTier.xpBonus || 0,
       this.getCompanionBonus('xp') || 0,
@@ -1190,6 +1193,16 @@ export class SaveSystem {
     }
     if (cleared) this.save();
     return cleared;
+  }
+
+  getShowShopRecommendation() {
+    return this.data?.settings?.showShopRecommendation !== false;
+  }
+
+  setShowShopRecommendation(enabled) {
+    if (!this.data.settings) this.data.settings = {};
+    this.data.settings.showShopRecommendation = Boolean(enabled);
+    this.save();
   }
 
   getBlessingNow() {
