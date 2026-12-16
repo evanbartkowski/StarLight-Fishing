@@ -89,3 +89,39 @@ export async function readScores(mode,derby) {
   }catch{appearanceRetryAt=Date.now()+60000;}
   return entries.map(entry=>({...entry,...(appearanceCache.get(entry.id)?.look?{profileAppearance:appearanceCache.get(entry.id).look}:{})}));
 }
+
+async function derbyCallable() {
+  const { getCloudClient } = await import('./CloudAccounts.js');
+  const { auth } = getCloudClient();
+  await auth.authStateReady();
+  return { auth, call: httpsCallable(getFunctions(auth.app, 'us-central1'), 'weeklyDerbyAction', { timeout: 10000 }) };
+}
+
+export async function syncDerbyArchiveEntry(scoreData = {}) {
+  requireOfficialSite('Weekly Derby');
+  const wd = scoreData?.weeklyDerby;
+  if (!wd || !(wd.score > 0)) return null;
+  const { auth, call } = await derbyCallable();
+  if (!auth.currentUser || auth.currentUser.isAnonymous) return null;
+  return (await call({
+    action: 'record',
+    weekId: wd.weekId,
+    challengeId: wd.challengeId,
+    score: wd.score,
+    bestCatchName: wd.bestCatchName || null,
+    username: scoreData.username || null,
+  })).data;
+}
+
+export async function fetchWeeklyDerbyRewardsStatus() {
+  requireOfficialSite('Weekly Derby');
+  const { call } = await derbyCallable();
+  return (await call({ action: 'status' })).data;
+}
+
+export async function claimWeeklyDerbyPlacement(weekId) {
+  requireOfficialSite('Weekly Derby');
+  const { auth, call } = await derbyCallable();
+  if (!auth.currentUser || auth.currentUser.isAnonymous) throw new Error('Sign in with your Captain account to claim Weekly Derby rewards.');
+  return (await call({ action: 'claim', weekId })).data;
+}

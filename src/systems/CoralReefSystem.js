@@ -23,6 +23,7 @@ export class CoralReefSystem {
     this.clamHarvested = false;
     this.entered = false;
     this._currentToastCooldown = 0;
+    this._reefFish = [];
   }
 
   prepare(save, lineDepth) {
@@ -34,6 +35,7 @@ export class CoralReefSystem {
     this.clamHarvested = false;
     this.entered = false;
     this._currentToastCooldown = 0;
+    this._reefFish = [];
 
     if (!save || (this.world.currentSeaId || 1) !== 1) return;
 
@@ -93,6 +95,7 @@ export class CoralReefSystem {
     }
 
     // Populate unique Coral Reef Creatures
+    this._reefFish = [];
     for (const spot of this.region.fish || []) {
       const sp = CORAL_REEF_CREATURES.find(s => s.id === spot.speciesId);
       if (!sp) continue;
@@ -102,6 +105,7 @@ export class CoralReefSystem {
       fish.maxY = Math.min(w.surfaceY + Math.min(1000, this.lineDepth || 60) * (w.pixelsPerMeter || 15), this.region.bottomY - 24);
       fish.phase = spot.phase || 0;
       fish.direction = rng() < 0.5 ? -1 : 1;
+      this._reefFish.push(fish);
       w.entities.fish.push(fish);
     }
 
@@ -123,7 +127,8 @@ export class CoralReefSystem {
     const activeHook = hook && ['DESCENDING', 'REELING'].includes(hook.state);
 
     // Keep reef residents smoothly inside coral reef lagoon walls
-    for (const fish of this.world.entities.fish || []) {
+    const reefFish = this._reefFish?.length ? this._reefFish : (this.world.entities.fish || []);
+    for (const fish of reefFish) {
       if (!fish || fish.state !== 'SWIMMING' || !fish.reefResident) continue;
       const b = coralReefBounds(this.region, clamp(fish.y, this.region.topY, this.region.bottomY));
       const pad = Math.min(44, (fish.radius || 14) + 12);
@@ -142,7 +147,9 @@ export class CoralReefSystem {
     if (!activeHook) return;
 
     for(const bloom of this.region.blooms){
-      if(bloom.spent||Math.hypot(hook.x-bloom.x,hook.y-bloom.y)>32)continue;
+      if(bloom.spent)continue;
+      const bdx=hook.x-bloom.x,bdy=hook.y-bloom.y;
+      if(bdx*bdx+bdy*bdy>1024)continue;
       bloom.spent=true;
       particles?.emitSparkles?.(bloom.x,bloom.y,12,'#ffeabb');
       if(this.region.blooms.every(b=>b.spent)){
@@ -175,7 +182,9 @@ export class CoralReefSystem {
 
     // 2. Giant Pearl Clam interactive harvest node
     const clam = this.region.clamSpot;
-    if (clam && !this.clamHarvested && Math.hypot(hook.x - clam.x, hook.y - clam.y) < 34) {
+    if (clam && !this.clamHarvested) {
+      const cdx = hook.x - clam.x, cdy = hook.y - clam.y;
+      if (cdx * cdx + cdy * cdy >= 1156) { /* outside clam trigger radius */ } else {
       this.clamHarvested = true;
       const gold = clam.gold || 180;
       const xp = 65;
@@ -197,13 +206,17 @@ export class CoralReefSystem {
         null,
         `+${xp} XP${gotGem ? ' · +1 Starlight Gem!' : ''}`
       );
+      }
     }
 
     // 3. Spiny Reef Urchins
-    for (const u of this.region.urchins || []) {
-      if (!(hook.hazardCooldown > 0) && Math.hypot(hook.x - u.x, hook.y - u.y) < (u.radius || 18) + 13) {
-        hook.takeHazardHit?.({ name: 'Spiny Reef Urchin', radius: u.radius, isHazard: true, damage: 1 }, particles);
-        break;
+    if (!(hook.hazardCooldown > 0)) {
+      for (const u of this.region.urchins || []) {
+        const udx = hook.x - u.x, udy = hook.y - u.y, uLim = (u.radius || 18) + 13;
+        if (udx * udx + udy * udy < uLim * uLim) {
+          hook.takeHazardHit?.({ name: 'Spiny Reef Urchin', radius: u.radius, isHazard: true, damage: 1 }, particles);
+          break;
+        }
       }
     }
   }
@@ -313,5 +326,6 @@ export class CoralReefSystem {
     for (const list of Object.values(this.world.entities || {})) {
       if (Array.isArray(list)) for (const e of list) if (e.reefResident || e.isCoralReef) e.x *= ratio;
     }
+    this.art = new CoralReefArtwork(this.region);
   }
 }

@@ -92,19 +92,19 @@ export function generateCavern(seed, { width = 1280, surfaceY = 220, lineDepth =
   const stylePool = CAVERN_STYLES_BY_REALM[safeSeaId] || CAVERN_STYLES;
   const style = stylePool[Math.floor(rng() * stylePool.length)] || CAVERN_STYLES[0];
 
-  // Random cave lengths with a generous minimum floor so caves are never tiny, scaling up to super-big abyssal megacaverns (1350m)
+  // Random cave lengths with a generous minimum floor so caves are substantial while still spanning compact caverns to 1350m megacaverns
   const maxAllowedEnd = Math.min(depth - 2, Math.max(28, depth - 3));
-  const minPossibleTop = Math.max(7, Math.min(depth-27,minTopMeters), Math.min(18, depth * 0.05));
+  const minPossibleTop = Math.max(7, Math.min(depth - 27, minTopMeters), Math.min(18, depth * 0.05));
   const totalAvail = Math.max(18, maxAllowedEnd - minPossibleTop);
   const floorMeters = depth <= 75
-    ? Math.min(totalAvail, Math.max(26, Math.round(depth * 0.48)))
-    : Math.min(totalAvail, Math.max(48, Math.round(depth * 0.24)));
+    ? Math.min(totalAvail, Math.max(32, Math.round(depth * 0.56)))
+    : Math.min(totalAvail, Math.max(115, Math.round(Math.min(depth, 720) * 0.28)));
   const sizeRoll = rng();
   const sizeFraction = sizeRoll < 0.22
     ? (0.24 + rng() * 0.14)
     : sizeRoll < 0.64
-    ? (0.36 + rng() * 0.24)
-    : (0.60 + rng() * 0.34);
+    ? (0.42 + rng() * 0.24)
+    : (0.64 + rng() * 0.30);
   const spanMeters = clamp(Math.round(depth * sizeFraction), floorMeters, 1350);
   if (maxAllowedEnd <= 45) {
     // Starter line compatibility: keep inside (surfaceY, surfaceY + depth * 15]

@@ -79,4 +79,34 @@
  #journal-tab-content .derby-standings :is(td,th):last-child{white-space:normal;overflow-wrap:anywhere;text-align:center!important;font-size:10px;line-height:1.1;padding:1px 3px}
  #journal-tab-content .derby-standings th:nth-child(3){grid-row:span 2;white-space:normal;line-height:1.15}
  #journal-tab-content .derby-standings thead th:last-child{display:none}
+ .derby-podium-grid{grid-template-columns:1fr!important}
+ .derby-reveal-grid{grid-template-columns:1fr!important}
 }
+
+.captain-derby-badges{display:inline-flex;align-items:center;gap:4px;margin-left:6px;vertical-align:middle}
+.captain-derby-badge{display:inline-flex;width:18px;height:18px;filter:drop-shadow(0 0 4px #facc1566)}
+.derby-crest-svg{width:100%;height:100%;display:block}
+.derby-prizes-details{margin-top:12px;border-top:1px solid #8ab4cf33;padding-top:10px}
+.derby-prizes-details summary{cursor:pointer;display:flex;align-items:center;gap:7px;font:600 .88rem/1.3 system-ui;color:#fde68a;list-style:none}
+.derby-prizes-details summary::-webkit-details-marker{display:none}
+.derby-podium-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}
+.derby-podium-card{background:linear-gradient(155deg,#13243b,#0a1728);border:1px solid color-mix(in srgb,var(--tier-ink) 45%,#64748b44);border-radius:10px;padding:10px 12px;text-align:left}
+.derby-podium-head{display:flex;align-items:center;gap:8px;margin-bottom:5px}
+.derby-podium-crest{width:30px;height:30px;flex-shrink:0}
+.derby-podium-head strong{display:block;color:var(--tier-ink);font-size:.9rem}
+.derby-podium-head small{display:block;color:#a5f3fc;font-weight:700;font-size:.78rem}
+.derby-podium-card p{margin:0;color:#cbd5e1;font-size:.76rem;line-height:1.42}
+.derby-claim-slot:empty{display:none}
+.derby-claim-banner{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;padding:12px 14px;border-radius:10px;background:radial-gradient(ellipse at top left,#facc152b,transparent 65%),linear-gradient(135deg,#251d47,#122238);border:1px solid #facc1588;box-shadow:0 8px 24px #02081466}
+.derby-claim-banner strong{color:#fef08a;display:block;font-size:.95rem}
+.derby-claim-banner p{margin:2px 0 0;color:#cbd5e1;font-size:.8rem}
+.derby-recent-winners{margin-top:8px;font-size:.78rem;color:#94a3b8;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+.derby-reveal-card{text-align:center;padding:8px 4px 12px}
+.derby-reveal-crest{width:76px;height:76px;margin:0 auto 10px;filter:drop-shadow(0 0 18px #facc1588);animation:voyage-reveal .6s ease both}
+.derby-reveal-jackpot{display:inline-block;padding:4px 12px;border-radius:999px;background:linear-gradient(90deg,#7e22ce,#db2777,#f59e0b);color:#fff;font:700 .74rem/1.3 system-ui;letter-spacing:.1em;text-transform:uppercase;margin-bottom:8px}
+.derby-reveal-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0 18px;text-align:left}
+.derby-reveal-item{padding:10px 12px;border-radius:10px;background:linear-gradient(155deg,#162b44,#0d1b2d);border:1px solid #93c5fd44}
+.derby-reveal-item[data-rarity="mythic"]{border-color:#e879f9;box-shadow:0 0 14px #c084fc44}
+.derby-reveal-item[data-rarity="legendary"]{border-color:#facc15;box-shadow:0 0 12px #fbbf2433}
+.derby-reveal-item strong{display:block;color:#f8fafc;font-size:.88rem}
+.derby-reveal-item span{display:block;color:#94a3b8;font-size:.74rem;margin-top:2px}

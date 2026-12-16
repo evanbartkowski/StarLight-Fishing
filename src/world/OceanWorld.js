@@ -371,9 +371,14 @@ export class OceanWorld {
   }
 
   // Wave height at given X
+  // Wave height at given X
   getWaveHeight(x, timer) {
     const isDeadCalm = worldCycle.getWeatherEvent?.(this.currentSeaId)?.id === 'dead_calm';
-    const windScale = isDeadCalm ? 0.06 : 1;
+    // When mocked directly in unit tests without running WorldCycle.update(), treat active dead_calm as full strength.
+    const calm = (isDeadCalm && worldCycle.weatherEvent !== 'dead_calm')
+      ? 1
+      : (Number.isFinite(worldCycle.deadCalmMix) ? worldCycle.deadCalmMix : (isDeadCalm ? 1 : 0));
+    const windScale = Math.max(0.06, 1 - calm * 0.94);
     return surfaceChop(x, globalThis.__starlightSettings?.reducedMotion ? 0 : timer, this.optics?.dramaticWater ? this.optics.storm : 0, windScale);
   }
 
@@ -388,6 +393,8 @@ export class OceanWorld {
     if (this.saveSystem !== saveSystem) this.setSaveSystem(saveSystem);
     this.setCurrentSea(saveSystem.getCurrentSea());
     this._calmRefuge = null;
+    this._calmRestoreQueue = null;
+    this._calmActive = false;
     this.silentShoal=null;this.clockStopped=false;
     this.entities.fish = [];
     this.entities.hazards = [];
@@ -1060,10 +1067,73 @@ export class OceanWorld {
     syncRareTide(this,tideId);
   }
 
-  setCalmRefuge(calm) {
+  setCalmRefuge(calm, { gradual = false } = {}) {
+    if (gradual) {
+      if (Boolean(this._calmActive) === calm) return;
+      this._calmActive = calm;
+      if (!calm) {
+        for (const f of this.entities.fish) {
+          if (f._calmRetreating) {
+            f._calmRetreating = false;
+            f._calmExitDir = 0;
+          }
+        }
+        const pending = [];
+        if (Array.isArray(this._calmRefuge) && this._calmRefuge.length) {
+          pending.push(...this._calmRefuge);
+        }
+        if (Array.isArray(this._calmRestoreQueue) && this._calmRestoreQueue.length) {
+          pending.push(...this._calmRestoreQueue);
+        }
+        this._calmRefuge = null;
+        this._calmRestoreQueue = pending.length ? pending : null;
+        return;
+      }
+      if (Array.isArray(this._calmRestoreQueue) && this._calmRestoreQueue.length) {
+        this._calmRefuge = this._calmRefuge || [];
+        for (const f of this._calmRestoreQueue) {
+          f._calmRetreating = false;
+          f._calmExitDir = 0;
+          f._calmFade = 1;
+          this._calmRefuge.push(f);
+        }
+        this._calmRestoreQueue = null;
+      } else {
+        this._calmRefuge = this._calmRefuge || [];
+      }
+      const midX = (this.worldWidth || 1200) * 0.5;
+      for (const f of this.entities.fish) {
+        if (f.state !== 'SWIMMING' || f.isLegendary || f.isThief || f.isMythic ||
+            f.isGodTier || f.isTreasureMimic || f.species?.secretEncounter || f.isShiny ||
+            f.isSpecialEventSpawn || f.isMisleadingMonster || f.isUnionFish || f.isFishingFish) continue;
+        const chance = f.rarity === 'common' ? .012 : f.rarity === 'uncommon' ? .055 :
+          f.rarity === 'rare' ? .52 : .88;
+        if (Math.random() < chance) continue;
+        f._calmRetreating = true;
+        f._calmExitDir = f.x < midX ? -1 : 1;
+        f._calmFade = Number.isFinite(f._calmFade) ? f._calmFade : 1;
+      }
+      return;
+    }
+
     if (!!this._calmRefuge === calm) return;
+    this._calmActive = calm;
     if (!calm) {
-      this.entities.fish.push(...this._calmRefuge);
+      if (Array.isArray(this._calmRestoreQueue) && this._calmRestoreQueue.length) {
+        for (const f of this._calmRestoreQueue) {
+          f._calmRetreating = false;
+          f._calmExitDir = 0;
+          f._calmFade = 1;
+          this.entities.fish.push(f);
+        }
+        this._calmRestoreQueue = null;
+      }
+      for (const f of this._calmRefuge) {
+        f._calmRetreating = false;
+        f._calmExitDir = 0;
+        f._calmFade = 1;
+        this.entities.fish.push(f);
+      }
       this._calmRefuge = null;
       return;
     }
@@ -1168,10 +1238,10 @@ export class OceanWorld {
     worldCycle.update(dt, this.worldWidth, this.surfaceY, this.currentSeaId,encountersActive);
     const activeWeatherEv = worldCycle.getWeatherEvent?.(this.currentSeaId);
     const weatherEventId = activeWeatherEv?.active ? activeWeatherEv.id : null;
-    // Release the outgoing refuge before suppressing the new tide's residents.
-    if (weatherEventId !== 'dead_calm') this.setCalmRefuge(false);
+    // Gradually retreat & restore residents during Dead Calm transitions instead of popping instantaneously.
+    if (weatherEventId !== 'dead_calm') this.setCalmRefuge(false, { gradual: true });
     syncRareTide(this,weatherEventId);
-    if (weatherEventId === 'dead_calm') this.setCalmRefuge(true);
+    if (weatherEventId === 'dead_calm') this.setCalmRefuge(true, { gradual: true });
     this.optics.update(this,dt*motion,hook,worldCycle);
     this.skyEncounters.update(dt, this.currentSeaId, surfaceEncountersVisible && !this.ufoState.active && !this.realmEncounters.abduction && ['SURFACE_IDLE', 'AIMING'].includes(hook?.state), this.saveSystem);
 
@@ -1185,8 +1255,9 @@ export class OceanWorld {
       this.trapSystem.update(dt, this.boat.x, this.surfaceY);
     }
 
-    // Update clouds (virtually still during Dead Calm)
-    const cloudWindScale = weatherEventId === 'dead_calm' ? 0.06 : motion;
+    // Update clouds (smoothly stills during Dead Calm)
+    const deadCalmMix = Number.isFinite(worldCycle.deadCalmMix) ? worldCycle.deadCalmMix : (weatherEventId === 'dead_calm' ? 1 : 0);
+    const cloudWindScale = Math.max(0.06, 1 - deadCalmMix * 0.94) * motion;
     this.clouds.forEach((cloud) => {
       cloud.x += cloud.speed * cloudWindScale * deltaSec;
       if (cloud.x > this.worldWidth + 120) {
@@ -1267,6 +1338,7 @@ export class OceanWorld {
       seaId: this.currentSeaId,
       timeOfDay: worldCycle.getTimeOfDay(),
       weatherEvent: weatherEventId,
+      deadCalmMix,
       surfaceY: this.surfaceY,
       pixelsPerMeter: this.pixelsPerMeter,
       hookSpeed,
@@ -1275,10 +1347,45 @@ export class OceanWorld {
       schools,
     };
 
-    // Update active entities
-    this.entities.fish.forEach(fish=>{
-      if(!this.clockStopped||fish.state!=='SWIMMING')fish.update(dt,this.worldWidth,hook,particles,fishEnv);
-    });
+    // Update active entities & smoothly advance Dead Calm retreat / gradual return
+    const edgeMargin = 45;
+    for (let fi = this.entities.fish.length - 1; fi >= 0; fi--) {
+      const fish = this.entities.fish[fi];
+      if (!this.clockStopped || fish.state !== 'SWIMMING') fish.update(dt, this.worldWidth, hook, particles, fishEnv);
+      if (fish.state === 'SWIMMING' && fish._calmRetreating) {
+        fish._calmFade = Math.max(0, (fish._calmFade ?? 1) - deltaSec / 3.4);
+        if (fish._calmFade <= 0.015 || fish.x < -edgeMargin || fish.x > (this.worldWidth || 1200) + edgeMargin) {
+          fish._calmRetreating = false;
+          fish._calmExitDir = 0;
+          fish._calmFade = 1;
+          fish.x = Math.max(70, Math.min((this.worldWidth || 1200) - 70, fish.x));
+          this._calmRefuge = this._calmRefuge || [];
+          this._calmRefuge.push(fish);
+          this.entities.fish.splice(fi, 1);
+        }
+      } else if (Number.isFinite(fish._calmFade) && fish._calmFade < 1) {
+        fish._calmFade = Math.min(1, fish._calmFade + deltaSec / 2.6);
+      }
+    }
+    if (!this._calmActive && Array.isArray(this._calmRestoreQueue) && this._calmRestoreQueue.length) {
+      // Drip returning residents back across ~4 seconds so population recovers organically.
+      this._calmRestoreBudget = (this._calmRestoreBudget || 0) + Math.max(2, this._calmRestoreQueue.length * 0.35) * deltaSec;
+      const releaseCount = Math.min(this._calmRestoreQueue.length, Math.floor(this._calmRestoreBudget));
+      if (releaseCount > 0) {
+        this._calmRestoreBudget -= releaseCount;
+        for (let r = 0; r < releaseCount; r++) {
+          const rf = this._calmRestoreQueue.pop();
+          rf._calmRetreating = false;
+          rf._calmExitDir = 0;
+          rf._calmFade = 0;
+          rf.x = rf.x < (this.worldWidth || 1200) * 0.5 ? 24 : Math.max(24, (this.worldWidth || 1200) - 24);
+          rf.direction = rf.x < (this.worldWidth || 1200) * 0.5 ? 1 : -1;
+          rf.facingScale = rf.direction;
+          this.entities.fish.push(rf);
+        }
+        if (!this._calmRestoreQueue.length) this._calmRestoreQueue = null;
+      }
+    }
     this.realmEncounters.update(dt, this, hook, encountersActive,cameraY);
     if (this.saveSystem) keepNellSoundingEmpty(this, this.saveSystem);
     const fallView = {
@@ -1430,8 +1537,10 @@ export class OceanWorld {
     } else {
       const nightMix=sky.nightMix||0,rainMix=worldCycle.weatherMix.RAIN,fogMix=worldCycle.weatherMix.FOG;
       const dayCloud=sea.id===6?'#fed7aa':sea.id===2?'#e9d5ff':sea.id===4?'#ccfbf1':sea.id===5?'#f3e8ff':'#ffffff';
-      const normalCloud=blendColor(blendColor(blendColor(dayCloud,sea.id===6?'#461414':'#1e293b',nightMix),'#334155',rainMix),'#e2e8f0',fogMix);
-      const normalAlpha=(.85-nightMix*.4)*(1-rainMix-fogMix)+rainMix*.76+fogMix*.56;
+      const normalCloudBase=blendColor(blendColor(blendColor(dayCloud,sea.id===6?'#461414':'#1e293b',nightMix),'#334155',rainMix),'#e2e8f0',fogMix);
+      const calmMix=Math.max(0,Math.min(1,worldCycle.deadCalmMix||0));
+      const normalCloud=calmMix>0.01?blendColor(normalCloudBase,'#94a3b8',calmMix):normalCloudBase;
+      const normalAlpha=((.85-nightMix*.4)*(1-rainMix-fogMix)+rainMix*.76+fogMix*.56)*(1-calmMix)+0.44*calmMix;
       const cloudColor = eventActive && activeEvent.id === 'abyssal_storm'
         ? 'rgba(30, 27, 75, 0.78)'
         : eventActive && activeEvent.id === 'blood_moon'
@@ -1440,15 +1549,13 @@ export class OceanWorld {
             ? 'rgba(15, 65, 62, 0.52)'
             : eventActive && activeEvent.id === 'ashfall'
               ? 'rgba(87, 83, 78, 0.72)'
-              : eventActive && activeEvent.id === 'dead_calm'
-                ? 'rgba(148, 163, 184, 0.44)'
-                : eventActive && activeEvent.id === 'biolume_bloom'
-                  ? 'rgba(20, 83, 99, 0.50)'
-                  : eventActive && activeEvent.id === 'starfall'
-                    ? 'rgba(49, 46, 129, 0.52)'
-                    : eventActive && activeEvent.id === 'heat_haze'
-                      ? 'rgba(254, 243, 199, 0.62)'
-                      : normalCloud+Math.round(normalAlpha*255).toString(16).padStart(2,'0');
+              : eventActive && activeEvent.id === 'biolume_bloom'
+                ? 'rgba(20, 83, 99, 0.50)'
+                : eventActive && activeEvent.id === 'starfall'
+                  ? 'rgba(49, 46, 129, 0.52)'
+                  : eventActive && activeEvent.id === 'heat_haze'
+                    ? 'rgba(254, 243, 199, 0.62)'
+                    : normalCloud+Math.round(Math.max(0,Math.min(1,normalAlpha))*255).toString(16).padStart(2,'0');
       const rimColor = eventActive && activeEvent.id === 'abyssal_storm'
         ? 'rgba(129, 140, 248, 0.34)'
         : eventActive && activeEvent.id === 'blood_moon'
@@ -3127,7 +3234,7 @@ export class OceanWorld {
     worldCycle.renderWeatherEffects(ctx, cameraY, this.worldWidth, screenHeight, this.surfaceY);
     const globalEv = worldCycle.getGlobalEvent?.();
     const displayEvent = globalEv?.active ? globalEv : worldCycle.getWeatherEvent?.(this.currentSeaId);
-    drawEventAtmosphere(ctx, displayEvent, worldCycle.timer, this.worldWidth, screenHeight, this.surfaceY, cameraY, this.currentSeaId);
+    drawEventAtmosphere(ctx, displayEvent, worldCycle.timer, this.worldWidth, screenHeight, this.surfaceY, cameraY, this.currentSeaId, { deadCalmMix: worldCycle.deadCalmMix });
     this.optics.drawDepthLight(ctx, this, cameraY, screenHeight);
   }
 

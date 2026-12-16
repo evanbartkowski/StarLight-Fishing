@@ -83,6 +83,8 @@ export function livingProfileScene(meta){
  case 'tideglass':scene=`${island}<g class="living-seaglass" fill="url(#${id}-crystal)" stroke="${a}"><path d="m583 170-13-48 22-26 24 33-12 41Zm47 0 3-39 24-21 16 30-12 30Z" stroke-width=".6"/></g><path d="M482 170q5-50 38-65m-18 29-20-10m19 22 26-11" fill="none" stroke="${g}" stroke-width="1.6"/>`;break;
  case 'moonlit-reverie':scene=moon+`<g class="living-orbits" fill="none" stroke="${g}" opacity=".6"><ellipse cx="627" cy="96" rx="117" ry="41" transform="rotate(-22 627 96)"/><ellipse cx="627" cy="96" rx="109" ry="46" transform="rotate(25 627 96)"/></g>${island}`;break;
  case 'dawn-navigator':scene=`<circle class="living-sun" cx="615" cy="152" r="41" fill="url(#${id}-pearl)"/><path d="M431 174h102l-22 12h-57Zm47-2v-62l-34 48h31m8-40 28 40h-28" fill="${a}66" stroke="${g}" stroke-width=".7"/>`;break;
+ case 'derby-halls-of-starlight':
+  scene=`${aurora}<g class="living-orrery" fill="none" stroke="${g}"><circle cx="628" cy="84" r="68" stroke-opacity=".55"/><ellipse cx="628" cy="84" rx="112" ry="26" transform="rotate(-19 628 84)"/><ellipse cx="628" cy="84" rx="112" ry="26" transform="rotate(19 628 84)"/></g>${arch(628,174,158,128,b,g)}<path d="M598 112L613 84L628 98L643 84L658 112L648 134H608Z" fill="url(#${id}-pearl)" stroke="${g}" stroke-width="1.3"/><path d="M582 174L604 134H652L674 174Z" fill="${a}33" stroke="${g}" stroke-width=".9"/>${star(628,62,9,g)}`;weather=`<g class="living-particles" fill="${g}">${Array.from({length:12},(_,i)=>star(380+i*42,24+(i*31)%128,i%3?1.5:2.8,i%2?a:g)).join('')}</g>`;break;
  default:scene=moon+island;break;
  }
  if(['emberglass-covenant','ember-overture','kerberos-guardian'].includes(key)){

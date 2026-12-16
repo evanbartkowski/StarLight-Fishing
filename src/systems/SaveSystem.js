@@ -78,6 +78,7 @@ export class SaveSystem {
       ownedRodSkins: ['classic'],
       playerTitle: 'none',
       unlockedTitles: ['none'],
+      derbyBadges: [],
       ...normalizePetLooks(),
       xp: 0,
       coins: 0,
@@ -378,6 +379,7 @@ export class SaveSystem {
         ownedRodSkins: Array.isArray(parsed.ownedRodSkins) ? [...new Set(['classic', ...parsed.ownedRodSkins])] : ['classic'],
         playerTitle: PLAYER_TITLES[parsed.playerTitle] ? parsed.playerTitle : 'none',
         unlockedTitles: Array.isArray(parsed.unlockedTitles) ? [...new Set(['none', ...parsed.unlockedTitles])] : ['none'],
+        derbyBadges: Array.isArray(parsed.derbyBadges) ? [...new Set(parsed.derbyBadges)] : [],
         xp: Number.isFinite(parsed.xp)?Math.max(0,parsed.xp):0,
         coins: Number.isFinite(parsed.coins)?Math.max(0,parsed.coins):0,
         upgrades: recoveredUpgrades,
@@ -1728,6 +1730,7 @@ export class SaveSystem {
   purchaseMerchantRodSkin(skinId, coinPrice = null) {
     const meta = ROD_SKINS[skinId];
     if (!meta || skinId === 'classic') return { success: false, reason: 'Unknown fishing rod skin.' };
+    if (meta.derbyOnly && !this.hasRodSkin(skinId)) return { success: false, reason: 'Earned exclusively through Weekly Derby Top 3 placements.' };
     this.data.ownedRodSkins ||= ['classic'];
     if (this.hasRodSkin(skinId)) {
       this.data.rodSkin = skinId;
@@ -1829,7 +1832,7 @@ export class SaveSystem {
     const meta = BOAT_SKIN_OPTIONS[skinId];
     const cost = this.getBoatSkinCost(skinId);
     if (!meta || cost === null) return false;
-    if ((meta.merchantOnly || meta.caveUnlocked) && !this.hasBoatSkin(skinId)) return false;
+    if ((meta.merchantOnly || meta.caveUnlocked || meta.derbyOnly) && !this.hasBoatSkin(skinId)) return false;
     if (this.data.gems < cost) return false;
     this.data.ownedBoatSkins ||= ['default'];
     if (!this.data.ownedBoatSkins.includes(skinId)) {
@@ -1844,6 +1847,7 @@ export class SaveSystem {
   purchaseMerchantSkin(skinId, coinPrice = null) {
     const meta = BOAT_SKIN_OPTIONS[skinId];
     if (!meta || skinId === 'default') return { success: false, reason: 'Unknown ship finish.' };
+    if (meta.derbyOnly && !this.hasBoatSkin(skinId)) return { success: false, reason: 'Earned exclusively through Weekly Derby Top 3 placements.' };
     this.data.ownedBoatSkins ||= ['default'];
     if (this.hasBoatSkin(skinId)) {
       this.data.boatSkin = skinId;

@@ -52,8 +52,11 @@ function drawLightningBolt(ctx, x0, y0, x1, y1, seed, alpha, width = 2.2) {
   ctx.restore();
 }
 
-export function drawEventAtmosphere(ctx, event, time, width, height, surfaceY, cameraY, realm = 1) {
-  if (!event || !event.active) return;
+export function drawEventAtmosphere(ctx, event, time, width, height, surfaceY, cameraY, realm = 1, options = {}) {
+  const deadCalmMix = Number.isFinite(options?.deadCalmMix) ? Math.max(0, Math.min(1, options.deadCalmMix)) : null;
+  const fadingDeadCalm = (!event || !event.active) && deadCalmMix !== null && deadCalmMix > 0.01;
+  if (!fadingDeadCalm && (!event || !event.active)) return;
+  const renderEvent = fadingDeadCalm ? { id: 'dead_calm', active: true } : event;
   const reduced = isReducedMotion();
   const t = reduced ? 0 : (Number.isFinite(time) ? time : 0);
   const tint = realmTints[realm - 1] || realmTints[0];
@@ -63,7 +66,7 @@ export function drawEventAtmosphere(ctx, event, time, width, height, surfaceY, c
 
   ctx.save();
   try {
-    if (event.id === 'aurora_borealis') {
+    if (renderEvent.id === 'aurora_borealis') {
       // Subtle atmospheric emerald-violet ambient wash
       const wash = ctx.createLinearGradient(0, 0, 0, height);
       wash.addColorStop(0, 'rgba(4, 120, 87, 0.14)');
@@ -169,7 +172,7 @@ export function drawEventAtmosphere(ctx, event, time, width, height, surfaceY, c
         ctx.arc(sx, sy, 1.3 + (i % 2) * 0.8, 0, Math.PI * 2);
         ctx.fill();
       }
-    } else if (event.id === 'blood_moon') {
+    } else if (renderEvent.id === 'blood_moon') {
       // Deep crimson lunar veil across sky and upper water
       const wash = ctx.createLinearGradient(0, 0, 0, height);
       wash.addColorStop(0, 'rgba(127, 29, 29, 0.20)');
@@ -270,7 +273,7 @@ export function drawEventAtmosphere(ctx, event, time, width, height, surfaceY, c
         ctx.arc(ex, ey, 1.5 + (i % 3) * 0.8, 0, Math.PI * 2);
         ctx.fill();
       }
-    } else if (event.id === 'abyssal_storm') {
+    } else if (renderEvent.id === 'abyssal_storm') {
       // Abyssal Storm: dramatic rolling tempest cloud canopy, periodic forked lightning + horizon glow,
       // wind-driven luminous rain sheets, storm surface spray, and electric water-crest glints.
       const stormPhase = (t * 0.34) % 1;
@@ -384,7 +387,7 @@ export function drawEventAtmosphere(ctx, event, time, width, height, surfaceY, c
         ctx.bezierCurveTo(width * 0.3, y - 34, width * 0.65, y + 34, width, y - 16);
         ctx.stroke();
       }
-    } else if (event.id === 'biolume_bloom') {
+    } else if (renderEvent.id === 'biolume_bloom') {
       // Biolume Bloom: serene, luminous night water glow with rising dinoflagellate veils & pearl mist
       const wash = ctx.createLinearGradient(0, Math.max(0, drawSurfaceY - 60), 0, height);
       wash.addColorStop(0, 'rgba(14, 116, 144, 0)');
@@ -432,7 +435,7 @@ export function drawEventAtmosphere(ctx, event, time, width, height, surfaceY, c
           ctx.stroke();
         }
       }
-    } else if (event.id === 'ashfall') {
+    } else if (renderEvent.id === 'ashfall') {
       // Ashfall: smoky dirty volcanic haze veiling sky and surface light with warm caldera underglow
       const wash = ctx.createLinearGradient(0, 0, 0, height);
       wash.addColorStop(0, 'rgba(41, 37, 36, 0.36)');
@@ -488,7 +491,7 @@ export function drawEventAtmosphere(ctx, event, time, width, height, surfaceY, c
           }
         }
       }
-    } else if (event.id === 'starfall') {
+    } else if (renderEvent.id === 'starfall') {
       // Starfall: mystical indigo-violet starlit atmosphere & shimmering meteor wake glints on Astral Shimmerfall
       const wash = ctx.createLinearGradient(0, 0, 0, height);
       wash.addColorStop(0, 'rgba(15, 23, 66, 0.22)');
@@ -519,8 +522,11 @@ export function drawEventAtmosphere(ctx, event, time, width, height, surfaceY, c
           ctx.fill();
         }
       }
-    } else if (event.id === 'dead_calm') {
-      // Dead Calm: eerie muted silver-slate color drain, mirror stillness haze, & hushed tense atmosphere
+    } else if (renderEvent.id === 'dead_calm') {
+      // Dead Calm: gradual eerie muted silver-slate color drain, mirror stillness haze, & hushed tense atmosphere
+      const calmAlpha = deadCalmMix !== null ? deadCalmMix : 1;
+      if (calmAlpha <= 0.005) return;
+      ctx.globalAlpha *= calmAlpha;
       const muteVeil = ctx.createLinearGradient(0, 0, 0, height);
       muteVeil.addColorStop(0, 'rgba(26, 42, 70, 0.42)');
       muteVeil.addColorStop(0.55, 'rgba(130, 159, 185, 0.30)');
@@ -566,7 +572,7 @@ export function drawEventAtmosphere(ctx, event, time, width, height, surfaceY, c
           ctx.stroke();
         }
       }
-    } else if (event.id === 'heat_haze') {
+    } else if (renderEvent.id === 'heat_haze') {
       // Heat Haze: scorching noon glare, shimmering surface mirage ribbons, & warm atmospheric refraction
       const solarWash = ctx.createLinearGradient(0, 0, 0, height);
       solarWash.addColorStop(0, 'rgba(255, 218, 127, 0.28)');

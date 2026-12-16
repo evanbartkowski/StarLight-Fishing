@@ -146,7 +146,7 @@ export const WEATHER_EVENTS = {
     icon: 'dead_calm',
     allowedRealms: null,
     allowedTimes: null,
-    weight: 0.065,
+    weight: 0.045,
     durationSec: 160,
     legendaryMultiplier: 1.95,
     crateMultiplier: 1.0,
@@ -213,6 +213,7 @@ export class WorldCycle {
     // Localized/conditional special weather event (mutually exclusive with GLOBAL_EVENTS and RAIN/FOG)
     this.godlessMix=0;
     this.brassFade=0;
+    this.deadCalmMix = 0;
     this.weatherEvent = null;
     this.weatherEventRemainingSec = 0;
     this.currentSeaId = 1;
@@ -372,7 +373,7 @@ export class WorldCycle {
       this.weather = state.weather;
     }
     this.clearWeatherEvent();
-    this.weatherTimer=0;this.godlessMix=0;this.brassFade=0;
+    this.weatherTimer=0;this.godlessMix=0;this.brassFade=0;this.deadCalmMix=0;
     const saved=WEATHER_EVENTS[state.weatherEvent];
     if(saved && saved.id!=='dead_calm' && Number.isFinite(state.weatherEventRemainingSec) && state.weatherEventRemainingSec>0){
       this.weatherEvent=saved.id;
@@ -469,6 +470,7 @@ export class WorldCycle {
     const activeWeatherEv = this.getWeatherEvent(this.currentSeaId);
     const weatherEvId = activeWeatherEv.active ? activeWeatherEv.id : null;
     this.godlessMix=Math.max(0,Math.min(1,this.godlessMix+(weatherEvId==='godless_water'?1:-1)*deltaSec/5));
+    this.deadCalmMix = Math.max(0, Math.min(1, this.deadCalmMix + (weatherEvId === 'dead_calm' ? 1 : -1) * deltaSec / 6.5));
     const isAbyssalStorm = activeEvent.active && activeEvent.id === 'abyssal_storm';
     const visualStep=1-Math.exp(-Math.min(1,deltaSec)/10);
     for(const kind of ['CLEAR','RAIN','FOG'])this.weatherMix[kind]+=(((isAbyssalStorm?'RAIN':this.weather)===kind?1:0)-this.weatherMix[kind])*visualStep;
@@ -523,8 +525,8 @@ export class WorldCycle {
       }
     }
 
-    // Update Fog banks (suppressed during Dead Calm windlessness)
-    const windSpeedScale = weatherEvId === 'dead_calm' ? 0 : 1;
+    // Update Fog banks (smoothly slows down during Dead Calm windlessness)
+    const windSpeedScale = Math.max(0, 1 - (this.deadCalmMix || 0));
     this.fogBanks.forEach((fog) => {
       fog.x += fog.speed * windSpeedScale * deltaSec;
       if (fog.x > worldWidth + 200) {

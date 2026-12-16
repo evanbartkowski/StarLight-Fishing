@@ -1,5 +1,5 @@
 // Profile rewards are cosmetic only. Stable IDs are also the public display allowlist.
-const item=(id,name,slot,rarity,motif,colors,requirement,earned)=>Object.freeze({id,name,slot,rarity,motif,colors,requirement,earned});
+const item=(id,name,slot,rarity,motif,colors,requirement,earned,extra={})=>Object.freeze({id,name,slot,rarity,motif,colors,requirement,earned,...extra});
 const count=(d,key)=>Number.isFinite(d.stats?.[key])?Math.max(0,d.stats[key]):0;
 const seas=d=>new Set((Array.isArray(d.unlockedSeas)?d.unlockedSeas:[1]).filter(id=>Number.isInteger(id)&&id>=1&&id<=7)).size;
 const mastery=d=>Object.values(d.realmMastery||{}).filter(r=>r?.completedAt>0).length;
@@ -16,6 +16,9 @@ export const PROFILE_COSMETICS=Object.freeze(Object.fromEntries([
  item('heart-of-aurora','Heart of the Aurora','background','legendary','aurora',['#8aecd5','#3c2c62','#e8c8f6'],'Catch 25 legendary fish',d=>count(d,'legendaryFishCaught')>=25),
  item('keeper-of-wonders','The Keeper\'s Constellation','background','legendary','water',['#b1eadb','#213e59','#e8d2ac'],'Earn the Keepers of Wonder aquarium achievement',d=>d.achievements?.aquarium_legends?.unlocked===true),
  item('eighth-sky','The Eighth Sky','background','mythic','void',['#cfbfff','#1e2548','#f5dba9'],'Complete all seven realm almanacs',d=>mastery(d)>=7),
+ item('derby-champion-seal','Tidebreaker Laurel Frame','border','legendary','aurora',['#fcd34d','#213457','#fef08a'],'Place in the Top 3 of a Weekly Derby',()=>false,{derbyOnly:true}),
+ item('derby-sovereign-halo','Celestial Crownwork Frame','border','mythic','stars',['#fef08a','#1b1742','#fde047'],'Claim 1st Place or Mythic Podium Honor in a Weekly Derby',()=>false,{derbyOnly:true}),
+ item('derby-halls-of-starlight','Halls of the Starlight Derby','background','mythic','stars',['#fde68a','#172044','#fbbf24'],'Top 3 Weekly Derby exclusive sanctuary scene',()=>false,{derbyOnly:true}),
 ].map(c=>[c.id,c])));
 export const PROFILE_RARITIES=Object.freeze({common:0,rare:1,epic:2,legendary:3,mythic:4});
 export function reconcileProfileCosmetics(d,{legacy=false}={}){

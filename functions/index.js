@@ -20,6 +20,7 @@ import { companionAction as resolveCompanionAction } from './companion.js';
 import {claimCaptainName, loginCaptain, recoverCaptain, resetCaptainPassword, resetCaptainFromEmailLink, limitCaptainAttempts} from './captainAccounts.js';
 import {AQUARIUM_SPECIES} from './shared/AquariumSpecies.js';
 import {readCaptainAppearances} from './profileAppearance.js';
+import { recordWeeklyDerbyEntry, getWeeklyDerbyRewardStatus, claimWeeklyDerbyReward } from './weeklyDerby.js';
 
 initializeApp();
 const options = { region: 'us-central1', maxInstances: 3 };
@@ -106,6 +107,30 @@ export const serverClock = onCall(options, () => ({ now: Date.now() }));
 export const captainAppearances = onCall(options, async request => {
   try{return await readCaptainAppearances(getFirestore(),request.data);}
   catch(error){throw new HttpsError(error.message==='invalid-argument'?'invalid-argument':'unavailable','Captain appearances could not be loaded.');}
+});
+
+export const weeklyDerbyAction = onCall(options, async request => {
+  const db = getFirestore();
+  const uid = request.auth?.uid && request.auth.token?.firebase?.sign_in_provider !== 'anonymous' ? request.auth.uid : null;
+  const { action, weekId, challengeId, score, bestCatchName, username } = request.data || {};
+  try {
+    if (action === 'status') {
+      return await getWeeklyDerbyRewardStatus(db, uid, Date.now(), FieldValue);
+    }
+    if (!uid) throw Object.assign(new Error('Sign in with a captain account to record or claim Weekly Derby rewards.'), { code: 'unauthenticated' });
+    if (action === 'record') {
+      return await recordWeeklyDerbyEntry(db, uid, { weekId, challengeId, score, bestCatchName, username }, FieldValue);
+    }
+    if (action === 'claim') {
+      return await claimWeeklyDerbyReward(db, uid, { weekId }, FieldValue);
+    }
+    throw Object.assign(new Error('Unsupported weekly derby action.'), { code: 'invalid-argument' });
+  } catch (error) {
+    const code = ['unauthenticated', 'invalid-argument', 'failed-precondition', 'permission-denied', 'already-exists'].includes(error.code)
+      ? error.code
+      : 'internal';
+    throw new HttpsError(code, error.message || 'Weekly Derby request failed.');
+  }
 });
 
 export const captainAccount = onCall({...options, timeoutSeconds:60}, async request => {

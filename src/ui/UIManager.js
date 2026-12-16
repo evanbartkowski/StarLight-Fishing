@@ -65,6 +65,7 @@ import { CORAL_REEF_CREATURES } from '../../functions/shared/CoralReefModel.js';
 import { getMerchantShipTheme, purchaseMerchantOffer } from '../systems/TravelingMerchant.js';
 import { ShipsCat, PerchingPelican, BackgroundDolphin, BoatShark } from '../entities/BoatCompanions.js';
 import { getCurrentDerby, getLocalDerbyStandings } from '../systems/WeeklyDerby.js';
+import { DERBY_PLACEMENT_TIERS, DERBY_BADGES, derbyBadgeSvg } from '../../functions/shared/WeeklyDerbyRewards.js';
 import { UPGRADE_DEFINITIONS } from '../data/UpgradesData.js';
 import { ACHIEVEMENTS } from '../data/AchievementsData.js';
 import { FISH_SPECIES, TIME_EVENT_SPECIES, DEPTH_ZONES, RARITY_CONFIG, getSpeciesIcon } from '../data/FishData.js';
@@ -232,6 +233,20 @@ export class UIManager {
 
   setChatManager(manager) {
     this.chatManager = manager;
+    const readFleetMinimized = () => {
+      try {
+        const stored = globalThis.localStorage?.getItem?.('sl_fleet_radio_minimized');
+        if (stored === '1' || stored === '0') return stored === '1';
+      } catch {}
+      return Boolean(this.saveSystem?.data?.settings?.fleetRadioMinimized);
+    };
+    const writeFleetMinimized = (minimized) => {
+      const flag = Boolean(minimized);
+      try { globalThis.localStorage?.setItem?.('sl_fleet_radio_minimized', flag ? '1' : '0'); } catch {}
+      if (this.saveSystem?.data?.settings) {
+        this.saveSystem.data.settings.fleetRadioMinimized = flag;
+      }
+    };
     const panel = document.createElement('section');
     panel.id = 'fleet-radio';
     panel.hidden = true;
@@ -242,13 +257,23 @@ export class UIManager {
     document.body.appendChild(panel);
     const toggle = panel.querySelector('#fleet-toggle');
     const content = panel.querySelector('#fleet-content');
+    const applyFleetMinimized = (minimized) => {
+      panel.classList.toggle('fleet-minimized', minimized);
+      if (content) content.hidden = minimized;
+      if (toggle) {
+        toggle.innerHTML = minimized ? HUD_ICONS.radio : '&minus;';
+        toggle.setAttribute('aria-expanded', String(!minimized));
+        toggle.setAttribute('aria-label', minimized ? 'Open Fleet Radio' : 'Minimize Fleet Radio');
+        toggle.title = minimized ? 'Open Fleet Radio' : 'Minimize Fleet Radio';
+      }
+    };
+    this._applyFleetMinimized = applyFleetMinimized;
+    this._readFleetMinimized = readFleetMinimized;
+    applyFleetMinimized(readFleetMinimized());
     toggle.addEventListener('click', () => {
-      const minimized = panel.classList.toggle('fleet-minimized');
-      content.hidden = minimized;
-      toggle.innerHTML = minimized ? HUD_ICONS.radio : '&minus;';
-      toggle.setAttribute('aria-expanded', String(!minimized));
-      toggle.setAttribute('aria-label', minimized ? 'Open Fleet Radio' : 'Minimize Fleet Radio');
-      toggle.title = minimized ? 'Open Fleet Radio' : 'Minimize Fleet Radio';
+      const minimized = !panel.classList.contains('fleet-minimized');
+      applyFleetMinimized(minimized);
+      writeFleetMinimized(minimized);
       positionFleet();
       if (!minimized) {
         if (!matchMedia('(pointer: coarse)').matches) panel.querySelector('input').focus({preventScroll:true});
@@ -1095,17 +1120,15 @@ export class UIManager {
     const panel = document.getElementById('fleet-radio');
     if (!panel) return false;
     panel.hidden = false;
-    panel.classList.remove('fleet-minimized');
-    const content = panel.querySelector('#fleet-content');
-    if (content) content.hidden = false;
-    this.positionFleet?.();
-    const toggle = panel.querySelector('#fleet-toggle');
-    if (toggle) {
-      toggle.textContent = '\u2212';
-      toggle.setAttribute('aria-expanded', 'true');
-      toggle.setAttribute('aria-label', 'Minimize Fleet Radio');
-      toggle.title = 'Minimize Fleet Radio';
+    const minimized = this._readFleetMinimized ? this._readFleetMinimized() : panel.classList.contains('fleet-minimized');
+    if (this._applyFleetMinimized) {
+      this._applyFleetMinimized(minimized);
+    } else {
+      panel.classList.toggle('fleet-minimized', minimized);
+      const content = panel.querySelector('#fleet-content');
+      if (content) content.hidden = minimized;
     }
+    this.positionFleet?.();
     this.chatManager?.connect();
     return true;
   }
@@ -1310,7 +1333,7 @@ export class UIManager {
     }
 
     // Update audio weather & event sound mood
-    soundManager.setWeatherAudio(worldCycle.getWeather(),event.active?event.id:null,worldCycle.weatherEventRemainingSec,worldCycle.godlessMix);
+    soundManager.setWeatherAudio(worldCycle.getWeather(),event.active?event.id:null,worldCycle.weatherEventRemainingSec,worldCycle.godlessMix,worldCycle.deadCalmMix);
 
     // Update trap count in HUD (only visible if traps have been purchased!)
     if (this.trapSystem) {
@@ -3402,18 +3425,28 @@ export class UIManager {
     this.openJournalLogbook('journal', defaultTab);
   }
 
-  openJournalLogbook(primaryMenu = 'journal', defaultSubTab = 'fieldlog') {
+  openJournalLogbook(primaryMenu = 'journal', defaultSubTab = 'fieldlog', options = {}) {
     // Preserve older inventory links while keeping the Journal focused on collections.
     if (defaultSubTab === 'aquarium') { this.openAquariumModal(); return; }
     if (defaultSubTab === 'fossils') defaultSubTab = 'skeletons';
-    this.activeModal = primaryMenu === 'logbook' ? 'achievements' : 'journal';
+    const resolvedPrimary = primaryMenu === 'logbook' ? 'logbook' : 'journal';
+    const resolvedSortMode = options.sortMode || this._scoreboardSortMode || 'level';
+    this._journalNavState = {
+      primaryMenu: resolvedPrimary,
+      subTab: defaultSubTab,
+      sortMode: resolvedSortMode,
+      almanacZone: options.almanacZone || this._currentAlmanacZone || `sea_${this.saveSystem.getCurrentSea()}`,
+    };
+    this.activeModal = resolvedPrimary === 'logbook' ? 'achievements' : 'journal';
+    primaryMenu = resolvedPrimary;
     const save = this.saveSystem;
     const allSpecies = [...FISH_SPECIES, ...LEGENDARY_SPECIES, ...MYTHICAL_RARE_CREATURES, ...TIME_EVENT_SPECIES, ...CORAL_REEF_CREATURES];
     const caughtSpeciesCount = Object.keys(save.data.journal).length;
     const allFossilItems = TREASURE_ITEMS.filter(item => item.category === 'fossil');
     const fossilCount = Object.keys(save.data.fossils || {}).length;
 
-    let currentAlmanacZone = `sea_${save.getCurrentSea()}`;
+    let currentAlmanacZone = this._journalNavState.almanacZone;
+    this._currentAlmanacZone = currentAlmanacZone;
 
     const almanacName = sea => sea.id === 4 ? 'Throne of Atlantis' : sea.name;
     const renderAlmanacHtml = (zoneKey = currentAlmanacZone) => {
@@ -4078,6 +4111,7 @@ export class UIManager {
     journalTabBtn?.addEventListener('click', () => {
       soundManager.playButtonClick();
       this.activeModal = 'journal';
+      if (this._journalNavState) this._journalNavState.primaryMenu = 'journal';
       journalTabBtn.classList.add('active');
       logbookTabBtn.classList.remove('active');
       viewJournal.style.display = 'block';
@@ -4097,6 +4131,7 @@ export class UIManager {
       this.stopScoreboardUpdates();
       soundManager.playButtonClick();
       this.activeModal = 'achievements';
+      if (this._journalNavState) this._journalNavState.primaryMenu = 'logbook';
       logbookTabBtn.classList.add('active');
       journalTabBtn.classList.remove('active');
       viewJournal.style.display = 'none';
@@ -4149,6 +4184,8 @@ export class UIManager {
           soundManager.playButtonClick();
           const zKey = e.currentTarget.getAttribute('data-zone');
           currentAlmanacZone = zKey;
+          this._currentAlmanacZone = zKey;
+          if (this._journalNavState) this._journalNavState.almanacZone = zKey;
           document.getElementById('journal-tab-content').innerHTML = renderAlmanacHtml(zKey);
           bindAlmanacEvents();
         });
@@ -4216,6 +4253,19 @@ export class UIManager {
         this.stopScoreboardUpdates();
         document.querySelectorAll('#view-journal .tab-btn').forEach((b) => b.classList.remove('active'));
         document.getElementById(tabId)?.classList.add('active');
+        const tabMap = {
+          'tab-fieldlog': 'fieldlog',
+          'tab-messages': 'messages',
+          'tab-sunken-pages': 'pages',
+          'tab-scoreboard': 'scoreboard',
+          'tab-crew': 'crew',
+          'tab-relics': 'relics',
+          'tab-skeletons': 'skeletons',
+          'tab-traps': 'traps',
+        };
+        if (this._journalNavState && tabMap[tabId]) {
+          this._journalNavState.subTab = tabMap[tabId];
+        }
       };
 
       document.getElementById('tab-fieldlog')?.addEventListener('click', () => {
@@ -4288,7 +4338,7 @@ export class UIManager {
       } else if (defaultSubTab === 'aquarium') {
         this.renderAquariumTab();
       } else if (defaultSubTab === 'scoreboard') {
-        this.renderScoreboardTab('level');
+        this.renderScoreboardTab(resolvedSortMode);
       } else if (defaultSubTab === 'traps') {
         this.bindTrapsTabEvents();
       } else if (defaultSubTab === 'fieldlog') {
@@ -4333,6 +4383,7 @@ export class UIManager {
 
   async renderScoreboardTab(sortMode = 'level', board = null) {
     this._scoreboardSortMode=sortMode;
+    if (this._journalNavState) this._journalNavState.sortMode = sortMode;
     const container = document.getElementById('journal-tab-content');
     if (!container) return;
 
@@ -4436,6 +4487,27 @@ export class UIManager {
               <strong class="derby-own-score">Your Best: ${ownScore.toLocaleString()} ${derby.unit}</strong>
             </div>
           </div>
+          <div id="derby-claim-slot" class="derby-claim-slot" aria-live="polite"></div>
+          <details class="derby-prizes-details" open>
+            <summary>${simpleIcon('gem')} Top 3 Weekly Podium Rewards &amp; Exclusive Drops</summary>
+            <div class="derby-podium-grid">
+              ${[1, 2, 3].map(r => {
+                const tier = DERBY_PLACEMENT_TIERS[r];
+                return `
+                  <article class="derby-podium-card derby-tier-${r}" style="--tier-ink:${tier.color}">
+                    <div class="derby-podium-head">
+                      <span class="derby-podium-crest">${derbyBadgeSvg(tier.badgeId)}</span>
+                      <div>
+                        <strong>${tier.label}</strong>
+                        <small>${tier.gemRange[0]}–${tier.gemRange[1]} Gems</small>
+                      </div>
+                    </div>
+                    <p>${tier.summary}</p>
+                  </article>
+                `;
+              }).join('')}
+            </div>
+          </details>
         </div>
       `;
       if (standings.length === 0) {
@@ -4491,6 +4563,7 @@ export class UIManager {
           this.renderScoreboardTab(e.currentTarget.getAttribute('data-sort'));
         });
       });
+      this.hydrateDerbyRewardsPanel(container, board);
       return;
     }
 
@@ -4593,8 +4666,8 @@ export class UIManager {
           ? `<span class="coin-muted-tag">${simpleIcon('coin')} ${item.coins.toLocaleString()}</span>`
           : `<span class="level-badge-tag">Lv. ${item.level}</span>`;
 
-        const ownStyle=item.isCurrent&&this.saveSystem?profileSelection(this.saveSystem):null;
-        const appearance=ownStyle?{background:ownStyle.background,borderStyle:ownStyle.border,title:ownStyle.title,anglerTitle:ownStyle.legacyTitle,appearance:this.saveSystem.data.appearance}:item.profileAppearance;
+      const ownStyle=item.isCurrent&&this.saveSystem?profileSelection(this.saveSystem):null;
+      const appearance=ownStyle?{background:ownStyle.background,borderStyle:ownStyle.border,title:ownStyle.title,anglerTitle:ownStyle.legacyTitle,derbyBadges:ownStyle.derbyBadges,appearance:this.saveSystem.data.appearance}:item.profileAppearance;
         const custom=appearance?scoreboardCosmeticsMarkup({...item,profileAppearance:appearance}):null;
         html += `
           <tr class="${rowClass}${custom?.customBackground?' has-custom-profile':''}" ${custom?.customBackground?`style="--score-profile:${profileMeta(appearance.background||appearance.profile)?.colors?.[1]||'#18344c'};--score-accent:${profileMeta(appearance.background||appearance.profile)?.colors?.[2]||'#e4cc9e'}"`:''}>
@@ -4665,12 +4738,15 @@ export class UIManager {
     this.startScoreboardUpdates(sortMode, container);
   }
 
-  openPlayerProfileModal(entry, { derby = null, sortMode = 'level' } = {}) {
+  openPlayerProfileModal(entry, { derby = null, sortMode = null } = {}) {
     if (!entry) return;
+    const returnNav = this._journalNavState
+      ? { ...this._journalNavState, sortMode: derby ? 'derby' : (sortMode || this._journalNavState.sortMode || this._scoreboardSortMode || 'level') }
+      : { primaryMenu: 'journal', subTab: 'scoreboard', sortMode: derby ? 'derby' : (sortMode || this._scoreboardSortMode || 'level') };
     const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
     const ownStyle = entry.isCurrent && this.saveSystem ? profileSelection(this.saveSystem) : null;
     const appearance = ownStyle
-      ? { background: ownStyle.background, borderStyle: ownStyle.border, title: ownStyle.title, anglerTitle: ownStyle.legacyTitle, appearance: this.saveSystem.data.appearance }
+      ? { background: ownStyle.background, borderStyle: ownStyle.border, title: ownStyle.title, anglerTitle: ownStyle.legacyTitle, derbyBadges: ownStyle.derbyBadges, appearance: this.saveSystem.data.appearance }
       : (entry.profileAppearance || {});
     const bgId = appearance.background || appearance.profile || '';
     const bgMeta = profileMeta(bgId);
@@ -4691,7 +4767,8 @@ export class UIManager {
       appearance.appearance || {},
       Number.isFinite(levelVal) ? levelVal : undefined,
       appearance.borderStyle || 'matching',
-      appearance.anglerTitle || ''
+      appearance.anglerTitle || '',
+      appearance.derbyBadges || []
     );
 
     const achievements = entry.isCurrent ? Object.values(this.saveSystem?.data.achievements || {}).filter(a=>a?.unlocked).length : appearance.achievementCount ?? entry.achievementCount;
@@ -4716,7 +4793,7 @@ export class UIManager {
     this.activeModal = 'captain-inspect';
     this.openModal(`${entry.username} · Captain Profile`, `
       <div class="player-inspect-view">
-        <button type="button" class="btn captain-return" id="btn-inspect-back"><span>←</span> Back to Scoreboard</button>
+        <button type="button" class="btn captain-return" id="btn-inspect-back"><span>←</span> Return to Journal</button>
         <div class="player-inspect-hero">${heroMarkup}</div>
         ${stylePills ? `<div class="player-inspect-cosmetics">${stylePills}</div>` : ''}
         <section class="player-inspect-stats" aria-label="Captain statistics">
@@ -4732,7 +4809,6 @@ export class UIManager {
         </section>
         <footer class="player-inspect-actions">
           ${entry.id ? `<button type="button" class="btn btn-primary" data-visit-aquarium="${esc(entry.id)}" data-visit-username="${esc(entry.username)}">Visit Aquarium ↗</button>` : ''}
-          <button type="button" class="btn btn-secondary" id="btn-inspect-close">Close</button>
         </footer>
       </div>
     `, 'captain-inspect-modal');
@@ -4742,16 +4818,132 @@ export class UIManager {
       bindProfileMotion(this, root);
       root.querySelector('#btn-inspect-back')?.addEventListener('click', () => {
         soundManager.playButtonClick();
-        this.openJournalLogbook('scoreboard', sortMode);
-      });
-      root.querySelector('#btn-inspect-close')?.addEventListener('click', () => {
-        soundManager.playButtonClick();
-        this.closeModal();
+        this.openJournalLogbook(returnNav.primaryMenu || 'journal', returnNav.subTab || 'scoreboard', {
+          sortMode: returnNav.sortMode || this._scoreboardSortMode || 'level',
+          almanacZone: returnNav.almanacZone,
+        });
       });
       root.querySelectorAll('[data-visit-aquarium]').forEach(button => {
         button.onclick = () => visitAquarium(this, button.dataset.visitAquarium, button.dataset.visitUsername);
       });
     }
+  }
+
+  async hydrateDerbyRewardsPanel(container, board = null) {
+    const slot = container?.querySelector('#derby-claim-slot');
+    if (!slot || !slot.isConnected) return;
+    let status = board?.derbyRewardsStatus || null;
+    if (!status && board?.online !== false && !accountManager.isGuest()) {
+      try {
+        const fb = await import('../systems/LeaderboardFirebase.js');
+        status = await fb.fetchWeeklyDerbyRewardsStatus();
+      } catch {
+        status = null;
+      }
+    }
+    if (!slot.isConnected || !status) return;
+    const esc = v => String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
+    const claims = Array.isArray(status.pendingClaims) ? status.pendingClaims : [];
+    const latestSettled = Array.isArray(status.settledWeeks) ? status.settledWeeks.find(w => w.winners?.length) : null;
+
+    let html = '';
+    for (const claim of claims) {
+      const tier = DERBY_PLACEMENT_TIERS[claim.rank] || DERBY_PLACEMENT_TIERS[3];
+      html += `
+        <div class="derby-claim-banner" data-derby-week="${claim.weekId}">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span class="derby-podium-crest">${derbyBadgeSvg(tier.badgeId)}</span>
+            <div>
+              <strong>You Placed ${tier.label} in Weekly Derby #${claim.weekId}!</strong>
+              <p>Score: ${Number(claim.score || 0).toLocaleString()} · Randomized Podium Treasury &amp; Exclusive Rewards await.</p>
+            </div>
+          </div>
+          <button type="button" class="btn btn-primary btn-claim-derby-reward" data-claim-derby-week="${claim.weekId}">Claim ${tier.label} Reward</button>
+        </div>
+      `;
+    }
+    if (latestSettled?.winners?.length) {
+      html += `
+        <div class="derby-recent-winners">
+          <span>Previous Derby Podium (#${latestSettled.weekId}):</span>
+          ${latestSettled.winners.map(w => `<span><b>#${w.rank}</b> ${esc(w.username)} (${Number(w.score || 0).toLocaleString()})</span>`).join('')}
+        </div>
+      `;
+    }
+    slot.innerHTML = html;
+
+    slot.querySelectorAll('.btn-claim-derby-reward').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const weekId = Number(btn.dataset.claimDerbyWeek);
+        if (!Number.isSafeInteger(weekId) || btn.disabled) return;
+        btn.disabled = true;
+        btn.textContent = 'Claiming...';
+        try {
+          const [{ claimWeeklyDerbyPlacement }, { acceptServerSave }] = await Promise.all([
+            import('../systems/LeaderboardFirebase.js'),
+            import('../systems/PremiumPurchases.js'),
+          ]);
+          await accountManager.syncCloudSave?.();
+          const result = await claimWeeklyDerbyPlacement(weekId);
+          const session = accountManager.cloudSession;
+          if (result?.snapshot && session) {
+            acceptServerSave(this.saveSystem, session, result);
+          } else if (result?.reward) {
+            const { applyWeeklyDerbyRewardToSaveAndWallet } = await import('../../functions/shared/WeeklyDerbyRewards.js');
+            applyWeeklyDerbyRewardToSaveAndWallet(this.saveSystem.data, { cosmetics: [] }, result.reward);
+            this.saveSystem.save();
+          }
+          if (this.saveSystem?.gemShop) {
+            if (Number.isSafeInteger(result?.gems)) this.saveSystem.gemShop.balance = result.gems;
+            if (Array.isArray(result?.cosmetics)) this.saveSystem.gemShop.mergeOwnership?.(result.cosmetics);
+            const el = document.getElementById('gem-wallet-total');
+            if (el) el.textContent = this.saveSystem.getGemBalance().toLocaleString();
+          }
+          soundManager.playRareChime?.();
+          this.showDerbyRewardReveal(result);
+        } catch (err) {
+          this.showToast(err?.message || 'Could not claim Weekly Derby reward right now.');
+          btn.disabled = false;
+          btn.textContent = 'Retry Claim';
+        }
+      });
+    });
+  }
+
+  showDerbyRewardReveal(result) {
+    if (!result?.reward) return;
+    const esc = v => String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
+    const reward = result.reward;
+    const rank = reward.rank || result.rank || 1;
+    const tier = DERBY_PLACEMENT_TIERS[rank] || DERBY_PLACEMENT_TIERS[3];
+    const crestId = reward.badges?.[0] || tier.badgeId;
+    const items = Array.isArray(reward.items) ? reward.items : [];
+
+    this.activeModal = 'derby-reward-reveal';
+    this.openModal(`Weekly Derby · ${tier.label} Rewards`, `
+      <div class="derby-reveal-card">
+        <div class="derby-reveal-crest">${derbyBadgeSvg(crestId)}</div>
+        ${reward.jackpot ? '<div class="derby-reveal-jackpot">Mythic Podium Jackpot · Unpurchasable Sovereign Trove</div>' : ''}
+        <h3 style="margin:0 0 4px;color:${tier.color};">${tier.label} · ${tier.medal}</h3>
+        <p style="margin:0;color:#cbd5e1;font-size:.86rem;">${result.alreadyClaimed ? 'Previously claimed Weekly Derby treasury:' : 'Secured server-side and added permanently to your Captain account!'}</p>
+        <div class="derby-reveal-grid">
+          ${items.map(item => `
+            <article class="derby-reveal-item" data-rarity="${esc(item.rarity || 'rare')}">
+              <strong>${esc(item.label)}</strong>
+              <span>${esc(item.detail || 'Weekly Derby Reward')}</span>
+            </article>
+          `).join('')}
+        </div>
+        <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-primary" id="btn-derby-reveal-return">Return to Weekly Derby</button>
+        </div>
+      </div>
+    `, 'derby-reward-modal');
+
+    document.getElementById('btn-derby-reveal-return')?.addEventListener('click', () => {
+      soundManager.playButtonClick();
+      this.openJournalLogbook('journal', 'scoreboard', { sortMode: 'derby' });
+    });
   }
 
   // Cabin Shelf: Displays unique historical & archaeological artifacts with bespoke illustrations
@@ -5562,7 +5754,7 @@ export class UIManager {
       const unlocked = !this.saveSystem.hasRodSkin || this.saveSystem.hasRodSkin(rod.id);
       const lockedCls = unlocked ? '' : 'merchant-locked';
       const disabledAttr = unlocked ? '' : 'disabled';
-      const sourceLabel = rod.caveUnlocked ? 'Cave Mastery' : 'Traveling Merchant';
+      const sourceLabel = rod.caveUnlocked ? 'Cave Mastery' : rod.derbyOnly ? 'Weekly Derby Top 3' : 'Traveling Merchant';
       const titleText = unlocked ? `${rod.label} — ${rod.desc}` : `${rod.label} (${sourceLabel})`;
       const text = `<span class="equipment-option-art">${equipmentArtwork('rod',rod.id)}</span><span>${rod.label}</span>${unlocked?'':`<small>${sourceLabel}</small>`}`;
       return `<button type="button" class="appearance-choice appearance-hat ${lockedCls}" data-rod-skin="${rod.id}" title="${titleText}" aria-label="${titleText}" aria-pressed="${draftRodSkin === rod.id}" ${disabledAttr}>${text}</button>`;
@@ -5775,10 +5967,11 @@ export class UIManager {
       const isEquipped = (save.data.boatSkin || 'default') === s.id;
       const isOwned = save.hasBoatSkin(s.id);
       const isSelected = selectedSkin === s.id;
-      const isLocked = Boolean((s.merchantOnly || s.caveUnlocked) && !isOwned);
+      const isLocked = Boolean((s.merchantOnly || s.caveUnlocked || s.derbyOnly) && !isOwned);
       let badge = '';
       if (isEquipped) badge = '<span class="boat-badge boat-badge-equipped">Equipped</span>';
       else if (isOwned) badge = '<span class="boat-badge boat-badge-owned">Owned</span>';
+      else if (s.derbyOnly) badge = `<span class="boat-badge boat-badge-locked">${simpleIcon('trophy')} Weekly Derby Top 3</span>`;
       else if (s.caveUnlocked) badge = `<span class="boat-badge boat-badge-locked">${simpleIcon('cavern')} Cave Mastery</span>`;
       else if (s.merchantOnly) badge = `<span class="boat-badge boat-badge-locked">${simpleIcon('lock')} Traveling Merchant</span>`;
       else badge = `<span class="boat-badge boat-badge-price"><span class="inline-svg-xs">${BOAT_UI_ART.gemIcon}</span> ${s.cost}</span>`;

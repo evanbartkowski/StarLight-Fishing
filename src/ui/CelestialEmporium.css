@@ -276,7 +276,7 @@
 .emp-crate-highlights b{color:#fde68a;font-weight:600}
 .emp-crate-actions{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .emp-crate-actions .gem-primary,.emp-crate-open-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:11.5px;padding:9px 14px}
-.emp-classic-crate-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:14px}
+  .emp-classic-crate-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}
 .emp-classic-crate-grid .crate-store-buy-btn{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:9px;border:1px solid #8aa9bc38;background:linear-gradient(150deg,#13263a,#0c1b2c);color:#e4eef5;text-align:left;transition:border-color .2s,background-color .2s}
 .emp-classic-crate-grid .crate-store-buy-btn:hover:not(:disabled){border-color:#7dd3fc77;background:#18324a}
 .emp-classic-crate-grid .crate-btn-meta{display:flex;flex-direction:column;gap:3px;min-width:0}
@@ -364,7 +364,9 @@
  .gem-pass-crystal,.gem-pass-star,.gem-pass-float-gain,.gem-pass-spark,.emp-opener-aura,.emp-opener-crate-wrap,.emp-opener-result{animation:none!important;transition:none!important}
 }
 /* Celestial shop polish: SVG motion stays inside the visible card, with no backdrop filters. */
-.emp-crate-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:18px;align-items:stretch}
+.emp-crate-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;align-items:stretch}
+@media(max-width:850px){.emp-crate-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){.emp-crate-grid{grid-template-columns:1fr}}
 .emp-crate-card{content-visibility:auto;contain-intrinsic-size:auto 380px;isolation:isolate}
 .emp-crate-card-art{height:185px;background:radial-gradient(ellipse at 50% 72%,color-mix(in srgb,var(--crate-accent) 15%,transparent),transparent 67%),linear-gradient(160deg,#10273b,#081321)}
 .emp-crate-card-art .emp-crate-svg{width:206px;height:160px;overflow:visible}

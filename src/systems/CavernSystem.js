@@ -463,7 +463,9 @@ export class CavernSystem {
 
     for (const node of this.nodes) {
       node.update(dt);
-      if (!node.collected && hook && ['DESCENDING', 'REELING'].includes(hook.state) && Math.hypot(hook.x - node.x, hook.y - node.y) < 34) {
+      if (!node.collected && hook && ['DESCENDING', 'REELING'].includes(hook.state)) {
+        const ndx = hook.x - node.x, ndy = hook.y - node.y;
+        if (ndx * ndx + ndy * ndy >= 1156) continue;
         node.collected = true;
         if (node.kind === 'journal') {
           const unlocked = this.save?.unlockNextCaveJournalPage?.(region.seaId || 1);

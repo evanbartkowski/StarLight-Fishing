@@ -268,7 +268,8 @@ export class SoundManager {
     if (this.isMuted) this.stopCasinoSounds();
     const vol = this.isMuted || this.isSanctuaryActive ? 0 : this.musicVolume;
     const caveDuck = typeof this._caveWorldDuck === 'number' ? this._caveWorldDuck : (this.caveActive ? 0.16 : 1);
-    const calmDuck = this._activeWeatherEvent === 'dead_calm' ? .52 : 1-(this._quietMix||0)*.78;
+    const deadCalmFactor = Number.isFinite(this._deadCalmMix) ? this._deadCalmMix : (this._activeWeatherEvent === 'dead_calm' ? 1 : 0);
+    const calmDuck = Math.min(1 - deadCalmFactor * 0.48, 1 - (this._quietMix || 0) * 0.78);
     const fade=track=>this._musicFade?.track===track?this._musicFade.level:1;
     for (const [key, track] of this.realmTracks?.entries() || []) {
       const mode = String(key).endsWith('_underwater') ? 'underwater' : 'surface';
@@ -282,8 +283,8 @@ export class SoundManager {
     this.bubbleSfx.volume = this.isMuted ? 0 : this.sfxVolume * .28 * 0.5;
     this.bubbleSfx2.volume = this.isMuted ? 0 : this.sfxVolume * .28 * 0.5;
 
-    const surfScale = this._quietMix ? 1-this._quietMix*.88 : this._activeWeatherEvent === 'dead_calm'
-      ? 0.08
+    const surfScale = this._quietMix ? 1-this._quietMix*.88 : deadCalmFactor > 0.01
+      ? (1 - deadCalmFactor * 0.92)
       : this._activeWeatherEvent === 'ashfall'
         ? 0.55
         : this._activeWeatherEvent === 'heat_haze'
@@ -798,9 +799,13 @@ export class SoundManager {
     }
   }
 
-  setWeatherAudio(weather, activeEventId = null, remaining=0,quiet=0) {
+  setWeatherAudio(weather, activeEventId = null, remaining=0, quiet=0, deadCalmMix=null) {
     const mix=Math.round(quiet*32)/32;
-    if((this._quietMix||0)!==mix){this._quietMix=mix;this.applyVolumes();}
+    const calmVal = Number.isFinite(deadCalmMix) ? Math.round(deadCalmMix * 32) / 32 : (activeEventId === 'dead_calm' ? 1 : 0);
+    let volumeChanged = false;
+    if((this._quietMix||0)!==mix){this._quietMix=mix;volumeChanged = true;}
+    if((this._deadCalmMix||0)!==calmVal){this._deadCalmMix=calmVal;volumeChanged = true;}
+    if(volumeChanged) this.applyVolumes();
     const prevEvent = this._activeWeatherEvent || null;
     this._currentWeather = weather;
     this._activeWeatherEvent = activeEventId || null;
@@ -829,7 +834,9 @@ export class SoundManager {
       this.ambientRainGain.gain.setTargetAtTime(targetRainVol, now, 1.2);
     }
     if (this._surfFilter) {
-      const targetCutoff = activeEventId === 'dead_calm' ? 140 : activeEventId === 'ashfall' ? 190 : activeEventId === 'heat_haze' ? 240 : 320;
+      const deadCalmFactor = Number.isFinite(this._deadCalmMix) ? this._deadCalmMix : (activeEventId === 'dead_calm' ? 1 : 0);
+      const baseCutoff = activeEventId === 'ashfall' ? 190 : activeEventId === 'heat_haze' ? 240 : 320;
+      const targetCutoff = Math.round(baseCutoff * (1 - deadCalmFactor) + 140 * deadCalmFactor);
       try { this._surfFilter.frequency.setTargetAtTime(targetCutoff, now, 1.1); } catch (_) {}
     }
     if (this._moodFilter && this._moodOsc && this._moodOscGain) {

@@ -4,13 +4,45 @@ const TAU = Math.PI * 2;
 const oval = (c, x, y, rx, ry, color) => { c.fillStyle = color; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, TAU); c.fill(); };
 function stroke(c, color, width, draw) { c.strokeStyle = color; c.lineWidth = width; c.lineCap = 'round'; c.beginPath(); draw(); c.stroke(); }
 
+const crystalGlowSprites = new Map();
+function crystalGlowCanvas(color) {
+  if (typeof document === 'undefined') return null;
+  let img = crystalGlowSprites.get(color);
+  if (img) return img;
+  try {
+    const cv = document.createElement('canvas');
+    cv.width = 96; cv.height = 96;
+    const g = cv.getContext('2d');
+    if (!g) return null;
+    const rad = g.createRadialGradient(48, 48, 2, 48, 48, 48);
+    rad.addColorStop(0, `${color}58`);
+    rad.addColorStop(1, `${color}00`);
+    g.fillStyle = rad;
+    g.beginPath(); g.arc(48, 48, 48, 0, TAU); g.fill();
+    if (crystalGlowSprites.size > 32) crystalGlowSprites.clear();
+    crystalGlowSprites.set(color, cv);
+    return cv;
+  } catch {
+    return null;
+  }
+}
+
+function drawCachedGlow(c, x, y, radius, color) {
+  const sprite = crystalGlowCanvas(color);
+  if (sprite) {
+    c.drawImage(sprite, x - radius, y - radius, radius * 2, radius * 2);
+    return;
+  }
+  const halo = c.createRadialGradient(x, y, radius * 0.05, x, y, radius);
+  halo.addColorStop(0, `${color}55`);
+  halo.addColorStop(1, `${color}00`);
+  c.fillStyle = halo;
+  c.beginPath(); c.arc(x, y, radius, 0, TAU); c.fill();
+}
+
 function crystal(c, x, y, size, color, glow = false) {
   if (glow) {
-    const halo = c.createRadialGradient(x, y - size * 0.4, size * 0.1, x, y - size * 0.4, size * 2.1);
-    halo.addColorStop(0, `${color}55`);
-    halo.addColorStop(1, `${color}00`);
-    c.fillStyle = halo;
-    c.beginPath(); c.arc(x, y - size * 0.4, size * 2.1, 0, TAU); c.fill();
+    drawCachedGlow(c, x, y - size * 0.4, size * 2.1, color);
   }
   const g = c.createLinearGradient(x - size * 0.5, y - size, x + size * 0.5, y + size * 0.3);
   g.addColorStop(0, '#eef6ff'); g.addColorStop(0.45, color); g.addColorStop(1, '#1e2c44');
@@ -32,7 +64,37 @@ export class CavernArtwork {
       const t = rng(), side = rng() < 0.5 ? 'left' : 'right', rx = 12 + rng() * 34, ry = 8 + rng() * 24, offset = rng() * 45, angle = rng() * 0.7;
       const y = cave.topY + t * (cave.bottomY - cave.topY);
       return { t, side, rx, ry, offset, angle, y, uFrac: cavernBounds(cave, y)[side] / Math.max(1, cave.width) };
-    });
+    }).sort((a, b) => a.y - b.y);
+    this.sortedFeatures = [...(cave.features || [])].filter(f => f.kind !== 'stone_arch').sort((a, b) => a.y - b.y);
+    this.sortedCrystals = [...(cave.crystals || [])].sort((a, b) => a.y - b.y);
+    // Precompute wall stars once instead of calling cavernBounds per star per frame.
+    this.wallStars = [];
+    if (cave.seaId === 3 || cave.seaId === 7) {
+      const starSpacing = 54;
+      const maxIdx = Math.floor((cave.bottomY - cave.topY) / starSpacing);
+      for (const side of ['left', 'right']) {
+        const sign = side === 'left' ? -1 : 1;
+        for (let starIdx = 1; starIdx <= maxIdx; starIdx++) {
+          const worldY = cave.topY + starIdx * starSpacing + 18;
+          if (worldY <= cave.topY + 8 || worldY >= cave.bottomY - 8) continue;
+          const wallX = cavernBounds(cave, worldY)[side];
+          const sx = wallX + sign * (12 + (((starIdx * 3 + 1) * 17) % 34));
+          if (sx < 4 || sx > cave.width - 4) continue;
+          this.wallStars.push({
+            y: worldY,
+            uX: sx / Math.max(1, cave.width),
+            r: starIdx % 2 === 0 ? 5.2 : 3.2,
+            fill: starIdx % 2 ? '#fef08a' : (cave.style?.crystal || cave.style?.light || '#e0e7ff'),
+            phase: starIdx * 1.7,
+          });
+        }
+      }
+      this.wallStars.sort((a, b) => a.y - b.y);
+    }
+    this._ptsX = new Float32Array(256);
+    this._ptsY = new Float32Array(256);
+    this._rockGrad = null;
+    this._rockWidth = -1;
   }
 
   render(c, cameraY, height, time = 0) {
@@ -55,61 +117,62 @@ export class CavernArtwork {
       c.fillStyle = water; c.fillRect(0, waterTop, cave.width, waterHeight);
     }
 
-    const rock = c.createLinearGradient(0, 0, cave.width, 0);
-    rock.addColorStop(0, cave.style.rock); rock.addColorStop(0.5, cave.style.edge); rock.addColorStop(1, cave.style.rock);
+    if (!this._rockGrad || this._rockWidth !== cave.width) {
+      const rock = c.createLinearGradient(0, 0, cave.width, 0);
+      rock.addColorStop(0, cave.style.rock); rock.addColorStop(0.5, cave.style.edge); rock.addColorStop(1, cave.style.rock);
+      this._rockGrad = rock;
+      this._rockWidth = cave.width;
+    }
+    const rock = this._rockGrad;
     for (const side of ['left', 'right']) {
-      const points = [];
-      for (let y = visTopWorld; y <= visBottomWorld + 1; y += 18) {
+      let nPts = 0;
+      for (let y = visTopWorld; y <= visBottomWorld + 1 && nPts < 254; y += 18) {
         const q = Math.min(visBottomWorld, y);
-        points.push({ x: cavernBounds(cave, q)[side], y: q - cameraY });
+        this._ptsX[nPts] = cavernBounds(cave, q)[side];
+        this._ptsY[nPts] = q - cameraY;
+        nPts++;
       }
-      points.push({ x: cave.width * (side === 'left' ? 0 : 1), y: visBottom });
       c.fillStyle = rock; c.beginPath(); c.moveTo(side === 'left' ? -1 : cave.width + 1, visTop);
-      for (const p of points) c.lineTo(p.x, p.y);
+      for (let i = 0; i < nPts; i++) c.lineTo(this._ptsX[i], this._ptsY[i]);
+      c.lineTo(cave.width * (side === 'left' ? 0 : 1), visBottom);
       c.lineTo(side === 'left' ? -1 : cave.width + 1, visBottom);
       c.closePath(); c.fill();
       c.globalAlpha = 0.26;
       stroke(c, cave.style.light, 1.6, () => {
-        let first = true;
-        for (const p of points.slice(0, -1)) { first ? c.moveTo(p.x, p.y) : c.lineTo(p.x, p.y); first = false; }
+        if (nPts > 0) c.moveTo(this._ptsX[0], this._ptsY[0]);
+        for (let i = 1; i < nPts; i++) c.lineTo(this._ptsX[i], this._ptsY[i]);
       });
       c.globalAlpha = 1;
-      // Embedded twinkling stars & stardust veins directly inside Astral Shimmerfall (Realm 3) & Eternal Horizon (Realm 7) walls
-      if (cave.seaId === 3 || cave.seaId === 7) {
-        const sign = side === 'left' ? -1 : 1;
-        const starSpacing = 54;
-        const startIdx = Math.max(1, Math.floor((visTopWorld - cave.topY) / starSpacing));
-        const endIdx = Math.floor((visBottomWorld - cave.topY) / starSpacing);
-        for (let starIdx = startIdx; starIdx <= endIdx; starIdx++) {
-          const worldY = cave.topY + starIdx * starSpacing + 18;
-          if (worldY <= cave.topY + 8 || worldY >= cave.bottomY - 8) continue;
-          const sy = worldY - cameraY;
-          if (sy < -30 || sy > height + 30) continue;
-          const wallX = cavernBounds(cave, worldY)[side];
-          const sx = wallX + sign * (12 + (((starIdx * 3 + 1) * 17) % 34));
-          if (sx < 4 || sx > cave.width - 4) continue;
-          const twinkle = 0.45 + 0.55 * Math.sin(t * 2.4 + starIdx * 1.7);
-          c.save();
-          c.globalAlpha = twinkle * 0.92;
-          c.fillStyle = starIdx % 2 ? '#fef08a' : (cave.style.crystal || '#e0e7ff');
-          const r = starIdx % 2 === 0 ? 5.2 : 3.2;
-          c.beginPath();
-          c.moveTo(sx, sy - r); c.lineTo(sx + r * 0.35, sy - r * 0.35);
-          c.lineTo(sx + r, sy); c.lineTo(sx + r * 0.35, sy + r * 0.35);
-          c.lineTo(sx, sy + r); c.lineTo(sx - r * 0.35, sy + r * 0.35);
-          c.lineTo(sx - r, sy); c.lineTo(sx - r * 0.35, sy - r * 0.35);
-          c.closePath();
-          c.fill();
-          c.restore();
-        }
+    }
+
+    if (this.wallStars.length) {
+      for (let i = 0; i < this.wallStars.length; i++) {
+        const ws = this.wallStars[i];
+        const sy = ws.y - cameraY;
+        if (sy < -30) continue;
+        if (sy > height + 30) break;
+        const sx = ws.uX * cave.width;
+        const twinkle = 0.45 + 0.55 * Math.sin(t * 2.4 + ws.phase);
+        const r = ws.r;
+        c.globalAlpha = twinkle * 0.92;
+        c.fillStyle = ws.fill;
+        c.beginPath();
+        c.moveTo(sx, sy - r); c.lineTo(sx + r * 0.35, sy - r * 0.35);
+        c.lineTo(sx + r, sy); c.lineTo(sx + r * 0.35, sy + r * 0.35);
+        c.lineTo(sx, sy + r); c.lineTo(sx - r * 0.35, sy + r * 0.35);
+        c.lineTo(sx - r, sy); c.lineTo(sx - r * 0.35, sy - r * 0.35);
+        c.closePath();
+        c.fill();
       }
+      c.globalAlpha = 1;
     }
 
     // Seamless natural upper transition into the cavern chamber (no doorway portal silhouette).
 
     for (const s of this.stones) {
       const drawY = s.y - cameraY;
-      if (drawY < -70 || drawY > height + 70) continue;
+      if (drawY < -70) continue;
+      if (drawY > height + 70) break;
       const sign = s.side === 'left' ? -1 : 1;
       const x = s.uFrac * cave.width + sign * (s.rx * 0.8 + s.offset);
       c.save(); c.translate(x, drawY); c.rotate(s.angle * sign);
@@ -118,10 +181,11 @@ export class CavernArtwork {
       c.restore();
     }
 
-    for (const f of cave.features) {
-      if(f.kind==='stone_arch')continue;
-      if (f.y - cameraY < -200 || f.y - cameraY > height + 150) continue;
-      c.save(); c.translate(f.x, f.y - cameraY); c.scale(f.side === 'right' ? -1 : 1, 1);
+    for (const f of this.sortedFeatures) {
+      const fy = f.y - cameraY;
+      if (fy < -200) continue;
+      if (fy > height + 150) break;
+      c.save(); c.translate(f.x, fy); c.scale(f.side === 'right' ? -1 : 1, 1);
       // Stone outcrop socket grounding cave wall features directly into the rock wall
       oval(c, -10, 4, 15, 11, cave.style.rock);
       oval(c, -6, 2, 10, 7, cave.style.edge + '88');
@@ -173,9 +237,7 @@ export class CavernArtwork {
         for (let i = 0; i < 3; i++) {
           const fx = 6 + i * 11, fy = 10 - i * 14, r = 9 - i * 1.5;
           stroke(c, '#94a3b8', 2.4, () => { c.moveTo(-4, fy + 10); c.quadraticCurveTo(fx * 0.4, fy + 8, fx, fy); });
-          const glow = c.createRadialGradient(fx, fy - 2, 1, fx, fy - 2, r * 2.2);
-          glow.addColorStop(0, `${color}66`); glow.addColorStop(1, `${color}00`);
-          c.fillStyle = glow; c.beginPath(); c.arc(fx, fy - 2, r * 2.2, 0, TAU); c.fill();
+          drawCachedGlow(c, fx, fy - 2, r * 2.2, color);
           oval(c, fx, fy - 2, r, r * 0.55, i % 2 ? '#22d3ee' : '#c084fc');
         }
       } else if (f.kind === 'atlantis_pillar') {
@@ -210,18 +272,15 @@ export class CavernArtwork {
     }
 
     // Dedicated Glowing Illumination Crystals anchored into cavern rock walls
-    for (const cr of cave.crystals || []) {
+    for (const cr of this.sortedCrystals) {
       const drawY = cr.y - cameraY;
-      if (drawY < -140 || drawY > height + 140) continue;
+      if (drawY < -140) continue;
+      if (drawY > height + 140) break;
       c.save();
       c.translate(cr.x, drawY);
       if (cr.side === 'right') c.scale(-1, 1);
       const pulse = 0.85 + 0.15 * Math.sin(t * 2.1 + cr.phase);
-      const glow = c.createRadialGradient(2, 0, 4, 2, 0, cr.radius * 0.65 * pulse);
-      glow.addColorStop(0, `${cr.color}55`);
-      glow.addColorStop(1, `${cr.color}00`);
-      c.fillStyle = glow;
-      c.beginPath(); c.arc(2, 0, cr.radius * 0.65 * pulse, 0, TAU); c.fill();
+      drawCachedGlow(c, 2, 0, cr.radius * 0.65 * pulse, cr.color);
       // Rock crystal-bed socket jutting from wall
       oval(c, -10, 6, 14, 9, cave.style.rock);
       c.save();

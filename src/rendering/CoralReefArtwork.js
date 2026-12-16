@@ -22,8 +22,17 @@ export class CoralReefArtwork {
     this.pebbles = Array.from({ length: Math.min(90, Math.ceil((reef.bottomY - reef.topY) / 70)) }, () => {
       const t = rng();
       const side = rng() < 0.5 ? 'left' : 'right';
-      return { t, side, rx: 10 + rng() * 26, ry: 6 + rng() * 14, offset: rng() * 32, angle: (rng() - 0.5) * 0.5 };
-    });
+      const y = reef.topY + t * (reef.bottomY - reef.topY);
+      const offset = rng() * 32;
+      const bound = coralReefBounds(reef, y);
+      const xFrac = (side === 'left' ? bound.left - offset * 0.45 : bound.right + offset * 0.45) / Math.max(1, reef.width);
+      return { t, y, side, rx: 10 + rng() * 26, ry: 6 + rng() * 14, offset, xFrac, angle: (rng() - 0.5) * 0.5 };
+    }).sort((a, b) => a.y - b.y);
+    this.sortedCorals = [...(reef.corals || [])].sort((a, b) => a.y - b.y);
+    this._ptsX = new Float32Array(256);
+    this._ptsY = new Float32Array(256);
+    this._wallGrad = null;
+    this._wallWidth = -1;
   }
 
   render(c, cameraY, height, time = 0, quiet = false) {
@@ -99,23 +108,30 @@ export class CoralReefArtwork {
       c.restore();
     }
 
-    // 4. Limestone Coral Terraces along Left & Right Borders
-    const wallGrad = c.createLinearGradient(0, 0, reef.width, 0);
-    wallGrad.addColorStop(0, style.rock || '#1e4e5f');
-    wallGrad.addColorStop(0.5, style.edge || '#388e9c');
-    wallGrad.addColorStop(1, style.rock || '#1e4e5f');
+    // 4. Limestone Coral Terraces along Left & Right Borders (cached gradient & reusable vertex buffers)
+    if (!this._wallGrad || this._wallWidth !== reef.width) {
+      const wallGrad = c.createLinearGradient(0, 0, reef.width, 0);
+      wallGrad.addColorStop(0, style.rock || '#1e4e5f');
+      wallGrad.addColorStop(0.5, style.edge || '#388e9c');
+      wallGrad.addColorStop(1, style.rock || '#1e4e5f');
+      this._wallGrad = wallGrad;
+      this._wallWidth = reef.width;
+    }
+    const wallGrad = this._wallGrad;
 
     for (const side of ['left', 'right']) {
-      const points = [];
-      for (let y = visTopWorld; y <= visBottomWorld + 1; y += 18) {
+      let nPts = 0;
+      for (let y = visTopWorld; y <= visBottomWorld + 1 && nPts < 254; y += 18) {
         const q = Math.min(visBottomWorld, y);
-        points.push({ x: coralReefBounds(reef, q)[side], y: q - cameraY });
+        this._ptsX[nPts] = coralReefBounds(reef, q)[side];
+        this._ptsY[nPts] = q - cameraY;
+        nPts++;
       }
-      points.push({ x: reef.width * (side === 'left' ? 0 : 1), y: visBottom });
       c.fillStyle = wallGrad;
       c.beginPath();
       c.moveTo(side === 'left' ? -1 : reef.width + 1, visTop);
-      for (const pt of points) c.lineTo(pt.x, pt.y);
+      for (let i = 0; i < nPts; i++) c.lineTo(this._ptsX[i], this._ptsY[i]);
+      c.lineTo(reef.width * (side === 'left' ? 0 : 1), visBottom);
       c.lineTo(side === 'left' ? -1 : reef.width + 1, visBottom);
       c.closePath();
       c.fill();
@@ -123,24 +139,20 @@ export class CoralReefArtwork {
       // Sunlit limestone rim highlight
       c.globalAlpha = 0.42;
       strokePath(c, style.sand || '#fde68a', 2.0, () => {
-        let first = true;
-        for (const pt of points.slice(0, -1)) {
-          first ? c.moveTo(pt.x, pt.y) : c.lineTo(pt.x, pt.y);
-          first = false;
-        }
+        if (nPts > 0) c.moveTo(this._ptsX[0], this._ptsY[0]);
+        for (let i = 1; i < nPts; i++) c.lineTo(this._ptsX[i], this._ptsY[i]);
       });
       c.globalAlpha = 1;
     }
 
-    // Layered Reef Terrace Boulders
+    // Layered Reef Terrace Boulders (Y-sorted early cull + precomputed x)
     for (const st of this.pebbles) {
-      const y = reef.topY + st.t * (reef.bottomY - reef.topY);
-      const drawY = y - cameraY;
-      if (drawY < -40 || drawY > height + 40) continue;
-      const b = coralReefBounds(reef, y);
-      const x = st.side === 'left' ? b.left - st.offset * 0.45 : b.right + st.offset * 0.45;
+      const drawY = st.y - cameraY;
+      if (drawY < -40) continue;
+      if (drawY > height + 40) break;
+      const x = st.xFrac * reef.width;
       c.save();
-      c.globalAlpha*=reefBlend(reef,drawY+cameraY);
+      c.globalAlpha*=reefBlend(reef,st.y);
       c.translate(x, drawY);
       c.rotate(st.angle);
       oval(c, 0, 0, st.rx, st.ry, st.side === 'left' ? '#164151' : '#1b4958');
@@ -149,9 +161,10 @@ export class CoralReefArtwork {
 
     drawTerraces(c,reef,cameraY,height,t);
     // 5. Lush Wall-Anchored Corals, Gorgonian Fans & Swaying Anemones
-    for (const cr of reef.corals || []) {
+    for (const cr of this.sortedCorals) {
       const drawY = cr.y - cameraY;
-      if (drawY < -75 || drawY > height + 75) continue;
+      if (drawY < -75) continue;
+      if (drawY > height + 75) break;
       const sway = Math.sin(t * 1.4 + cr.phase) * 3.5;
       c.save();
       c.globalAlpha*=reefBlend(reef,cr.y);

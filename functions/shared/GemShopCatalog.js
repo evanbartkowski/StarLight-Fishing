@@ -5,7 +5,7 @@ import { MONTHLY_GEM_PASS, monthlyGemPassStatus } from './MonthlyGemPass.js';
 // Shared display catalog. Only the server can authorize a checkout or award items.
 export const CATALOG_VERSION = 6;
 export const DAY = 86400000;
-const cosmetic = (id, name, slot, theme, description, colors) => Object.freeze({ id, name, slot, theme, description, colors });
+const cosmetic = (id, name, slot, theme, description, colors, extra = {}) => Object.freeze({ id, name, slot, theme, description, colors, ...extra });
 export const COSMETICS = Object.freeze(Object.fromEntries([
   cosmetic('moonwake', 'Moonwake Marquetry', 'vessel', 'moon', 'Pearl inlay, a silver crescent prow and a quiet procession of orbiting stars.', ['#bcefff', '#8299dc', '#e9d7a7']),
   cosmetic('orrery', 'The Wandering Orrery', 'hook', 'sun', 'A gilded hook suspended inside a turning, miniature celestial instrument.', ['#f8d989', '#e7a664', '#fff0ca']),
@@ -19,6 +19,9 @@ export const COSMETICS = Object.freeze(Object.fromEntries([
   cosmetic('lotus', 'Lotus Tide', 'vessel', 'rose', 'Rose enamel, flowering gold vines and petals that drift above the gunwale.', ['#f4bfd5', '#c892c3', '#f6dfa5']),
   cosmetic('eclipse', 'Eclipse Reliquary', 'hook', 'ember', 'A dark solar ring, warm ember arcs and a finely etched copper hook.', ['#f6bc82', '#bd85cc', '#ffe7c0']),
   cosmetic('coral-court', 'Pearl Masquerade', 'companion', 'rose', 'Sea-glass crew coats, a coral tiara, pink pearls and warm golden light. The tiara also fits your lifelong companion.', ['#ffc5d5', '#7de0d2', '#ffeab5']),
+  cosmetic('derby-sovereign', 'Sovereign of Seven Tides', 'title', 'sun', 'Weekly Derby exclusive title awarded to podium champions.', ['#fef08a', '#31215e', '#fde047'], { derbyOnly: true, rarity: 'mythic', motif: 'crown' }),
+  cosmetic('derby-champion', 'Starlight Derby Champion', 'title', 'aurora', 'Weekly Derby exclusive title honoring top-tier tournament captains.', ['#a7f3d0', '#163858', '#fde68a'], { derbyOnly: true, rarity: 'legendary', motif: 'stars' }),
+  cosmetic('derby-tidebreaker', 'Tidebreaker Victor', 'title', 'moon', 'Weekly Derby exclusive title earned by finishing in the weekly Top 3.', ['#bae6fd', '#1d3257', '#e9d7a7'], { derbyOnly: true, rarity: 'epic', motif: 'wave' }),
 ...COLLECTION_COSMETICS,
 ].map(c => {
   const collection=c.collectionId?COLLECTION_BY_ID[c.collectionId]:Object.values(COLLECTION_BY_ID).find(set=>Object.values(set.pieces).includes(c.id));

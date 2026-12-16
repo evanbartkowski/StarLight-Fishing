@@ -370,6 +370,23 @@
       "labels": {},
       "callableTrigger": {},
       "entryPoint": "paymentAdmin"
+    },
+    "weeklyDerbyAction": {
+      "availableMemoryMb": null,
+      "timeoutSeconds": null,
+      "minInstances": null,
+      "maxInstances": 3,
+      "ingressSettings": null,
+      "concurrency": null,
+      "serviceAccountEmail": null,
+      "vpc": null,
+      "platform": "gcfv2",
+      "region": [
+        "us-central1"
+      ],
+      "labels": {},
+      "callableTrigger": {},
+      "entryPoint": "weeklyDerbyAction"
     }
   },
   "requiredAPIs": [

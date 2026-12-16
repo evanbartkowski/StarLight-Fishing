@@ -182,7 +182,7 @@ export function generateMerchantStock(seaId = 1, save = null, rng = Math.random)
   }
 
   // 4. Ship finish, with coin-only merchant exclusives scaled by level and existing Gem styles.
-  const skinPool = Object.values(BOAT_SKIN_OPTIONS).filter(s => s.id !== 'default');
+  const skinPool = Object.values(BOAT_SKIN_OPTIONS).filter(s => s.id !== 'default' && !s.derbyOnly && !s.caveUnlocked);
   const unownedSkins = skinPool.filter(s => !save?.hasBoatSkin?.(s.id));
   const skinBase = unownedSkins.length ? unownedSkins : skinPool;
   const maxCoinSkin = playerLevel <= 6 ? 28000 : Infinity;
@@ -202,7 +202,7 @@ export function generateMerchantStock(seaId = 1, save = null, rng = Math.random)
   }
 
   // 4.5 Fishing Rod Skin (merchant exclusive cosmetic blank & reel, coin options filtered/scaled by level)
-  const rodPool = Object.values(ROD_SKINS).filter(r => r.id !== 'classic');
+  const rodPool = Object.values(ROD_SKINS).filter(r => r.id !== 'classic' && !r.derbyOnly && !r.caveUnlocked);
   const unownedRods = rodPool.filter(r => !save?.hasRodSkin?.(r.id));
   const rodBase = unownedRods.length ? unownedRods : rodPool;
   const maxRodCoin = playerLevel <= 5 ? 10000 : playerLevel <= 10 ? 22000 : Infinity;

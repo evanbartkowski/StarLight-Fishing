@@ -553,6 +553,7 @@ export const BOAT_SKIN_OPTIONS = {
   twilight_aurora: { id: 'twilight_aurora', label: 'Merchant Twilight Aurora', desc: 'Exclusive Traveling Merchant finish with rippling emerald-violet northern lights.', cost: 0, coinCost: 26000, merchantOnly: true, color: '#5eead4', secondaryColor: '#c084fc', glow: '#2dd4bf', hullTint: '#0f172a', sailTint: '#ccfbf1', effect: 'pearl_prism' },
   gilded_void: { id: 'gilded_void', label: 'Sovereign Chrono Gilding', desc: 'Exclusive Traveling Merchant finish weaving star-gold clockwork filigree across obsidian planks.', cost: 0, coinCost: 42000, merchantOnly: true, color: '#fde047', secondaryColor: '#a855f7', glow: '#facc15', hullTint: '#1e1b4b', sailTint: '#fef9c3', effect: 'celestial_stars' },
   abyssal_geode: { id: 'abyssal_geode', label: 'Abyssal Crystal Enamel', desc: 'Exclusive Cave Mastery finish fused with bioluminescent tourmaline mineral veins.', cost: 0, coinCost: 0, caveUnlocked: true, color: '#2dd4bf', secondaryColor: '#c084fc', glow: '#5eead4', hullTint: '#0b2230', sailTint: '#ccfbf1', effect: 'pearl_prism' },
+  derby_starsteel: { id: 'derby_starsteel', label: 'Astral Sovereign Steel', desc: 'Weekly Derby Exclusive finish forged from starlit platinum, sapphire inlay, and crowned gold filigree.', cost: 0, coinCost: 0, derbyOnly: true, color: '#fde047', secondaryColor: '#bae6fd', glow: '#facc15', hullTint: '#111c3d', sailTint: '#fef9c3', effect: 'celestial_stars' },
 };
 
 export const BOAT_TRINKETS = {
@@ -667,6 +668,19 @@ export const ROD_SKINS = {
     spool: '#c084fc',
     tipColor: '#99f6e4',
     effect: 'prism',
+  },
+  derby_voidgold: {
+    id: 'derby_voidgold',
+    label: 'Sovereign Voidgold Rod',
+    desc: 'Weekly Derby Exclusive celestial rod crowned with spun gold orbits and a radiant star-prism finial.',
+    coinCost: 0,
+    merchantOnly: false,
+    derbyOnly: true,
+    shaft: '#1e1b4b',
+    highlight: '#fde047',
+    spool: '#f59e0b',
+    tipColor: '#fef08a',
+    effect: 'chrono',
   },
 };
 

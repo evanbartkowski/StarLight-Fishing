@@ -731,15 +731,23 @@ export class Fish {
 
       // Special World Event behavioral shifts
       const weatherEvent = environment?.weatherEvent;
+      const calmMix = Number.isFinite(environment?.deadCalmMix) ? environment.deadCalmMix : (weatherEvent === 'dead_calm' ? 1 : 0);
       if (weatherEvent === 'biolume_bloom' && environment?.seaId === 2 && environment?.timeOfDay === 'NIGHT' && this.isLanternFish && !this.isGodTier && !this.isLeviathan && !this.cavernResident) {
         const surfY = (environment?.surfaceY ?? 220) + 120;
         if (this.minY > surfY) this.minY = Math.max(surfY, this.minY - 220);
         if (this.y > (environment?.surfaceY ?? 220) + 900) {
           vy -= 18 * deltaSec;
         }
-      } else if (weatherEvent === 'dead_calm' && !this.isAbyssalPredator && !this.isLegendary) {
-        vx *= 0.65;
-        vy *= 0.65;
+      } else if (calmMix > 0.01 && !this.isAbyssalPredator && !this.isLegendary) {
+        const calmSlow = 1 - calmMix * 0.35;
+        vx *= calmSlow;
+        vy *= calmSlow;
+      }
+
+      if (this._calmRetreating) {
+        const exitDir = this._calmExitDir || this.direction || 1;
+        this.direction = exitDir;
+        vx = exitDir * Math.max(Math.abs(vx), 92 * deltaSec);
       }
 
       // Day / Night / Dawn Transitions (subterranean cavern & sheltered reef residents stay active around the clock)
@@ -873,15 +881,17 @@ export class Fish {
         }
       }
 
-      // Turn around at world boundaries with smooth padding
+      // Turn around at world boundaries with smooth padding (unless smoothly swimming off for Dead Calm)
       const margin = tankBounds ? Math.min(worldWidth / 2, Math.max(50, tankBounds.width * this.scale / 2 + 4)) : 50;
       if (tankBounds) this.x = Math.max(margin, Math.min(worldWidth - margin, this.x));
-      if (this.x <= margin && this.direction < 0) {
-        this.direction = 1;
-        this.erraticVx = Math.abs(this.erraticVx);
-      } else if (this.x >= worldWidth - margin && this.direction > 0) {
-        this.direction = -1;
-        this.erraticVx = -Math.abs(this.erraticVx);
+      if (!this._calmRetreating) {
+        if (this.x <= margin && this.direction < 0) {
+          this.direction = 1;
+          this.erraticVx = Math.abs(this.erraticVx);
+        } else if (this.x >= worldWidth - margin && this.direction > 0) {
+          this.direction = -1;
+          this.erraticVx = -Math.abs(this.erraticVx);
+        }
       }
 
       // Random spontaneous direction turn (except for hover)
@@ -1172,9 +1182,12 @@ export class Fish {
     try {
     ctx.translate(posX, drawY);
 
-    // Apply camouflage opacity if cloaked
+    // Apply camouflage opacity if cloaked, and smooth Dead Calm fade
     if (this.isCamouflaged) {
       ctx.globalAlpha = 0.22;
+    }
+    if (Number.isFinite(this._calmFade) && this._calmFade < 1) {
+      ctx.globalAlpha *= Math.max(0, Math.min(1, this._calmFade));
     }
 
     if (isHooked) {

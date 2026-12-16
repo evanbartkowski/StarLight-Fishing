@@ -1,9 +1,10 @@
 import {getRealmDepthZones} from '../data/RealmDepths.js';
 import {waterLight} from './WaterLight.js';
 import {creatureAppearance,lureIntensity} from './CreatureRadiance.js';
+import {blendColor} from './AtmosphereBlend.js';
 const TAU=Math.PI*2,clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
 const palettes={1:['#9aeee0','#155263','#effde5','#e9c98c'],2:['#98eddf','#163c53','#d3fbf3','#baa5ee'],3:['#b9c9f2','#263756','#e4e2ff','#cab7eb'],4:['#9fddcb','#193e49','#ddf8df','#e1c187'],5:['#cbd1ee','#303b62','#f4edff','#e7d1a5'],6:['#f0a085','#58222b','#ffdfb4','#efb568'],7:['#b6b6ee','#242044','#e6d9ff','#d3bddf']};
-export function opticalState({timer=60,cycleDuration=600,weather='CLEAR',event=null,weatherEvent=null}={}){
+export function opticalState({timer=60,cycleDuration=600,weather='CLEAR',event=null,weatherEvent=null,deadCalmMix=null}={}){
  const phase=((timer/cycleDuration)%1+1)%1;
  const night=clamp(-Math.cos((phase-.37)*TAU)/.8);
  const dawn=Math.exp(-Math.pow((phase-.1)/.08,2)),dusk=Math.exp(-Math.pow((phase-.675)/.09,2));
@@ -19,7 +20,7 @@ export function opticalState({timer=60,cycleDuration=600,weather='CLEAR',event=n
   biolumeBloom:localId==='biolume_bloom'?1:0,
   ashfall:localId==='ashfall'?1:0,
   starfall:localId==='starfall'?1:0,
-  deadCalm:localId==='dead_calm'?1:0,
+  deadCalm:deadCalmMix!==null?clamp(deadCalmMix):(localId==='dead_calm'?1:0),
   heatHaze:localId==='heat_haze'?1:0,
  };
 }
@@ -36,10 +37,10 @@ function contour(c,w,y,t,wave,offset=0){c.beginPath();for(let x=0;x<=w+12;x+=12)
 export class OceanOptics{
  constructor(){this.state=opticalState();this.time=0;this.bursts=[];this.previous=null;this.realm=0;this.storm=0;}
  get dramaticWater(){return this.state.storm>=.75;}
- get enhancedSurface(){return this.dramaticWater||this.state.storm>=.45||this.state.blood>=.5||this.state.aurora>=.5||this.state.fog>=.5||this.state.biolumeBloom>=.5||this.state.ashfall>=.5||this.state.starfall>=.5||this.state.deadCalm>=.5||this.state.heatHaze>=.5;}
+ get enhancedSurface(){return this.dramaticWater||this.state.storm>=.45||this.state.blood>=.5||this.state.aurora>=.5||this.state.fog>=.5||this.state.biolumeBloom>=.5||this.state.ashfall>=.5||this.state.starfall>=.5||this.state.deadCalm>.01||this.state.heatHaze>=.5;}
  update(world,dt,hook,cycle){
   const step=clamp(dt/1000,0,.05),event=cycle.getGlobalEvent?.(),localEvent=cycle.getWeatherEvent?.();this.time+=step;
-  this.state=opticalState({timer:cycle.timer,cycleDuration:cycle.cycleDuration,weather:cycle.weather,event:event?.active?event.id:null,weatherEvent:localEvent?.active?localEvent.id:null});this.storm+=(this.state.storm-this.storm)*Math.min(1,step*1.8);
+  this.state=opticalState({timer:cycle.timer,cycleDuration:cycle.cycleDuration,weather:cycle.weather,event:event?.active?event.id:null,weatherEvent:localEvent?.active?localEvent.id:null,deadCalmMix:(localEvent?.id==='dead_calm'&&cycle?.weatherEvent!=='dead_calm')?1:(Number.isFinite(cycle?.deadCalmMix)?cycle.deadCalmMix:null)});this.storm+=(this.state.storm-this.storm)*Math.min(1,step*1.8);
   for(let i=this.bursts.length-1;i>=0;i--){this.bursts[i].age+=step;if(this.bursts[i].age>1.9)this.bursts.splice(i,1);}
   if(this.realm!==world.currentSeaId){this.realm=world.currentSeaId;this.previous=null;this.bursts.length=0;}
   if(!this.dramaticWater){this.bursts.length=0;this.previous=hook?{y:hook.y}:null;return;}
@@ -54,12 +55,15 @@ export class OceanOptics{
   const y=world.surfaceY-cameraY,w=world.worldWidth,t=globalThis.__starlightSettings?.reducedMotion?0:world.waveTimer,s=this.state,[light,deep,foam,gold]=palettes[world.currentSeaId]||palettes[1],wave=(x,time)=>world.getWaveHeight(x,time),thickness=15+this.storm*8;
   c.save();
   // A dark submerged lip and a translucent, sky-lit upper layer have separate contours.
-  const topTint=s.blood?'#f47286':s.abyssal?'#818cf8':s.aurora?'#6ee7b7':s.biolumeBloom?'#2dd4bf':s.starfall?'#a5b4fc':s.ashfall?'#a87058':s.deadCalm?'#94a3b8':s.heatHaze?'#fde047':s.fog?'#cbd5e1':light;
-  const crestTint=s.blood?'#fecdd3':s.abyssal?'#bae6fd':s.aurora?'#a7f3d0':s.biolumeBloom?'#99f6e4':s.starfall?'#e0e7ff':s.ashfall?'#d6b49d':s.deadCalm?'#cbd5e1':s.heatHaze?'#fef9c3':s.fog?'#f1f5f9':foam;
+  const baseTopTint=s.blood?'#f47286':s.abyssal?'#818cf8':s.aurora?'#6ee7b7':s.biolumeBloom?'#2dd4bf':s.starfall?'#a5b4fc':s.ashfall?'#a87058':s.heatHaze?'#fde047':s.fog?'#cbd5e1':light;
+  const baseCrestTint=s.blood?'#fecdd3':s.abyssal?'#bae6fd':s.aurora?'#a7f3d0':s.biolumeBloom?'#99f6e4':s.starfall?'#e0e7ff':s.ashfall?'#d6b49d':s.heatHaze?'#fef9c3':s.fog?'#f1f5f9':foam;
+  const calm=s.deadCalm||0;
+  const topTint=calm>.005?blendColor(baseTopTint,'#94a3b8',calm):baseTopTint;
+  const crestTint=calm>.005?blendColor(baseCrestTint,'#cbd5e1',calm):baseCrestTint;
   const g=c.createLinearGradient(0,y-6,0,y+thickness+18);g.addColorStop(0,topTint);g.addColorStop(.24,s.night>.6?topTint+'a8':topTint+'d6');g.addColorStop(.58,deep+'d4');g.addColorStop(1,deep+'00');
   contour(c,w,y,t,wave,0);for(let x=w+12;x>=0;x-=12)c.lineTo(x,y+wave(x,t)*.65+thickness);c.closePath();c.fillStyle=g;c.fill();
   contour(c,w,y,t,wave,thickness*.7);c.strokeStyle=deep+'9c';c.lineWidth=3.5;c.stroke();
-  contour(c,w,y,t,wave,-.6);c.strokeStyle=crestTint;c.lineWidth=s.deadCalm?1.2:2.1+this.storm*1.35;c.stroke();
+  contour(c,w,y,t,wave,-.6);c.strokeStyle=crestTint;c.lineWidth=(2.1+this.storm*1.35)*(1-calm)+1.2*calm;c.stroke();
   contour(c,w,y,t,wave,2.8);c.strokeStyle=topTint+'80';c.lineWidth=.95;c.stroke();
   if(s.heatHaze){
    // Double shimmer mirage crest offset slightly above the shimmering water
@@ -78,12 +82,14 @@ export class OceanOptics{
    }
    c.globalAlpha=1;
   }
-  const reflected=s.blood?'#fb7185':s.abyssal?'#a5b4fc':s.aurora?'#5eead4':s.biolumeBloom?'#5eead4':s.starfall?'#c7d2fe':s.ashfall?'#c29072':s.deadCalm?'#cbd5e1':s.heatHaze?'#fef08a':s.warm>.2?gold:light;
-  for(let i=0;i<15;i++){const spread=12+i*4,x=w*.2+Math.sin(t*.5*(s.deadCalm?.1:1)+i*.6)*spread*.35,yy=y+12+i*3.7;c.globalAlpha=(1-i/16)*(.16+s.warm*.17+s.aurora*.14+s.blood*.14+s.abyssal*.15+s.biolumeBloom*.24+s.starfall*.16+s.heatHaze*.18)*(s.deadCalm?.45:1);c.strokeStyle=reflected;c.lineWidth=i%4===0?1.9:.85;c.beginPath();c.moveTo(x-spread,yy);c.quadraticCurveTo(x,yy+Math.sin(t*(s.deadCalm?.1:1)+i)*1.5*(s.deadCalm?.2:1),x+spread,yy);c.stroke();}c.globalAlpha=1;
+  const baseReflected=s.blood?'#fb7185':s.abyssal?'#a5b4fc':s.aurora?'#5eead4':s.biolumeBloom?'#5eead4':s.starfall?'#c7d2fe':s.ashfall?'#c29072':s.heatHaze?'#fef08a':s.warm>.2?gold:light;
+  const reflected=calm>.005?blendColor(baseReflected,'#cbd5e1',calm):baseReflected;
+  const reflSpeed=1-calm*.9,reflAlpha=1-calm*.55,reflAmp=1-calm*.8;
+  for(let i=0;i<15;i++){const spread=12+i*4,x=w*.2+Math.sin(t*.5*reflSpeed+i*.6)*spread*.35,yy=y+12+i*3.7;c.globalAlpha=(1-i/16)*(.16+s.warm*.17+s.aurora*.14+s.blood*.14+s.abyssal*.15+s.biolumeBloom*.24+s.starfall*.16+s.heatHaze*.18)*reflAlpha;c.strokeStyle=reflected;c.lineWidth=i%4===0?1.9:.85;c.beginPath();c.moveTo(x-spread,yy);c.quadraticCurveTo(x,yy+Math.sin(t*reflSpeed+i)*1.5*reflAmp,x+spread,yy);c.stroke();}c.globalAlpha=1;
   const b=world.boat;if(b){
    const hw=b.opticHalfWidth||b.width*(.5+(b.vesselLevel||0)*.045),bx=b.x;
    c.fillStyle='#081a2b';c.globalAlpha=.19+s.night*.1;c.beginPath();c.ellipse(bx,y+12,hw*.98,8+this.storm*2,0,0,TAU);c.fill();c.globalAlpha=1;
-   const wakeStrength=s.deadCalm?.18:(1);
+   const wakeStrength=1-calm*.82;
    for(const side of[-1,1])for(let i=0;i<4;i++){const p=(t*.14*wakeStrength+i/4)%1,xx=bx+side*(hw*.75+p*50),yy=y+5+p*25;c.globalAlpha=(1-p)*(.15+this.storm*.1+(s.biolumeBloom?.18:0))*wakeStrength;c.strokeStyle=s.biolumeBloom?'#5eead4':foam;c.lineWidth=1.1;c.beginPath();c.moveTo(bx+side*hw*.75,y+4);c.quadraticCurveTo(xx,yy+7,xx+side*(24+p*15),yy+2);c.stroke();}
    for(let i=0;i<14;i++){const side=i%2?1:-1,p=(t*.28*wakeStrength+i*.13)%1,xx=bx+side*(hw*(.8+p*.25));c.globalAlpha=(1-p)*.55*wakeStrength;c.fillStyle=s.biolumeBloom?'#99f6e4':foam;c.beginPath();c.ellipse(xx,y+wave(xx,t)*.55+3+p*10,1.2+p*2,.6+p*.5,0,0,TAU);c.fill();}
    c.globalAlpha=1;
@@ -101,7 +107,7 @@ export class OceanOptics{
   c.save();c.beginPath();c.rect(0,top,w,h-top);c.clip();
   c.fillStyle='#030918';c.globalAlpha=(s.night*(.15+d.pressure*.13))*(s.biolumeBloom?.42:1);c.fillRect(0,top,w,h-top);c.globalAlpha=1;
   if(s.biolumeBloom){c.fillStyle='rgba(20, 184, 166, 0.14)';c.fillRect(0,top,w,h-top);}
-  if(s.deadCalm){c.fillStyle='rgba(100, 116, 139, 0.16)';c.fillRect(0,top,w,h-top);}
+  if(s.deadCalm>.01){c.fillStyle=`rgba(100, 116, 139, ${(0.16*s.deadCalm).toFixed(3)})`;c.fillRect(0,top,w,h-top);}
   if(s.ashfall){c.fillStyle='rgba(68, 64, 60, 0.18)';c.fillRect(0,top,w,h-top);}
   const surface=world.surfaceY-cameraY;
   if(surface>-260){const wash=c.createLinearGradient(0,surface,0,surface+260);wash.addColorStop(0,s.blood?'#c9445d66':s.biolumeBloom?'#2dd4bf52':s.ashfall?'#78716c55':s.heatHaze?'#fef08a42':s.warm>.15?gold+'35':light+'18');wash.addColorStop(1,deep+'00');c.fillStyle=wash;c.fillRect(0,top,w,Math.max(0,Math.min(h-top,surface+260-top)));}

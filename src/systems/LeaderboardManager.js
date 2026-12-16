@@ -89,6 +89,9 @@ export class LeaderboardManager {
         const backend=await this.loadBackend();
         if(this.accounts.getCurrentUser()?.toLowerCase()!==key)break;
         id=await backend.publishScore(key,next.score,next.account.cloudUid);
+        if(next.account.cloudUid && next.score.weeklyDerby?.score>0){
+          backend.syncDerbyArchiveEntry?.(next.score)?.catch?.(()=>{});
+        }
         this.published.set(key,{signature:next.signature,id});this.readCache?.clear();
         for(const [cacheKey,version]of this.readVersions)this.readVersions.set(cacheKey,version+1);
       }catch(error){if(!this.pending.has(key))throw error;}

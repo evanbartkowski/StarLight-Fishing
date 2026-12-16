@@ -27,7 +27,7 @@ const COMPANION_BUNDLE_IDS = Object.freeze(
 
 const COSMETIC_BY_SLOT = (slots) => Object.freeze(
   Object.values(COSMETICS)
-    .filter(c => slots.includes(c.slot) && c.collectionId !== 'dawn-navigator' && c.collectionId !== 'tideglass')
+    .filter(c => slots.includes(c.slot) && !c.derbyOnly && c.collectionId !== 'dawn-navigator' && c.collectionId !== 'tideglass')
     .map(c => c.id)
 );
 

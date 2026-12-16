@@ -25,6 +25,9 @@ service cloud.firestore {
     match /gemShopGiftReceipts/{id} { allow read, write: if false; }
     match /gemPassClaimReceipts/{id} { allow read, write: if false; }
     match /emporiumCrateReceipts/{id} { allow read, write: if false; }
+    match /weeklyDerbyArchives/{id}/{document=**} { allow read, write: if false; }
+    match /weeklyDerbyWinners/{id} { allow read, write: if false; }
+    match /weeklyDerbyReceipts/{id} { allow read, write: if false; }
     // All paid-wallet mutations use canonical Admin SDK transactions.
     match /players/{uid} {
       allow get: if request.auth != null && request.auth.uid == uid;
