@@ -11,7 +11,7 @@
 .chart-realm-title[data-region="5"]{--ink:#fff5db}
 .chart-realm-title[data-region="6"]{--ink:#ffa16f}
 .chart-realm-title[data-region="7"]{--ink:#ffbfee}
-.chart-island.chart-locked>g,.chart-island.chart-locked>path{filter:grayscale(1) brightness(.78)}
+.chart-island.chart-locked>g,.chart-island.chart-locked>path{filter:grayscale(1) saturate(0) brightness(.72) contrast(.88)}
 .chart-island[data-chart-realm="3"],.chart-island[data-chart-realm="3"] *{animation:none!important}
 .chart-frame{fill:transparent;stroke:#fff3bd;stroke-width:2;opacity:0;filter:drop-shadow(0 0 1px #673b0f) drop-shadow(0 0 4px #efab32);transition:opacity .18s}
 .chart-island[aria-pressed=true] .chart-frame,.chart-island:focus-visible .chart-frame{opacity:1}

@@ -462,9 +462,22 @@ export class OceanWorld {
     const localWeatherEvent = worldCycle.getWeatherEvent ? worldCycle.getWeatherEvent(this.currentSeaId) : null;
     const tideId=(!currentEvent?.active && localWeatherEvent?.active)?localWeatherEvent.id:null;
     // Neither tide confers event-only rare, mutation or visitor bonuses.
-    const weatherEventId=['godless_water','brass_hour'].includes(tideId)?null:tideId;
-    const specialWeatherActive = Boolean(currentEvent?.active || weatherEventId || worldCycle.getWeather() === 'RAIN' || worldCycle.getWeather() === 'FOG');
-    const mutationWeather = /night|storm/i.test(`${worldCycle.getTimeOfDay()} ${worldCycle.getWeather()}`) || specialWeatherActive;
+    const rawWeatherEventId=['godless_water','brass_hour'].includes(tideId)?null:tideId;
+    const timeOfDay = worldCycle.getTimeOfDay();
+    const weather = worldCycle.getWeather();
+    // Enforce realm & time-of-day event spawn gates directly in the spawning system.
+    const isBiolumeBloom = rawWeatherEventId === 'biolume_bloom' && this.currentSeaId === 2 && timeOfDay === 'NIGHT';
+    const isAshfall = rawWeatherEventId === 'ashfall' && this.currentSeaId === 6;
+    const isStarfall = rawWeatherEventId === 'starfall' && this.currentSeaId === 3;
+    const isDeadCalm = rawWeatherEventId === 'dead_calm';
+    const isHeatHaze = rawWeatherEventId === 'heat_haze' && timeOfDay === 'DAY';
+    const weatherEventId = rawWeatherEventId === 'biolume_bloom' ? (isBiolumeBloom ? 'biolume_bloom' : null)
+      : rawWeatherEventId === 'ashfall' ? (isAshfall ? 'ashfall' : null)
+      : rawWeatherEventId === 'starfall' ? (isStarfall ? 'starfall' : null)
+      : rawWeatherEventId === 'heat_haze' ? (isHeatHaze ? 'heat_haze' : null)
+      : rawWeatherEventId;
+    const specialWeatherActive = Boolean(currentEvent?.active || weatherEventId || weather === 'RAIN' || weather === 'FOG');
+    const mutationWeather = /night|storm/i.test(`${timeOfDay} ${weather}`) || specialWeatherActive;
     const baseAberrationChance = this.currentSeaId === 7 ? (mutationWeather ? .016 : .004) : ((currentEvent?.active || weatherEventId) ? .008 : 0);
     const aberrationChance = riftProgress(saveSystem.data.level) * (Math.max(hasAbyssalAlchemy ? .018 : 0, baseAberrationChance) + (hasChromatic ? .008 : 0));
     const fishOptions = {
@@ -477,13 +490,13 @@ export class OceanWorld {
       celestialChance: Math.max(endgame.celestialChance || 0, hasConfluence ? 0.10 : 0),
       cloudChance: this.currentSeaId === 5 ? CLOUD_CHANCE : 0,
       specialWeather: specialWeatherActive,
-      overrideMinDepth: weatherEventId === 'biolume_bloom' ? 5 : undefined,
+      overrideMinDepth: isBiolumeBloom ? 5 : undefined,
       aberrationMinDepth: hasAbyssalAlchemy ? 15 : undefined,
       aberrationChance,
     };
 
     // Depth-band budgets prevent overlapping species habitats crowding the surface.
-    const environment = { time: worldCycle.getTimeOfDay(), weather: worldCycle.getWeather(), event: currentEvent, weatherEvent: weatherEventId, minZoneTier: this.currentSeaId };
+    const environment = { time: timeOfDay, weather, event: currentEvent, weatherEvent: weatherEventId, minZoneTier: this.currentSeaId };
     const rarityWeight = RARITY_BALANCE.baseWeights;
     const populateBands = (pool, density, weight, spawn, { normalizeRarity = false, effectiveRange = null } = {}) => {
       const limit = Math.min(activeMaxDepth, 3000);
@@ -516,11 +529,6 @@ export class OceanWorld {
     const fishPool = FISH_SPECIES.filter(species => !species.secretEncounter && !species.caveExclusive && belongsToRealm(species, this.currentSeaId)
       && !species.isSpecialDeep && (!species.conditions || isConditionMet(species.conditions, environment)));
     const earlyRealmSpawnMult = this.currentSeaId <= 3 ? 0.8 : 1.0;
-    const isBiolumeBloom = weatherEventId === 'biolume_bloom' && this.currentSeaId === 2;
-    const isAshfall = weatherEventId === 'ashfall' && this.currentSeaId === 6;
-    const isStarfall = weatherEventId === 'starfall' && this.currentSeaId === 3;
-    const isDeadCalm = weatherEventId === 'dead_calm';
-    const isHeatHaze = weatherEventId === 'heat_haze';
     const eventDensityFactor = (depth) => {
       let factor = 1.0;
       // Keep a normal population in reserve so calm can lift mid-dive.
@@ -770,9 +778,6 @@ export class OceanWorld {
     });
 
     // Populate active Mythic & Legendary species based on atmospheric world cycle
-    const timeOfDay = worldCycle.getTimeOfDay();
-    const weather = worldCycle.getWeather();
-
     LEGENDARY_SPECIES.forEach((mythic) => {
       if (!belongsToRealm(mythic, this.currentSeaId)) return;
       if (mythic.minDepth > activeMaxDepth) return;
@@ -1259,6 +1264,7 @@ export class OceanWorld {
     }
 
     const fishEnv = {
+      seaId: this.currentSeaId,
       timeOfDay: worldCycle.getTimeOfDay(),
       weatherEvent: weatherEventId,
       surfaceY: this.surfaceY,

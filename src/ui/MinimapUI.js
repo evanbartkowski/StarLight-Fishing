@@ -97,7 +97,7 @@ export const CHART_EMBLEMS = {
     <path d="M-30 -6L-17 -7L-12 -3L10 -7L16 -12L30 -9L21 -4L19 17L30 22Q6 35 -29 22L-21 16L-20 -2Z" fill="url(#chart-falls)"/>
     <path d="M-18 -4Q-14 -2 -17 17M-14 -3L-11 15M14 -8L13 12M18 -8L16 16M-24 21Q-10 15 0 21T25 20M-14 24H14" fill="none" stroke="#effaff" stroke-width="1.4"/>
     <path d="M-35 7L-26 -10L-23 5L-27 15ZM23 10L28 -6L34 2L28 16Z" fill="#ac8cf0" stroke="#e4d7ff"/>
-    <path class="chart-twinkle" d="M9 -35L11 -27L18 -25L11 -23L9 -16L7 -23L1 -25L7 -27Z" fill="#fff8c9"/>
+    <path d="M9 -35L11 -27L18 -25L11 -23L9 -16L7 -23L1 -25L7 -27Z" fill="#fff8c9"/>
     <path d="M-21 -27L-19 -22L-15 -21L-19 -20L-21 -16L-22 -20L-26 -21L-22 -22Z" fill="#fff"/>`,
   5: () => `
     <circle r="32" fill="url(#chart-heaven)" stroke="#c79d60"/>
@@ -196,19 +196,15 @@ export class MinimapUI {
               const emblem = CHART_EMBLEMS[sea.id];
               if (emblem) {
                 return `<g aria-pressed="${isSelected}" class="chart-island ${unlockedSeas.includes(sea.id)?'':'chart-locked'} chart-emblem ${isSelected ? 'charted-current' : ''}" data-chart-realm="${sea.id}" data-chart-emblem="${sea.id}" tabindex="0" role="button" aria-label="View ${sea.name}">
-                <g transform="translate(${x} ${y})" opacity="${unlockedSeas.includes(sea.id) ? 1 : .62}">${emblem()}</g>
-                <circle cx="${x}" cy="${y}" r="9" fill="#102a39" fill-opacity=".8" stroke="${marker.shore}" stroke-width="1.4"/>
-                <text x="${x}" y="${y+3.5}" text-anchor="middle" fill="#f3e7c6" font-size="10" font-weight="bold">${sea.id}</text>
+                <g transform="translate(${x} ${y})" opacity="${unlockedSeas.includes(sea.id) ? 1 : .54}">${emblem()}</g>
                 <rect class="chart-frame" x="${x-41}" y="${y-41}" width="82" height="82"/>
                 <text x="${x}" y="${y+53}" text-anchor="middle" fill="#513821" font-size="10" font-weight="600">${sea.id===4?'Throne of Atlantis':sea.name.split(',')[0]}</text>
               </g>`;
               }
               return `<g aria-pressed="${isSelected}" class="chart-island ${unlockedSeas.includes(sea.id)?'':'chart-locked'} ${isSelected ? 'charted-current' : ''}" data-chart-realm="${sea.id}" tabindex="0" role="button" aria-label="View ${sea.name}">
-                <path d="${marker.path}" transform="translate(${x} ${y})" fill="${marker.shore}" fill-opacity="${unlockedSeas.includes(sea.id) ? .95 : .5}" stroke="${isSelected ? '#f4e6bd' : '#4c5d67'}" stroke-width="2.5"/>
-                <path class="realm-landmass" transform="translate(${x} ${y}) scale(.84)" d="${marker.path}" fill="${fillCol}" fill-opacity="${unlockedSeas.includes(sea.id) ? 1 : .55}" stroke="${marker.contour}" stroke-width="1.4"/>
+                <path d="${marker.path}" transform="translate(${x} ${y})" fill="${marker.shore}" fill-opacity="${unlockedSeas.includes(sea.id) ? .95 : .46}" stroke="${isSelected ? '#f4e6bd' : '#4c5d67'}" stroke-width="2.5"/>
+                <path class="realm-landmass" transform="translate(${x} ${y}) scale(.84)" d="${marker.path}" fill="${fillCol}" fill-opacity="${unlockedSeas.includes(sea.id) ? 1 : .48}" stroke="${marker.contour}" stroke-width="1.4"/>
                 <path d="${marker.detail}" transform="translate(${x} ${y})" fill="none" stroke="${marker.contour}" stroke-width="1.4" stroke-linecap="round" opacity=".8"/>
-                <circle cx="${x}" cy="${y}" r="9" fill="#102a39" fill-opacity=".75" stroke="${marker.shore}" stroke-width="1.4"/>
-                <text x="${x}" y="${y+3.5}" text-anchor="middle" fill="#f3e7c6" font-size="10" font-weight="bold">${sea.id}</text>
                 <rect class="chart-frame" x="${x-41}" y="${y-41}" width="82" height="82"/>
                 <text x="${x}" y="${y+53}" text-anchor="middle" fill="#513821" font-size="10" font-weight="600">${sea.id===4?'Throne of Atlantis':sea.name.split(',')[0]}</text>
               </g>`;

@@ -224,7 +224,7 @@ test('Gracie becomes eligible at 30 and a previously adopted dolphin remains abo
  }finally{Math.random=original;}
 });
 
-test('a storm conceals an active Alden survey without clearing it or hiding Nell',async()=>{
+ test('a storm conceals an active Alden survey without clearing it or hiding Nell',async()=>{
  const {renderNarrativeSoundings}=await import('../src/world/NarrativeWaters.js');
  const world={currentSeaId:1,surfaceY:220,pixelsPerMeter:15,worldWidth:800};
  const mark={source:'alden-survey',issuedAt:Date.now(),expiresAt:Date.now()+60000,depth:8,realmId:1};
@@ -235,4 +235,27 @@ test('a storm conceals an active Alden survey without clearing it or hiding Nell
  assert.equal(labels.length,1);assert.match(labels[0],/Nell/);
  renderNarrativeSoundings(ctx,world,0,save,false);
  assert.match(labels[1],/Alden/);
+});
+
+test('Treasure Chart removes numbered markers and map twinkle on Astral Shimmerfall, and OceanWorld enforces Biolume Bloom night gate in spawning',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const minimapSrc=await readFile(new URL('../src/ui/MinimapUI.js',import.meta.url),'utf8');
+ assert.ok(!minimapSrc.includes('${sea.id}</text>'),'Treasure Chart SVG map must not render number badges on markers');
+ assert.ok(!minimapSrc.includes('class="chart-twinkle"'),'Astral Shimmerfall map star must not fade in and out');
+ assert.ok(minimapSrc.includes('class="chart-frame"'),'Treasure Chart preserves square selection outline');
+ const {OceanWorld}=await import('../src/world/OceanWorld.js');
+ const {worldCycle}=await import('../src/systems/WorldCycle.js');
+ const origEvent=worldCycle.getWeatherEvent.bind(worldCycle);
+ const origTod=worldCycle.getTimeOfDay.bind(worldCycle);
+ try{
+  worldCycle.getWeatherEvent=()=>({active:true,id:'biolume_bloom',legendaryMultiplier:1.25,crateMultiplier:1.15});
+  worldCycle.getTimeOfDay=()=>'DAY';
+  const save=new SaveSystem();save.data.currentSea=2;save.data.upgrades.lineLength=3;
+  const world=new OceanWorld({width:900,height:700});
+  world.populateWorld(save);
+  const shallowLantern=world.entities.fish.filter(f=>f.isLanternFish&&(f.y-world.surfaceY)/world.pixelsPerMeter<20&&f.species.minDepth>=60);
+  assert.equal(shallowLantern.length,0,'Biolume Bloom spawn boost must stay disabled during DAY even if forced');
+ }finally{
+  worldCycle.getWeatherEvent=origEvent;worldCycle.getTimeOfDay=origTod;
+ }
 });

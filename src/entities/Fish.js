@@ -731,7 +731,7 @@ export class Fish {
 
       // Special World Event behavioral shifts
       const weatherEvent = environment?.weatherEvent;
-      if (weatherEvent === 'biolume_bloom' && this.isLanternFish && !this.isGodTier && !this.isLeviathan && !this.cavernResident) {
+      if (weatherEvent === 'biolume_bloom' && environment?.seaId === 2 && environment?.timeOfDay === 'NIGHT' && this.isLanternFish && !this.isGodTier && !this.isLeviathan && !this.cavernResident) {
         const surfY = (environment?.surfaceY ?? 220) + 120;
         if (this.minY > surfY) this.minY = Math.max(surfY, this.minY - 220);
         if (this.y > (environment?.surfaceY ?? 220) + 900) {

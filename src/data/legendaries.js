@@ -602,7 +602,7 @@ export function checkMythicSpawn(species, timeOfDay, weather, depthMeters, event
     ? 1.9
     : (localEvId === 'ashfall' && species.zone === 6)
       ? 1.55
-      : (localEvId === 'biolume_bloom' && species.zone === 2)
+      : (localEvId === 'biolume_bloom' && species.zone === 2 && timeOfDay === 'NIGHT')
         ? 1.35
         : (localEvId === 'starfall' && species.zone === 3)
           ? 1.35
