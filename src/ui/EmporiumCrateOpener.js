@@ -1,6 +1,7 @@
 // EmporiumCrateOpener.js — Pre-purchase transparent drop-rate modal and animated
 // rarity-scaled Emporium Mystery Crate opening experience.
 import { EMPORIUM_CRATE_BY_ID, EMPORIUM_RARITY_TIERS, getEmporiumCrateOdds } from '../../functions/shared/EmporiumCrates.js';
+import { CRATE_RANKS, CRATE_GEM_PRICES } from '../data/CrateData.js';
 import { COSMETICS } from '../../functions/shared/GemShopCatalog.js';
 import { COLLECTION_BY_ID, SLOT_LABELS } from '../../functions/shared/CelestialCollections.js';
 import { emporiumCrateSvg, crateRewardFallbackArt, gemBadgeSvg } from '../rendering/EmporiumCrateArt.js';
@@ -230,6 +231,65 @@ export function openEmporiumCrateOddsModal(shop, crateId) {
     void runEmporiumCrateOpening(shop, crateId);
   });
 
+  return dialog;
+}
+
+export function openClassicCrateOddsModal() {
+  if (typeof document === 'undefined') return null;
+  document.getElementById('emp-crate-odds-dialog')?.remove();
+  const previous = document.activeElement;
+  const dialog = document.createElement('dialog');
+  dialog.id = 'emp-crate-odds-dialog';
+  dialog.className = 'emp-crate-dialog emp-odds-dialog';
+  dialog.setAttribute('aria-labelledby', 'emp-odds-title');
+
+  dialog.innerHTML = `
+    <button type="button" class="gem-pass-close" data-close aria-label="Close supply crate drop rates">✕</button>
+    <div class="emp-odds-header">
+      <div>
+        <span class="gem-eyebrow">Verified Drop Rates · 100.00% Per Rank</span>
+        <h2 id="emp-odds-title">Deepsea Supply Crates</h2>
+        <p class="emp-odds-sub">Sealed crates stored to your Inventory Crate Vault. Outcomes roll across Super Good, Fair, and Bad tiers based on crate rank.</p>
+      </div>
+    </div>
+
+    <div class="emp-odds-table" role="table" aria-label="Supply crate tier probabilities">
+      <div class="emp-odds-row is-head" role="row">
+        <span role="columnheader">Crate &amp; Cost</span>
+        <span role="columnheader">Outcome Tiers</span>
+        <span role="columnheader" class="is-num">Rates</span>
+      </div>
+      ${CRATE_RANKS.map(crate => {
+        const superPct = Math.round((crate.superGoodChance || 0) * 100);
+        const badPct = Math.round((crate.badChance || 0) * 100);
+        const fairPct = Math.max(0, 100 - superPct - badPct);
+        return `
+          <div class="emp-odds-row" role="row">
+            <span role="cell"><strong>${escape(crate.name)}</strong><br><small>${count(CRATE_GEM_PRICES[crate.rank])} Gems · ${escape(crate.rarity)}</small></span>
+            <span role="cell" class="emp-odds-desc">Super Good / Fair / Bad</span>
+            <span role="cell" class="is-num"><strong>${superPct}%</strong> / ${fairPct}% / ${badPct}%</span>
+          </div>
+        `;
+      }).join('')}
+    </div>
+
+    <div class="emp-odds-footer">
+      <button type="button" class="gem-primary" data-close>Close</button>
+    </div>
+  `;
+
+  document.body.append(dialog);
+  if (typeof dialog.showModal === 'function') dialog.showModal();
+  else dialog.setAttribute('open', '');
+
+  const close = () => {
+    if (typeof dialog.close === 'function' && dialog.open) dialog.close();
+    dialog.remove();
+    previous?.focus?.();
+  };
+  dialog.addEventListener('keydown', e => e.stopPropagation());
+  dialog.addEventListener('cancel', e => { e.preventDefault(); close(); });
+  dialog.querySelectorAll('[data-close]').forEach(btn => { btn.onclick = close; });
   return dialog;
 }
 

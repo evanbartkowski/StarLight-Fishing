@@ -29,7 +29,13 @@ export async function tipAquarium(db, uid, host, requestId, fieldValue, now = Da
     if (state.requests.includes(requestId)) return { duplicate: true, remaining: 3 - state.count, tipCount: aquarium.data()?.tipCount || 0, snapshot: saveData.snapshot, revision: saveData.revision };
     if (!aquarium.exists || !save.exists) throw new Error('not-found');
     if (state.count >= 3) throw new Error('resource-exhausted');
-    const snapshot = JSON.parse(saveData.snapshot);
+    let snapshot;
+    try {
+      snapshot = JSON.parse(saveData.snapshot);
+      if (!snapshot || typeof snapshot !== 'object' || Array.isArray(snapshot)) throw new Error('failed-precondition');
+    } catch {
+      throw new Error('failed-precondition');
+    }
     if (!Number.isSafeInteger(snapshot.coins) || snapshot.coins < 1) throw new Error('failed-precondition');
     snapshot.coins -= 1;
     const tipCount = (aquarium.data()?.tipCount || 0) + 1;

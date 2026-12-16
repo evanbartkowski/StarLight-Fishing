@@ -716,8 +716,10 @@ export class Hook {
 
   render(ctx, cameraY = 0) {
     const now=performance.now()/1000,reduced=globalThis.__starlightSettings?.reducedMotion;
-    this.cosmeticCatches=(this.cosmeticCatches||[]).filter(b=>now-b.at<(reduced?.4:1.35));
-    for(const b of this.cosmeticCatches)drawCosmeticMoment(ctx,b.id,'catch',b.x,b.y-cameraY,48,reduced?.4:(now-b.at)/1.35);
+    if (this.cosmeticCatches?.length) {
+      this.cosmeticCatches = this.cosmeticCatches.filter(b => now - b.at < (reduced ? 0.4 : 1.35));
+      for (const b of this.cosmeticCatches) drawCosmeticMoment(ctx, b.id, 'catch', b.x, b.y - cameraY, 48, reduced ? 0.4 : (now - b.at) / 1.35);
+    }
     const drawY = this.y - cameraY;
     if(this.hasDominion)drawDominionAura(ctx,this.x,drawY,reduced?0:now);
     const deployed = !['SURFACE_IDLE', 'AIMING'].includes(this.state);

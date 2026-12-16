@@ -27,14 +27,28 @@ export function hoveredEntity(entities, x, y) {
  }
 }
 export class FishNameplate{
- constructor(canvas,{container=document.body,id='fish-nameplate'}={}){this.canvas=canvas;this.container=container;this.root=document.createElement('div');this.root.id=id;this.root.className='fish-nameplate';this.root.setAttribute('role','tooltip');this.root.hidden=true;this.root.innerHTML='<span class="fish-nameplate-mark" aria-hidden="true"></span><span><strong></strong><small></small></span>';container.appendChild(this.root);this.root.style.position=container===document.body?'fixed':'absolute';}
+ constructor(canvas,{container=document.body,id='fish-nameplate'}={}){
+  this.canvas=canvas;this.container=container;this.root=document.createElement('div');this.root.id=id;this.root.className='fish-nameplate';this.root.setAttribute('role','tooltip');this.root.hidden=true;this.root.innerHTML='<span class="fish-nameplate-mark" aria-hidden="true"></span><span><strong></strong><small></small></span>';container.appendChild(this.root);this.root.style.position=container===document.body?'fixed':'absolute';
+  this._strong=this.root.querySelector('strong');this._small=this.root.querySelector('small');this._rectDirty=true;this._halfWidth=110;
+  this._invalidate=()=>{this._rectDirty=true;};
+  if(typeof ResizeObserver!=='undefined'&&canvas){this._ro=new ResizeObserver(this._invalidate);this._ro.observe(canvas);}
+  window?.addEventListener?.('resize',this._invalidate,{passive:true});
+ }
+ _measureRects(){
+  if(!this._rectDirty&&this._box)return;
+  this._box=this.canvas.getBoundingClientRect();
+  this._parent=this.container===document.body?{left:0,top:0}:this.container.getBoundingClientRect();
+  this._rectDirty=false;
+ }
  show(entity, { cameraY = 0, width, height, name } = {}) {
   if (!entity || globalThis.__starlightSettings?.showHoverNames === false) {
    this.hide();
    return;
   }
-  const box = this.canvas.getBoundingClientRect();
-  const parent = this.container === document.body ? { left: 0, top: 0 } : this.container.getBoundingClientRect();
+  this._measureRects();
+  const box = this._box;
+  if (!box.width || !box.height) { this._rectDirty = true; return; }
+  const parent = this._parent;
   const sx = box.width / (width || box.width), sy = box.height / (height || box.height);
   const isPlant = Boolean(entity.config?.effect);
   const top = entity.species
@@ -52,18 +66,23 @@ export class FishNameplate{
   }
   const subtitle = rank + (name && name !== entity.name ? ' · ' + entity.name : '');
   const key = label + '|' + subtitle + '|' + color;
+  let keyChanged = false;
   if (this.key !== key) {
    this.key = key;
-   this.root.querySelector('strong').textContent = label;
-   this.root.querySelector('small').textContent = subtitle;
+   keyChanged = true;
+   this._strong.textContent = label;
+   this._small.textContent = subtitle;
    this.root.style.setProperty('--fish-rarity', color);
   }
-  this.root.hidden = false;
-  const half = Math.min((this.root.offsetWidth || 210) / 2 + 8, box.width / 2);
-  this.root.style.left = Math.max(half, Math.min(box.width - half, entity.x * sx)) + box.left - parent.left + 'px';
-  this.root.style.top = Math.max(box.top - parent.top + 55, (entity.y - cameraY + top) * sy + box.top - parent.top - 9) + 'px';
-  this.canvas.setAttribute('aria-describedby', this.root.id);
+  if (this.root.hidden) this.root.hidden = false;
+  if (keyChanged) this._halfWidth = Math.min((this.root.offsetWidth || 210) / 2 + 8, box.width / 2);
+  const half = Math.min(this._halfWidth, box.width / 2);
+  const nextLeft = Math.round(Math.max(half, Math.min(box.width - half, entity.x * sx)) + box.left - parent.left) + 'px';
+  const nextTop = Math.round(Math.max(box.top - parent.top + 55, (entity.y - cameraY + top) * sy + box.top - parent.top - 9)) + 'px';
+  if (this._lastLeft !== nextLeft) { this._lastLeft = nextLeft; this.root.style.left = nextLeft; }
+  if (this._lastTop !== nextTop) { this._lastTop = nextTop; this.root.style.top = nextTop; }
+  if (!this._ariaBound) { this._ariaBound = true; this.canvas.setAttribute('aria-describedby', this.root.id); }
  }
- hide(){this.root.hidden=true;if(this.canvas.getAttribute('aria-describedby')===this.root.id)this.canvas.removeAttribute('aria-describedby');}
- destroy(){this.hide();this.root.remove();}
+ hide(){if(!this.root.hidden)this.root.hidden=true;if(this._ariaBound){this._ariaBound=false;if(this.canvas.getAttribute('aria-describedby')===this.root.id)this.canvas.removeAttribute('aria-describedby');}}
+ destroy(){this.hide();this._ro?.disconnect();window?.removeEventListener?.('resize',this._invalidate);this.root.remove();}
 }

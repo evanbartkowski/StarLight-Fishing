@@ -76,8 +76,15 @@ export function createStripeWebhookHandler({ getDb, getStripe, getWebhookSecret,
         result = await reconcileShopRefund(getDb(), refund, fields, event.id);
         if(result==='unmanaged-refund'&&refund.charge)result=await recordChargeState(getDb(),await stripe.charges.retrieve(typeof refund.charge==='string'?refund.charge:refund.charge.id),event.id+'_charge',fields);
       } else if (['charge.refunded', 'charge.dispute.created', 'charge.dispute.updated', 'charge.dispute.closed'].includes(event.type)) {
-        if(event.type==='charge.refunded')result=await recordChargeState(getDb(),await stripe.charges.retrieve(event.data.object.id),event.id,fields);
-        else {const dispute=await stripe.disputes.retrieve(event.data.object.id),charge=await stripe.charges.retrieve(typeof dispute.charge==='string'?dispute.charge:dispute.charge.id);result=await recordChargeState(getDb(),charge,event.id,fields,dispute);}
+        const objId = event.data?.object?.id || '';
+        if(event.type==='charge.refunded'){
+          if(!/^(ch|py)_[\w]+$/.test(objId)) throw Error('Invalid charge');
+          result=await recordChargeState(getDb(),await stripe.charges.retrieve(objId),event.id,fields);
+        } else {
+          if(!/^(dp|du)_[\w]+$/.test(objId)) throw Error('Invalid dispute');
+          const dispute=await stripe.disputes.retrieve(objId),charge=await stripe.charges.retrieve(typeof dispute.charge==='string'?dispute.charge:dispute.charge.id);
+          result=await recordChargeState(getDb(),charge,event.id,fields,dispute);
+        }
       }
       if (['refund-pending', 'refund-failed', 'unmanaged-refund', 'manual-review'].includes(result)) {
         logger.warn('Stripe payment requires follow-up', { eventId:event.id, objectId:event.data.object.id, eventType:event.type, result });

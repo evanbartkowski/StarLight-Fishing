@@ -33,7 +33,7 @@ export class SanctuaryController {
   this.onVisibility=()=>{if(!document.hidden&&!this.busy)this.act({op:'advance'}).catch(()=>{});};
   window.addEventListener('storage',this.onStorage);document.addEventListener('visibilitychange',this.onVisibility);return this;
  }
- close(){this.flushFeed();this.closed=true;clearTimeout(this.deadline);window.removeEventListener('storage',this.onStorage);document.removeEventListener('visibilitychange',this.onVisibility);this.listeners.clear();}
+ close(){this.flushFeed();this.closed=true;clearTimeout(this.feedTimer);clearTimeout(this.deadline);window.removeEventListener('storage',this.onStorage);document.removeEventListener('visibilitychange',this.onVisibility);this.listeners.clear();}
  schedule(){clearTimeout(this.deadline);if(this.closed||document.hidden)return;const now=this.now();const adults=this.residents.filter(i=>this.state.fish[i.instanceId]?.matured===false).map(i=>{const c=this.state.fish[i.instanceId];return c.bornAt+breedingRules(i).growthHours*HOUR+(c.growthDelay||0)-(c.growthBonus||0);});const next=Math.min(now+600000,...this.state.nests.map(n=>n.hatchesAt),...adults);this.deadline=setTimeout(()=>this.act({op:'advance'}).catch(()=>{}),Math.max(1000,next-now+50));}
  act(input){const job=this.actions.then(()=>this.performAction(input));this.actions=job.catch(()=>{});return job;}
  availableFood(foodId){return Math.max(0,(this.state?.food?.[foodId]||0)-(this.reservedFood[foodId]||0));}

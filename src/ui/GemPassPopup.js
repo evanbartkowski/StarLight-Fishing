@@ -134,7 +134,7 @@ export function openGemPassPopup(shop, { auto = false, purchased = false } = {})
           : ''}
       </div>
 
-      <p class="gem-pass-terms">${escape(MONTHLY_GEM_PASS.terms)}</p>
+      <p class="gem-pass-terms">${escape(MONTHLY_GEM_PASS.terms)} <a href="/terms-of-service" target="_blank" rel="noopener">Terms</a> · <a href="/privacy-policy" target="_blank" rel="noopener">Privacy</a> · <a href="/refunds.html" target="_blank" rel="noopener">Refunds</a></p>
     </div>
   `;
 

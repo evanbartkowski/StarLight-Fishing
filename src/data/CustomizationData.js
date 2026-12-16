@@ -379,15 +379,18 @@ export function drawAquariumDecor(ctx, width, height, options, time) {
         ctx.restore();
       }
 
-      // Pulsating prismatic starlight starburst glint at apex
+      // Pulsating prismatic starlight starburst glint at apex (fast halo without shadowBlur)
       const glintPulse = 0.75 + 0.25 * Math.sin(time * 3.5 + i);
+      ctx.fillStyle = crystalColors.glow;
+      ctx.globalAlpha *= 0.32;
+      ctx.beginPath();
+      ctx.arc(x, floor - 70, 5.2 * glintPulse, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
       ctx.fillStyle = '#ffffff';
-      ctx.shadowColor = crystalColors.glow;
-      ctx.shadowBlur = 8;
       ctx.beginPath();
       ctx.arc(x, floor - 70, 2.5 * glintPulse, 0, Math.PI * 2);
       ctx.fill();
-      ctx.shadowBlur = 0;
       ctx.restore();
     }
   }

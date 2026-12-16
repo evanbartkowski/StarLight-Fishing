@@ -4,6 +4,13 @@ import { applyWeeklyDerbyRewardToSaveAndWallet, rollWeeklyDerbyReward } from './
 
 const WEEK_MS = 7 * 86400000;
 const CHALLENGE_IDS = ['heaviest_catch', 'crown_collector', 'deep_voyager', 'golden_haul'];
+const CHALLENGE_MAX_SCORES = {
+  heaviest_catch: 1_000_000,
+  crown_collector: 100_000,
+  deep_voyager: 50_000,
+  golden_haul: 1_000_000_000_000,
+};
+const settledWeeksCache = new Map();
 
 export function derbyWeekId(now = Date.now()) {
   return Math.floor(now / WEEK_MS);
@@ -24,11 +31,13 @@ export async function recordWeeklyDerbyEntry(db, uid, input = {}, fields, now = 
   if (!uid) throw Object.assign(new Error('unauthenticated'), { code: 'unauthenticated' });
   const currentWeek = derbyWeekId(now);
   const weekId = Number(input.weekId);
-  const score = Math.round(Math.min(1e15, Math.max(0, Number(input.score) || 0)) * 10) / 10;
   const challengeId = challengeForWeek(currentWeek);
-  if (!Number.isSafeInteger(weekId) || weekId !== currentWeek || input.challengeId !== challengeId || score <= 0) {
+  const maxScore = CHALLENGE_MAX_SCORES[challengeId] || 1e12;
+  const rawScore = Number(input.score);
+  if (!Number.isSafeInteger(weekId) || weekId !== currentWeek || input.challengeId !== challengeId || !Number.isFinite(rawScore) || rawScore <= 0) {
     return { recorded: false, weekId: currentWeek };
   }
+  const score = Math.round(Math.min(maxScore, Math.max(0, rawScore)) * 10) / 10;
 
   const profileSnap = await db.doc(`captainProfiles/${uid}`).get();
   const profile = profileSnap.exists ? profileSnap.data() : {};
@@ -42,6 +51,7 @@ export async function recordWeeklyDerbyEntry(db, uid, input = {}, fields, now = 
     if (prev && prev.score > score) return;
     const isSame = prev && prev.score === score;
     if (isSame && (!bestCatchName || prev.bestCatchName === bestCatchName)) return;
+    if (prev && Number.isFinite(prev.updatedAtMs) && now - prev.updatedAtMs < 10000 && score <= (prev.score || 0)) return;
     tx.set(entryRef, {
       uid,
       username,
@@ -50,11 +60,11 @@ export async function recordWeeklyDerbyEntry(db, uid, input = {}, fields, now = 
       score,
       bestCatchName: bestCatchName || prev?.bestCatchName || null,
       createdAt: prev?.createdAt || profile?.createdAt || now,
+      updatedAtMs: now,
       updatedAt: fields.serverTimestamp(),
     }, { merge: true });
   });
 
-  await settleCompletedDerbyWeeks(db, now, fields);
   return { recorded: true, weekId, challengeId, score };
 }
 
@@ -64,36 +74,42 @@ export async function settleCompletedDerbyWeeks(db, now = Date.now(), fields, lo
   for (let offset = 1; offset <= lookback; offset++) {
     const weekId = currentWeek - offset;
     if (weekId < 0) break;
+    const cached = settledWeeksCache.get(weekId);
+    if (cached && cached.finalized && cached.settledByDb === db) {
+      settled.push(cached.data);
+      continue;
+    }
     const winnerRef = db.doc(`weeklyDerbyWinners/${weekId}`);
     const existing = await winnerRef.get();
     if (existing.exists) {
-      settled.push(existing.data());
+      const data = existing.data();
+      settledWeeksCache.set(weekId, { finalized: true, settledByDb: db, data });
+      if (settledWeeksCache.size > 16) settledWeeksCache.delete(settledWeeksCache.keys().next().value);
+      settled.push(data);
       continue;
     }
     const challengeId = challengeForWeek(weekId);
     const candidates = new Map();
 
     // 1. Archive submissions for that week
-    try {
-      const archSnap = await db.collection(`weeklyDerbyArchives/${weekId}/entries`)
-        .orderBy('score', 'desc')
-        .limit(12)
-        .get();
-      for (const doc of archSnap.docs) {
-        const d = doc.data();
-        if (d && Number(d.score) > 0) {
-          candidates.set(doc.id, {
-            uid: doc.id,
-            username: String(d.username || 'Captain').slice(0, 20),
-            score: Number(d.score) || 0,
-            bestCatchName: d.bestCatchName || null,
-            createdAt: Number.isFinite(d.createdAt) ? d.createdAt : now,
-          });
-        }
+    const archSnap = await db.collection(`weeklyDerbyArchives/${weekId}/entries`)
+      .orderBy('score', 'desc')
+      .limit(12)
+      .get();
+    for (const doc of archSnap.docs) {
+      const d = doc.data();
+      if (d && Number(d.score) > 0) {
+        candidates.set(doc.id, {
+          uid: doc.id,
+          username: String(d.username || 'Captain').slice(0, 20),
+          score: Number(d.score) || 0,
+          bestCatchName: d.bestCatchName || null,
+          createdAt: Number.isFinite(d.createdAt) ? d.createdAt : now,
+        });
       }
-    } catch {}
+    }
 
-    // 2. Fallback / merge with /leaderboard rows matching that completed week
+    // 2. Merge /leaderboard rows matching that completed week (for captains without archive entry)
     try {
       const lbSnap = await db.collection('leaderboard')
         .where('weeklyDerby.weekId', '==', weekId)
@@ -104,7 +120,7 @@ export async function settleCompletedDerbyWeeks(db, now = Date.now(), fields, lo
         .get();
       for (const doc of lbSnap.docs) {
         const d = doc.data();
-        const sc = Number(d?.weeklyDerby?.score) || 0;
+        const sc = Math.min(CHALLENGE_MAX_SCORES[challengeId] || 1e12, Number(d?.weeklyDerby?.score) || 0);
         if (sc <= 0) continue;
         const prev = candidates.get(doc.id);
         if (!prev || sc > prev.score) {
@@ -136,6 +152,8 @@ export async function settleCompletedDerbyWeeks(db, now = Date.now(), fields, lo
       await winnerRef.create(record);
     } catch {}
     const latest = (await winnerRef.get()).data() || record;
+    settledWeeksCache.set(weekId, { finalized: true, settledByDb: db, data: latest });
+    if (settledWeeksCache.size > 16) settledWeeksCache.delete(settledWeeksCache.keys().next().value);
     settled.push(latest);
   }
   return settled;

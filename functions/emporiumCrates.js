@@ -14,7 +14,7 @@ export function cryptoRandomFloat() {
 export async function openEmporiumCrate(db, uid, input, fields, randFloat = cryptoRandomFloat) {
   if (!uid) fail('unauthenticated');
   if (!validRequest(input?.requestId) || typeof input?.crateId !== 'string') fail('invalid-argument');
-  const crate = EMPORIUM_CRATE_BY_ID[input.crateId];
+  const crate = Object.hasOwn(EMPORIUM_CRATE_BY_ID, input.crateId) ? EMPORIUM_CRATE_BY_ID[input.crateId] : null;
   if (!crate) fail('invalid-argument');
 
   return db.runTransaction(async tx => {

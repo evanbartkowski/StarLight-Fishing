@@ -20,7 +20,16 @@ export async function purchasePremium(db, uid, input, fieldValue) {
     if (!savedData) throw new Error('failed-precondition');
     if (receipt.exists) return { snapshot: savedData.snapshot, revision: savedData.revision, gems: wallet.data()?.gems || 0 };
     if (savedData.revision !== input.revision) throw new Error('aborted');
-    const state = JSON.parse(savedData.snapshot);
+    let state;
+    try {
+      state = JSON.parse(savedData.snapshot);
+      if (!state || typeof state !== 'object' || Array.isArray(state)) throw new Error('failed-precondition');
+    } catch {
+      throw new Error('failed-precondition');
+    }
+    if (!state.upgrades || typeof state.upgrades !== 'object') state.upgrades = {};
+    if (!state.aquarium || typeof state.aquarium !== 'object') state.aquarium = {};
+    if (!state.traps || typeof state.traps !== 'object') state.traps = {};
     let cost;
     if (input.kind === 'crate') {
       const crate = CRATE_RANKS.find(entry => entry.rank === input.rank);

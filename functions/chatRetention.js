@@ -6,12 +6,17 @@ export function expiredMessageIds(messages, now = Date.now()) {
 }
 
 export async function pruneFleetMessages(db, now = Date.now()) {
-  // Transactions serialize concurrent arrivals. Repeat to drain legacy histories.
+  // Transactions serialize concurrent arrivals. Guard missing/corrupt timestamps so triggers never poison-loop.
   let deleted;
   do {
     deleted = await db.runTransaction(async tx => {
       const snapshot = await tx.get(db.collection('fleetMessages').orderBy('createdAt', 'desc').limit(450));
-      const ids = expiredMessageIds(snapshot.docs.map(doc => ({ id: doc.id, createdAt: doc.data().createdAt.toMillis() })), now);
+      const items = snapshot.docs.map(doc => {
+        const ts = doc.data()?.createdAt;
+        const createdAt = typeof ts?.toMillis === 'function' ? ts.toMillis() : (Number.isFinite(ts) ? ts : 0);
+        return { id: doc.id, createdAt };
+      });
+      const ids = expiredMessageIds(items, now);
       ids.forEach(id => tx.delete(db.doc(`fleetMessages/${id}`)));
       return ids.length;
     });

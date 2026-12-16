@@ -265,11 +265,11 @@ export async function claimDailyShopGift(db, uid, input, fields, now = Date.now(
     const walletRef = db.doc(`players/${uid}`), dailyRef = db.doc(`gemShopDaily/${uid}`), receiptRef = db.doc(`gemShopGiftReceipts/${uid}_${input.requestId}`), saveRef = db.doc(`captainSaves/${uid}`);
     const [paid, saved, receipt, saveSnap] = await Promise.all([tx.get(walletRef), tx.get(dailyRef), tx.get(receiptRef), tx.get(saveRef)]);
     const wallet = paid.data() || {}, daily = saved.data() || {}, status = dailyGiftStatus(daily, now);
-    if (receipt.exists) return { granted: false, duplicate: true, gems: number(wallet.gems), cosmetics: wallet.cosmetics || [], rewards: receipt.data().rewards, dailyGift: status, serverNow: now };
+    const saveRecord = saveSnap?.exists ? saveSnap.data() : null;
+    if (receipt.exists) return { granted: false, duplicate: true, gems: number(wallet.gems), cosmetics: wallet.cosmetics || [], rewards: receipt.data().rewards, dailyGift: status, serverNow: now, ...(saveRecord ? { snapshot: saveRecord.snapshot, revision: saveRecord.revision } : {}) };
     if (!status.available) return { granted: false, gems: number(wallet.gems), cosmetics: wallet.cosmetics || [], rewards: { gems: 0, gold: 0, cosmetics: [], crates: [], buff: null }, dailyGift: status, serverNow: now };
 
     const base = status.rewards;
-    const saveRecord = saveSnap?.exists ? saveSnap.data() : null;
     const state = saveRecord && typeof saveRecord.snapshot === 'string' ? (() => { try { const parsed = JSON.parse(saveRecord.snapshot); return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : null; } catch { return null; } })() : null;
     const surprise = !base.cosmetics.length ? pickDailyGiftSurprise({ level: state?.level || 1, roll }) : null;
     const rewards = {
@@ -293,7 +293,7 @@ export async function claimDailyShopGift(db, uid, input, fields, now = Date.now(
       if (rewards.gold > 0) {
         state.coins = Math.min(Number.MAX_SAFE_INTEGER, number(state.coins) + rewards.gold);
         state.stats ||= {};
-        state.stats.totalGoldEarned = number(state.stats.totalGoldEarned) + rewards.gold;
+        state.stats.totalGoldEarned = Math.min(Number.MAX_SAFE_INTEGER, number(state.stats.totalGoldEarned) + rewards.gold);
       }
       if (rewards.buff) {
         state.buffs ||= {};
@@ -390,9 +390,9 @@ export async function claimShopRewards(db, uid, input, fields) {
     const receiptRef = db.doc(`stripeReceipts/${input.sessionId}`), saveRef = db.doc(`captainSaves/${uid}`), walletRef = db.doc(`players/${uid}`);
     const [receipt, saved, paid] = await Promise.all([tx.get(receiptRef), tx.get(saveRef), tx.get(walletRef)]);
     const r = receipt.data(); if (!r || r.uid !== uid) fail('permission-denied');
-    if (r.refunded || r.refundPending || r.deliveryBlocked) fail('failed-precondition');
+    if (r.refunded || r.refundPending || r.deliveryBlocked || (r.disputeStatus && !['won', 'warning_closed'].includes(r.disputeStatus))) fail('failed-precondition');
     const record = saved.data(); if (!record) fail('failed-precondition');
-    if (r.claimed || !r.rewards) return { ...record, gems: number(paid.data()?.gems), rewards: r.rewards || { gems:r.gems||0,gold:0,cosmetics:[] }, firstPurchaseBonus:!!r.firstPurchaseBonus, isMonthlyPass:!!r.isMonthlyPass };
+    if (r.claimed || !r.rewards) return { snapshot: record.snapshot, revision: record.revision, gems: number(paid.data()?.gems), rewards: r.rewards || { gems:r.gems||0,gold:0,cosmetics:[] }, firstPurchaseBonus:!!r.firstPurchaseBonus, isMonthlyPass:!!r.isMonthlyPass };
     if (record.revision !== input.revision) fail('aborted');
     const state = normalizePremium(parseState(record));
     state.coins = Math.min(Number.MAX_SAFE_INTEGER, number(state.coins) + number(r.rewards.gold));
@@ -421,7 +421,7 @@ export function styleOwnership(state, token, add = false) {
 
 export async function purchaseCompanionBundleWithGems(db, uid, input, fields) {
   if (!uid) fail('unauthenticated');
-  const collection = COLLECTION_BY_ID[input?.collectionId];
+  const collection = typeof input?.collectionId === 'string' && Object.hasOwn(COLLECTION_BY_ID, input.collectionId) ? COLLECTION_BY_ID[input.collectionId] : null;
   if (!collection?.companionCollection || !validRequest(input?.requestId)) fail('invalid-argument');
   return db.runTransaction(async tx => {
     const saveRef = db.doc(`captainSaves/${uid}`), walletRef = db.doc(`players/${uid}`), receiptRef = db.doc(`premiumReceipts/${uid}_${input.requestId}`);
@@ -430,7 +430,7 @@ export async function purchaseCompanionBundleWithGems(db, uid, input, fields) {
     const wallet = paid.data() || {};
     if (receipt.exists) {
       if (receipt.data().collectionId !== collection.id) fail('invalid-argument');
-      return { ...record, gems: number(wallet.gems), cosmetics: wallet.cosmetics || [], rewards: receipt.data().rewards, collectionId: collection.id };
+      return { snapshot: record.snapshot, revision: record.revision, gems: number(wallet.gems), cosmetics: wallet.cosmetics || [], rewards: receipt.data().rewards, collectionId: collection.id };
     }
     if (record.revision !== input.revision) fail('aborted');
     const state = normalizePremium(parseState(record));
@@ -468,11 +468,11 @@ export async function claimDawnNavigatorCollection(db, uid, input, fields) {
     const wallet = paid.data() || {};
     if (receipt.exists) {
       if (receipt.data().collectionId !== FIRST_PURCHASE_SET) fail('invalid-argument');
-      return { ...record, granted: false, duplicate: true, gems: number(wallet.gems), cosmetics: wallet.cosmetics || [], rewards: receipt.data().rewards, collectionId: FIRST_PURCHASE_SET, dawnNavigatorOwned: true, dawnNavigatorClaimed: true };
+      return { snapshot: record.snapshot, revision: record.revision, granted: false, duplicate: true, gems: number(wallet.gems), cosmetics: wallet.cosmetics || [], rewards: receipt.data().rewards, collectionId: FIRST_PURCHASE_SET, dawnNavigatorOwned: true, dawnNavigatorClaimed: true };
     }
     const state = normalizePremium(parseState(record));
     if ((claimSnap.exists && claimSnap.data()?.paid) || hasDawnNavigatorOwned(state, wallet.cosmetics || [], wallet)) {
-      return { ...record, granted: false, duplicate: true, gems: number(wallet.gems), cosmetics: wallet.cosmetics || [], rewards: { gems: 0, gold: 0, cosmetics: [] }, collectionId: FIRST_PURCHASE_SET, dawnNavigatorOwned: true, dawnNavigatorClaimed: true };
+      return { snapshot: record.snapshot, revision: record.revision, granted: false, duplicate: true, gems: number(wallet.gems), cosmetics: wallet.cosmetics || [], rewards: { gems: 0, gold: 0, cosmetics: [] }, collectionId: FIRST_PURCHASE_SET, dawnNavigatorOwned: true, dawnNavigatorClaimed: true };
     }
     if (record.revision !== input.revision) fail('aborted');
     const newItems = DAWN_NAVIGATOR_PIECES.filter(id => !state.ownedPremiumCosmetics.includes(id));
@@ -502,7 +502,7 @@ export async function purchaseStyles(db, uid, input, fields) {
     const [saved, paid, receipt] = await Promise.all([tx.get(saveRef), tx.get(walletRef), tx.get(receiptRef)]);
     const record = saved.data(); if (!record) fail('failed-precondition');
     const wallet = paid.data() || {};
-    if (receipt.exists) { if (receipt.data().signature !== signature) fail('invalid-argument'); return { ...record, gems: number(wallet.gems), cosmetics: wallet.cosmetics || [] }; }
+    if (receipt.exists) { if (receipt.data().signature !== signature) fail('invalid-argument'); return { snapshot: record.snapshot, revision: record.revision, gems: number(wallet.gems), cosmetics: wallet.cosmetics || [] }; }
     if (record.revision !== input.revision) fail('aborted');
     const state = parseState(record), owned = new Set(wallet.cosmetics || []);
     const cost = tokens.reduce((total, token) => total + (owned.has(token) || styleOwnership(state, token) ? 0 : COSMETIC_PRICES[token]), 0);

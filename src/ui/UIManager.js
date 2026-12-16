@@ -2602,6 +2602,7 @@ export class UIManager {
     document.getElementById('btn-keep-all-catches')?.addEventListener('click', () => {
       soundManager.playButtonClick();
       let autoSoldTotal = 0;
+      let autoSoldGems = 0;
       let autoSoldCount = 0;
       hook.caughtItems.forEach((item, itemIdx) => {
         if (item.isSunkenPage || item.isCrate || item._isSold) return;
@@ -2611,14 +2612,22 @@ export class UIManager {
           const added = this.saveSystem.addItemToInventory(item);
           if (added) {
             item.inventoryRef = added;
+          } else if (item.isRelic || (this.saveSystem.isItemSellable && !this.saveSystem.isItemSellable(item))) {
+            // Preserve unique non-sellable relics in collection rather than liquidating them
+            this.saveSystem.collectRelic?.(item);
           } else {
-            // Cannot fit into full tackle box, auto-sell so haul is not permanently lost
-            const baseVal = Number.isFinite(item.value) ? item.value : (item.loot && Number.isFinite(item.loot.coins) ? item.loot.coins : 350);
-            const gold = calcItemSellGold(item, baseVal);
-            this.saveSystem.addCoins(gold);
+            const itemGems = this.saveSystem.getItemGemValue ? this.saveSystem.getItemGemValue(item) : 0;
+            if (itemGems > 0) {
+              this.saveSystem.addGems(itemGems);
+              autoSoldGems += itemGems;
+            } else {
+              const baseVal = Number.isFinite(item.value) ? item.value : (item.loot && Number.isFinite(item.loot.coins) ? item.loot.coins : 350);
+              const gold = calcItemSellGold(item, baseVal);
+              this.saveSystem.addCoins(gold);
+              autoSoldTotal += gold;
+            }
             soldIds.add(instId);
             item._isSold = true;
-            autoSoldTotal += gold;
             autoSoldCount++;
           }
         }
@@ -2626,7 +2635,11 @@ export class UIManager {
       if (autoSoldCount > 0) {
         this.voyageObjective?.action('sell');
         soundManager.playCoin();
-        this.showToast(`⚠️ Tackle box full! Auto-sold ${autoSoldCount} overflow catches for +$${autoSoldTotal.toLocaleString()}!`, { dismissOnFishing: true });
+        const rewardSummary = [
+          autoSoldTotal > 0 ? `+$${autoSoldTotal.toLocaleString()}` : '',
+          autoSoldGems > 0 ? `+${autoSoldGems} Gems` : ''
+        ].filter(Boolean).join(' & ');
+        this.showToast(`⚠️ Tackle box full! Auto-sold ${autoSoldCount} overflow catches for ${rewardSummary}!`, { dismissOnFishing: true });
       }
       // closeModal owns the one continuation and suppresses the generic reset.
       this.closeModal();
@@ -6609,21 +6622,33 @@ export class UIManager {
       this.showToast(e.target.checked ? '🧭 Recommended Next upgrade shown in Starlight Shop.' : '🧭 Recommended Next hidden in Starlight Shop.');
     });
 
-    document.getElementById('music-vol').addEventListener('input', (e) => {
+    const flushVolumeSync = (immediate = false) => {
+      clearTimeout(this._volSyncTimer);
+      const commit = () => {
+        this.saveSystem.save();
+        accountManager.syncCloudSave();
+      };
+      if (immediate) commit();
+      else this._volSyncTimer = setTimeout(commit, 650);
+    };
+
+    const musicSlider = document.getElementById('music-vol');
+    musicSlider.addEventListener('input', (e) => {
       const vol = parseFloat(e.target.value);
       soundManager.setMusicVolume(vol);
       this.saveSystem.data.settings.musicVolume = vol;
-      this.saveSystem.save();
-      accountManager.syncCloudSave();
+      flushVolumeSync(false);
     });
+    musicSlider.addEventListener('change', () => flushVolumeSync(true));
 
-    document.getElementById('sfx-vol').addEventListener('input', (e) => {
+    const sfxSlider = document.getElementById('sfx-vol');
+    sfxSlider.addEventListener('input', (e) => {
       const vol = parseFloat(e.target.value);
       soundManager.setSfxVolume(vol);
       this.saveSystem.data.settings.sfxVolume = vol;
-      this.saveSystem.save();
-      accountManager.syncCloudSave();
+      flushVolumeSync(false);
     });
+    sfxSlider.addEventListener('change', () => flushVolumeSync(true));
 
     document.getElementById('btn-trigger-reset').addEventListener('click', () => {
       this.openConfirmReset();

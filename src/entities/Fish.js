@@ -1783,10 +1783,12 @@ export class Fish {
         ctx.stroke();
       }
 
-      // Glowing mystical Third Eye of Prophecy on forehead
+      // Glowing mystical Third Eye of Prophecy on forehead (fast halo without shadowBlur stall)
+      ctx.fillStyle = 'rgba(250, 204, 21, 0.35)';
+      ctx.beginPath();
+      ctx.arc(6, -8, 5.6, 0, Math.PI * 2);
+      ctx.fill();
       ctx.fillStyle = '#fde047';
-      ctx.shadowColor = '#facc15';
-      ctx.shadowBlur = 8;
       ctx.beginPath();
       ctx.arc(6, -8, 3.2, 0, Math.PI * 2);
       ctx.fill();
@@ -1794,7 +1796,6 @@ export class Fish {
       ctx.beginPath();
       ctx.arc(6, -8, 1.4, 0, Math.PI * 2);
       ctx.fill();
-      ctx.shadowBlur = 0;
 
       // Serene all-knowing main eye
       ctx.fillStyle = '#ffffff';
@@ -2747,10 +2748,16 @@ export class Fish {
           ctx.closePath();
           ctx.fill();
         }
-        // Thermal gill slits
+        // Thermal gill slits (halo pass without shadowBlur)
+        ctx.strokeStyle = 'rgba(234, 88, 12, 0.35)';
+        ctx.lineWidth = 3.2;
+        for (let g = 0; g < 3; g++) {
+          ctx.beginPath();
+          ctx.moveTo(8 + g * 3.5, -4);
+          ctx.lineTo(6 + g * 3.5, 3);
+          ctx.stroke();
+        }
         ctx.strokeStyle = '#f97316';
-        ctx.shadowColor = '#ea580c';
-        ctx.shadowBlur = 5;
         ctx.lineWidth = 1.4;
         for (let g = 0; g < 3; g++) {
           ctx.beginPath();
@@ -2758,12 +2765,15 @@ export class Fish {
           ctx.lineTo(6 + g * 3.5, 3);
           ctx.stroke();
         }
-        ctx.shadowBlur = 0;
       } else if (sh === 'eel' || sh === 'serpent' || name.includes('Serpent') || name.includes('Oarfish') || name.includes('Loach')) {
         // 2. Molten Wyrm & Rift Serpent (Segmented glowing molten magma core beneath basalt ribs)
+        ctx.strokeStyle = 'rgba(245, 158, 11, 0.32)';
+        ctx.lineWidth = 4.6;
+        ctx.beginPath();
+        ctx.moveTo(-22, 0);
+        ctx.lineTo(14, 0);
+        ctx.stroke();
         ctx.strokeStyle = '#ea580c';
-        ctx.shadowColor = '#f59e0b';
-        ctx.shadowBlur = 6;
         ctx.lineWidth = 2.2;
         ctx.beginPath();
         ctx.moveTo(-22, 0);
@@ -2771,7 +2781,6 @@ export class Fish {
         ctx.stroke();
 
         ctx.strokeStyle = '#1c1917';
-        ctx.shadowBlur = 0;
         ctx.lineWidth = 2.0;
         for (let r = -4; r <= 3; r++) {
           const rx = r * 5;
@@ -2782,9 +2791,13 @@ export class Fish {
         }
       } else if (sh === 'swordfish' || sh === 'predator' || name.includes('Pike') || name.includes('Needlefish') || name.includes('Marlin')) {
         // 3. Magma-Tempered Rostrum Blade & Ember Crest
+        ctx.strokeStyle = 'rgba(249, 115, 22, 0.35)';
+        ctx.lineWidth = 4.8;
+        ctx.beginPath();
+        ctx.moveTo(14, -2);
+        ctx.lineTo(34, -2);
+        ctx.stroke();
         ctx.strokeStyle = '#fef08a';
-        ctx.shadowColor = '#f97316';
-        ctx.shadowBlur = 8;
         ctx.lineWidth = 2.0;
         ctx.beginPath();
         ctx.moveTo(14, -2);
@@ -2792,7 +2805,6 @@ export class Fish {
         ctx.stroke();
 
         ctx.fillStyle = '#dc2626';
-        ctx.shadowBlur = 0;
         ctx.beginPath();
         ctx.moveTo(-8, -9);
         ctx.lineTo(4, -15);
@@ -2801,9 +2813,11 @@ export class Fish {
         ctx.fill();
       } else if (sh === 'squid' || sh === 'octopus') {
         // 4. Fire Opal Cephalopod (Prismatic incandescent fire-opal jewel mantle & smoky basalt tips)
+        ctx.fillStyle = 'rgba(250, 204, 21, 0.32)';
+        ctx.beginPath();
+        ctx.arc(2, 0, 7.2, 0, Math.PI * 2);
+        ctx.fill();
         ctx.fillStyle = '#f97316';
-        ctx.shadowColor = '#facc15';
-        ctx.shadowBlur = 8;
         ctx.beginPath();
         ctx.arc(2, 0, 4.5, 0, Math.PI * 2);
         ctx.fill();
@@ -2812,7 +2826,6 @@ export class Fish {
         ctx.beginPath();
         ctx.arc(3, -0.5, 2.2, 0, Math.PI * 2);
         ctx.fill();
-        ctx.shadowBlur = 0;
 
         ctx.fillStyle = '#1c1917';
         for (let tent = -2; tent <= 2; tent++) {
@@ -2820,16 +2833,20 @@ export class Fish {
         }
       } else if (sh === 'ray') {
         // 5. Volcanic Glass Ray & Throne Manta (Obsidian glass wing bevels & liquid gold molten rim)
+        ctx.strokeStyle = 'rgba(245, 158, 11, 0.32)';
+        ctx.lineWidth = 4.0;
+        ctx.beginPath();
+        ctx.moveTo(-8, -14);
+        ctx.quadraticCurveTo(6, -10, 10, 0);
+        ctx.quadraticCurveTo(6, 10, -8, 14);
+        ctx.stroke();
         ctx.strokeStyle = '#facc15';
-        ctx.shadowColor = '#f59e0b';
-        ctx.shadowBlur = 6;
         ctx.lineWidth = 1.6;
         ctx.beginPath();
         ctx.moveTo(-8, -14);
         ctx.quadraticCurveTo(6, -10, 10, 0);
         ctx.quadraticCurveTo(6, 10, -8, 14);
         ctx.stroke();
-        ctx.shadowBlur = 0;
 
         // Spiracle vents
         ctx.fillStyle = '#ea580c';
@@ -2839,13 +2856,14 @@ export class Fish {
         ctx.fill();
       } else if (sh === 'disc' || sh === 'boxfish') {
         // 6. Smoldering Hearth Opah / Scoria Puffer (Porous volcanic basalt crust & smoldering hearth core)
+        ctx.fillStyle = 'rgba(234, 88, 12, 0.22)';
+        ctx.beginPath();
+        ctx.arc(0, 0, 10.2, 0, Math.PI * 2);
+        ctx.fill();
         ctx.fillStyle = 'rgba(234, 88, 12, 0.45)';
-        ctx.shadowColor = '#ea580c';
-        ctx.shadowBlur = 7;
         ctx.beginPath();
         ctx.arc(0, 0, 7.5, 0, Math.PI * 2);
         ctx.fill();
-        ctx.shadowBlur = 0;
 
         // Vesicular basalt pores
         ctx.fillStyle = '#1c1917';
@@ -2857,15 +2875,18 @@ export class Fish {
         }
       } else {
         // 7. Hydrothermal Vent & Floor Dweller (Sulfur deposits, geothermal mineral crests)
+        ctx.fillStyle = 'rgba(202, 138, 4, 0.34)';
+        for (let d = 0; d < 3; d++) {
+          ctx.beginPath();
+          ctx.arc(-6 + d * 6, 5, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
         ctx.fillStyle = '#eab308';
-        ctx.shadowColor = '#ca8a04';
-        ctx.shadowBlur = 5;
         for (let d = 0; d < 3; d++) {
           ctx.beginPath();
           ctx.arc(-6 + d * 6, 5, 1.6, 0, Math.PI * 2);
           ctx.fill();
         }
-        ctx.shadowBlur = 0;
 
         // Geothermal vent chimney fin
         ctx.strokeStyle = '#44403c';

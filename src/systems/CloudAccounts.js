@@ -61,6 +61,18 @@ export async function attachRecoveryEmail(email) {
   await verifyBeforeUpdateEmail(auth.currentUser,email,{url:'https://starlightfishing.com/'});
 }
 
+export async function isVerifiedAdminClaim() {
+  try {
+    const { auth } = getCloudClient();
+    await auth.authStateReady();
+    if (!auth.currentUser || auth.currentUser.isAnonymous) return false;
+    const token = await auth.currentUser.getIdTokenResult();
+    return Boolean(token?.claims?.admin || token?.claims?.paymentAdmin);
+  } catch {
+    return false;
+  }
+}
+
 export async function logoutCloud() {
   if (ITCH_BUILD) return;
   await signOut(getCloudClient().auth);

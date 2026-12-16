@@ -423,13 +423,16 @@ export class SanctuaryScene {
       }
 
       if (this.food.length) {
-        const target = this.food.reduce(
-          (best, f) => (Math.hypot(f.x - a.x, f.y - a.y) < Math.hypot(best.x - a.x, best.y - a.y) ? f : best),
-          this.food[0],
-        );
+        let target = this.food[0];
+        let bestDistSq = (target.x - a.x) ** 2 + (target.y - a.y) ** 2;
+        for (let fi = 1; fi < this.food.length; fi++) {
+          const f = this.food[fi];
+          const dSq = (f.x - a.x) ** 2 + (f.y - a.y) ** 2;
+          if (dSq < bestDistSq) { bestDistSq = dSq; target = f; }
+        }
         const dx = target.x - a.x;
         const dy = target.y - a.y;
-        const d = Math.hypot(dx, dy) || 1;
+        const d = Math.sqrt(bestDistSq) || 1;
         ax += (dx / d) * 38;
         ay += (dy / d) * 30;
         if (d < 16) {
@@ -637,7 +640,9 @@ export class SanctuaryScene {
 
       const placements = this.draft || this.state.placements || [];
       const drawLayer = layer => {
-        for (const p of placements.filter(item => item.layer === layer)) {
+        for (let i = 0; i < placements.length; i++) {
+          const p = placements[i];
+          if (p.layer !== layer) continue;
           const item = SANCTUARY_DECOR[p.catalogId];
           if (!item) continue;
           c.save();

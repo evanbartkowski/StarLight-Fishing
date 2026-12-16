@@ -131,7 +131,7 @@ soundManager.setMusicMode('menu');
 let leaderboardReady=false;
 const syncLeaderboard = () => { if(leaderboardReady&&!document.hidden) return leaderboardManager.sync(save).catch(() => {}); };
 setInterval(syncLeaderboard, 30000);
-setInterval(() => accountManager.syncCloudSave(), 30000);
+setInterval(() => { if (!document.hidden && !accountManager._revisionConflict) accountManager.syncCloudSave(); }, 30000);
 window.addEventListener('online', () => accountManager.syncCloudSave());
 document.addEventListener('visibilitychange', () => { if (document.hidden) accountManager.syncCloudSave(); });
 window.addEventListener('online', syncLeaderboard);
@@ -1885,7 +1885,10 @@ const render = () => {
     if(reef){
       for(const stream of reef.currents)if(Math.abs(oceanHover.x-stream.x)<stream.width*.5&&Math.abs(hoverWorldY-stream.y)<stream.height*.5)
         nearby.push({x:oceanHover.x,y:hoverWorldY,name:'Anemone Updraft',radius:12});
-      for(const coral of reef.corals)if(Math.abs(hoverWorldY-coral.y)<42)nearby.push({...coral,radius:coral.size,name:coral.kind.replaceAll('_',' ').replace(/\b\w/g,l=>l.toUpperCase())});
+      for(const coral of reef.corals)if(Math.abs(hoverWorldY-coral.y)<42){
+        coral._hoverName ||= coral.kind.replaceAll('_',' ').replace(/\b\w/g,l=>l.toUpperCase());
+        nearby.push({x:coral.x,y:coral.y,radius:coral.size,name:coral._hoverName});
+      }
       if(reef.clamSpot)nearby.push({...reef.clamSpot,name:'Giant Pearl Clam',radius:32});
       for(const b of reef.blooms)nearby.push({...b,name:b.spent?'Sun Polyp (pollinated)':'Golden Sun Polyp',radius:23});
       for(const u of reef.urchins)nearby.push({...u,name:'Reef Urchin',radius:19});

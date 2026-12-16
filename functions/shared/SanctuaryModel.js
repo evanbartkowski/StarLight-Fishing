@@ -6,6 +6,10 @@ export const TIP_JAR_INTERVAL_MS = 45000;
 export const TIP_JAR_CAPACITIES = Object.freeze([1000, 1500, 4000, 9000, 18000, 32000, 50000]);
 const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
 const own = (object, key) => Object.hasOwn(object || {}, String(key));
+const safeId = id => {
+  const s = typeof id === 'string' || typeof id === 'number' ? String(id) : '';
+  return /^[\w-]{1,100}$/.test(s) && s !== '__proto__' && s !== 'constructor' && s !== 'prototype' ? s : '';
+};
 export const LEGACY_COMFORT = {substrate:['sand','pebbles','obsidian','pearl'],lighting:['daylight','moonlight','sunset','rose'],bubbles:['off','gentle','normal']};
 function legacyComfort(aq={}) {return Object.fromEntries(Object.entries(LEGACY_COMFORT).map(([key,values])=>[key,values.includes(aq.decor?.[key])?aq.decor[key]:({substrate:'sand',lighting:'daylight',bubbles:'normal'})[key]]));}
 function legacyOwnership(aq,comfort){return [...new Set([...Object.entries(comfort).map(([key,value])=>`${key}:${value}`),'substrate:sand','lighting:daylight','bubbles:normal',...(aq?.ownedStyles||[])])].filter(token=>{const [key,value]=token.split(':');return LEGACY_COMFORT[key]?.includes(value);});}
@@ -132,21 +136,24 @@ export function sanctuaryResidents(snapshot, state) {
 
 function freshCare(item, now) {
   const bornAt = Number.isFinite(item.aquariumBornAt) ? item.aquariumBornAt : null;
-  return { id: String(item.instanceId), speciesId: idOf(item), nickname: cleanName(item.nickname), bornAt,
+  const safeInstanceId = safeId(item.instanceId) || 'fish_item';
+  return { id: safeInstanceId, speciesId: idOf(item), nickname: cleanName(item.nickname), bornAt,
     adultAt: bornAt === null ? now : bornAt + breedingRules(item).growthHours * HOUR, generation: Math.max(0, Math.floor(item.generation || 0)),
-    parents: Array.isArray(item.parents) ? item.parents.slice(0, 2).map(parent => ({ id: String(parent.id || '').slice(0, 100), name: cleanName(parent.name) })) : [],
+    parents: Array.isArray(item.parents) ? item.parents.slice(0, 2).map(parent => ({ id: safeId(parent.id) || String(parent.id || '').slice(0, 100), name: cleanName(parent.name) })) : [],
     mutation: own(SANCTUARY_GENES, item.geneticMutation) ? item.geneticMutation : null,
     hunger: .76, happiness: .74, lastFedAt: 0, lastFood: null, growthBonus: 0, growthDelay: 0, lastBreedAt: 0, matured: bornAt === null };
 }
 
 function synchronizeResidents(snapshot, state, now) {
+  if (!state.fish || typeof state.fish !== 'object' || Array.isArray(state.fish)) state.fish = {};
   for (const item of sanctuaryResidents(snapshot, state)) if (isResidentFish(item)) {
-    const id = String(item.instanceId);
-    if (!state.fish[id]) state.fish[id] = freshCare(item, now);
+    const id = safeId(item.instanceId);
+    if (!id) continue;
+    if (!Object.hasOwn(state.fish, id)) state.fish[id] = freshCare(item, now);
   }
   // Never delete a care record when a fish returns to the tackle box.
-  const owned = new Set([...(snapshot.inventory || []), ...(state.offspring || [])].map(item => String(item.instanceId)));
-  for (const id of Object.keys(state.fish)) if (!owned.has(id)) delete state.fish[id];
+  const owned = new Set([...(snapshot.inventory || []), ...(state.offspring || [])].map(item => safeId(item?.instanceId)).filter(Boolean));
+  for (const id of Object.keys(state.fish)) if (!safeId(id) || !owned.has(id)) delete state.fish[id];
 }
 
 export function createSanctuary(snapshot = {}, now = Date.now()) {
@@ -473,13 +480,14 @@ export function applySanctuaryAction(snapshot, state, input, now, options = {}) 
       if(!targets.length)throw new Error('Choose fish inside this aquarium to feed.');return{food,targets};
     });
     for(const[id,count]of Object.entries(costs))if((state.food[id]||0)<count)throw new Error('Buy more food from the pantry.');
-    const fed=new Set();for(const{food,targets}of prepared){state.food[food.id]--;for(const item of targets){const care=state.fish[String(item.instanceId)] ||= freshCare(item,now),preferred=preferredFood(item,care,now)===food.id?1.2:1;care.hunger=clamp(care.hunger+food.nutrition*preferred,0,1);care.happiness=clamp(care.happiness+food.happiness*preferred,.2,1);care.lastFedAt=now;care.lastFood=food.id;if(food.growthBoost&&!care.matured)care.growthBonus=Math.min(breedingRules(item).growthHours*HOUR*.3,care.growthBonus+breedingRules(item).growthHours*HOUR*food.growthBoost);fed.add(String(item.instanceId));}}
+    const fed=new Set();for(const{food,targets}of prepared){state.food[food.id]--;for(const item of targets){const fid=safeId(item.instanceId);if(!fid)continue;const care=Object.hasOwn(state.fish,fid)?state.fish[fid]:(state.fish[fid]=freshCare(item,now)),preferred=preferredFood(item,care,now)===food.id?1.2:1;care.hunger=clamp(care.hunger+food.nutrition*preferred,0,1);care.happiness=clamp(care.happiness+food.happiness*preferred,.2,1);care.lastFedAt=now;care.lastFood=food.id;if(food.growthBoost&&!care.matured)care.growthBonus=Math.min(breedingRules(item).growthHours*HOUR*.3,care.growthBonus+breedingRules(item).growthHours*HOUR*food.growthBoost);fed.add(fid);}}
     state.lastFeedActionAt=now;return{changed:true,servings:meals.length,fed:[...fed]};
   } else if (op === 'assign') {
-    const item = (snapshot.inventory || []).find(item => String(item.instanceId) === input.instanceId);
+    const targetId = safeId(input.instanceId);
+    const item = targetId ? (snapshot.inventory || []).find(item => String(item.instanceId) === targetId) : null;
     if (!item || item.isCrate || item.isBottle) throw new Error('Choose a fish or artifact from your tackle box.');
     if (sanctuaryResidents(snapshot, state).length + state.nests.length >= sanctuaryTier(state).capacity) throw new Error('Your sanctuary is full, including reserved nursery places.');
-      const anchor = input.position ? validateResidentAnchors({[String(item.instanceId)]:input.position}, {...snapshot, aquarium:{...snapshot.aquarium, slottedItemIds:[...(snapshot.aquarium?.slottedItemIds||[]),item.instanceId]}}, state) : null;
+      const anchor = input.position ? validateResidentAnchors({[targetId]:input.position}, {...snapshot, aquarium:{...snapshot.aquarium, slottedItemIds:[...(snapshot.aquarium?.slottedItemIds||[]),item.instanceId]}}, state) : null;
     snapshot.aquarium ||= {}; snapshot.aquarium.slottedItemIds ||= [];
     if (!snapshot.aquarium.slottedItemIds.includes(item.instanceId)) snapshot.aquarium.slottedItemIds.push(item.instanceId);
     synchronizeResidents(snapshot, state, now);
@@ -491,12 +499,13 @@ export function applySanctuaryAction(snapshot, state, input, now, options = {}) 
       snapshot.inventory.push(state.offspring.splice(bornIndex, 1)[0]);
     } else snapshot.aquarium.slottedItemIds = (snapshot.aquarium.slottedItemIds || []).filter(id => String(id) !== input.instanceId);
   } else if (op === 'rename') {
-    if (!sanctuaryResidents(snapshot, state).some(item => String(item.instanceId) === input.instanceId) || !state.fish[input.instanceId]) throw new Error('Choose a fish living in this aquarium.');
-    state.fish[input.instanceId].nickname = cleanName(input.name);
+    const targetId = safeId(input.instanceId);
+    if (!targetId || !sanctuaryResidents(snapshot, state).some(item => String(item.instanceId) === targetId) || !Object.hasOwn(state.fish, targetId)) throw new Error('Choose a fish living in this aquarium.');
+    state.fish[targetId].nickname = cleanName(input.name);
   } else if (op === 'rehome') {
     const index = state.offspring.findIndex(item => String(item.instanceId) === input.instanceId);
     if (index < 0) throw new Error('Only aquarium-born fish can be rehomed here.');
-    const item = state.offspring[index], care = state.fish[item.instanceId];
+    const item = state.offspring[index], care = Object.hasOwn(state.fish, item.instanceId) ? state.fish[item.instanceId] : null;
     if (growthFraction(item, care, now) < 1) throw new Error('Let this baby reach adulthood before rehoming.');
     snapshot.coins = (snapshot.coins || 0) + Math.max(2, Math.min(250, Math.floor(speciesInfo(item).baseValue * .005)));
     state.offspring.splice(index, 1); delete state.fish[item.instanceId];

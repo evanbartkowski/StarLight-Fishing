@@ -30,6 +30,12 @@ export class ChatManager {
     finally { this.connecting = false; }
   }
 
+  _canRunProgressionCommand() {
+    if (accountManager.isGuest()) return true;
+    if (typeof import.meta !== 'undefined' && import.meta.env?.DEV) return true;
+    return Boolean(accountManager.isVerifiedAdmin?.());
+  }
+
   async sendMessage(text) {
     if (typeof text === 'string') {
       const clean = text.trim().toLowerCase();
@@ -43,6 +49,15 @@ export class ChatManager {
         return { secret: true, command: 'intro', success, message: success
           ? 'Replaying the introduction.'
           : 'The introduction cannot replay right now. Try again after the current scene.' };
+      }
+      const isProgressionCmd = /^\/lvl(25|35|45|55|65)$/.test(clean) || clean === '/cave' || clean === '/lv30' || clean === '/gems1000' || clean === '/gold1';
+      if (isProgressionCmd && !this._canRunProgressionCommand()) {
+        return {
+          secret: true,
+          command: clean.slice(1),
+          success: false,
+          message: 'This command requires verified administrator privileges on signed-in accounts.',
+        };
       }
       if (/^\/lvl(25|35|45|55|65)$/.test(clean)) {
         const level = Number(clean.slice(4));
@@ -112,10 +127,13 @@ export class ChatManager {
   async sendBroadcast(sender, text) {
     if (ITCH_BUILD) return false;
     if (typeof text !== 'string' || !text.trim() || this.sending) return false;
+    const sanitized = text.replace(/[\u0000-\u001F\u007F\u200B-\u200F\u202A-\u202E]/g, '').trim().slice(0, 180);
+    if (!sanitized) return false;
+    const safeSender = String(sender || '[Global]').replace(/[\u0000-\u001F\u007F\u200B-\u200F\u202A-\u202E]/g, '').trim().slice(0, 40) || '[Global]';
     this.sending = true;
     try {
       await this.connect();
-      await (await this.loadBackend()).send(text.trim().slice(0, 180), String(sender || '[Global]').slice(0, 40));
+      await (await this.loadBackend()).send(sanitized, safeSender);
       return true;
     } catch (error) { this.lastError = error.code || error.message; return false; }
     finally { this.sending = false; }

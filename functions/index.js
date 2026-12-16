@@ -23,7 +23,16 @@ import {readCaptainAppearances} from './profileAppearance.js';
 import { recordWeeklyDerbyEntry, getWeeklyDerbyRewardStatus, claimWeeklyDerbyReward } from './weeklyDerby.js';
 
 initializeApp();
-const options = { region: 'us-central1', maxInstances: 3 };
+const ALLOWED_CORS = [
+  'https://starlightfishing.com',
+  'https://www.starlightfishing.com',
+  'https://starlight-fishing.web.app',
+  'https://starlight-fishing.firebaseapp.com',
+];
+const options = { region: 'us-central1', maxInstances: 25, cors: ALLOWED_CORS };
+const shopOptions = { region: 'us-central1', maxInstances: 20, cors: ALLOWED_CORS };
+const lowVolumeOptions = { region: 'us-central1', maxInstances: 5, cors: ALLOWED_CORS };
+const webhookOptions = { region: 'us-central1', maxInstances: 25 };
 const stripeClients = new Map();
 const stripeClient = () => {
   const apiVersion = process.env.STRIPE_MANAGED_PAYMENTS_ENABLED === 'true' ? MANAGED_PAYMENTS_API_VERSION : '2026-11-18.endive';
@@ -129,6 +138,7 @@ export const weeklyDerbyAction = onCall(options, async request => {
     const code = ['unauthenticated', 'invalid-argument', 'failed-precondition', 'permission-denied', 'already-exists'].includes(error.code)
       ? error.code
       : 'internal';
+    if (code === 'internal') logger.error('weeklyDerbyAction internal error', { uid, action, message: error?.message });
     throw new HttpsError(code, error.message || 'Weekly Derby request failed.');
   }
 });
@@ -210,18 +220,19 @@ export const aquariumAction = onCall(options, async request => {
   }
 });
 
-export const trimFleetRadio = onDocumentCreated({ ...options, document: 'fleetMessages/{messageId}', retry: true },
-  () => pruneFleetMessages(getFirestore()));
-export const expireFleetRadio = onSchedule({ ...options, schedule: 'every 1 minutes', timeZone: 'UTC' },
+export const expireFleetRadio = onSchedule({ region: 'us-central1', maxInstances: 1, schedule: 'every 5 minutes', timeZone: 'UTC' },
   () => pruneFleetMessages(getFirestore()));
 
 // Broadcast persisted catch reports once, including when cloud-save events retry.
-export const announceCatch = onDocumentWritten({ ...options, document: 'captainSaves/{uid}', retry: true }, async event => {
+export const announceCatch = onDocumentWritten({ region: 'us-central1', maxInstances: 10, document: 'captainSaves/{uid}', retry: true }, async event => {
   if (!event.data?.after.exists) return;
+  const afterRaw = event.data.after.data()?.snapshot;
+  const beforeRaw = event.data.before.exists ? event.data.before.data()?.snapshot : null;
+  if (typeof afterRaw !== 'string' || afterRaw === beforeRaw) return;
   let after, before;
   try {
-    after = JSON.parse(event.data.after.data().snapshot);
-    before = event.data.before.exists ? JSON.parse(event.data.before.data().snapshot) : {};
+    after = JSON.parse(afterRaw);
+    before = typeof beforeRaw === 'string' ? JSON.parse(beforeRaw) : {};
   } catch { return; }
   if (!after || !Array.isArray(after.inventory)) return;
   const validItem = item => item && typeof item === 'object' && typeof item.instanceId === 'string' && /^[\w-]{1,100}$/.test(item.instanceId) && typeof item.name === 'string' && item.name.trim();
@@ -260,6 +271,6 @@ export const createGemCheckoutSession = onCall({ ...options, secrets: ['STRIPE_S
   } catch (error) { logger.error('Gem checkout creation failed',{uid,reason:error.code||error.type||'validation_or_storage_error'});throw shopError(error); }
 });
 
-export const stripeWebhook = onRequest({ ...options, secrets: ['STRIPE_SECRET_KEY', 'STRIPE_WEBHOOK_SECRET'] }, createStripeWebhookHandler({
+export const stripeWebhook = onRequest({ ...webhookOptions, secrets: ['STRIPE_SECRET_KEY', 'STRIPE_WEBHOOK_SECRET'] }, createStripeWebhookHandler({
   getDb:getFirestore, getStripe:stripeClient, getWebhookSecret:() => process.env.STRIPE_WEBHOOK_SECRET, fields:FieldValue, logger,
 }));

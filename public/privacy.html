@@ -77,14 +77,12 @@
     <h3>Technical, Diagnostic &amp; Anti-Abuse Logs</h3>
     <p>Our hosting, security, and cloud infrastructure automatically process standard technical metadata such as IP address, timestamps, browser user-agent, device viewport capabilities, request paths, rate-limit counters, and error logs needed to keep the Service secure and available.</p>
 
-    <h2 id="usage">3. How We Use Information</h2>
+    <h2 id="usage">3. How We Use Information &amp; Legal Bases</h2>
     <ul>
-      <li>Provide core gameplay, audio, rendering, and offline progressive web functionality.</li>
-      <li>Authenticate captains, protect accounts, and support optional password recovery.</li>
-      <li>Synchronize saves reliably across devices and preserve progression during updates.</li>
-      <li>Calculate server-verified bundle quotes, apply owned-item discounts, fulfill Stripe/Link orders atomically, prevent duplicate reward delivery, and investigate payment issues or refunds.</li>
-      <li>Detect, prevent, and mitigate cheating, unauthorized access, payment fraud, chargeback abuse, and service disruptions.</li>
-      <li>Respond to player support requests and fulfill legal or accounting obligations.</li>
+      <li><strong>Contractual Performance:</strong> Provide core gameplay, captain authentication, cloud save syncing, and atomic Stripe/Link reward fulfillment, daily pass claims, and Mystery Crate delivery.</li>
+      <li><strong>Legitimate Interests:</strong> Protect accounts, operate leaderboards and Fleet Radio, prevent fraud, cheating, duplicate reward exploits, or denial-of-service abuse, and diagnose performance issues.</li>
+      <li><strong>Legal &amp; Accounting Obligations:</strong> Maintain purchase, tax, refund, and dispute logs required by tax authorities, financial compliance, and valid legal requests.</li>
+      <li><strong>Consent:</strong> Process optional recovery email addresses you attach in Settings.</li>
     </ul>
 
     <h2 id="payments">4. Stripe &amp; Link Payment Processing</h2>
@@ -105,22 +103,22 @@
       <li><strong>Legal Compliance:</strong> Disclosure where required by valid legal process, tax/accounting rules, or to defend against fraud, abuse, or security incidents.</li>
     </ul>
 
-    <h2 id="storage">6. Browser Storage, Cookies &amp; Offline Caching</h2>
-    <p>Starlight Fishing uses browser storage (<code>localStorage</code>, <code>sessionStorage</code>, IndexedDB/Firebase Auth persistence, and Service Worker caches) rather than third-party advertising trackers. These store local guest saves, audio/graphics preferences, pending payment recovery references, and offline assets. Clearing browser site data removes local guest progress unless backed up to a signed-in captain account.</p>
+    <h2 id="storage">6. Browser Storage, Anonymous Auth &amp; Offline Caching</h2>
+    <p>Starlight Fishing uses essential browser storage (<code>localStorage</code>, <code>sessionStorage</code>, IndexedDB/Firebase Auth persistence, IndexedDB sanctuary locks, and Service Worker caches) rather than third-party advertising trackers or cross-site tracking cookies. When opening Fleet Radio as a guest, Firebase may establish an anonymous session credential strictly for read-only message delivery. Clearing site data in your browser deletes local guest progress unless synced to a captain account.</p>
 
-    <h2 id="retention">7. Data Retention &amp; Your Privacy Rights</h2>
-    <p>Local guest saves stay on your device until cleared. Signed-in captain saves and public profiles remain active while your account exists so your progress and purchases stay accessible.</p>
-    <p>Subject to applicable law (such as EEA/UK GDPR, US state privacy laws including California CCPA/CPRA, or similar regional statutes), you may request:</p>
+    <h2 id="retention">7. Data Retention &amp; Your Privacy Rights (GDPR / CCPA-CPRA)</h2>
+    <p><strong>Retention Timelines:</strong> Local guest saves remain on your device until cleared. Fleet Radio messages are pruned so only the newest messages within 24 hours (capped at 30 active feed items) remain live. Short-lived anti-abuse rate-limit counters expire automatically, while signed-in captain saves and profiles persist until you request deletion. Payment, tax, and dispute records are retained for applicable statutory financial and chargeback-defense periods.</p>
+    <p><strong>Your Rights:</strong> Subject to applicable law (including EEA/UK GDPR Articles 15–22 and US state laws such as California CCPA/CPRA), we do not sell or share personal information for cross-context behavioral advertising, honor browser-level opt-out signals (such as Global Privacy Control) without discrimination, and never penalize players exercising privacy rights. You may request:</p>
     <ul>
-      <li>Confirmation and access to account or purchase records tied to your captain account.</li>
+      <li>Confirmation, access, and a portable copy of account or purchase records tied to your captain account.</li>
       <li>Correction of inaccurate recovery email or profile information.</li>
-      <li>Deletion of your captain account, cloud save, and public profile.</li>
+      <li>Deletion (erasure) or restriction/objection to processing of your captain account, cloud save, and public profile.</li>
+      <li>Filing a complaint with your local data protection authority (for EEA/UK residents) if concerns remain unresolved.</li>
     </ul>
-    <p>To protect players from unauthorized account deletion, we may require verification of account ownership. Please note that payment transaction logs, invoice/tax summaries, and refund/dispute records may be retained after account deletion where required for accounting, fraud prevention, chargeback defense, or statutory recordkeeping.</p>
-    <p>For payment or Link buyer data held by Stripe/Link, you may also manage preferences via <a href="https://app.link.com" target="_blank" rel="noopener">app.link.com ↗</a> or <a href="https://support.link.com" target="_blank" rel="noopener">Link Support ↗</a>.</p>
+    <p>To protect players from unauthorized account deletion, we may verify account ownership before fulfilling requests. For payment or Link buyer data held by Stripe/Link, you may also manage preferences via <a href="https://app.link.com" target="_blank" rel="noopener">app.link.com ↗</a> or <a href="https://support.link.com" target="_blank" rel="noopener">Link Support ↗</a>.</p>
 
     <h2 id="children">8. Children’s Privacy</h2>
-    <p>Starlight Fishing does not knowingly collect personal contact information from children under 13 (or higher applicable age under local law) without appropriate parental involvement. Paid purchases require an eligible account holder or parent/guardian authorization. If a parent or guardian believes a child has provided personal data improperly, email <a href="mailto:evanbartkowski1@gmail.com">evanbartkowski1@gmail.com</a> so we can promptly review and remove the information.</p>
+    <p>Starlight Fishing does not knowingly collect personal contact information from children under 13 (or higher applicable age under local law) without parental involvement. Because signed-in accounts create persistent identifiers (Firebase UIDs), public usernames, and Fleet Radio participation, paid purchases and community accounts for minors require parent or legal guardian authorization. If a parent or guardian believes a child has shared personal data improperly, email <a href="mailto:evanbartkowski1@gmail.com">evanbartkowski1@gmail.com</a> for prompt review and removal.</p>
 
     <h2 id="security">9. Security &amp; Data Transfers</h2>
     <p>We apply HTTPS/TLS transport encryption, Firestore security rules, authenticated Cloud Functions, server-side purchase and inventory validation, and idempotent transaction receipts. Because Starlight Fishing uses cloud infrastructure operated primarily in the United States, data may be processed in jurisdictions where our service providers maintain facilities. No online system can guarantee absolute security, so protect your password and report suspected compromise immediately.</p>

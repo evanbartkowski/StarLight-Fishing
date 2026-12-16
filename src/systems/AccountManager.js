@@ -100,6 +100,10 @@ export class AccountManager {
     return !this.activeUser;
   }
 
+  isVerifiedAdmin() {
+    return Boolean(this.cloudSession?.isAdmin);
+  }
+
   getSaveKeyForUser(username) {
     if (!username) {
       return GUEST_SAVE_KEY;
@@ -254,7 +258,9 @@ export class AccountManager {
       } else if (!allowLocal) {
         return 'This captain has no cloud save yet. Log in on the original laptop first to upload your progress.';
       }
-      this.cloudSession = { uid: account.cloudUid, username: account.username, revision, snapshot: localStorage.getItem(key) };
+      const isAdmin = typeof cloud.isVerifiedAdminClaim === 'function' ? await cloud.isVerifiedAdminClaim().catch(() => false) : false;
+      this._revisionConflict = false;
+      this.cloudSession = { uid: account.cloudUid, username: account.username, revision, snapshot: localStorage.getItem(key), isAdmin };
       localStorage.setItem(`${key}_cloud_revision`, String(revision));
       this.cloudStatus = 'Cloud connected';
       this.cloudStateChanged();
@@ -268,8 +274,14 @@ export class AccountManager {
 
   async syncCloudSave() {
     const session = this.cloudSession;
-    if (session?.syncPromise) { await session.syncPromise; return this.syncCloudSave(); }
-    if (!session || session.username !== this.activeUser || session.busy) return;
+    if (session?.syncPromise) {
+      session._queuedResync = true;
+      await session.syncPromise;
+      if (!session._queuedResync || session.username !== this.activeUser || this._revisionConflict) return;
+      session._queuedResync = false;
+      return this.syncCloudSave();
+    }
+    if (!session || session.username !== this.activeUser || session.busy || this._revisionConflict) return;
     const snapshot = localStorage.getItem(this.getActiveSaveKey());
     if (!snapshot || snapshot === session.snapshot) return;
     session.busy = true;
@@ -279,9 +291,14 @@ export class AccountManager {
       localStorage.setItem(`${this.getSaveKeyForUser(session.username)}_cloud_revision`, String(session.revision));
       this.cloudStatus = 'Saved to cloud';
     } catch (error) {
-      this.cloudStatus = error.message?.includes('Newer progress') ? error.message : 'Cloud sync failed - saved locally';
-    } finally { session.busy = false; this.cloudStateChanged(); } })();
-    try { await session.syncPromise; } finally { session.syncPromise = null; }
+      if (error.message?.includes('Newer progress')) {
+        this._revisionConflict = true;
+        this.cloudStatus = error.message;
+      } else {
+        this.cloudStatus = 'Cloud sync failed - saved locally';
+      }
+    } finally { session.busy = false; session.syncPromise = null; this.cloudStateChanged(); } })();
+    await session.syncPromise;
   }
 
   needsCloudSync() {

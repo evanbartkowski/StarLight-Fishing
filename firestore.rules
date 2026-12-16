@@ -45,6 +45,7 @@ service cloud.firestore {
     match /fleetMessages/{id} {
       allow list: if request.auth != null && request.query.limit != null && request.query.limit <= 50;
       allow create: if request.auth != null
+        && !id.matches('^companion_.*')
         && request.resource.data.keys().hasOnly(['senderId', 'sender', 'text', 'kind', 'createdAt'])
         && request.resource.data.senderId == request.auth.uid
         && request.resource.data.sender == get(/databases/$(database)/documents/captainProfiles/$(request.auth.uid)).data.username

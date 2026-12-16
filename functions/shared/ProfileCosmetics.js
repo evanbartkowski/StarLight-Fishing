@@ -21,11 +21,12 @@ export const PROFILE_COSMETICS=Object.freeze(Object.fromEntries([
  item('derby-halls-of-starlight','Halls of the Starlight Derby','background','mythic','stars',['#fde68a','#172044','#fbbf24'],'Top 3 Weekly Derby exclusive sanctuary scene',()=>false,{derbyOnly:true}),
 ].map(c=>[c.id,c])));
 export const PROFILE_RARITIES=Object.freeze({common:0,rare:1,epic:2,legendary:3,mythic:4});
-export function reconcileProfileCosmetics(d,{legacy=false}={}){
- const owned=new Set((Array.isArray(d.profileCosmetics)?d.profileCosmetics:[]).filter(id=>Object.hasOwn(PROFILE_COSMETICS,id)));
+export function reconcileProfileCosmetics(d,{legacy=false,verifiedCosmetics=null}={}){
+ const owned=new Set((Array.isArray(d.profileCosmetics)?d.profileCosmetics:[]).filter(id=>Object.hasOwn(PROFILE_COSMETICS,id)&&(!PROFILE_COSMETICS[id].derbyOnly||!verifiedCosmetics||verifiedCosmetics.has(`profile:${id}`)||verifiedCosmetics.has(id))));
+ if(verifiedCosmetics){for(const tok of verifiedCosmetics)if(typeof tok==='string'&&tok.startsWith('profile:')){const pid=tok.slice(8);if(Object.hasOwn(PROFILE_COSMETICS,pid))owned.add(pid);}}
  // Keep the border an existing captain was wearing; do not give away the other old choices.
- if(legacy&&Object.hasOwn(PROFILE_COSMETICS,d.profileCustomization?.border))owned.add(d.profileCustomization.border);
- for(const c of Object.values(PROFILE_COSMETICS))if(c.earned(d))owned.add(c.id);
+ if(legacy&&Object.hasOwn(PROFILE_COSMETICS,d.profileCustomization?.border)&&!PROFILE_COSMETICS[d.profileCustomization.border].derbyOnly)owned.add(d.profileCustomization.border);
+ for(const c of Object.values(PROFILE_COSMETICS))if(!c.derbyOnly&&c.earned(d))owned.add(c.id);
  d.profileCosmetics=[...owned];
  const previous=d.profileCustomization||{},border=previous.border;
  d.profileCustomization={border:['matching','none'].includes(border)||owned.has(border)&&PROFILE_COSMETICS[border]?.slot==='border'?border:'matching',background:owned.has(previous.background)&&PROFILE_COSMETICS[previous.background]?.slot==='background'?previous.background:null};

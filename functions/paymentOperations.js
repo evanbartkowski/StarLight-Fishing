@@ -82,18 +82,35 @@ export async function listPaymentHistory(db,uid,{cursor=null,admin=false}={}){
 export async function recordChargeState(db,charge,eventId,fields,dispute=null){
  const pi=typeof charge.payment_intent==='string'?charge.payment_intent:charge.payment_intent?.id;
  const matching=pi?await db.collection('stripeReceipts').where('paymentIntentId','==',pi).limit(5).get():{docs:[]};
+ const revokeAccess = Boolean(charge.refunded || dispute?.status === 'lost');
  return db.runTransaction(async tx=>{
   const event=await readStripeEvent(tx,db,eventId,dispute?.id||charge.id),receipts=await Promise.all(matching.docs.map(doc=>tx.get(doc.ref)));
-  const refundedUids=charge.refunded?[...new Set(receipts.map(s=>s.data()?.uid).filter(Boolean))]:[];
-  const wallets=refundedUids.length?await Promise.all(refundedUids.map(u=>tx.get(db.doc(`players/${u}`)))):[];
-  const walletMap=new Map(refundedUids.map((u,idx)=>[u,wallets[idx]?.data()||null]));
+  const affectedUids=revokeAccess?[...new Set(receipts.map(s=>s.data()?.uid).filter(Boolean))]:[];
+  const wallets=affectedUids.length?await Promise.all(affectedUids.map(u=>tx.get(db.doc(`players/${u}`)))):[];
+  const walletMap=new Map(affectedUids.map((u,idx)=>[u,wallets[idx]?.data()||null]));
   for(let i=0;i<receipts.length;i++){
    const receipt=receipts[i].data();if(!receipt)continue;
    const update={receiptUrl:safeReceiptUrl(charge.receipt_url)||receipt.receiptUrl||null,refundTotal:Math.max(receipt.refundTotal||0,charge.amount_refunded||0),chargeId:charge.id,paymentReviewedAt:fields.serverTimestamp()};
    if(dispute){const terminal=['won','lost','warning_closed'];Object.assign(update,{disputeId:dispute.id,disputeStatus:terminal.includes(receipt.disputeStatus)&&!terminal.includes(dispute.status)?receipt.disputeStatus:dispute.status});}
    if(charge.refunded){update.refunded=true;update.deliveryBlocked=true;update.refundPending=false;}
+   else if(dispute?.status==='lost'){update.deliveryBlocked=true;}
    tx.update(matching.docs[i].ref,update);
-   if(charge.refunded&&receipt.uid){const w=walletMap.get(receipt.uid);if(w?.pendingBundles?.includes(matching.docs[i].id)){const nextPending=w.pendingBundles.filter(x=>x!==matching.docs[i].id);w.pendingBundles=nextPending;tx.update(db.doc(`players/${receipt.uid}`),{pendingBundles:nextPending,updatedAt:fields.serverTimestamp()});}}
+   if(revokeAccess&&receipt.uid){
+    const w=walletMap.get(receipt.uid);
+    const walletPatch={};
+    if(w?.pendingBundles?.includes(matching.docs[i].id)){
+     walletPatch.pendingBundles=w.pendingBundles.filter(x=>x!==matching.docs[i].id);
+     w.pendingBundles=walletPatch.pendingBundles;
+    }
+    if(receipt.isMonthlyPass&&w?.gemPass&&Number(w.gemPass.expiresDay||0)>0){
+     walletPatch.gemPass={...w.gemPass,expiresDay:0,revokedAt:fields.serverTimestamp()};
+     w.gemPass=walletPatch.gemPass;
+    }
+    if(Object.keys(walletPatch).length){
+     walletPatch.updatedAt=fields.serverTimestamp();
+     tx.update(db.doc(`players/${receipt.uid}`),walletPatch);
+    }
+   }
   }
   const result=matching.docs.length?'payment-reviewed':'manual-review';markStripeEvent(tx,event,result,fields);return result;
  });

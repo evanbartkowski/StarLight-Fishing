@@ -319,8 +319,9 @@ export function applyWeeklyDerbyRewardToSaveAndWallet(state, wallet = {}, reward
     nextCosmetics.add(`premium:${cid}`);
   }
   for (const pid of reward.profileCosmetics || []) {
-    if (Object.hasOwn(PROFILE_COSMETICS, pid) && !state.profileCosmetics.includes(pid)) {
-      state.profileCosmetics.push(pid);
+    if (Object.hasOwn(PROFILE_COSMETICS, pid)) {
+      if (!state.profileCosmetics.includes(pid)) state.profileCosmetics.push(pid);
+      nextCosmetics.add(`profile:${pid}`);
     }
   }
   for (const skinId of reward.boatSkins || []) {
@@ -343,6 +344,7 @@ export function applyWeeklyDerbyRewardToSaveAndWallet(state, wallet = {}, reward
     const qty = Math.max(1, Math.min(5, Math.floor(crate.count || 1)));
     for (let i = 0; i < qty; i++) {
       state.inventory.push({
+        instanceId: `derby_crate_${reward.weekId || Date.now()}_${i}`,
         id: rankCfg.id,
         name: rankCfg.name,
         type: 'trinket',

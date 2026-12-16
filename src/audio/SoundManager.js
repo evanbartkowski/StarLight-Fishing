@@ -159,8 +159,11 @@ export class SoundManager {
     if (!this.initialized) {
       this.init();
     }
-    if (this.audioCtx && this.audioCtx.state === 'suspended') {
-      this.audioCtx.resume();
+    if (this.audioCtx && (this.audioCtx.state === 'suspended' || this.audioCtx.state === 'interrupted')) {
+      try {
+        const res = this.audioCtx.resume();
+        if (res && typeof res.catch === 'function') res.catch(() => {});
+      } catch (_) {}
     }
   }
 
@@ -598,9 +601,10 @@ export class SoundManager {
     if (this.isEndgameActive) return;
     const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
     if (this._fadeInterval) {
-      if (this._fadeIntervalStartedAt && now - this._fadeIntervalStartedAt > 12000 && !this._musicFade) {
+      if (this._fadeIntervalStartedAt && now - this._fadeIntervalStartedAt > (this._musicFade ? 15000 : 12000)) {
         clearInterval(this._fadeInterval);
         this._fadeInterval = null;
+        this._musicFade = null;
       } else {
         return;
       }
@@ -911,6 +915,7 @@ export class SoundManager {
 
       osc.connect(gain);
       gain.connect(ctx.destination);
+      osc.onended = () => { try { osc.disconnect(); gain.disconnect(); } catch (_) {} };
 
       osc.start(now + idx * 0.16);
       osc.stop(now + idx * 0.16 + 1.25);
@@ -954,6 +959,7 @@ export class SoundManager {
 
     osc.connect(gain);
     gain.connect(ctx.destination);
+    osc.onended = () => { try { osc.disconnect(); gain.disconnect(); } catch (_) {} };
 
     osc.start(now);
     osc.stop(now + 0.35);
@@ -977,6 +983,7 @@ export class SoundManager {
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
     osc.connect(gain);
     gain.connect(ctx.destination);
+    osc.onended = () => { try { osc.disconnect(); gain.disconnect(); } catch (_) {} };
     osc.start(now);
     osc.stop(now + 0.08);
 
@@ -1003,6 +1010,7 @@ export class SoundManager {
 
     osc.connect(gain);
     gain.connect(ctx.destination);
+    osc.onended = () => { try { osc.disconnect(); gain.disconnect(); } catch (_) {} };
 
     osc.start(now);
     osc.stop(now + 0.28);
@@ -1015,15 +1023,18 @@ export class SoundManager {
     const ctx = this.audioCtx;
     const now = ctx.currentTime;
 
-    const bufferSize = ctx.sampleRate * 0.2;
-    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < bufferSize; i++) {
-      data[i] = Math.random() * 2 - 1;
+    if (!this._splashBuffer || this._splashBuffer.sampleRate !== ctx.sampleRate) {
+      const bufferSize = Math.floor(ctx.sampleRate * 0.2);
+      const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        data[i] = Math.random() * 2 - 1;
+      }
+      this._splashBuffer = buffer;
     }
 
     const noise = ctx.createBufferSource();
-    noise.buffer = buffer;
+    noise.buffer = this._splashBuffer;
 
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
@@ -1037,8 +1048,10 @@ export class SoundManager {
     noise.connect(filter);
     filter.connect(gain);
     gain.connect(ctx.destination);
+    noise.onended = () => { try { noise.disconnect(); filter.disconnect(); gain.disconnect(); } catch (_) {} };
 
     noise.start(now);
+    noise.stop(now + 0.22);
   }
 
   playCatch(rarity = 'common') {
@@ -1176,6 +1189,7 @@ export class SoundManager {
 
     osc.connect(gain);
     gain.connect(ctx.destination);
+    osc.onended = () => { try { osc.disconnect(); gain.disconnect(); } catch (_) {} };
 
     osc.start(now);
     osc.stop(now + 0.06);
@@ -1200,6 +1214,7 @@ export class SoundManager {
 
       osc.connect(gain);
       gain.connect(ctx.destination);
+      osc.onended = () => { try { osc.disconnect(); gain.disconnect(); } catch (_) {} };
 
       osc.start(now + idx * 0.06);
       osc.stop(now + idx * 0.06 + 0.3);
@@ -1527,8 +1542,14 @@ export class SoundManager {
   }
 
   stopRadioStation() {
-    this.radioTrack?.pause();
-    this.radioTrack = null;
+    if (this.radioTrack) {
+      try {
+        this.radioTrack.pause();
+        this.radioTrack.src = '';
+        this.radioTrack.load?.();
+      } catch (_) {}
+      this.radioTrack = null;
+    }
     this.activeStation = null;
     if (this.radioTimers) {
       this.radioTimers.forEach(id => clearInterval(id));

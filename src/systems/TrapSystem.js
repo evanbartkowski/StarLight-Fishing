@@ -184,64 +184,74 @@ export class TrapSystem {
     let skeletonPieces = 0;
     let gemsEarned = 0;
     let cratesAdded = 0;
-
-    items.forEach((item) => {
-      const ref = TRAP_LOOT_TABLE.find(l => l.id === item.id);
-      const val = ref ? ref.value : ((item.value && item.value >= 90) ? item.value : (item.value || 45) * 2);
-      const scaledVal = Math.round(val * realmMultiplier);
-
-      if (item.type === 'gem') {
-        const g = Math.max(1, item.gems || ref?.gems || 1);
-        if (typeof this.saveSystem.addGems === 'function') {
-          this.saveSystem.addGems(g);
-        } else {
-          this.saveSystem.data.gems = (this.saveSystem.data.gems || 0) + g;
-        }
-        gemsEarned += g;
-        totalXp += item.xp || 0;
-        return;
-      }
-
-      if (item.type === 'crate') {
-        const rank = item.crateRank || ref?.crateRank || 1;
-        const crateDef = CRATE_RANKS.find(c => c.rank === rank) || CRATE_RANKS[0];
-        const added = typeof this.saveSystem.addItemToInventory === 'function'
-          ? this.saveSystem.addItemToInventory({ ...crateDef, isCrate: true, category: 'crate', crateRank: rank, value: 0 })
-          : null;
-        if (added) {
-          cratesAdded += 1;
-        } else {
-          totalGold += scaledVal;
-        }
-        totalXp += item.xp || 0;
-        return;
-      }
-
-      totalGold += scaledVal;
-      totalXp += item.xp;
-
-      if (item.type === 'skeleton' && item.target) {
-        if (!this.saveSystem.data.skeletons) {
-          this.saveSystem.data.skeletons = { megalodonJaw: 0, dunkleosteus: 0, plesiosaur: 0 };
-        }
-        if (this.saveSystem.data.skeletons[item.target] < 4) {
-          this.saveSystem.awardSkeletonPiece(item.target);
-          skeletonPieces++;
-        }
-      }
-    });
-
     const harvestedList = [...items];
 
-    // Clear holding net
-    this.saveSystem.data.traps.items = [];
-    this.cycleTimer = 0;
-    this.lastTickTime = Date.now();
-    this.saveSystem.addCoins(totalGold);
-    this.saveSystem.addXp(totalXp);
-    this.saveSystem.data.stats.totalTrapsHarvested = (this.saveSystem.data.stats.totalTrapsHarvested || 0) + harvestedList.length;
-    this.saveSystem.checkAchievements?.();
-    this.saveSystem.save();
+    const applyHarvest = () => {
+      harvestedList.forEach((item) => {
+        const ref = TRAP_LOOT_TABLE.find(l => l.id === item.id);
+        const val = ref ? ref.value : ((item.value && item.value >= 90) ? item.value : (item.value || 45) * 2);
+        const scaledVal = Math.round(val * realmMultiplier);
+
+        if (item.type === 'gem') {
+          const g = Math.max(1, item.gems || ref?.gems || 1);
+          gemsEarned += g;
+          totalXp += item.xp || 0;
+          return;
+        }
+
+        if (item.type === 'crate') {
+          const rank = item.crateRank || ref?.crateRank || 1;
+          const crateDef = CRATE_RANKS.find(c => c.rank === rank) || CRATE_RANKS[0];
+          const added = typeof this.saveSystem.addItemToInventory === 'function'
+            ? this.saveSystem.addItemToInventory({ ...crateDef, isCrate: true, category: 'crate', crateRank: rank, value: 0 })
+            : null;
+          if (added) {
+            cratesAdded += 1;
+          } else {
+            totalGold += scaledVal;
+          }
+          totalXp += item.xp || 0;
+          return;
+        }
+
+        totalGold += scaledVal;
+        totalXp += item.xp;
+
+        if (item.type === 'skeleton' && item.target) {
+          if (!this.saveSystem.data.skeletons) {
+            this.saveSystem.data.skeletons = { megalodonJaw: 0, dunkleosteus: 0, plesiosaur: 0 };
+          }
+          if (this.saveSystem.data.skeletons[item.target] < 4) {
+            this.saveSystem.awardSkeletonPiece(item.target);
+            skeletonPieces++;
+          }
+        }
+      });
+
+      if (gemsEarned > 0) {
+        if (typeof this.saveSystem.addGems === 'function') {
+          this.saveSystem.addGems(gemsEarned);
+        } else {
+          this.saveSystem.data.gems = (this.saveSystem.data.gems || 0) + gemsEarned;
+        }
+      }
+
+      // Clear holding net atomically alongside payouts
+      this.saveSystem.data.traps.items = [];
+      this.cycleTimer = 0;
+      this.lastTickTime = Date.now();
+      this.saveSystem.addCoins(totalGold);
+      this.saveSystem.addXp(totalXp);
+      this.saveSystem.data.stats.totalTrapsHarvested = (this.saveSystem.data.stats.totalTrapsHarvested || 0) + harvestedList.length;
+      this.saveSystem.checkAchievements?.();
+      this.saveSystem.save();
+    };
+
+    if (typeof this.saveSystem.mutateAtomically === 'function') {
+      this.saveSystem.mutateAtomically(applyHarvest);
+    } else {
+      applyHarvest();
+    }
 
     return {
       count: harvestedList.length,
