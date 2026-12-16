@@ -65,7 +65,7 @@ import { CORAL_REEF_CREATURES } from '../../functions/shared/CoralReefModel.js';
 import { getMerchantShipTheme, purchaseMerchantOffer } from '../systems/TravelingMerchant.js';
 import { ShipsCat, PerchingPelican, BackgroundDolphin, BoatShark } from '../entities/BoatCompanions.js';
 import { getCurrentDerby, getLocalDerbyStandings } from '../systems/WeeklyDerby.js';
-import { DERBY_PLACEMENT_TIERS, DERBY_BADGES, derbyBadgeSvg } from '../../functions/shared/WeeklyDerbyRewards.js';
+import { DERBY_PLACEMENT_TIERS, DERBY_BADGES, derbyBadgeSvg, getWeeklyDerbyPodiumPreview } from '../../functions/shared/WeeklyDerbyRewards.js';
 import { UPGRADE_DEFINITIONS } from '../data/UpgradesData.js';
 import { ACHIEVEMENTS } from '../data/AchievementsData.js';
 import { FISH_SPECIES, TIME_EVENT_SPECIES, DEPTH_ZONES, RARITY_CONFIG, getSpeciesIcon } from '../data/FishData.js';
@@ -4532,20 +4532,29 @@ export class UIManager {
           </div>
           <div id="derby-claim-slot" class="derby-claim-slot" aria-live="polite"></div>
           <details class="derby-prizes-details" open>
-            <summary>${simpleIcon('gem')} Top 3 Weekly Podium Rewards &amp; Exclusive Drops</summary>
+            <summary>${simpleIcon('gem')} This Week's Top 3 Podium Rewards · Week #${derby.weekId} (1–2 Random Prizes)</summary>
             <div class="derby-podium-grid">
               ${[1, 2, 3].map(r => {
                 const tier = DERBY_PLACEMENT_TIERS[r];
+                const preview = getWeeklyDerbyPodiumPreview({ weekId: derby.weekId, challengeId: derby.id, rank: r });
+                const previewItems = Array.isArray(preview.items) ? preview.items.slice(0, 2) : [];
                 return `
                   <article class="derby-podium-card derby-tier-${r}" style="--tier-ink:${tier.color}">
                     <div class="derby-podium-head">
                       <span class="derby-podium-crest">${derbyBadgeSvg(tier.badgeId)}</span>
                       <div>
                         <strong>${tier.label}</strong>
-                        <small>${tier.gemRange[0]}–${tier.gemRange[1]} Gems</small>
+                        <small>${previewItems.length === 1 ? '1 Weekly Reward' : '2 Weekly Rewards'}</small>
                       </div>
                     </div>
-                    <p>${tier.summary}</p>
+                    <ul class="derby-podium-items">
+                      ${previewItems.map(item => `
+                        <li class="derby-podium-item" data-rarity="${item.rarity || 'rare'}">
+                          <strong>${esc(item.label)}</strong>
+                          <span>${esc(item.detail || '')}</span>
+                        </li>
+                      `).join('')}
+                    </ul>
                   </article>
                 `;
               }).join('')}
@@ -4885,9 +4894,7 @@ export class UIManager {
       }
     }
     if (!slot.isConnected || !status) return;
-    const esc = v => String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
     const claims = Array.isArray(status.pendingClaims) ? status.pendingClaims : [];
-    const latestSettled = Array.isArray(status.settledWeeks) ? status.settledWeeks.find(w => w.winners?.length) : null;
 
     let html = '';
     for (const claim of claims) {
@@ -4902,14 +4909,6 @@ export class UIManager {
             </div>
           </div>
           <button type="button" class="btn btn-primary btn-claim-derby-reward" data-claim-derby-week="${claim.weekId}">Claim ${tier.label} Reward</button>
-        </div>
-      `;
-    }
-    if (latestSettled?.winners?.length) {
-      html += `
-        <div class="derby-recent-winners">
-          <span>Previous Derby Podium (#${latestSettled.weekId}):</span>
-          ${latestSettled.winners.map(w => `<span><b>#${w.rank}</b> ${esc(w.username)} (${Number(w.score || 0).toLocaleString()})</span>`).join('')}
         </div>
       `;
     }

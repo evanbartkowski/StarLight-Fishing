@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   DERBY_BADGES,
   DERBY_PLACEMENT_TIERS,
+  getWeeklyDerbyPodiumPreview,
   rollWeeklyDerbyReward,
   applyWeeklyDerbyRewardToSaveAndWallet,
 } from '../shared/WeeklyDerbyRewards.js';
@@ -258,4 +259,19 @@ test('applyWeeklyDerbyRewardToSaveAndWallet grants exclusive skins, gems, titles
   assert.ok(walletUpdates.cosmetics.includes('boatSkin:derby_starsteel'));
   assert.ok(walletUpdates.cosmetics.includes('rodSkin:derby_voidgold'));
   assert.ok(Object.hasOwn(DERBY_BADGES, 'derby_gold_crest'));
+});
+
+test('getWeeklyDerbyPodiumPreview deterministically draws 1-2 progressively scaled weekly rewards', () => {
+  const r1 = getWeeklyDerbyPodiumPreview({ weekId: 42, challengeId: 'deep_haul', rank: 1 });
+  const r2 = getWeeklyDerbyPodiumPreview({ weekId: 42, challengeId: 'deep_haul', rank: 2 });
+  const r3 = getWeeklyDerbyPodiumPreview({ weekId: 42, challengeId: 'deep_haul', rank: 3 });
+  assert.deepEqual(r1, getWeeklyDerbyPodiumPreview({ weekId: 42, challengeId: 'deep_haul', rank: 1 }));
+  assert.ok(r1.items.length === 2);
+  assert.ok(r2.items.length >= 1 && r2.items.length <= 2);
+  assert.ok(r3.items.length >= 1 && r3.items.length <= 2);
+  assert.ok(r1.gems > r2.gems && r2.gems > r3.gems);
+  assert.notEqual(
+    JSON.stringify(r1.items),
+    JSON.stringify(getWeeklyDerbyPodiumPreview({ weekId: 43, challengeId: 'apex_hunters', rank: 1 }).items),
+  );
 });

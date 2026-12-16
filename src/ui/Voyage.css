@@ -96,6 +96,13 @@
 .derby-podium-head strong{display:block;color:var(--tier-ink);font-size:.9rem}
 .derby-podium-head small{display:block;color:#a5f3fc;font-weight:700;font-size:.78rem}
 .derby-podium-card p{margin:0;color:#cbd5e1;font-size:.76rem;line-height:1.42}
+.derby-podium-items{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.derby-podium-item{padding:6px 8px;border-radius:7px;background:#091322b8;border:1px solid #93c5fd2e}
+.derby-podium-item[data-rarity="mythic"]{border-color:#e879f988;background:#27123899}
+.derby-podium-item[data-rarity="legendary"]{border-color:#facc1577;background:#26200d99}
+.derby-podium-item[data-rarity="epic"]{border-color:#a855f766}
+.derby-podium-item strong{display:block;color:#f8fafc;font-size:.79rem;line-height:1.25}
+.derby-podium-item span{display:block;color:#94a3b8;font-size:.71rem;line-height:1.25;margin-top:2px}
 .derby-claim-slot:empty{display:none}
 .derby-claim-banner{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;padding:12px 14px;border-radius:10px;background:radial-gradient(ellipse at top left,#facc152b,transparent 65%),linear-gradient(135deg,#251d47,#122238);border:1px solid #facc1588;box-shadow:0 8px 24px #02081466}
 .derby-claim-banner strong{color:#fef08a;display:block;font-size:.95rem}

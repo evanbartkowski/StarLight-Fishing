@@ -61,27 +61,27 @@ export const DERBY_PLACEMENT_TIERS = Object.freeze({
     gemRange: [150, 220],
     badgeId: 'derby_gold_crest',
     jackpotChance: 0.04,
-    summary: '150–220 Gems plus 1 Champion Prize: Gold Crest, Exclusive Title, Rare/Exclusive Skin, Living Background, Emporium Piece or Full Bundle, or Sealed Crates (chance at Astral Crown Jackpot).',
+    summary: '2 Champion rewards rolled for the week.',
   }),
   2: Object.freeze({
     rank: 2,
     label: '2nd Place',
     medal: 'Silver Podium',
     color: '#e2e8f0',
-    gemRange: [85, 130],
+    gemRange: [65, 95],
     badgeId: 'derby_silver_crest',
-    jackpotChance: 0.018,
-    summary: '85–130 Gems plus 1 Featured Prize: Silver Crest, Exclusive Title, Rare Skin, Living Scene/Border, Emporium Item, Companion Skin, or Mystery Crate.',
+    jackpotChance: 0.012,
+    summary: '1–2 Silver Podium rewards (smaller than 1st).',
   }),
   3: Object.freeze({
     rank: 3,
     label: '3rd Place',
     medal: 'Bronze Podium',
     color: '#fdba74',
-    gemRange: [45, 75],
+    gemRange: [25, 45],
     badgeId: 'derby_bronze_crest',
-    jackpotChance: 0.008,
-    summary: '45–75 Gems (plus up to 1 Podium Prize): Bronze Crest, Tidebreaker Title, Rare Skin, Border, Emporium Piece, Companion Skin, or Mystery Crate.',
+    jackpotChance: 0.004,
+    summary: '1–2 Bronze Podium rewards (smaller than 2nd).',
   }),
 });
 
@@ -101,6 +101,26 @@ const EMPORIUM_BUNDLES = Object.freeze(
 
 const pick = (arr, randFloat) => arr.length ? arr[Math.min(arr.length - 1, Math.floor(randFloat() * arr.length))] : null;
 const intRange = ([min, max], randFloat) => min + Math.floor(randFloat() * (max - min + 1));
+
+/**
+ * Deterministic seeded PRNG per week, challenge, and podium rank so weekly podium
+ * previews and claims draw the same 1-2 randomized weekly rewards.
+ */
+export function weeklyDerbyPrng(weekId = 0, challengeId = 'derby', rank = 1) {
+  const input = `${Number(weekId) || 0}:${String(challengeId || 'derby')}:${Number(rank) || 1}`;
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < input.length; i++) {
+    h ^= input.charCodeAt(i);
+    h = Math.imul(h, 16777619) >>> 0;
+  }
+  let state = (h || 0x9e3779b9) >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
 
 function pickUnowned(pool, isOwned, randFloat) {
   const unowned = pool.filter(id => !isOwned(id));
@@ -147,12 +167,12 @@ export function rollWeeklyDerbyReward({ rank, weekId, challengeId = 'derby', own
   let bundleId = null;
 
   const titleForRank = safeRank === 1 ? 'derby-sovereign' : safeRank === 2 ? 'derby-champion' : 'derby-tidebreaker';
-  const crateRank = safeRank === 1 ? 5 : safeRank === 2 ? (randFloat() < 0.55 ? 5 : 4) : (randFloat() < 0.45 ? 4 : 3);
+  const crateRank = safeRank === 1 ? 5 : safeRank === 2 ? (randFloat() < 0.5 ? 4 : 3) : (randFloat() < 0.45 ? 3 : 2);
   const crateCount = safeRank === 1 ? 2 : 1;
 
   if (isJackpot) {
     // Ultra-rare unpurchasable jackpot grants boosted Gems + 1 unowned exclusive Mythic Derby trophy (2 items total)
-    bonusGems += safeRank === 1 ? 140 : safeRank === 2 ? 90 : 50;
+    bonusGems += safeRank === 1 ? 140 : safeRank === 2 ? 75 : 35;
     const exclusiveCandidates = [];
     if (!ownedBadges.has('derby_mythic_emblem')) exclusiveCandidates.push({ kind: 'badge', id: 'derby_mythic_emblem' });
     if (!ownedBoats.has('derby_starsteel')) exclusiveCandidates.push({ kind: 'boatSkin', id: 'derby_starsteel' });
@@ -170,16 +190,34 @@ export function rollWeeklyDerbyReward({ rank, weekId, challengeId = 'derby', own
     else if (chosen?.kind === 'cosmetic') cosmetics.push(chosen.id);
     else bonusGems += 180;
   } else {
-    // Always keep total rewards to 1 or 2 things: Gems (1st item) + at most 1 featured prize (2nd item)
-    const prizeWeights = [
-      { kind: 'badge', weight: ownedBadges.has(tier.badgeId) ? 0 : (safeRank === 1 ? 30 : 28) },
+    // Strictly 1 or 2 items total, scaling progressively weaker from 1st -> 2nd -> 3rd
+    const prizeWeights = safeRank === 1 ? [
+      { kind: 'badge', weight: ownedBadges.has(tier.badgeId) ? 0 : 28 },
       { kind: 'title', weight: (!ownedCosmetics.has(titleForRank) && !ownedCosmetics.has(`premium:${titleForRank}`)) ? 22 : 0 },
-      { kind: 'skin', weight: safeRank === 1 ? 24 : safeRank === 2 ? 22 : 18 },
-      { kind: 'profile', weight: safeRank <= 2 ? 22 : 16 },
-      { kind: 'emporium', weight: safeRank === 1 ? 20 : safeRank === 2 ? 16 : 12 },
-      { kind: 'crate', weight: safeRank === 1 ? 14 : safeRank === 2 ? 18 : 22 },
-      { kind: 'petSkin', weight: safeRank === 1 ? 10 : 14 },
-      { kind: 'gemsOnly', weight: safeRank === 1 ? 0 : safeRank === 2 ? 10 : 18 },
+      { kind: 'skin', weight: 26 },
+      { kind: 'profile', weight: 24 },
+      { kind: 'emporium', weight: 24 },
+      { kind: 'crate', weight: 14 },
+      { kind: 'petSkin', weight: 10 },
+      { kind: 'gemsOnly', weight: 0 },
+    ] : safeRank === 2 ? [
+      { kind: 'badge', weight: ownedBadges.has(tier.badgeId) ? 0 : 24 },
+      { kind: 'title', weight: (!ownedCosmetics.has(titleForRank) && !ownedCosmetics.has(`premium:${titleForRank}`)) ? 18 : 0 },
+      { kind: 'skin', weight: 16 },
+      { kind: 'profile', weight: 14 },
+      { kind: 'emporium', weight: 12 },
+      { kind: 'crate', weight: 22 },
+      { kind: 'petSkin', weight: 14 },
+      { kind: 'gemsOnly', weight: 24 },
+    ] : [
+      { kind: 'badge', weight: ownedBadges.has(tier.badgeId) ? 0 : 18 },
+      { kind: 'title', weight: (!ownedCosmetics.has(titleForRank) && !ownedCosmetics.has(`premium:${titleForRank}`)) ? 14 : 0 },
+      { kind: 'skin', weight: 8 },
+      { kind: 'profile', weight: 0 },
+      { kind: 'emporium', weight: 0 },
+      { kind: 'crate', weight: 24 },
+      { kind: 'petSkin', weight: 12 },
+      { kind: 'gemsOnly', weight: 46 },
     ];
     const kind = pickWeightedKind(prizeWeights, randFloat);
 
@@ -190,26 +228,26 @@ export function rollWeeklyDerbyReward({ rank, weekId, challengeId = 'derby', own
     } else if (kind === 'skin') {
       const wantBoat = randFloat() < 0.55;
       if (wantBoat) {
-        const boatPool = safeRank === 1 ? ['derby_starsteel', ...RARE_BOAT_SKINS] : RARE_BOAT_SKINS;
+        const boatPool = safeRank === 1 ? ['derby_starsteel', ...RARE_BOAT_SKINS] : safeRank === 2 ? RARE_BOAT_SKINS : RARE_BOAT_SKINS.slice(4);
         const skin = pickUnowned(boatPool, id => ownedBoats.has(id), randFloat);
         if (skin) boatSkins.push(skin);
         else crates.push({ rank: crateRank, count: crateCount });
       } else {
-        const rodPool = safeRank === 1 ? ['derby_voidgold', ...RARE_ROD_SKINS] : RARE_ROD_SKINS;
+        const rodPool = safeRank === 1 ? ['derby_voidgold', ...RARE_ROD_SKINS] : safeRank === 2 ? RARE_ROD_SKINS : RARE_ROD_SKINS.slice(2);
         const rod = pickUnowned(rodPool, id => ownedRods.has(id), randFloat);
         if (rod) rodSkins.push(rod);
         else crates.push({ rank: crateRank, count: crateCount });
       }
     } else if (kind === 'profile') {
-      const scenePool = safeRank === 1 ? ['derby-halls-of-starlight', ...LIVING_BACKGROUNDS] : LIVING_BACKGROUNDS;
-      const borderPool = safeRank === 1 ? ['derby-sovereign-halo', ...PROFILE_BORDERS] : PROFILE_BORDERS;
-      const pickedProfile = randFloat() < 0.55
+      const scenePool = safeRank === 1 ? ['derby-halls-of-starlight', ...LIVING_BACKGROUNDS] : [];
+      const borderPool = safeRank === 1 ? ['derby-sovereign-halo', ...PROFILE_BORDERS] : PROFILE_BORDERS.slice(0, 3);
+      const pickedProfile = (safeRank === 1 && scenePool.length && randFloat() < 0.58)
         ? pickUnowned(scenePool, id => ownedProfile.has(id), randFloat)
         : pickUnowned(borderPool, id => ownedProfile.has(id), randFloat);
       if (pickedProfile) profileCosmetics.push(pickedProfile);
       else crates.push({ rank: crateRank, count: crateCount });
     } else if (kind === 'emporium') {
-      const bundleChance = safeRank === 1 ? 0.25 : safeRank === 2 ? 0.1 : 0.04;
+      const bundleChance = safeRank === 1 ? 0.30 : 0;
       if (randFloat() < bundleChance) {
         const pickedBundle = pickUnowned(EMPORIUM_BUNDLES, id => ownedBundles.has(id), randFloat);
         if (pickedBundle && COLLECTION_BY_ID[pickedBundle]) {
@@ -231,7 +269,7 @@ export function rollWeeklyDerbyReward({ rank, weekId, challengeId = 'derby', own
     } else if (kind === 'crate') {
       crates.push({ rank: crateRank, count: crateCount });
     } else {
-      bonusGems += safeRank === 2 ? 45 : 30;
+      bonusGems += safeRank === 2 ? 30 : 12;
     }
   }
 
@@ -244,7 +282,7 @@ export function rollWeeklyDerbyReward({ rank, weekId, challengeId = 'derby', own
     {
       kind: 'gems',
       label: `${totalGems.toLocaleString()} Starlight Gems`,
-      rarity: isJackpot ? 'mythic' : 'legendary',
+      rarity: safeRank === 1 ? (isJackpot ? 'mythic' : 'legendary') : safeRank === 2 ? 'epic' : 'rare',
       detail: bonusGems > 0 ? `Includes +${bonusGems} Bonus Gems` : `${tier.label} Gem Treasury`,
     },
   ];
@@ -296,6 +334,16 @@ export function rollWeeklyDerbyReward({ rank, weekId, challengeId = 'derby', own
     bundleId,
     items: displayItems,
   };
+}
+
+/**
+ * Return the concrete 1-2 randomized weekly rewards rolled for a given week, challenge, and placement.
+ */
+export function getWeeklyDerbyPodiumPreview({ weekId = 0, challengeId = 'derby', rank = 1 } = {}) {
+  return rollWeeklyDerbyReward(
+    { rank, weekId, challengeId, owned: {} },
+    weeklyDerbyPrng(weekId, challengeId, rank),
+  );
 }
 
 export function applyWeeklyDerbyRewardToSaveAndWallet(state, wallet = {}, reward = {}) {

@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { normalizePremium } from './shared/GemShopCatalog.js';
-import { applyWeeklyDerbyRewardToSaveAndWallet, rollWeeklyDerbyReward } from './shared/WeeklyDerbyRewards.js';
+import { applyWeeklyDerbyRewardToSaveAndWallet, rollWeeklyDerbyReward, weeklyDerbyPrng } from './shared/WeeklyDerbyRewards.js';
 
 const WEEK_MS = 7 * 86400000;
 const CHALLENGE_IDS = ['heaviest_catch', 'crown_collector', 'deep_voyager', 'golden_haul'];
@@ -271,6 +271,10 @@ export async function claimWeeklyDerbyReward(db, uid, input = {}, fields, randFl
       if (typeof token === 'string' && token.startsWith('petSkin:')) ownedPetSkins.push(token);
     }
 
+    const rollSource = randFloat === cryptoFloat
+      ? weeklyDerbyPrng(weekId, winnerData.challengeId, placement.rank)
+      : randFloat;
+
     const reward = rollWeeklyDerbyReward({
       rank: placement.rank,
       weekId,
@@ -284,7 +288,7 @@ export async function claimWeeklyDerbyReward(db, uid, input = {}, fields, randFl
         derbyBadges: [...(state.derbyBadges || []), ...(wallet.derbyBadges || [])],
         bundleProducts: wallet.bundleProducts || [],
       },
-    }, randFloat);
+    }, rollSource);
 
     const walletUpdates = applyWeeklyDerbyRewardToSaveAndWallet(state, wallet, reward);
     normalizePremium(state);

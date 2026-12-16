@@ -32,6 +32,8 @@ test('Journal resets scroll position on open & tab switches, Derby caps rewards 
   assert.match(uiJs, /openJournalLogbook\(returnNav\.primaryMenu\s*\|\|\s*'journal'/);
   assert.match(uiJs, /readFleetMinimized\(\)/);
   assert.match(uiJs, /sl_fleet_radio_minimized/);
+  assert.match(uiJs, /getWeeklyDerbyPodiumPreview/);
+  assert.equal(uiJs.includes('Previous Derby Podium'), false, 'Previous Derby Podium row must be removed');
 
   const mysteryJs = fs.readFileSync(path.resolve('src/ui/MysteryCompanion.js'), 'utf8');
   assert.equal(mysteryJs.includes("if (phase === 'egg' && this.service.save.data.level >= 35) this.hatch()"), false, 'level 35 must not auto-hatch in update loop');
