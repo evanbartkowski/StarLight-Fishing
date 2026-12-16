@@ -1608,8 +1608,11 @@ export class UIManager {
     }
     soundManager.playButtonClick();
     document.getElementById('modal-title').textContent = title;
-    document.getElementById('modal-content').innerHTML = contentHtml;
-    document.getElementById('modal-content').classList?.remove('captain-customization-content');
+    const modalContent = document.getElementById('modal-content');
+    modalContent.innerHTML = contentHtml;
+    modalContent.classList?.remove('captain-customization-content');
+    modalContent.scrollTop = 0;
+    if (container) container.scrollTop = 0;
     container?.classList.toggle('catch-summary-modal', layout === 'catch-summary');
     container?.classList.toggle('bottle-letter-modal', layout === 'bottle-letter');
     container?.classList.toggle('sunken-page-modal', layout === 'sunken-page');
@@ -1618,7 +1621,11 @@ export class UIManager {
     container?.classList.toggle('journal-centered-dialog', title === "Angler's Almanac & Field Journal");
     container?.classList.toggle('shop-centered-dialog', this.activeModal==='shop');
     container?.classList.toggle('gem-shop-modal', ['gem-shop','gem-shop-preview','gem-shop-reveal','payment-history'].includes(this.activeModal));
-    document.getElementById('modal-overlay').className = 'modal-overlay-visible';
+    const overlayEl = document.getElementById('modal-overlay');
+    if (overlayEl) {
+      overlayEl.className = 'modal-overlay-visible';
+      overlayEl.scrollTop = 0;
+    }
     if (this.voyageObjective) this.voyageObjective.root.hidden = true;
     const focusTarget = container?.querySelector?.('#modal-close') || container;
     focusTarget?.focus?.({ preventScroll: true });
@@ -1628,6 +1635,8 @@ export class UIManager {
     if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => {
       if (this._modalFocusGeneration === focusGeneration && this.activeModal && document.getElementById('modal-overlay')?.classList.contains('modal-overlay-visible')) {
         focusTarget?.focus?.({ preventScroll: true });
+        if (modalContent) modalContent.scrollTop = 0;
+        if (container) container.scrollTop = 0;
       }
     });
   }
@@ -4100,6 +4109,20 @@ export class UIManager {
     `;
 
     this.openModal("Angler's Almanac & Field Journal", modalBody);
+    const resetJournalScroll = () => {
+      for (const node of [
+        document.getElementById('modal-content'),
+        document.getElementById('modal-container'),
+        document.getElementById('view-journal'),
+        document.getElementById('view-logbook'),
+        document.getElementById('journal-tab-content'),
+        document.querySelector?.('.journal-logbook-container'),
+      ]) {
+        if (node) node.scrollTop = 0;
+      }
+    };
+    resetJournalScroll();
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(resetJournalScroll);
     this.updateTrophyClaimIndicator();
 
     const journalTabBtn = document.getElementById('primary-menu-journal');
@@ -4265,6 +4288,13 @@ export class UIManager {
         };
         if (this._journalNavState && tabMap[tabId]) {
           this._journalNavState.subTab = tabMap[tabId];
+        }
+        for (const node of [
+          document.getElementById('modal-content'),
+          document.getElementById('journal-tab-content'),
+          document.querySelector?.('.journal-logbook-container'),
+        ]) {
+          if (node) node.scrollTop = 0;
         }
       };
 
@@ -4855,7 +4885,7 @@ export class UIManager {
             <span class="derby-podium-crest">${derbyBadgeSvg(tier.badgeId)}</span>
             <div>
               <strong>You Placed ${tier.label} in Weekly Derby #${claim.weekId}!</strong>
-              <p>Score: ${Number(claim.score || 0).toLocaleString()} · Randomized Podium Treasury &amp; Exclusive Rewards await.</p>
+              <p>Score: ${Number(claim.score || 0).toLocaleString()} · 1–2 Randomized Podium Rewards await.</p>
             </div>
           </div>
           <button type="button" class="btn btn-primary btn-claim-derby-reward" data-claim-derby-week="${claim.weekId}">Claim ${tier.label} Reward</button>

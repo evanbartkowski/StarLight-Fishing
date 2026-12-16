@@ -19,17 +19,23 @@ const { generateCavern } = await import('../functions/shared/CavernModel.js');
 const { CORAL_REEF_CREATURES, generateCoralReef } = await import('../functions/shared/CoralReefModel.js');
 const { DERBY_PLACEMENT_TIERS } = await import('../functions/shared/WeeklyDerbyRewards.js');
 
-test('Profile inspection removes bottom Close button and Return restores previous Journal tab cleanly', () => {
+test('Journal resets scroll position on open & tab switches, Derby caps rewards at 1-2 items, and Egg waits for manual Hatch at Lv 35', () => {
   const html = fs.readFileSync(path.resolve('index.html'), 'utf8');
   assert.equal(html.includes('id="btn-inspect-close"'), false, 'bottom Close button should be removed from profile inspection');
 
   const uiJs = fs.readFileSync(path.resolve('src/ui/UIManager.js'), 'utf8');
   assert.equal(uiJs.includes('id="btn-inspect-close"'), false, 'bottom Close button should not be rendered in profile inspection');
   assert.equal(uiJs.includes('id="btn-inspect-back"'), true, 'Return button should exist in profile inspection');
+  assert.match(uiJs, /modalContent\.scrollTop\s*=\s*0/);
+  assert.match(uiJs, /resetJournalScroll/);
   assert.match(uiJs, /_journalNavState\s*=/);
   assert.match(uiJs, /openJournalLogbook\(returnNav\.primaryMenu\s*\|\|\s*'journal'/);
   assert.match(uiJs, /readFleetMinimized\(\)/);
   assert.match(uiJs, /sl_fleet_radio_minimized/);
+
+  const mysteryJs = fs.readFileSync(path.resolve('src/ui/MysteryCompanion.js'), 'utf8');
+  assert.equal(mysteryJs.includes("if (phase === 'egg' && this.service.save.data.level >= 35) this.hatch()"), false, 'level 35 must not auto-hatch in update loop');
+  assert.match(mysteryJs, /Hatch Mystery Egg/);
 });
 
 test('Emporium Mystery Crates display 3 crates per row on desktop CSS', () => {

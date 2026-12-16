@@ -49,16 +49,17 @@ export class MysteryCompanion {
     if (this.poll >= 1000) { this.poll = 0; this.service.refresh(); }
     this.safe = safe;
     const phase = this.service.phase, pendingReveal = phase === 'bonded' && !this.service.state?.revealed;
+    const readyToHatch = phase === 'egg' && this.service.save.data.level >= 35;
     this.surfaceButton.hidden = !safe || this.busy || !(['box', 'egg'].includes(phase) || pendingReveal);
+    this.surfaceButton.classList.toggle('is-hatch-ready', readyToHatch);
     if (!this.surfaceButton.hidden) {
       const pose = this.boxPose();
       this.life.place(this.surfaceButton, pose, 28);
-      this.surfaceButton.setAttribute('aria-label', phase === 'box' ? 'Open the mysterious sealed box' : 'Inspect your mystery egg');
-      this.surfaceButton.title = phase === 'box' ? 'A sealed box…' : this.service.save.data.level >= 35 ? 'Your egg is stirring!' : 'Mystery egg · hatches at Level 35';
+      this.surfaceButton.setAttribute('aria-label', phase === 'box' ? 'Open the mysterious sealed box' : readyToHatch ? 'Hatch your mystery egg' : 'Inspect your mystery egg');
+      this.surfaceButton.title = phase === 'box' ? 'A sealed box…' : readyToHatch ? 'Your Mystery Egg is ready! Click to hatch.' : 'Mystery egg · hatches at Level 35';
     }
     if (safe && !this.busy && !this.postponed && this.service.verified) {
-      if (phase === 'egg' && this.service.save.data.level >= 35) this.hatch();
-      else if (pendingReveal && this.service.save.data.level >= 35) this.showHatch(this.service.state);
+      if (pendingReveal && this.service.save.data.level >= 35) this.showHatch(this.service.state);
     }
     this.life.update(dt, safe);
     const pet=equippedCompanion(this.service.save.data);
@@ -92,15 +93,15 @@ export class MysteryCompanion {
     if(phase==='locked')return;
     this.life.renderGift(ctx, cameraY);
     if (phase !== 'bonded' || !state?.revealed) {
-      const p = this.boxPose(), box = phase === 'box';
+      const p = this.boxPose(), box = phase === 'box', eggReady = phase === 'egg' && this.service.save.data.level >= 35;
       ctx.save(); ctx.translate(p.x, p.y - cameraY);
-      if (box) {
-        const pulse = this.reduced ? 0 : Math.sin(this.time * 2.1);
+      if (box || eggReady) {
+        const pulse = this.reduced ? 0 : Math.sin(this.time * (eggReady ? 3.2 : 2.1));
         ctx.save();
-        ctx.strokeStyle = 'rgba(175, 232, 255, 0.38)';
-        ctx.lineWidth = 1.3;
+        ctx.strokeStyle = eggReady ? 'rgba(253, 224, 71, 0.56)' : 'rgba(175, 232, 255, 0.38)';
+        ctx.lineWidth = eggReady ? 1.8 : 1.3;
         ctx.beginPath(); ctx.ellipse(0, 12, 24 + pulse * 3, 5.5, 0, 0, Math.PI * 2); ctx.stroke();
-        ctx.strokeStyle = 'rgba(218, 200, 255, 0.24)';
+        ctx.strokeStyle = eggReady ? 'rgba(245, 208, 254, 0.38)' : 'rgba(218, 200, 255, 0.24)';
         ctx.beginPath(); ctx.ellipse(0, 13, 33 - pulse * 2.5, 7, 0, 0, Math.PI * 2); ctx.stroke();
         ctx.restore();
         ctx.rotate(p.tilt || 0);
@@ -192,7 +193,7 @@ export class MysteryCompanion {
   }
   showEgg() {
     const ready = this.service.save.data.level >= 35;
-    this.show('A mysterious discovery', `<p class="bond-eyebrow">A GIFT FROM AN UNKNOWN SHORE</p><div class="bond-egg-scene"><div class="bond-orbit"></div><div class="bond-egg-art">${mysteryEggSVG()}</div></div><h2>${ready ? 'Something is stirring.' : 'A little mystery, safely in your care.'}</h2><p class="bond-story">${eggText}</p><div class="bond-milestone"><span>Discovered at Level 25</span><span>${ready ? 'Ready to hatch' : `Hatches at Level 35 · ${Math.max(0, 35 - this.service.save.data.level)} levels to go`}</span></div><p class="bond-fine">One egg. One lifelong friend. Your companion is permanent and cannot be rerolled.</p><button class="btn btn-primary" id="bond-egg-continue">${ready ? 'Meet your companion' : 'Keep it safe'}</button><details class="bond-odds"><summary>Discover the possible companions & odds</summary>${this.catalogHTML()}</details>`);
+    this.show('A mysterious discovery', `<p class="bond-eyebrow">A GIFT FROM AN UNKNOWN SHORE</p><div class="bond-egg-scene"><div class="bond-orbit"></div><div class="bond-egg-art">${mysteryEggSVG()}</div></div><h2>${ready ? 'Something is stirring.' : 'A little mystery, safely in your care.'}</h2><p class="bond-story">${eggText}</p><div class="bond-milestone"><span>Discovered at Level 25</span><span>${ready ? 'Ready to hatch' : `Hatches at Level 35 · ${Math.max(0, 35 - this.service.save.data.level)} levels to go`}</span></div><p class="bond-fine">One egg. One lifelong friend. Your companion is permanent and cannot be rerolled.</p><button class="btn btn-primary" id="bond-egg-continue">${ready ? 'Hatch Mystery Egg' : 'Keep it safe'}</button><details class="bond-odds"><summary>Discover the possible companions & odds</summary>${this.catalogHTML()}</details>`);
     this.postponed = false;
     document.getElementById('bond-egg-continue').onclick = () => ready ? this.hatch() : this.ui.closeModal();
   }
@@ -300,10 +301,12 @@ export class MysteryCompanion {
         ? `<div class="bond-ability"><strong>Active Passive: ${pet.ability}</strong><span>${companionBenefit(state)}</span><small>${escape(activeBundle.name)} sails beside your vessel while ${escape(state.name || pet.name)}'s earned passive remains active.</small></div>`
         : `<div class="bond-ability"><strong>Exotic Bundle Companion</strong><span>Sails beside your vessel across every realm (${escape(activeBundle.movement || 'glide')} motion)</span><small>Reach Level 35 to hatch a Mystery Egg whose passive pairs alongside any equipped Companion Beast.</small></div>`;
       const eggFollowup = !v
-        ? (level >= 25
-            ? `<button type="button" class="btn btn-primary" id="bond-inspect">Inspect your mystery</button>`
+        ? (level >= 35 && this.service.phase === 'egg'
+            ? `<button type="button" class="btn btn-primary" id="bond-hatch-egg">Hatch Mystery Egg</button>`
+            : level >= 25
+            ? `<button type="button" class="btn btn-primary" id="bond-inspect">${this.service.phase === 'box' ? 'Open Mystery Box' : 'Inspect your mystery'}</button>`
             : `<span class="bond-milestone">Mystery Egg arrives at Level 25 &middot; ${Math.max(0, 25 - level)} levels to go</span>`)
-        : `${!state.revealed ? '<button type="button" class="btn btn-primary" id="bond-inspect">Meet your companion</button>' : ''}${this.life.crewHTML(state)}`;
+        : `${!state.revealed ? '<button type="button" class="btn btn-primary" id="bond-hatch-egg">Hatch Mystery Egg</button>' : ''}${this.life.crewHTML(state)}`;
       return `<section class="bond-crew" style="${this.crewTheme()}" data-equipped-companion="${escape(activeBundle.id)}" data-stage="${state?.growthStage||0}" data-rarity="${rarity}" data-shiny="false" aria-label="Companion Beast">
         ${magic ? '<div class="bond-crew-aura" aria-hidden="true"><i></i><i></i><i></i><i></i></div>' : ''}
         <header class="bond-crew-heading"><div class="bond-title"><h2>Companion Beast</h2>${switchButton}</div><div class="bond-corner">${rarityBadge(rarity)}<span class="bond-active-pill">Equipped</span></div></header>
@@ -328,7 +331,7 @@ export class MysteryCompanion {
       </div></div>
       ${v ? `<div class="bond-ability"><strong>${pet.ability}</strong><span>${companionBenefit(state)}</span><small>${this.service.verified ? 'Always active, including when hidden.' : 'Connect to verify your bond.'}</small></div>
         <div class="bond-crew-controls"><form id="bond-name-form" hidden><label for="bond-name">Companion name <small>24 characters max</small></label><div class="bond-name-row"><input id="bond-name" value="${escape(state.name||'')}" placeholder="Choose a name" maxlength="48" required autocomplete="off"><button class="btn btn-secondary" type="submit">Save name</button><button class="btn btn-secondary" type="button" id="bond-name-cancel">Cancel</button></div></form></div>
-        ${!state.revealed ? '<button type="button" class="btn btn-primary" id="bond-inspect">Meet your companion</button>' : ''}${this.life.crewHTML(state)}` : level >= 25 ? '<button type="button" class="btn btn-primary" id="bond-inspect">Inspect your mystery</button>' : `<span class="bond-milestone">Reach Level 25 &middot; ${25 - level} levels to go</span>`}
+        ${!state.revealed ? '<button type="button" class="btn btn-primary" id="bond-hatch-egg">Hatch Mystery Egg</button>' : ''}${this.life.crewHTML(state)}` : (level >= 35 && this.service.phase === 'egg') ? '<button type="button" class="btn btn-primary" id="bond-hatch-egg">Hatch Mystery Egg</button>' : level >= 25 ? `<button type="button" class="btn btn-primary" id="bond-inspect">${this.service.phase === 'box' ? 'Open Mystery Box' : 'Inspect your mystery'}</button>` : `<span class="bond-milestone">Reach Level 25 &middot; ${25 - level} levels to go</span>`}
       <p class="bond-error" id="bond-preference-status" role="status">${escape(this.service.error)}</p><details class="bond-odds"><summary>Companion field guide &amp; drop rates</summary>${this.catalogHTML()}</details></section>`;
   }
 
@@ -356,6 +359,7 @@ export class MysteryCompanion {
     pencil?.addEventListener('click',()=>editName(editor.hidden));
     document.getElementById('bond-name-cancel')?.addEventListener('click',()=>editName(false));
     document.getElementById('bond-inspect')?.addEventListener('click', () => this.open());
+    document.getElementById('bond-hatch-egg')?.addEventListener('click', () => this.open());
     const savePreferences = async (values, button) => {
       const panel = button.closest('.bond-crew');
       button.disabled = true;

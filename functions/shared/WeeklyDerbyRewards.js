@@ -61,7 +61,7 @@ export const DERBY_PLACEMENT_TIERS = Object.freeze({
     gemRange: [150, 220],
     badgeId: 'derby_gold_crest',
     jackpotChance: 0.04,
-    summary: '150–220 Gems · Exclusive Title & Gold Crest · Rare Skin / Living Background / Border · High-Tier Mystery Crate · Shot at Unpurchasable Astral Crown Jackpot & Full Emporium Bundle',
+    summary: '150–220 Gems plus 1 Champion Prize: Gold Crest, Exclusive Title, Rare/Exclusive Skin, Living Background, Emporium Piece or Full Bundle, or Sealed Crates (chance at Astral Crown Jackpot).',
   }),
   2: Object.freeze({
     rank: 2,
@@ -71,7 +71,7 @@ export const DERBY_PLACEMENT_TIERS = Object.freeze({
     gemRange: [85, 130],
     badgeId: 'derby_silver_crest',
     jackpotChance: 0.018,
-    summary: '85–130 Gems · Exclusive Title & Silver Crest · Boat/Rod Skin, Living Scene or Companion Skin · Sealed Abyssal/Sunken Crate · Shot at Rare Emporium Reward',
+    summary: '85–130 Gems plus 1 Featured Prize: Silver Crest, Exclusive Title, Rare Skin, Living Scene/Border, Emporium Item, Companion Skin, or Mystery Crate.',
   }),
   3: Object.freeze({
     rank: 3,
@@ -81,7 +81,7 @@ export const DERBY_PLACEMENT_TIERS = Object.freeze({
     gemRange: [45, 75],
     badgeId: 'derby_bronze_crest',
     jackpotChance: 0.008,
-    summary: '45–75 Gems · Tidebreaker Crest & Title · Rare Skin, Border, or Emporium Piece · Corsair/Gilded Crate · Small Chance at Exclusive Podium Jackpot',
+    summary: '45–75 Gems (plus up to 1 Podium Prize): Bronze Crest, Tidebreaker Title, Rare Skin, Border, Emporium Piece, Companion Skin, or Mystery Crate.',
   }),
 });
 
@@ -107,6 +107,20 @@ function pickUnowned(pool, isOwned, randFloat) {
   return unowned.length ? pick(unowned, randFloat) : null;
 }
 
+function pickWeightedKind(candidates, randFloat) {
+  const total = candidates.reduce((sum, entry) => sum + entry.weight, 0);
+  if (total <= 0) return 'gems';
+  let roll = randFloat() * total;
+  for (const entry of candidates) {
+    roll -= entry.weight;
+    if (roll <= 0) return entry.kind;
+  }
+  return candidates[candidates.length - 1].kind;
+}
+
+/**
+ * Roll 1 or 2 randomized, placement-scaled rewards for a Weekly Derby Top 3 finish.
+ */
 export function rollWeeklyDerbyReward({ rank, weekId, challengeId = 'derby', owned = {} } = {}, randFloat = Math.random) {
   const safeRank = rank === 1 || rank === 2 || rank === 3 ? rank : 3;
   const tier = DERBY_PLACEMENT_TIERS[safeRank];
@@ -118,128 +132,150 @@ export function rollWeeklyDerbyReward({ rank, weekId, challengeId = 'derby', own
   const ownedBadges = new Set(owned.derbyBadges || []);
   const ownedBundles = new Set(owned.bundleProducts || []);
 
-  let gems = intRange(tier.gemRange, randFloat);
+  const baseGems = intRange(tier.gemRange, randFloat);
   let bonusGems = 0;
   const jackpotRoll = randFloat();
   const isJackpot = jackpotRoll < tier.jackpotChance;
 
-  const badgeId = (isJackpot && safeRank === 1) ? 'derby_mythic_emblem' : tier.badgeId;
-  const titleId = safeRank === 1 ? 'derby-sovereign' : safeRank === 2 ? 'derby-champion' : 'derby-tidebreaker';
+  const boatSkins = [];
+  const rodSkins = [];
+  const cosmetics = [];
+  const profileCosmetics = [];
+  const petSkins = [];
+  const badges = [];
+  const crates = [];
+  let bundleId = null;
+
+  const titleForRank = safeRank === 1 ? 'derby-sovereign' : safeRank === 2 ? 'derby-champion' : 'derby-tidebreaker';
   const crateRank = safeRank === 1 ? 5 : safeRank === 2 ? (randFloat() < 0.55 ? 5 : 4) : (randFloat() < 0.45 ? 4 : 3);
   const crateCount = safeRank === 1 ? 2 : 1;
 
-  const boatSkins = [];
-  const rodSkins = [];
-  const cosmetics = [titleId];
-  const profileCosmetics = [];
-  const petSkins = [];
-  const badges = [badgeId];
-  const crates = [{ rank: crateRank, count: crateCount }];
-  let bundleId = null;
-
   if (isJackpot) {
-    // Ultra-rare unpurchasable exclusive podium trove
-    boatSkins.push('derby_starsteel');
-    rodSkins.push('derby_voidgold');
-    profileCosmetics.push('derby-halls-of-starlight', 'derby-sovereign-halo');
-    cosmetics.push('derby-sovereign');
-    badges.push('derby_mythic_emblem');
-    gems += safeRank === 1 ? 140 : safeRank === 2 ? 90 : 50;
+    // Ultra-rare unpurchasable jackpot grants boosted Gems + 1 unowned exclusive Mythic Derby trophy (2 items total)
+    bonusGems += safeRank === 1 ? 140 : safeRank === 2 ? 90 : 50;
+    const exclusiveCandidates = [];
+    if (!ownedBadges.has('derby_mythic_emblem')) exclusiveCandidates.push({ kind: 'badge', id: 'derby_mythic_emblem' });
+    if (!ownedBoats.has('derby_starsteel')) exclusiveCandidates.push({ kind: 'boatSkin', id: 'derby_starsteel' });
+    if (!ownedRods.has('derby_voidgold')) exclusiveCandidates.push({ kind: 'rodSkin', id: 'derby_voidgold' });
+    if (!ownedProfile.has('derby-halls-of-starlight')) exclusiveCandidates.push({ kind: 'profile', id: 'derby-halls-of-starlight' });
+    if (!ownedProfile.has('derby-sovereign-halo')) exclusiveCandidates.push({ kind: 'profile', id: 'derby-sovereign-halo' });
+    if (!ownedCosmetics.has('derby-sovereign') && !ownedCosmetics.has('premium:derby-sovereign')) {
+      exclusiveCandidates.push({ kind: 'cosmetic', id: 'derby-sovereign' });
+    }
+    const chosen = pick(exclusiveCandidates, randFloat);
+    if (chosen?.kind === 'badge') badges.push(chosen.id);
+    else if (chosen?.kind === 'boatSkin') boatSkins.push(chosen.id);
+    else if (chosen?.kind === 'rodSkin') rodSkins.push(chosen.id);
+    else if (chosen?.kind === 'profile') profileCosmetics.push(chosen.id);
+    else if (chosen?.kind === 'cosmetic') cosmetics.push(chosen.id);
+    else bonusGems += 180;
   } else {
-    // 1st always rolls a rare boat/rod skin + living background/border + Emporium reward (or bundle on high roll)
-    if (safeRank === 1 || randFloat() < (safeRank === 2 ? 0.78 : 0.48)) {
+    // Always keep total rewards to 1 or 2 things: Gems (1st item) + at most 1 featured prize (2nd item)
+    const prizeWeights = [
+      { kind: 'badge', weight: ownedBadges.has(tier.badgeId) ? 0 : (safeRank === 1 ? 30 : 28) },
+      { kind: 'title', weight: (!ownedCosmetics.has(titleForRank) && !ownedCosmetics.has(`premium:${titleForRank}`)) ? 22 : 0 },
+      { kind: 'skin', weight: safeRank === 1 ? 24 : safeRank === 2 ? 22 : 18 },
+      { kind: 'profile', weight: safeRank <= 2 ? 22 : 16 },
+      { kind: 'emporium', weight: safeRank === 1 ? 20 : safeRank === 2 ? 16 : 12 },
+      { kind: 'crate', weight: safeRank === 1 ? 14 : safeRank === 2 ? 18 : 22 },
+      { kind: 'petSkin', weight: safeRank === 1 ? 10 : 14 },
+      { kind: 'gemsOnly', weight: safeRank === 1 ? 0 : safeRank === 2 ? 10 : 18 },
+    ];
+    const kind = pickWeightedKind(prizeWeights, randFloat);
+
+    if (kind === 'badge') {
+      badges.push(tier.badgeId);
+    } else if (kind === 'title') {
+      cosmetics.push(titleForRank);
+    } else if (kind === 'skin') {
       const wantBoat = randFloat() < 0.55;
       if (wantBoat) {
-        const skin = pickUnowned(RARE_BOAT_SKINS, id => ownedBoats.has(id), randFloat) || (randFloat() < 0.35 && !ownedBoats.has('derby_starsteel') ? 'derby_starsteel' : null);
-        if (skin) boatSkins.push(skin); else bonusGems += 28;
+        const boatPool = safeRank === 1 ? ['derby_starsteel', ...RARE_BOAT_SKINS] : RARE_BOAT_SKINS;
+        const skin = pickUnowned(boatPool, id => ownedBoats.has(id), randFloat);
+        if (skin) boatSkins.push(skin);
+        else crates.push({ rank: crateRank, count: crateCount });
       } else {
-        const rod = pickUnowned(RARE_ROD_SKINS, id => ownedRods.has(id), randFloat) || (randFloat() < 0.35 && !ownedRods.has('derby_voidgold') ? 'derby_voidgold' : null);
-        if (rod) rodSkins.push(rod); else bonusGems += 24;
+        const rodPool = safeRank === 1 ? ['derby_voidgold', ...RARE_ROD_SKINS] : RARE_ROD_SKINS;
+        const rod = pickUnowned(rodPool, id => ownedRods.has(id), randFloat);
+        if (rod) rodSkins.push(rod);
+        else crates.push({ rank: crateRank, count: crateCount });
       }
-    }
-
-    if (safeRank <= 2 || randFloat() < 0.55) {
+    } else if (kind === 'profile') {
       const scenePool = safeRank === 1 ? ['derby-halls-of-starlight', ...LIVING_BACKGROUNDS] : LIVING_BACKGROUNDS;
       const borderPool = safeRank === 1 ? ['derby-sovereign-halo', ...PROFILE_BORDERS] : PROFILE_BORDERS;
-      const rollProfile = randFloat() < 0.5
+      const pickedProfile = randFloat() < 0.55
         ? pickUnowned(scenePool, id => ownedProfile.has(id), randFloat)
         : pickUnowned(borderPool, id => ownedProfile.has(id), randFloat);
-      if (rollProfile) profileCosmetics.push(rollProfile);
-      else bonusGems += 22;
-    }
-
-    // Starlight Emporium item / rare full bundle / companion skin
-    const bundleChance = safeRank === 1 ? 0.16 : safeRank === 2 ? 0.06 : 0.02;
-    if (randFloat() < bundleChance) {
-      const pickedBundle = pickUnowned(EMPORIUM_BUNDLES, id => ownedBundles.has(id), randFloat);
-      if (pickedBundle && COLLECTION_BY_ID[pickedBundle]) {
-        bundleId = pickedBundle;
-        for (const cid of Object.values(COLLECTION_BY_ID[pickedBundle].pieces || {})) {
-          if (Object.hasOwn(COSMETICS, cid) && !COSMETICS[cid].derbyOnly) cosmetics.push(cid);
+      if (pickedProfile) profileCosmetics.push(pickedProfile);
+      else crates.push({ rank: crateRank, count: crateCount });
+    } else if (kind === 'emporium') {
+      const bundleChance = safeRank === 1 ? 0.25 : safeRank === 2 ? 0.1 : 0.04;
+      if (randFloat() < bundleChance) {
+        const pickedBundle = pickUnowned(EMPORIUM_BUNDLES, id => ownedBundles.has(id), randFloat);
+        if (pickedBundle && COLLECTION_BY_ID[pickedBundle]) {
+          bundleId = pickedBundle;
+          for (const cid of Object.values(COLLECTION_BY_ID[pickedBundle].pieces || {})) {
+            if (Object.hasOwn(COSMETICS, cid) && !COSMETICS[cid].derbyOnly) cosmetics.push(cid);
+          }
         }
       }
-    }
-    if (!bundleId) {
-      const empId = pickUnowned(EMPORIUM_ITEMS, id => ownedCosmetics.has(`premium:${id}`) || ownedCosmetics.has(id), randFloat);
-      if (empId) cosmetics.push(empId);
-      else bonusGems += 20;
-    }
-
-    if (randFloat() < (safeRank === 1 ? 0.45 : safeRank === 2 ? 0.3 : 0.18)) {
+      if (!bundleId) {
+        const empId = pickUnowned(EMPORIUM_ITEMS, id => ownedCosmetics.has(`premium:${id}`) || ownedCosmetics.has(id), randFloat);
+        if (empId) cosmetics.push(empId);
+        else crates.push({ rank: crateRank, count: crateCount });
+      }
+    } else if (kind === 'petSkin') {
       const comp = pickUnowned(COMPANION_SKINS, id => ownedPetSkins.has(id), randFloat);
       if (comp) petSkins.push(comp);
+      else crates.push({ rank: crateRank, count: crateCount });
+    } else if (kind === 'crate') {
+      crates.push({ rank: crateRank, count: crateCount });
+    } else {
+      bonusGems += safeRank === 2 ? 45 : 30;
     }
   }
 
-  // Convert already-owned exclusives cleanly to Gems
+  const totalGems = baseGems + bonusGems;
   const uniqueBadges = [...new Set(badges)];
-  const newBadges = uniqueBadges.filter(b => !ownedBadges.has(b));
   const uniqueCosmetics = [...new Set(cosmetics)].filter(id => Object.hasOwn(COSMETICS, id));
-  const newCosmetics = uniqueCosmetics.filter(id => !ownedCosmetics.has(`premium:${id}`) && !ownedCosmetics.has(id));
-  if (newCosmetics.length < uniqueCosmetics.length) {
-    bonusGems += (uniqueCosmetics.length - newCosmetics.length) * 14;
-  }
+  const uniqueProfile = [...new Set(profileCosmetics)].filter(id => Object.hasOwn(PROFILE_COSMETICS, id));
 
-  const newProfile = [...new Set(profileCosmetics)].filter(id => Object.hasOwn(PROFILE_COSMETICS, id) && !ownedProfile.has(id));
-  if (newProfile.length < profileCosmetics.length) {
-    bonusGems += (profileCosmetics.length - newProfile.length) * 18;
-  }
+  const displayItems = [
+    {
+      kind: 'gems',
+      label: `${totalGems.toLocaleString()} Starlight Gems`,
+      rarity: isJackpot ? 'mythic' : 'legendary',
+      detail: bonusGems > 0 ? `Includes +${bonusGems} Bonus Gems` : `${tier.label} Gem Treasury`,
+    },
+  ];
 
-  const totalGems = gems + bonusGems;
-  const crateMeta = CRATE_RANKS.find(c => c.rank === crateRank) || CRATE_RANKS[Math.min(2, CRATE_RANKS.length - 1)];
-
-  const displayItems = [];
-  displayItems.push({ kind: 'gems', label: `${totalGems.toLocaleString()} Starlight Gems`, rarity: isJackpot ? 'mythic' : 'legendary', detail: bonusGems > 0 ? `Includes +${bonusGems} duplicate bonus Gems` : `${tier.label} Gem Treasury` });
-  for (const b of newBadges) {
-    const meta = DERBY_BADGES[b];
-    if (meta) displayItems.push({ kind: 'badge', id: b, label: meta.name, rarity: meta.rarity, detail: 'Prestigious Profile Crest Badge' });
-  }
-  if (!newBadges.length && uniqueBadges[0]) {
-    const meta = DERBY_BADGES[uniqueBadges[0]];
-    if (meta) displayItems.push({ kind: 'badge', id: meta.id, label: `${meta.name} (Honor)`, rarity: meta.rarity, detail: 'Podium Honor Crest retained' });
-  }
+  // Add the single rolled prize card (so displayItems is strictly 1 or 2 items)
   if (bundleId && COLLECTION_BY_ID[bundleId]) {
     displayItems.push({ kind: 'bundle', id: bundleId, label: `${COLLECTION_BY_ID[bundleId].name} (Full Bundle)`, rarity: 'mythic', detail: 'Complete Starlight Emporium Collection unlocked!' });
-  }
-  for (const skinId of boatSkins) {
+  } else if (uniqueBadges[0] && DERBY_BADGES[uniqueBadges[0]]) {
+    const meta = DERBY_BADGES[uniqueBadges[0]];
+    displayItems.push({ kind: 'badge', id: meta.id, label: meta.name, rarity: meta.rarity, detail: 'Prestigious Profile Crest Badge' });
+  } else if (boatSkins[0]) {
+    const skinId = boatSkins[0];
     displayItems.push({ kind: 'boatSkin', id: skinId, label: skinId === 'derby_starsteel' ? 'Astral Sovereign Steel (Exclusive)' : `Boat Finish: ${skinId.replaceAll('_', ' ')}`, rarity: skinId === 'derby_starsteel' ? 'mythic' : 'rare', detail: 'Ship Hull Finish' });
-  }
-  for (const rodId of rodSkins) {
+  } else if (rodSkins[0]) {
+    const rodId = rodSkins[0];
     displayItems.push({ kind: 'rodSkin', id: rodId, label: rodId === 'derby_voidgold' ? 'Sovereign Voidgold Rod (Exclusive)' : `Rod Skin: ${rodId.replaceAll('_', ' ')}`, rarity: rodId === 'derby_voidgold' ? 'mythic' : 'epic', detail: 'Fishing Rod Skin' });
-  }
-  for (const profId of newProfile) {
-    const meta = PROFILE_COSMETICS[profId];
-    if (meta) displayItems.push({ kind: meta.slot === 'border' ? 'border' : 'background', id: profId, label: meta.name, rarity: meta.rarity, detail: meta.slot === 'border' ? 'Profile Border' : 'Living Profile Background' });
-  }
-  for (const cid of newCosmetics) {
-    const meta = COSMETICS[cid];
-    if (meta && !bundleId) displayItems.push({ kind: 'cosmetic', id: cid, label: meta.name, rarity: meta.rarity || (meta.derbyOnly ? 'mythic' : 'epic'), detail: meta.slot === 'title' ? 'Exclusive Captain Title' : `Emporium ${meta.slot}` });
-  }
-  for (const token of petSkins) {
+  } else if (uniqueProfile[0] && PROFILE_COSMETICS[uniqueProfile[0]]) {
+    const meta = PROFILE_COSMETICS[uniqueProfile[0]];
+    displayItems.push({ kind: meta.slot === 'border' ? 'border' : 'background', id: meta.id, label: meta.name, rarity: meta.rarity, detail: meta.slot === 'border' ? 'Profile Border' : 'Living Profile Background' });
+  } else if (uniqueCosmetics[0] && COSMETICS[uniqueCosmetics[0]]) {
+    const meta = COSMETICS[uniqueCosmetics[0]];
+    displayItems.push({ kind: 'cosmetic', id: meta.id, label: meta.name, rarity: meta.rarity || (meta.derbyOnly ? 'mythic' : 'epic'), detail: meta.slot === 'title' ? 'Exclusive Captain Title' : `Emporium ${meta.slot}` });
+  } else if (petSkins[0]) {
+    const token = petSkins[0];
     const [, petId, skinName] = token.split(':');
     displayItems.push({ kind: 'petSkin', id: token, label: `${petId[0].toUpperCase() + petId.slice(1)} Skin: ${skinName}`, rarity: 'rare', detail: 'Companion Coat Cosmetic' });
+  } else if (crates[0]) {
+    const c = crates[0];
+    const crateMeta = CRATE_RANKS.find(r => r.rank === c.rank) || CRATE_RANKS[Math.min(2, CRATE_RANKS.length - 1)];
+    displayItems.push({ kind: 'crate', id: crateMeta.id, rank: c.rank, count: c.count, label: `${c.count}× ${crateMeta.name}`, rarity: crateMeta.rarity || 'epic', detail: 'Added directly to Inventory Vault' });
   }
-  displayItems.push({ kind: 'crate', id: crateMeta.id, rank: crateRank, count: crateCount, label: `${crateCount}× ${crateMeta.name}`, rarity: crateMeta.rarity || 'epic', detail: 'Added directly to Inventory Vault' });
 
   return {
     weekId,
@@ -247,12 +283,12 @@ export function rollWeeklyDerbyReward({ rank, weekId, challengeId = 'derby', own
     rank: safeRank,
     jackpot: isJackpot,
     gems: totalGems,
-    baseGems: gems,
+    baseGems,
     bonusGems,
     badges: uniqueBadges,
-    newBadges,
-    cosmetics: newCosmetics,
-    profileCosmetics: newProfile,
+    newBadges: uniqueBadges.filter(b => !ownedBadges.has(b)),
+    cosmetics: uniqueCosmetics,
+    profileCosmetics: uniqueProfile,
     boatSkins: [...new Set(boatSkins)],
     rodSkins: [...new Set(rodSkins)],
     petSkins: [...new Set(petSkins)],

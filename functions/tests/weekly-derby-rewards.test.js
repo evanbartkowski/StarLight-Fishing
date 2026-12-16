@@ -125,40 +125,30 @@ function makeSaveSnapshot(overrides = {}) {
   });
 }
 
-test('Weekly Derby rewards scale cleanly by Top 3 placement and can roll exclusive items & jackpots', () => {
+test('Weekly Derby rewards scale cleanly by Top 3 placement, stay to 1-2 prizes, and support jackpots', () => {
   assert.ok(DERBY_PLACEMENT_TIERS[1].gemRange[0] > DERBY_PLACEMENT_TIERS[2].gemRange[0]);
   assert.ok(DERBY_PLACEMENT_TIERS[2].gemRange[0] > DERBY_PLACEMENT_TIERS[3].gemRange[0]);
 
-  const first = rollWeeklyDerbyReward({
+  const jackpot = rollWeeklyDerbyReward({
     rank: 1,
     weekId: LAST_WEEK,
     challengeId: LAST_CHALLENGE,
     owned: {},
   }, () => 0.01);
-  const second = rollWeeklyDerbyReward({
-    rank: 2,
-    weekId: LAST_WEEK,
-    challengeId: LAST_CHALLENGE,
-    owned: {},
-  }, () => 0.5);
-  const third = rollWeeklyDerbyReward({
-    rank: 3,
-    weekId: LAST_WEEK,
-    challengeId: LAST_CHALLENGE,
-    owned: {},
-  }, () => 0.9);
 
-  assert.equal(first.badges[0], 'derby_mythic_emblem');
-  assert.equal(second.badges[0], DERBY_PLACEMENT_TIERS[2].badgeId);
-  assert.equal(third.badges[0], DERBY_PLACEMENT_TIERS[3].badgeId);
-  assert.equal(first.jackpot, true, 'low roll on 1st place should unlock the rare Derby jackpot item');
-  assert.ok(first.badges.includes('derby_mythic_emblem'));
-  assert.ok(first.boatSkins.includes('derby_starsteel'));
-  assert.ok(first.rodSkins.includes('derby_voidgold'));
-  assert.ok(first.gems >= DERBY_PLACEMENT_TIERS[1].gemRange[0] + 140);
-  assert.ok(second.gems >= DERBY_PLACEMENT_TIERS[2].gemRange[0]);
-  assert.ok(third.gems >= DERBY_PLACEMENT_TIERS[3].gemRange[0]);
-  assert.ok(first.items.length >= 4);
+  assert.equal(jackpot.jackpot, true, 'low roll on 1st place should unlock the rare Derby jackpot item');
+  assert.ok(jackpot.items.length >= 1 && jackpot.items.length <= 2, 'rewards must stay strictly 1-2 items');
+  assert.equal(jackpot.badges[0], 'derby_mythic_emblem');
+  assert.ok(jackpot.gems >= DERBY_PLACEMENT_TIERS[1].gemRange[0] + 140);
+
+  for (let i = 0; i < 60; i++) {
+    const r = ((i * 37 + 13) % 100) / 100;
+    for (const rank of [1, 2, 3]) {
+      const reward = rollWeeklyDerbyReward({ rank, weekId: LAST_WEEK, challengeId: LAST_CHALLENGE, owned: {} }, () => r);
+      assert.ok(reward.items.length >= 1 && reward.items.length <= 2, `rank ${rank} reward had ${reward.items.length} items`);
+      assert.ok(reward.gems >= DERBY_PLACEMENT_TIERS[rank].gemRange[0]);
+    }
+  }
 });
 
 test('Weekly Derby settles past week deterministically and prevents duplicate or unauthorized claims', async () => {
@@ -227,7 +217,9 @@ test('Weekly Derby settles past week deterministically and prevents duplicate or
   const claim2 = await claimWeeklyDerbyReward(db, 'u2', { weekId: LAST_WEEK }, fields, () => 0.5, NOW);
   assert.equal(claim2.granted, true);
   assert.equal(claim2.rank, 3);
-  assert.ok(claim2.derbyBadges.includes('derby_bronze_crest'));
+  assert.ok(claim2.reward.items.length >= 1 && claim2.reward.items.length <= 2);
+  assert.ok(claim2.gems >= 40 + DERBY_PLACEMENT_TIERS[3].gemRange[0]);
+  assert.ok(Array.isArray(claim2.derbyBadges));
 
   const claimDup = await claimWeeklyDerbyReward(db, 'u1', { weekId: LAST_WEEK }, fields, () => 0.02, NOW);
   assert.equal(claimDup.granted, false);

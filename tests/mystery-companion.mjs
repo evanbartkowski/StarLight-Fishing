@@ -40,6 +40,12 @@ try {
     await page.screenshot({ path: `.qa/companion-egg-${width}.png` });
     await page.click('#bond-egg-continue');
     await page.evaluate(async () => { await window.bondTest.chatManager.sendMessage('/lvl35'); await window.bondTest.companionSystem.refresh(true); window.bondTest.update(16); });
+    assert.equal(await page.evaluate(() => window.bondTest.companionSystem.phase), 'egg', 'reaching level 35 must wait for player to click Hatch');
+    assert.equal(await page.locator('#bond-cinema').count(), 0, 'level 35 must not auto-hatch without clicking Hatch');
+    await page.click('#companion-surface-button');
+    await page.locator('#bond-egg-continue').waitFor();
+    assert.match(await page.locator('#bond-egg-continue').innerText(), /Hatch Mystery Egg/i);
+    await page.click('#bond-egg-continue');
     await page.locator('#bond-cinema').waitFor();
     if (width === 1280) {
       await page.screenshot({ path: '.qa/companion-hatching.png' });
