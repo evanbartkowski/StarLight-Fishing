@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { COLLECTIONS, COSMETIC_SLOTS, FIRST_PURCHASE_SET, FREE_COLLECTION, collectionPrice, showcaseWindow } from '../shared/CelestialCollections.js';
+import { COLLECTIONS, COSMETIC_SLOTS, FIRST_PURCHASE_SET, FREE_COLLECTION, DAWN_NAVIGATOR_PIECES, hasDawnNavigatorOwned, collectionPrice, showcaseWindow } from '../shared/CelestialCollections.js';
 import { COSMETICS, shopOffers, normalizePremium, DAY } from '../shared/GemShopCatalog.js';
-import { readShop, createShopCheckout, fulfillShopCheckout, claimDailyShopGift, claimShopRewards } from '../gemShop.js';
+import { readShop, createShopCheckout, fulfillShopCheckout, claimDailyShopGift, claimShopRewards, claimDawnNavigatorCollection, purchaseStyles } from '../gemShop.js';
 const now=Date.UTC(2026,4,15,12),uid='captain',fields={serverTimestamp:()=> 'server-time'};
 function database(){
  const records=new Map([['captainSaves/captain',{revision:1,snapshot:JSON.stringify({level:100,unlockedSeas:[1,2,3,4,5,6,7],gems:0,coins:100})}],['players/captain',{gems:0,cosmetics:[]}]]);let queue=Promise.resolve();
@@ -116,4 +116,43 @@ test('ownership changes after a quote cause an idempotent refund and permit a ne
  data=await readShop(db,uid,{catalogVersion:2},now);offer=data.offers.find(o=>o.productId===c.id);assert.equal(offer.pricing.ownedCredit,250);
  await checkout(db,pay,offer.offerId,'request_after',offer.quoteId);assert.equal(pay.calls[1].input.line_items[0].price_data.unit_amount,offer.amount);
  assert.equal(await fulfillShopCheckout(db,pay,paid(pay,1),'evt_after',fields),'credited');
+});
+
+test('new accounts do not pre-own Dawn Navigator and manual claim grants once without duplicates while preserving existing owners', async () => {
+  const freshDb = database();
+  freshDb.records.delete('players/captain');
+  const freshShop = await readShop(freshDb, uid, { catalogVersion: 6 }, now);
+  assert.equal(freshShop.dawnNavigatorOwned, false);
+  assert.equal(freshShop.dawnNavigatorClaimed, false);
+
+  const [c1, c2] = await Promise.all([
+    purchaseStyles(freshDb, uid, { claimCollection: FIRST_PURCHASE_SET, requestId: 'dawn_claim_01', revision: 1 }, fields),
+    purchaseStyles(freshDb, uid, { claimCollection: FIRST_PURCHASE_SET, requestId: 'dawn_claim_02', revision: 1 }, fields),
+  ]);
+  const grantedResults = [c1, c2].filter(r => r.granted);
+  assert.equal(grantedResults.length, 1);
+  assert.equal([c1, c2].filter(r => r.duplicate).length, 1);
+
+  const wallet = freshDb.records.get('players/captain');
+  assert.equal(wallet.dawnNavigatorClaimed, true);
+  for (const id of DAWN_NAVIGATOR_PIECES) {
+    assert.ok(wallet.cosmetics.includes(`premium:${id}`));
+  }
+  const savedState = JSON.parse(freshDb.records.get('captainSaves/captain').snapshot);
+  assert.equal(savedState.dawnNavigatorClaimed, true);
+  assert.equal(new Set(savedState.ownedPremiumCosmetics).size, DAWN_NAVIGATOR_PIECES.length);
+
+  const replay = await claimDawnNavigatorCollection(freshDb, uid, { requestId: 'dawn_claim_01', revision: 2 }, fields);
+  assert.equal(replay.granted, false);
+  assert.equal(replay.duplicate, true);
+  assert.equal((await readShop(freshDb, uid, { catalogVersion: 6 }, now)).dawnNavigatorOwned, true);
+
+  const legacyDb = database();
+  legacyDb.records.get('players/captain').cosmetics = DAWN_NAVIGATOR_PIECES.map(id => `premium:${id}`);
+  legacyDb.records.get('players/captain').firstPurchaseBonused = true;
+  assert.equal((await readShop(legacyDb, uid, { catalogVersion: 6 }, now)).dawnNavigatorOwned, true);
+  const dupAttempt = await claimDawnNavigatorCollection(legacyDb, uid, { requestId: 'dawn_legacy_dup', revision: 1 }, fields);
+  assert.equal(dupAttempt.granted, false);
+  assert.equal(dupAttempt.duplicate, true);
+  assert.equal(hasDawnNavigatorOwned({ ownedPremiumCosmetics: DAWN_NAVIGATOR_PIECES }), true);
 });

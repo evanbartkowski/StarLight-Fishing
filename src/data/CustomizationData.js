@@ -538,7 +538,7 @@ export const EXOTIC_BOAT_HULLS = {
 };
 
 export const BOAT_SKIN_OPTIONS = {
-  default: { id: 'default', label: 'Classic Oak', desc: 'Clean heritage maritime varnish & brushed brass seams.', cost: 0, color: null, effect: 'classic' },
+  default: { id: 'default', label: 'Classic Oak', desc: 'Hand-rubbed brown oak with rippling grain and honey brass seams.', cost: 0, color: '#dca765', hullTint:'#88502d', secondaryColor:'#59301c', glow:'#ffcb8b', effect: 'classic' },
   coral: { id: 'coral', label: 'Living Reef Coral', desc: 'Sculpted coral blossoms, pearl waterline studs & sunlit rose wash.', cost: 15, coinCost: 4500, color: '#fb7185', hullTint: '#881337', secondaryColor: '#fda4af', glow: '#fb7185', effect: 'coral_bloom' },
   indigo: { id: 'indigo', label: 'Vortex Tide Indigo', desc: 'Twin crashing storm-wave chevron stripes & luminous sapphire compass sigil.', cost: 20, coinCost: 6500, color: '#818cf8', hullTint: '#1e1b4b', secondaryColor: '#38bdf8', glow: '#818cf8', effect: 'indigo_vortex' },
   emerald: { id: 'emerald', label: 'Bioluminescent Jade', desc: 'Glowing seafoam filigree patterns & enchanted emerald spirit lanterns.', cost: 25, coinCost: 9000, color: '#34d399', hullTint: '#064e3b', secondaryColor: '#a7f3d0', glow: '#10b981', effect: 'emerald_bio' },

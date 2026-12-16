@@ -1,3 +1,4 @@
+import {syncRareTide} from '../systems/RareTides.js';
 import {drawSunlitRays} from '../rendering/SunlitRays.js';
 import {blendColor} from '../rendering/AtmosphereBlend.js';
 import {drawCosmeticSky} from '../rendering/CosmeticEffects.js';
@@ -384,8 +385,10 @@ export class OceanWorld {
   }
 
   populateWorld(saveSystem) {
+    if (this.saveSystem !== saveSystem) this.setSaveSystem(saveSystem);
     this.setCurrentSea(saveSystem.getCurrentSea());
     this._calmRefuge = null;
+    this.silentShoal=null;this.clockStopped=false;
     this.entities.fish = [];
     this.entities.hazards = [];
     this.entities.treasures = [];
@@ -457,7 +460,9 @@ export class OceanWorld {
     worldCycle.setRealm?.(this.currentSeaId);
     const currentEvent = worldCycle.getGlobalEvent ? worldCycle.getGlobalEvent() : null;
     const localWeatherEvent = worldCycle.getWeatherEvent ? worldCycle.getWeatherEvent(this.currentSeaId) : null;
-    const weatherEventId = (!currentEvent?.active && localWeatherEvent?.active) ? localWeatherEvent.id : null;
+    const tideId=(!currentEvent?.active && localWeatherEvent?.active)?localWeatherEvent.id:null;
+    // Neither tide confers event-only rare, mutation or visitor bonuses.
+    const weatherEventId=['godless_water','brass_hour'].includes(tideId)?null:tideId;
     const specialWeatherActive = Boolean(currentEvent?.active || weatherEventId || worldCycle.getWeather() === 'RAIN' || worldCycle.getWeather() === 'FOG');
     const mutationWeather = /night|storm/i.test(`${worldCycle.getTimeOfDay()} ${worldCycle.getWeather()}`) || specialWeatherActive;
     const baseAberrationChance = this.currentSeaId === 7 ? (mutationWeather ? .016 : .004) : ((currentEvent?.active || weatherEventId) ? .008 : 0);
@@ -1046,6 +1051,8 @@ export class OceanWorld {
     this.caverns.prepare(saveSystem,maxLineTier.depth);
     this.coralReefs.prepare(saveSystem,maxLineTier.depth);
     this.setCalmRefuge(isDeadCalm);
+    this.lineReach=Math.min(activeMaxDepth,maxLineTier.depth);
+    syncRareTide(this,tideId);
   }
 
   setCalmRefuge(calm) {
@@ -1144,19 +1151,23 @@ export class OceanWorld {
     applyNarrativeWaters(this, saveSystem, tier?.depth || 60);
   }
 
-  renderNarrativeWater(ctx, cameraY) { renderNarrativeSoundings(ctx, this, cameraY, this.saveSystem); }
+  renderNarrativeWater(ctx, cameraY) { const ev=worldCycle.getGlobalEvent();renderNarrativeSoundings(ctx, this, cameraY, this.saveSystem, ev?.active && ev.id==='abyssal_storm'); }
 
   update(dt, hook, particles = null, surfaceEncountersVisible = true, encountersActive = true, cameraY = null) {
     const deltaSec = dt / 1000;
-    this.waveTimer += deltaSec;
-    this.causticTimer += deltaSec * 1.5;
+    const motion=1-worldCycle.godlessMix*.87;
+    this.waveTimer += deltaSec*motion;
+    this.causticTimer += deltaSec*1.5*motion;
 
     // Update world atmospheric cycle
-    worldCycle.update(dt, this.worldWidth, this.surfaceY, this.currentSeaId);
+    worldCycle.update(dt, this.worldWidth, this.surfaceY, this.currentSeaId,encountersActive);
     const activeWeatherEv = worldCycle.getWeatherEvent?.(this.currentSeaId);
     const weatherEventId = activeWeatherEv?.active ? activeWeatherEv.id : null;
-    this.setCalmRefuge(weatherEventId === 'dead_calm' && !worldCycle.getGlobalEvent?.()?.active);
-    this.optics.update(this, dt, hook, worldCycle);
+    // Release the outgoing refuge before suppressing the new tide's residents.
+    if (weatherEventId !== 'dead_calm') this.setCalmRefuge(false);
+    syncRareTide(this,weatherEventId);
+    if (weatherEventId === 'dead_calm') this.setCalmRefuge(true);
+    this.optics.update(this,dt*motion,hook,worldCycle);
     this.skyEncounters.update(dt, this.currentSeaId, surfaceEncountersVisible && !this.ufoState.active && !this.realmEncounters.abduction && ['SURFACE_IDLE', 'AIMING'].includes(hook?.state), this.saveSystem);
 
     // Update surface hotspots
@@ -1170,7 +1181,7 @@ export class OceanWorld {
     }
 
     // Update clouds (virtually still during Dead Calm)
-    const cloudWindScale = weatherEventId === 'dead_calm' ? 0.06 : 1;
+    const cloudWindScale = weatherEventId === 'dead_calm' ? 0.06 : motion;
     this.clouds.forEach((cloud) => {
       cloud.x += cloud.speed * cloudWindScale * deltaSec;
       if (cloud.x > this.worldWidth + 120) {
@@ -1259,7 +1270,9 @@ export class OceanWorld {
     };
 
     // Update active entities
-    this.entities.fish.forEach((fish) => fish.update(dt, this.worldWidth, hook, particles, fishEnv));
+    this.entities.fish.forEach(fish=>{
+      if(!this.clockStopped||fish.state!=='SWIMMING')fish.update(dt,this.worldWidth,hook,particles,fishEnv);
+    });
     this.realmEncounters.update(dt, this, hook, encountersActive,cameraY);
     if (this.saveSystem) keepNellSoundingEmpty(this, this.saveSystem);
     const fallView = {
@@ -1278,6 +1291,7 @@ export class OceanWorld {
     this.entities.flora?.forEach((flora) => flora.update(dt));
     this.caverns.update(dt, hook, particles);
     this.coralReefs.update(dt, hook, particles);
+    if(this.silentShoal)syncRareTide(this,weatherEventId);
     this.entities.powerups?.forEach((powerup) => powerup.update(dt, this.worldWidth));
 
     // Update vessel companions (only if unlocked)
@@ -3204,12 +3218,14 @@ export class OceanWorld {
     const firstMote = Math.floor((cameraY - this.surfaceY - driftY - 40) / moteSpacing);
     const lastMote = Math.floor((cameraY + screenHeight - this.surfaceY - driftY + 40) / moteSpacing);
     for (let m = firstMote; m <= lastMote; m++) {
+      const visibility=Math.abs(m)%5 ? 1-worldCycle.godlessMix : 1;
+      if (!visibility) continue;
       const mx = (((m * 179 + Math.sin(time * 0.6 + m * 2) * 50 + time * 12) % (this.worldWidth + 100) + (this.worldWidth + 100)) % (this.worldWidth + 100)) - 50;
       const my = this.surfaceY + m * moteSpacing + driftY - cameraY + Math.cos(time * 0.5 + m) * 15;
       if (my < Math.max(0, this.surfaceY - cameraY) - 30 || my > screenHeight + 30) continue;
       const mSize = 1.8 + (Math.abs(m) % 3) * 1.2;
       const mCol = colors[(Math.abs(m) + 1) % colors.length];
-      const pulse = 0.35 + Math.sin(time * 2.2 + m) * 0.25;
+      const pulse = visibility*(0.35 + Math.sin(time * 2.2 + m) * 0.25);
 
       ctx.save();
       // Outer soft glow halo

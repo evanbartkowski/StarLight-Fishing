@@ -305,16 +305,17 @@ test('new fish and all realm visuals can render with finite geometry', () => {
   assert.ok(calls > 1000);
 });
 
-test('Sylus joins at level 36 and is granted to existing high-level saves', async () => {
+test('Sylus joins at level 44 and is granted to existing high-level saves', async () => {
   const { PET_DEFINITIONS } = await import('../src/data/PetsData.js');
   assert.equal(Object.keys(PET_DEFINITIONS).length, 4);
-  assert.equal(PET_DEFINITIONS.shark.reqLevel, 36);
+  assert.equal(PET_DEFINITIONS.shark.reqLevel, 44);
+  assert.equal(PET_DEFINITIONS.dolphin.reqLevel, 30);
   assert.equal(PET_DEFINITIONS.shark.name, 'Sylus the Shark');
   const save = new SaveSystem();
-  save.data.level = 35;
+  save.data.level = 43;
   assert.equal(save.hasPet('shark'), false);
-  save.addXp(save.getXpRequired(35));
-  assert.equal(save.data.level, 36);
+  save.addXp(save.getXpRequired(43));
+  assert.equal(save.data.level, 44);
   assert.equal(save.hasPet('shark'), true);
   delete save.data.pets.shark;
   save.save(); save.load();
@@ -604,7 +605,7 @@ test('deep water favors rarer valuable catches and leviathans remain occasional'
       let leviathanDives = 0;
       for (let dive = 0; dive < 120; dive++) {
         world.populateWorld(save);
-        if (dive < 40 && world.entities.fish.some(f => f.species.id === `realm_${sea.id}_deep_2`)) leviathanDives++;
+        if (world.entities.fish.some(f => f.species.id === `realm_${sea.id}_deep_2`)) leviathanDives++;
         for (const f of world.entities.fish) {
           if (f.cavernResident || f.reefResident) continue;
           const depth = (f.y - world.surfaceY) / world.pixelsPerMeter;
@@ -614,7 +615,7 @@ test('deep water favors rarer valuable catches and leviathans remain occasional'
       }
       assert.ok(bins[1].rarity / bins[1].count > bins[0].rarity / bins[0].count + .5, sea.name);
       assert.ok(bins[1].value / bins[1].count > bins[0].value / bins[0].count, sea.name);
-      assert.ok(leviathanDives > 0 && leviathanDives < 25, `${sea.name}: leviathans should be occasional`);
+      assert.ok(leviathanDives > 0 && leviathanDives < 36, `${sea.name}: leviathans should be occasional`);
     }
   } finally {
     Math.random = random;

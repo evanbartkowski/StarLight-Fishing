@@ -3,10 +3,10 @@
 
 export const PET_DEFINITIONS = {
   shark: {
-    id: 'shark', name: 'Sylus the Shark', species: 'Friendly Reef Shark', icon: '\uD83E\uDD88', reqLevel: 36,
+    id: 'shark', name: 'Sylus the Shark', species: 'Friendly Reef Shark', icon: '\uD83E\uDD88', reqLevel: 44,
     perk: 'Swims beside your boat, keeping you company on every voyage.',
     lore: 'A curious reef shark with a silver dorsal fin and a surprisingly gentle smile.',
-    unlockHint: 'Sylus joins your crew automatically at Angler Level 36.',
+    unlockHint: 'Sylus joins your crew automatically at Angler Level 44.',
   },
   cat: {
     id: 'cat',
@@ -33,10 +33,10 @@ export const PET_DEFINITIONS = {
     name: 'Gracie the Dolphin',
     species: 'Bottlenose Dolphin',
     icon: '🐬',
-    reqLevel: 22,
+    reqLevel: 30,
     perk: 'Leaps and breaches through ocean waves during clear weather, bringing good luck and serenity.',
     lore: 'A spirited dolphin that loves accompanying friendly fishing boats, riding the bow waves across the open sea.',
-    unlockHint: 'Has a chance to befriend your vessel after long voyages across the Seven Seas (Requires Level 22).',
+    unlockHint: 'Has a chance to befriend your vessel after long voyages across the Seven Seas (Requires Level 30).',
   },
 };
 

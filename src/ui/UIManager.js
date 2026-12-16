@@ -133,6 +133,7 @@ const weatherArtwork = {
   biolume_bloom: 'biolume_bloom',
   ashfall: 'ashfall',
   starfall: 'starfall',
+  godless_water:'godless_water',brass_hour:'brass_hour',
   dead_calm: 'dead_calm',
   heat_haze: 'heat_haze',
 };
@@ -1209,6 +1210,7 @@ export class UIManager {
     const isGlobalEvent = Boolean(globalEvent?.active);
     const eventBanner = this._getEl('world-event-banner');
     if (eventBanner) {
+      if (eventBanner.dataset.weather !== (event.id || '')) eventBanner.dataset.weather = event.id || '';
       if (eventBanner.hidden !== !event.active) eventBanner.hidden = !event.active;
       if (event.active) {
         this._setIllustratedText('world-event-banner', event.id, `${event.name} ${String.fromCharCode(183)} ${event.description}`);
@@ -1291,7 +1293,7 @@ export class UIManager {
       dead_calm: 'Dead Calm — Eerie windless silence stills the waves; fewer fish swim, while hazards, Legendaries, and Mythics prowl.',
       heat_haze: 'Heat Haze (Sunlit Noon) — Mirage shimmers warp depth bands as shallow fish retreat into deeper cooler waters.',
     };
-    const weatherTip = weatherDescriptions[wt.eventId || weatherKey] || weatherDescriptions.CLEAR;
+    const weatherTip = weatherDescriptions[wt.eventId || weatherKey] || localEvent.description || weatherDescriptions.CLEAR;
     // Update weather type badge next to the bucket in the top GUI: only show when up on the boat
     const weatherBadgeEl = this._getEl('hud-weather-badge');
     if (weatherBadgeEl) {
@@ -1308,7 +1310,7 @@ export class UIManager {
     }
 
     // Update audio weather & event sound mood
-    soundManager.setWeatherAudio(worldCycle.getWeather(), event.active ? event.id : null);
+    soundManager.setWeatherAudio(worldCycle.getWeather(),event.active?event.id:null,worldCycle.weatherEventRemainingSec,worldCycle.godlessMix);
 
     // Update trap count in HUD (only visible if traps have been purchased!)
     if (this.trapSystem) {
@@ -3756,12 +3758,12 @@ export class UIManager {
         <div class="skeletons-container">
           <div class="museum-intro">
             <p class="eyebrow">FRAGMENTS OF A LOST OCEAN</p>
-            <h3>Prehistoric Fossils &amp; Paleontology Collections</h3>
+            <h3>The Fossil Gallery</h3>
             <p>Excavate unique skeletal fossils across your unlocked realms (no duplicates!) and complete sets to unlock Aquarium Museum exhibits &amp; Starlight Gems.</p>
           </div>
           <p class="skeleton-header-tip"><span class="journal-tab-icon-svg" style="display:inline-block; width:18px; height:18px; vertical-align:middle; margin-right:4px;">${FOSSIL_ART.boneFragment}</span> Complete any skeleton assembly or realm collection to place its centerpiece directly in your Aquarium.</p>
 
-          <h4 class="collection-heading" style="margin:14px 0 10px 0;">Giant Skeleton Assemblies</h4>
+          <h4 class="collection-heading" style="margin:14px 0 10px 0;">I  /  Skeleton Assemblies</h4>
           <div class="skeletons-grid">
       `;
 
@@ -3802,7 +3804,7 @@ export class UIManager {
       html += `
           </div>
 
-          <h4 class="collection-heading" style="margin:22px 0 10px 0;">Realm Fossil Collections (${unlockedCols.filter(col => (save.data.fossilCollectionsRewarded?.[col.id] || col.fossilIds.every(fid => save.data.fossils?.[fid]))).length} / ${unlockedCols.length} Completed in Charted Realms)</h4>
+          <h4 class="collection-heading" style="margin:22px 0 10px 0;">II  /  Realm Fossil Collections (${unlockedCols.filter(col => (save.data.fossilCollectionsRewarded?.[col.id] || col.fossilIds.every(fid => save.data.fossils?.[fid]))).length} / ${unlockedCols.length} Completed in Charted Realms)</h4>
           <div class="skeletons-grid">
       `;
 
@@ -3856,7 +3858,7 @@ export class UIManager {
       }
 
       if (classicFossils.length > 0) {
-        html += `<h4 class="collection-heading" style="margin:20px 0 10px 0;">Regional Prehistoric Specimens</h4><div class="fossil-grid">`;
+        html += `<h4 class="collection-heading" style="margin:20px 0 10px 0;">III  /  Regional Prehistoric Specimens</h4><div class="fossil-grid">`;
         classicFossils.forEach((item) => {
           const found = (save.data.fossils?.[item.id]?.count || 0) > 0;
           html += `
@@ -3988,7 +3990,7 @@ export class UIManager {
     };
 
     const renderCrewTab = () => `<div class="crew-panel" style="${this.mysteryCompanion?.crewTheme()||''}">
-      ${this.mysteryCompanion?.crewHTML(renderCrewCompanionCollection(save, this.mysteryCompanion)) || ''}
+      ${save.data.level >= 25 && this.mysteryCompanion?.crewHTML(renderCrewCompanionCollection(save, this.mysteryCompanion)) || ''}
       <p class="skeleton-header-tip">Your vessel companions. Bring a friend aboard, or choose a new skin for your next voyage. Purchased skins are yours to reuse.</p>
       <div class="crew-grid">${Object.values(PET_DEFINITIONS).map(pet => {
         const unlocked = save.hasPet(pet.id), aboard = save.isPetEquipped(pet.id), skinId = save.getPetSkin(pet.id);
@@ -4104,7 +4106,7 @@ export class UIManager {
 
     const bindCrewEvents = () => {
       cleanupCrewCollection();
-      this.mysteryCompanion?.bindCrew();
+      if (save.data.level >= 25) this.mysteryCompanion?.bindCrew();
       const crewTabRoot = document.getElementById('journal-tab-content');
       stopCrewCollection = bindCrewCompanionCollection(this, crewTabRoot, () => {
         if (!crewTabRoot?.isConnected || !document.getElementById('tab-crew')?.classList.contains('active')) return;
@@ -4197,7 +4199,7 @@ export class UIManager {
               l=Math.min(l,x);r=Math.max(r,x);u=Math.min(u,y);d=Math.max(d,y);
             }
             if(r<l || ((l<3||r>356||u<3||d>236)&&scale>.35)) continue;
-            const w=r-l+5,h=d-u+5,k=Math.min((canvas.width-8)/w,(canvas.height-6)/h);
+            const w=r-l+5,h=d-u+5,k=.89*Math.min((canvas.width-8)/w,(canvas.height-6)/h);
             if(canvas.classList.contains('silhouette')) ctx.filter='brightness(0) opacity(.35)';
             ctx.drawImage(scratch,l-2,u-2,w,h,(canvas.width-w*k)/2,(canvas.height-h*k)/2,w*k,h*k);
             break;
@@ -4447,20 +4449,20 @@ export class UIManager {
       } else {
         html += `
           <div class="scoreboard-table-wrap" tabindex="0" role="region" aria-label="Weekly Derby rankings">
-            <table class="scoreboard-table">
+            <table class="scoreboard-table scoreboard-table-compact derby-standings">
               <thead>
                 <tr>
                   <th style="width:70px;text-align:center;">Rank</th>
                   <th style="text-align:left;">Captain</th>
                   <th style="text-align:center;">Weekly Score (${derby.unit})</th>
-                  <th style="text-align:right;">Highlight Catch</th>
+                  <th aria-label="Best catch"></th>
                 </tr>
               </thead>
               <tbody>
                 ${standings.slice(0, 50).map((entry, idx) => {const own=entry.isCurrent&&this.saveSystem?profileSelection(this.saveSystem):null;const appearance=own?{background:own.background,borderStyle:own.border,title:own.title,anglerTitle:own.legacyTitle,appearance:this.saveSystem.data.appearance}:entry.profileAppearance;const custom=appearance?scoreboardCosmeticsMarkup({...entry,profileAppearance:appearance}):null;return `
                   <tr class="scoreboard-row ${idx === 0 ? 'row-top-1' : idx === 1 ? 'row-top-2' : idx === 2 ? 'row-top-3' : ''} ${entry.isCurrent ? 'row-current-user' : ''} ${custom?.customBackground?'has-custom-profile':''}" ${custom?.customBackground?`style="--score-profile:${profileMeta(appearance.background||appearance.profile)?.colors?.[1]||'#18344c'}"`:''}>
                     <td style="text-align:center;">${idx < 3 ? `<span class="rank-medal">${simpleIcon(['medal','medal_silver','medal_bronze'][idx])} ${idx + 1}</span>` : `#${idx + 1}`}</td>
-                    <td style="text-align:left;"><div class="captain-cell">${custom?`<div class="scoreboard-cosmetic-profile">${custom.markup}</div>`:`<div class="captain-identity-inline"><span class="captain-avatar">${simpleIcon('captain')}</span><span class="captain-username">${escapeScoreboardText(entry.username)}</span></div>`}<div class="captain-row-actions"><button type="button" class="scoreboard-inspect-btn" data-inspect-derby="${idx}" aria-label="Inspect ${escapeScoreboardText(entry.username)}'s profile" title="Inspect captain profile">${simpleIcon('inspect')}</button>${entry.isCurrent ? '<span class="badge-you">YOU</span>' : ''}</div></div></td>
+                    <td style="text-align:left;"><div class="captain-cell">${custom?`<div class="scoreboard-cosmetic-profile">${custom.markup}</div>`:`<div class="captain-identity-inline"><span class="captain-avatar">${simpleIcon('captain')}</span><span class="captain-username">${escapeScoreboardText(entry.username)}</span></div>`}<div class="captain-row-actions"><button type="button" class="scoreboard-inspect-btn" data-inspect-derby="${idx}" aria-label="Inspect ${escapeScoreboardText(entry.username)}'s profile" title="Inspect captain profile">${simpleIcon('inspect')}</button></div></div></td>
                     <td style="text-align:center;color:#facc15;font-weight:800;">${Number(entry.score || 0).toLocaleString()} ${derby.unit}</td>
                     <td style="text-align:right;color:#93c5fd;">${entry.bestCatchName ? escapeScoreboardText(entry.bestCatchName) : '—'}</td>
                   </tr>
@@ -4604,7 +4606,7 @@ export class UIManager {
                 <span class="captain-username">${escapeScoreboardText(item.username)}</span></div>`}
                 <div class="captain-row-actions">
                   <button type="button" class="scoreboard-inspect-btn" data-inspect-captain="${idx}" aria-label="Inspect ${escapeScoreboardText(item.username)}'s profile" title="Inspect captain profile">${simpleIcon('inspect')}</button>
-                  ${item.id ? `<button class="btn btn-secondary btn-sm scoreboard-visit-btn" data-visit-aquarium="${escapeScoreboardText(item.id)}" data-visit-username="${escapeScoreboardText(item.username)}">Visit</button>` : ''}
+                  ${item.id ? `<button class="btn btn-secondary btn-sm scoreboard-visit-btn" data-visit-aquarium="${escapeScoreboardText(item.id)}" data-visit-username="${escapeScoreboardText(item.username)}" title="Visit aquarium" aria-label="Visit ${escapeScoreboardText(item.username)}'s aquarium">${simpleIcon('fish')}<span>Visit</span></button>` : ''}
                   ${item.isCurrent ? '<span class="badge-you">YOU</span>' : ''}
                 </div>
               </div>
@@ -4701,7 +4703,7 @@ export class UIManager {
       Number.isFinite(depthVal) ? { icon: 'anchor', label: 'Deepest Dive', value: `${Math.round(Math.max(0, depthVal))}m` } : null,
       Number.isFinite(goldEarnedVal) && goldEarnedVal > 0 ? { icon: 'coin', label: 'Lifetime Gold', value: Math.max(0, Math.floor(goldEarnedVal)).toLocaleString() } : null,
       derby && Number.isFinite(entry.score) ? { icon: 'trophy', label: 'Weekly Derby', value: `${Number(entry.score).toLocaleString()} ${derby.unit}` } : null,
-      derby && entry.bestCatchName ? { icon: 'fish', label: 'Highlight Catch', value: entry.bestCatchName } : null,
+      derby && entry.bestCatchName ? { icon: 'fish', label: '', value: entry.bestCatchName } : null,
       entry.createdAt ? { icon: 'scroll', label: 'Joined Fleet', value: joinedDate } : null,
     ].filter(Boolean);
 

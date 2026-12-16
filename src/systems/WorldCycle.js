@@ -129,6 +129,16 @@ export const WEATHER_EVENTS = {
       ambientLight: 0.80,
     },
   },
+  godless_water: {
+    id:'godless_water',name:'Godless Water',badgeLabel:'Godless Water',icon:'godless_water',
+    allowedRealms:null,allowedTimes:null,weight:.022,durationSec:105,legendaryMultiplier:1,crateMultiplier:1,
+    description:'The color drains from the sea. Common fish vanish and only a few solitary swimmers remain.',
+  },
+  brass_hour: {
+    id:'brass_hour',name:'Brass Hour',badgeLabel:'Brass Hour',icon:'brass_hour',
+    allowedRealms:[4],allowedTimes:null,weight:.035,durationSec:60,legendaryMultiplier:1,crateMultiplier:1,
+    description:'The fish of Atlantis hang still for one minute. Search for clockwork creatures, cogs and lost instruments.',
+  },
   dead_calm: {
     id: 'dead_calm',
     name: 'Dead Calm',
@@ -201,6 +211,8 @@ export class WorldCycle {
     this.weatherMix={CLEAR:1,RAIN:0,FOG:0};
 
     // Localized/conditional special weather event (mutually exclusive with GLOBAL_EVENTS and RAIN/FOG)
+    this.godlessMix=0;
+    this.brassFade=0;
     this.weatherEvent = null;
     this.weatherEventRemainingSec = 0;
     this.currentSeaId = 1;
@@ -241,7 +253,7 @@ export class WorldCycle {
       weather: this.weather,
       globalEventActive: globalActive,
     });
-    if (!eligible || this.weatherEventRemainingSec <= 0) {
+    if (!eligible || this.weatherEventRemainingSec <= 1e-8) {
       this.clearWeatherEvent();
       return false;
     }
@@ -249,6 +261,7 @@ export class WorldCycle {
   }
 
   clearWeatherEvent() {
+    if(this.weatherEvent==='brass_hour'&&this.weatherEventRemainingSec<=1e-8)this.brassFade=1;
     this.weatherEvent = null;
     this.weatherEventRemainingSec = 0;
     this.ashFlakes.length = 0;
@@ -262,15 +275,16 @@ export class WorldCycle {
       return true;
     }
     const id = Number(seaId) || this.currentSeaId || 1;
-    this.currentSeaId = id;
     const globalActive = Boolean(this.getGlobalEvent()?.active);
     if (!isWeatherEventEligible(eventId, { seaId: id, timeOfDay: this.getTimeOfDay(), globalEventActive: globalActive })) {
       return false;
     }
+    this.setRealm(id);
     const def = WEATHER_EVENTS[eventId];
     this.weatherEvent = def.id;
     this.weather = 'CLEAR';
-    this.weatherEventRemainingSec = Number.isFinite(durationSec) && durationSec > 0 ? durationSec : (def.durationSec || 165);
+    this.brassFade=0;
+    this.weatherEventRemainingSec = def.id==='brass_hour'?60:Number.isFinite(durationSec) && durationSec > 0 ? durationSec : (def.durationSec || 165);
     this.weatherTimer = 0;
     if (def.id !== 'ashfall') this.ashFlakes.length = 0;
     if (def.id !== 'starfall') {
@@ -298,7 +312,10 @@ export class WorldCycle {
         let roll = random() / .88;
         for (const ev of eligibleEvents) {
           if (roll < ev.weight) {
-            this.setWeatherEvent(ev.id, { seaId: id });
+            // A synchronized world event would interrupt the last grains.
+            const next=this.getGlobalEvent();
+            if(ev.id==='brass_hour'&&!next?.active&&next?.timeRemainingMs<60000)break;
+            if(!this.setWeatherEvent(ev.id,{seaId:id}))break;
             return { type: 'event', id: ev.id, weather: this.weather };
           }
           roll -= ev.weight;
@@ -354,14 +371,13 @@ export class WorldCycle {
     if (['CLEAR', 'RAIN', 'FOG'].includes(state.weather)) {
       this.weather = state.weather;
     }
-    if (state.weatherEvent && WEATHER_EVENTS[state.weatherEvent]) {
-      this.weatherEvent = state.weatherEvent;
-      this.weatherEventRemainingSec = Number.isFinite(state.weatherEventRemainingSec) && state.weatherEventRemainingSec > 0
-        ? state.weatherEventRemainingSec
-        : WEATHER_EVENTS[state.weatherEvent].durationSec;
+    this.clearWeatherEvent();
+    this.weatherTimer=0;this.godlessMix=0;this.brassFade=0;
+    const saved=WEATHER_EVENTS[state.weatherEvent];
+    if(saved && saved.id!=='dead_calm' && Number.isFinite(state.weatherEventRemainingSec) && state.weatherEventRemainingSec>0){
+      this.weatherEvent=saved.id;
+      this.weatherEventRemainingSec=Math.min(saved.durationSec,state.weatherEventRemainingSec);
       this.validateWeatherEvent(this.currentSeaId);
-    } else {
-      this.clearWeatherEvent();
     }
   }
 
@@ -426,13 +442,14 @@ export class WorldCycle {
     }
   }
 
-  update(dt, worldWidth, surfaceY, seaId = null) {
+  update(dt, worldWidth, surfaceY, seaId = null, playing = true) {
     if (seaId != null) this.setRealm(seaId);
     const deltaSec = dt / 1000;
     const nextTime = this.timer + deltaSec;
     this._dayCount = (this._dayCount || 0) + Math.floor(nextTime / this.cycleDuration);
     this.timer = nextTime % this.cycleDuration;
-    this.weatherTimer += deltaSec;
+    if(playing)this.weatherTimer+=deltaSec;
+    this.brassFade=Math.max(0,this.brassFade-deltaSec/1.85);
     const todNow = this.getTimeOfDay();
     const isNightNow = todNow === 'NIGHT';
     this.ensureNightConstellation(isNightNow, deltaSec);
@@ -443,7 +460,7 @@ export class WorldCycle {
     }
 
     // Weather change routine
-    if (this.weatherTimer >= this.weatherDuration) {
+    if (playing && !this.weatherEvent && this.weatherTimer >= this.weatherDuration) {
       this.rollWeather({ seaId: this.currentSeaId });
     }
 
@@ -451,6 +468,7 @@ export class WorldCycle {
     const activeEvent = this.getGlobalEvent();
     const activeWeatherEv = this.getWeatherEvent(this.currentSeaId);
     const weatherEvId = activeWeatherEv.active ? activeWeatherEv.id : null;
+    this.godlessMix=Math.max(0,Math.min(1,this.godlessMix+(weatherEvId==='godless_water'?1:-1)*deltaSec/5));
     const isAbyssalStorm = activeEvent.active && activeEvent.id === 'abyssal_storm';
     const visualStep=1-Math.exp(-Math.min(1,deltaSec)/10);
     for(const kind of ['CLEAR','RAIN','FOG'])this.weatherMix[kind]+=(((isAbyssalStorm?'RAIN':this.weather)===kind?1:0)-this.weatherMix[kind])*visualStep;

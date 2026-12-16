@@ -49,15 +49,30 @@ export function getCurrentDerby(now = Date.now(), offsetMs = 0) {
   return { ...template, weekId, remaining: { days, hours, minutes } };
 }
 
+const CATCH_RANK = { common:1, uncommon:2, rare:3, epic:4, legendary:5, mythical:6, mythic:6, god:7 };
+
+function highestCatch(items = []) {
+  let best = null;
+  for (const item of items) {
+    const species = item?.species || {};
+    const name = item?.name || species.name;
+    if (!name || item.isCrate || item.isBottle || item.isRelic || ['treasure','fossil','crate'].includes(item.category)) continue;
+    const rank = item.isGodTier || species.isGodTier ? 7 : item.isMythic || species.isMythic ? 6 :
+      CATCH_RANK[item.rarity || species.rarity] || 0;
+    const value = Number(item.value ?? species.baseValue) || 0;
+    if (!best || rank > best.rank || (rank === best.rank && value > best.value)) best = { name, rank, value };
+  }
+  return best;
+}
+
 export function computeDiveDerbyScore(challengeId, { items = [], maxDepth = 0, haulGold = 0 } = {}) {
   let score = 0;
-  let bestCatchName = null;
+  const bestCatchName = highestCatch(items)?.name || null;
   if (challengeId === 'heaviest_catch') {
     for (const item of items) {
       const w = Number(item?.weight) || 0;
       if (w > score) {
         score = Math.round(w * 10) / 10;
-        bestCatchName = item?.name || 'Big Catch';
       }
     }
   } else if (challengeId === 'crown_collector') {
@@ -69,7 +84,6 @@ export function computeDiveDerbyScore(challengeId, { items = [], maxDepth = 0, h
       if (item.isShiny) pts += 3;
       if (['rare', 'epic', 'legendary'].includes(item.rarity) || item.isMythic) pts += 1;
       score += pts;
-      if (pts > 0 && !bestCatchName) bestCatchName = item.name || null;
     }
   } else if (challengeId === 'deep_voyager') {
     const rareCount = items.filter(i => ['rare', 'epic', 'legendary'].includes(i?.rarity) || i?.isMythic).length;
@@ -83,23 +97,20 @@ export function computeDiveDerbyScore(challengeId, { items = [], maxDepth = 0, h
 export function recordDerbyDive(saveSystem, diveData = {}, now = Date.now(), offsetMs = 0) {
   if (!saveSystem?.data) return null;
   const derby = getCurrentDerby(now, offsetMs);
-  const { score, bestCatchName } = computeDiveDerbyScore(derby.id, diveData);
+  const { score } = computeDiveDerbyScore(derby.id, diveData);
   const prev = saveSystem.data.weeklyDerby;
   const sameWeek = prev && prev.weekId === derby.weekId && prev.challengeId === derby.id;
 
-  if (!sameWeek) {
+  // The featured specimen and challenge score can come from different dives.
+  const best = highestCatch(diveData.items);
+  const record = sameWeek ? prev : { weekId:derby.weekId, challengeId:derby.id, score:0, bestCatchName:null };
+  const better = best && (best.rank > (record.bestCatchRank ?? -1) ||
+    (best.rank === record.bestCatchRank && best.value > record.bestCatchValue));
+  if (!sameWeek || score > record.score || better) {
     saveSystem.data.weeklyDerby = {
-      weekId: derby.weekId,
-      challengeId: derby.id,
-      score,
-      bestCatchName: bestCatchName || null,
-      updatedAt: now,
-    };
-  } else if (score > (prev.score || 0)) {
-    saveSystem.data.weeklyDerby = {
-      ...prev,
-      score,
-      bestCatchName: bestCatchName || prev.bestCatchName || null,
+      ...record,
+      score: Math.max(record.score || 0, score),
+      ...(better ? { bestCatchName:best.name, bestCatchRank:best.rank, bestCatchValue:best.value } : {}),
       updatedAt: now,
     };
   }

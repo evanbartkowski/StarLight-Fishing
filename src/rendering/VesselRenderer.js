@@ -364,7 +364,9 @@ function resolvePalette(v, skinOrOpts, customColors) {
     steampunk: { hull:'#51312c',trim:'#dca657',sail:'#dfc599',secondary:'#a37550',glow:'#7edce9' },
     cavern_geode: { hull:'#152635',trim:'#65dac8',sail:'#c4b5fd',secondary:'#546588',glow:'#b8a2fc' },
   }[hullStyle];
-  const base = { ...defaults, ...themed };
+  const classic = skinId === 'default' && !themed && !hullCustom;
+  const base = { ...defaults, ...(classic ? {hull:'#88502d',trim:'#dca765',secondary:'#59301c',cabin:'#613b27',glow:'#ffcb8b'} : themed) };
+  if (themed && skinMeta?.id === 'default') { skinMeta = null; skinColor = null; }
 
   return {
     hull: hullCustom || (skinMeta?.hullTint || base.hull),
@@ -373,7 +375,8 @@ function resolvePalette(v, skinOrOpts, customColors) {
     secondary: trimCustom || skinMeta?.secondaryColor || skinColor || base.secondary,
     cabin: base.cabin,
     glow: trimCustom || skinMeta?.glow || skinColor || base.glow,
-    hasCustomAccent: Boolean(skinColor || trimCustom || hullCustom),
+    hasCustomAccent: Boolean((skinColor && !classic) || trimCustom || hullCustom),
+    classic,
     skinId,
     skinEffect: skinMeta?.effect || 'classic',
     hullStyle,

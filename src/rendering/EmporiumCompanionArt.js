@@ -104,7 +104,6 @@ function drawDreadlord(c,pet,t){
   paint(c,'M8 -15 Q18 -16 23 -26 M11 -14 Q18 -14 21 -17',null,'#f6acdd80',.65);
   c.restore();
  }
- paint(c,'M-3 5L0 2L3 5L0 15Z',linear(c,-3,5,3,5,gold,dark),gold);
  c.save();c.scale(1+.035*Math.sin(t*1.45),1-.03*Math.sin(t*1.45));
  paint(c,'M-16 -17 Q-16 -33 0 -39 Q17 -32 16 -17 Q7 -17 0 -10 Q-6 -17 -16 -17Z',mantle,'#cd86e0',.6);
  for(const side of [-1,1]){

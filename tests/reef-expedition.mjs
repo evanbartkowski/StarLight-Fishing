@@ -83,6 +83,24 @@ try{
    await p.evaluate(()=>layoutGame.render());
    console.log(report);assert.equal(report[1],1);assert.match(report[2],/^reef_/);await snap('reef'+style);
   }
+  const hover=await p.evaluate(()=>{
+    const {oceanWorld:w,render,setCamera,save}=layoutGame;
+    const reef=w.coralReefs.region, canvas=document.querySelector('#game-canvas');
+    const rect=canvas.getBoundingClientRect();
+    save.data.settings.showHoverNames=true;
+    // Isolate the fixed features from fish passing in front of them.
+    for (const list of Object.values(w.entities)) if(Array.isArray(list)) list.length=0;
+    const labels=[];
+    for(const obj of [reef.clamSpot,reef.blooms[0],reef.urchins[0],reef.currents[0],reef.corals[0]]){
+      setCamera(obj.y-310);
+      canvas.dispatchEvent(new PointerEvent('pointermove',{pointerType:'mouse',clientX:rect.left+obj.x,clientY:rect.top+310}));
+      render();labels.push(document.querySelector('#ocean-fish-nameplate strong').textContent);
+    }
+    return labels;
+  });
+  console.log('reef names',hover);
+  assert.deepEqual(hover.slice(0,4),['Giant Pearl Clam','Sun Polyp (pollinated)','Reef Urchin','Anemone Updraft']);
+  assert.ok(hover[4]);
   assert.deepEqual(errors,[]);await p.close();
  }
 }finally{await browser.close()}

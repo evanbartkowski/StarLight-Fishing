@@ -1,4 +1,4 @@
-﻿import test from 'node:test';
+import test from 'node:test';
 import assert from 'node:assert/strict';
 const data=new Map();
 globalThis.localStorage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,String(v)),removeItem:k=>data.delete(k)};
@@ -153,4 +153,86 @@ test('a storm pulse lights only its source and water reflection, with reduced mo
  const old=globalThis.__starlightSettings;
  try{globalThis.__starlightSettings={reducedMotion:true};assert.deepEqual(capture(.22),[]);}
  finally{globalThis.__starlightSettings=old;}
+});
+
+test('realm events are gated during selection, a saved Dead Calm clears, Brass Hour keeps its remaining time',async()=>{
+ const {WorldCycle}=await import('../src/systems/WorldCycle.js');
+ const c=new WorldCycle();
+ c.getGlobalEvent=()=>({active:false,timeRemainingMs:120000});
+ c.deserialize({timer:123,weatherEvent:'dead_calm',weatherEventRemainingSec:42});
+ assert.equal(c.weatherEvent,null);
+ c.weatherTimer=c.weatherDuration;
+ c.update(100,1024,220,1,false);
+ assert.equal(c.weatherEvent,null);
+ for(const timer of [60,135,380,545]){
+  c.timer=timer;
+  for(let seaId=1;seaId<=7;seaId++){
+   const ids=new Set();
+   for(let i=0;i<1000;i++)ids.add(c.rollWeather({seaId,random:()=>i/1000}).id);
+   assert.equal(ids.has('starfall'),seaId===3);
+   assert.equal(ids.has('biolume_bloom'),seaId===2&&timer===545);
+   assert.equal(ids.has('ashfall'),seaId===6);
+   assert.equal(ids.has('brass_hour'),seaId===4);
+   assert.ok(ids.has('godless_water'));
+  }
+ }
+ c.setWeatherEvent('brass_hour',{seaId:4,durationSec:72});
+ assert.equal(c.weatherEventRemainingSec,60);
+ c.update(12345,1150,220,4);
+ const saved=c.serialize();
+ c.clearWeatherEvent();c.deserialize(saved);
+ assert.equal(c.weatherEventRemainingSec,47.655);
+ c.update(47655,1150,220,4);
+ assert.equal(c.weatherEvent,null);
+ assert.equal(c.brassFade,1);
+ c.setWeatherEvent('brass_hour',{seaId:4});c.setRealm(2);
+ assert.equal(c.weatherEvent,null);
+ c.setWeatherEvent('godless_water');
+ c.update(2500,1150,220,2);
+ assert.equal(c.godlessMix,.5);
+ c.clearWeatherEvent();c.update(2500,1150,220,2);
+ assert.equal(c.godlessMix,0);
+});
+
+test('weekly featured fish persists independently of the challenge score, ordered by rarity then sale price',async()=>{
+ const {recordDerbyDive}=await import('../src/systems/WeeklyDerby.js');
+ const save=new SaveSystem(), now=Date.UTC(2026,11,15);
+ const submit=(items,n)=>recordDerbyDive(save,{items,maxDepth:n,haulGold:n},now);
+ const haul=submit([{speciesId:'l',name:'Legend',value:9000,rarity:'legendary',weight:200,crown:'gold'}],900);
+ const result=submit([{speciesId:'m',name:'Opal',isMythic:true,value:22,weight:1}],1);
+ assert.equal(result.score,haul.score);
+ assert.equal(result.bestCatchName,'Opal');
+ save.load();
+ assert.equal(save.data.weeklyDerby.bestCatchName,'Opal');
+ assert.equal(submit([{name:'Legend',rarity:'legendary',value:55000}],990).bestCatchName,'Opal');
+ assert.equal(submit([{name:'Pearl',rarity:'mythical',value:32},{name:'Moon',rarity:'mythical',value:21}],2).bestCatchName,'Pearl');
+});
+
+test('Gracie becomes eligible at 30 and a previously adopted dolphin remains aboard',async()=>{
+ const {checkRandomPetEncounter}=await import('../src/data/PetsData.js');
+ const save=new SaveSystem();
+ Object.assign(save.data.pets,{pelican:true,cat:true,dolphin:false});
+ const original=Math.random;
+ try{
+  Math.random=()=>0;
+  save.data.level=29;
+  assert.equal(checkRandomPetEncounter(save),null);
+  save.data.level=30;
+  assert.equal(checkRandomPetEncounter(save),'dolphin');
+  save.data.level=22;
+  save.save();save.load();assert.ok(save.isPetEquipped('dolphin'));
+ }finally{Math.random=original;}
+});
+
+test('a storm conceals an active Alden survey without clearing it or hiding Nell',async()=>{
+ const {renderNarrativeSoundings}=await import('../src/world/NarrativeWaters.js');
+ const world={currentSeaId:1,surfaceY:220,pixelsPerMeter:15,worldWidth:800};
+ const mark={source:'alden-survey',issuedAt:Date.now(),expiresAt:Date.now()+60000,depth:8,realmId:1};
+ const save={data:{npcMemories:{alden:{mark},nell:{tip:{depth:12,realmId:1}}}}};
+ const labels=[];
+ const ctx={fillText:name=>labels.push(name),save(){},restore(){},beginPath(){},setLineDash(){},moveTo(){},lineTo(){},stroke(){}};
+ renderNarrativeSoundings(ctx,world,0,save,true);
+ assert.equal(labels.length,1);assert.match(labels[0],/Nell/);
+ renderNarrativeSoundings(ctx,world,0,save,false);
+ assert.match(labels[1],/Alden/);
 });

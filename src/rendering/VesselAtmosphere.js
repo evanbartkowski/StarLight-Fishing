@@ -3,7 +3,7 @@ const TAU=Math.PI*2;
 export function drawVesselSignature(c,layout,pal,time=0){
  if(globalThis.__starlightSettings?.reducedMotion)time=0;
  const v=layout.tier||0,w=layout.halfWidth||70,style=pal.hullStyle;
- if(style==='submarine'||(style==='standard'&&v===0))return; // Submarines own their silhouette; starter dinghy stays humble and unornamented.
+ if(style==='submarine'||(style==='standard'&&v<=1))return; // Submarines own their silhouette; starter boats stay humble and unornamented.
  c.save();c.strokeStyle=pal.trim;c.fillStyle=pal.hull;c.lineWidth=1;c.lineJoin='round';
  if(style==='standard'){
   // A rising stem evolves into a carved figurehead; it stays outside pet perches.

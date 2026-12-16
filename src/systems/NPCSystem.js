@@ -1,3 +1,4 @@
+import { outcomeSnapshot, showVoyageOutcome } from '../ui/VoyageOutcome.js';
 // NPCSystem.js — Atmospheric Rare NPC Encounters
 // Wandering merchants, sirens, stargazers, ghost smugglers, and cartographers
 import { withNPCMemory, advanceNPCNight, dismissRememberedNPC, isQuietTide } from './NPCMemory.js';
@@ -455,13 +456,14 @@ export class NPCSystem {
   handleOptionChosen(option) {
     if (!option) return;
     try {
+      const before = outcomeSnapshot(this.saveSystem);
       const result = typeof option.action === 'function' ? option.action(this.saveSystem) : { success: true, message: 'Thank you, captain!' };
       if (this.soundManager) {
         if (result?.success) this.soundManager.playQuestComplete();
         else this.soundManager.playButtonClick();
       }
       if (this.uiManager) {
-        if (result?.message) this.uiManager.showToast(result.message);
+        if (result?.message && !showVoyageOutcome(before, this.saveSystem, result)) this.uiManager.showToast(result.message);
         this.uiManager.closeModal();
       }
     } catch (err) {

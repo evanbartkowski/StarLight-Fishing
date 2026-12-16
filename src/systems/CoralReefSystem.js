@@ -117,7 +117,7 @@ export class CoralReefSystem {
   update(dt, hook, particles) {
     if (!this.region) return;
     const sec = Math.max(0, Math.min(0.05, (dt || 16) / 1000));
-    this.timer += sec;
+    this.timer += sec * (this.world.silentShoal ? .17 : 1);
     this._currentToastCooldown = Math.max(0, this._currentToastCooldown - sec);
 
     const activeHook = hook && ['DESCENDING', 'REELING'].includes(hook.state);
@@ -159,12 +159,13 @@ export class CoralReefSystem {
     // 1. Environmental Anemone Updraft Currents (buoys hook cleanly & speeds reeling!)
     for (const cur of this.region.currents || []) {
       if (Math.abs(hook.x - cur.x) <= cur.width * 0.6 && Math.abs(hook.y - cur.y) <= cur.height * 0.52) {
+        const strength=Math.sin(Math.PI*clamp(.5+(hook.y-cur.y)/cur.height,0,1))**2;
         if (hook.state === 'REELING') {
-          hook.y = Math.max(this.world.surfaceY + 12, hook.y - 54 * sec);
+          hook.y = Math.max(this.world.surfaceY + 12, hook.y - 54 * sec * strength);
         } else if (hook.state === 'DESCENDING') {
-          hook.vy = Math.max(28, (hook.vy || 100) - 95 * sec);
+          hook.vy = Math.max(28, (hook.vy || 100) - 95 * sec * strength);
         }
-        if (this._currentToastCooldown <= 0) {
+        if (strength>.25&&this._currentToastCooldown <= 0) {
           this._currentToastCooldown = 2.8;
           particles?.emitSparkles?.(hook.x, hook.y, 8, '#5eead4');
           particles?.addFloatingText?.('REEF UPDRAFT!', hook.x, hook.y - 24, '#5eead4', 13);
@@ -230,7 +231,7 @@ export class CoralReefSystem {
 
   render(c, cameraY, height) {
     if (!this.region) return;
-    this.art?.render(c, cameraY, height, this.timer);
+    this.art?.render(c, cameraY, height, this.timer, !!this.world.silentShoal);
     const reduced = !!globalThis.__starlightSettings?.reducedMotion;
     const t = reduced ? 0 : this.timer;
 

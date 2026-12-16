@@ -164,11 +164,191 @@ function designFossil(shape, item) {
   }
 }
 
+// Cut shale edges, mineral seams, bone pores and raised anatomical ridges.
+// Built once per specimen and cached with the rest of the treasure paths.
+function fossilPlate(shape,item,parts) {
+  let seed=17;
+  for(const ch of item.id) seed=(Math.imul(seed,31)+ch.charCodeAt(0))>>>0;
+  const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+  const rim=['#9e866b','#748e90','#977866','#8596a8'][seed%4];
+  const points=Array.from({length:16},(_,i)=>{
+    const a=i*Math.PI/8, r=24+rand()*5;
+    return Math.round(r*Math.cos(a))+' '+Math.round(r*.94*Math.sin(a));
+  });
+  const edge='M'+points.join('L')+'Z';
+  const plate=[p(edge,'#283439',rim,1.15),p('M'+points.slice(8).join('L')+'L14 -7L1 -4L-12 5Z','#ffffff13','none'),
+    lines('M-23 10L-15 11L-10 18L-3 21M18 -13L14 -14L11 -18M21 2L16 7L17 11L12 15',rim,.78)];
+  const shade='#775538',ivory='#fff1ce',copper='#c89d66';
+  const relief=d=>plate.push(lines(d,shade,1.65),lines(d,ivory,.65));
+  const spot=(x,y,r)=>plate.push(ellipse(x,y,r,r*.82,'#422f22',copper,.55));
+  const name=item.name.toLowerCase();
+  const mineral=item.glow||'#a7decb';
+  // Some specimens share a catalog class only for collection scoring.
+  // Their anatomy replaces the default matrix impression completely.
+  const outline=(d,fill=ivory)=>plate.push(p(d,fill,shade,1.2));
+  const matrix=plate.length;
+  if(name.includes('sponge')){
+    for(const [x,y,w] of [[-12,-5,7],[10,-11,8],[-2,-19,9]]){
+      outline(`M${x-w} ${y}Q${x-w-3} 15 0 19Q${x+w+2} 14 ${x+w} ${y}Z`,'#cda76b');
+      for(let j=0;j<4;j++)relief(`M${x-w+j*w*.48} ${y}Q${x-w+j*w*.48} 6 0 17`);
+      plate.push(ellipse(x,y,w,4,'#3d413d',ivory,2),ellipse(x,y,w*.62,1.7,mineral,'none'));
+    }
+  }else if(name.includes('fern')){
+    for(let i=0;i<9;i++){
+      const y=15-i*4,x=-y*.44,w=17-i*.95;
+      for(const k of [-1,1]){
+        const dx=k*w;
+        outline(`M${x} ${y}q${dx*.56} -7 ${dx} -6q${-dx*.47} 8 ${-dx} 6Z`,i%2?'#b4b78b':ivory);
+      }
+    }
+    relief('M-11 22L11 -24');
+  }else if(name.includes('egg')){
+    outline('M0 -23C14 -23 27 13 8 20Q-16 29 -16 6Q-15 -14 0 -23Z','#ae7755');
+    for(let i=0;i<4;i++)relief(`M-12 ${i*6-7}q6 6 13 0q8 4 12 -1`);
+    plate.push(lines('M3 -20L-1 -10L5 -4L-3 4L3 11L0 18M-3 4L-12 8M5 -4L11 -5',mineral,1.75));
+  }else if(name.includes('unborn')){
+    outline('M0 -26L6 -8L24 -10L11 2L20 19L0 12L-17 22L-11 4L-25 -8L-6 -7Z','#a283a5');
+    for(let i=0;i<5;i++){
+      const a=i*Math.PI*.4;
+      relief(`M0 0L${Math.sin(a)*21} ${-Math.cos(a)*21}`);
+    }
+    plate.push(ellipse(0,0,8,8,'#25233f',ivory),...gem(0,0,5,mineral));
+  }else if(name.includes('beak')){
+    outline('M-20 -6Q-13 -25 8 -18Q21 -15 23 8L10 0L0 7L-16 13Z','#b56d44');
+    outline('M-16 13Q1 25 18 4L4 8L-6 6Z');
+    relief('M-16 -5Q-5 -20 16 -8M-17 1Q-5 -14 19 0M-11 10L-7 2L2 -1');
+    spot(-10,-5,3);
+  }else if(name.includes('hoof')){
+    outline('M-17 16C-25 3 -15 -20 -4 -21L-2 -16L-3 11Z M17 16C25 3 15 -20 4 -21L2 -16L3 11Z');
+    relief('M-16 9Q-17 -5 -7 -16L-8 6ZM16 9Q17 -5 7 -16L8 6Z');
+    plate.push(ellipse(-9,18,4,3,copper,shade),ellipse(9,18,4,3,copper,shade));
+  }else if(name.includes('auditory')||name.includes('hinge')){
+    outline('M-14 -15Q9 -28 18 -9Q28 9 8 17Q-8 24 -18 12L-13 3L-21 -7Z');
+    plate.push(ellipse(1,0,13,12,'#805a36',copper));
+    relief('M-11 1C-8 -16 15 -10 10 3C6 13 -8 10 -4 0Q-1 -5 4 0');
+    if(name.includes('hinge'))outline('M-9 9L-14 24L-8 16L2 23L8 13Z');
+    else spot(-12,-10,2.6);
+  }else if(name.includes('flipper')||name.includes('winged ray')){
+    outline('M-6 -20L-10 -15L-6 -4L4 -4L8 -17L2 -21Z');
+    for(let i=-2;i<=2;i++){
+      const dx=i*(name.includes('winged')?11:6);
+      const y=23-i*i*2.5;
+      plate.push(lines(`M${i*3} -4L${dx} ${y}`,ivory,3.3));
+      for(let j=0;j<5;j++)plate.push(ellipse(i*3+(dx-i*3)*j/5,-3+(y+3)*j/5,1.9,1.9,copper,shade,.7));
+    }
+  }
+  if(plate.length===matrix){
+    plate.push(...parts.slice(1));
+    switch(shape){
+      case 'skull':
+        relief('M-21 -3Q-17 -13 -8 -13L-9 -10M-11 1Q-4 6 4 -2L12 -6L21 -4M-17 10Q-16 17 -1 17L16 12');
+        plate.push(p('M-20 -3Q-16 -11 -12 -6L-14 2L-19 5Z M4 -6L6 -13L12 -9L10 -5Z','#293032',shade,.85));
+        if(/heron|barracuda/i.test(item.name))plate.push(p('M10 0L29 4L12 6L3 4Z',ivory,shade,1));
+        else relief('M-12 -11L-18 -20L-5 -16L0 -19L3 -15');
+        break;
+      case 'jaw':
+        relief('M-21 -4Q-1 12 20 -8M-17 8Q-5 19 9 10');
+        for(let i=0;i<7;i++)spot(i*5-15,6-i*.25-((i-3)**2)*.45,.8);
+        plate.push(lines('M-17 -12L-18 -3M-10 -10L-11 0M-3 -10L-4 0M4 -11L3 0M11 -13L10 -2M17 -14L16 -4',copper,.65));
+        break;
+      case 'tooth':
+        for(const sign of [-1,1])for(let i=0;i<10;i++){
+          const x=sign*(15-i*1.42),y=-5+i*2.8;
+          plate.push(p(`M${x} ${y}l${sign*1.6} 1l${-sign*3} 2Z`,ivory,shade,.4));
+        }
+        relief('M-17 -11Q-5 -18 0 -14Q7 -19 16 -11M-8 -8L-1 15M8 -8L2 15');
+        break;
+      case 'ribcage': case 'skeleton': case 'spine': {
+        const spine=shape==='spine';
+        for(let i=0;i<10;i++){
+          const x=-15+i*3.6,y=spine?-Math.sin(i*.78)*4-1:((x-4)**2)*.012-4;
+          plate.push(ellipse(x,y,1.7,2.1,ivory,shade,.65));
+        }
+        if(spine)relief('M-16 10L-11 14L-8 7M-2 5L2 12L4 6M10 4L15 8L17 -3');
+        else relief('M-16 -7Q-9 -22 0 -15M-12 6Q-9 19 2 16M4 8Q8 16 15 13M17 -3L25 -8');
+        break;
+      }
+      case 'vertebra':
+        relief('M-15 -10L-8 -8L-3 -16L-1 -22M-19 11L-11 6Q1 21 15 7L19 10M4 -13Q11 -7 17 -11');
+        for(let i=0;i<12;i++)spot(Math.cos(i*.524)*8,Math.sin(i*.524)*8,.65);
+        break;
+      case 'wing_bone':
+        for(const [x,y] of [[-19,11],[-2,15],[8,12],[16,7],[21,0]]){
+          plate.push(ellipse(x,y,2,1.45,ivory,shade,.65));
+          relief(`M${x} ${y}l${x*.19} 4l-1 3`);
+        }
+        relief('M-14 -11L-13 5L-18 13M-10 -12L1 1L6 11M-6 -10L11 -5L16 3');
+        break;
+      case 'claws':
+        relief('M-8 3Q-11 -11 1 -18M1 4Q3 -9 16 -14M8 10Q13 4 20 4');
+        for(const x of [-7,2,10])spot(x,x>3?10:4,1.5);
+        break;
+      case 'crab_carapace': case 'trilobite':
+        for(const side of [-1,1]){
+          relief(`M${side*9} -12Q${side*21} -6 ${side*18} 11L${side*14} 1`);
+          for(let i=0;i<6;i++)relief(`M${side*3} ${i*3-5}q${side*(13-i)} -2 ${side*(13-i)} 6`);
+          spot(side*7,-9,1.8);
+        }
+        relief('M-4 -5Q-4 14 0 17Q4 14 4 -5Q0 -12 -4 -5');
+        break;
+      case 'turtle_shell':
+        relief('M-8 -8L0 -13L8 -8L9 6L0 13L-9 6ZM-8 -4L0 -1L8 -4M-8 5L0 8L8 5');
+        for(let i=0;i<24;i++)spot(Math.sin(i*.262)*16,Math.cos(i*.262)*17,.8);
+        break;
+      case 'ammonite': case 'spiral': case 'nautilus':
+        for(let i=0;i<31;i++){
+          const a=i*.203,x=Math.cos(a),y=Math.sin(a),r=shape==='ammonite'&&i%2?21:18;
+          relief(`M${x*13} ${y*13}Q${x*16-y*2} ${y*16+x*2} ${x*r} ${y*r}`);
+        }
+        if(shape==='nautilus')plate.push(p('M13 3Q24 0 22 12L11 20L6 11Z','#997457',ivory,1.1));
+        break;
+      case 'coral':
+        for(const [x,y] of [[-17,-14],[-12,-16],[-5,-16],[6,-18],[16,-17],[19,-8]]){
+          relief(`M${x-3} ${y-3}l3 5l4 -4`);spot(x,y,1.8);
+        }
+        relief('M-9 20L-3 15L1 5L4 14L11 19');
+        break;
+      case 'keystone':relief('M-17 3L-10 14L-4 17M17 -3L10 -14L4 -17M-5 0L0 -8L5 0L0 8Z');break;
+    }
+    // Diagnostic horns, spurs and crests distinguish related species.
+    if(name.includes('plesiosaur'))outline('M-22 -2L-26 -14L-20 -20L-13 -19L-16 -13L-21 -12L-16 -1Z');
+    if(name.includes('starglass'))relief('M-10 -12L-19 -21L-9 -18M10 -12L19 -21L9 -18');
+    if(name.includes('poseidon'))outline('M-14 8Q-26 -6 -10 -18L-15 -6L-7 -9L-11 -3L-7 5Z');
+    if(name.includes('glow coral'))for(const x of [-16,-6,6,16])plate.push(ellipse(x,-16,3,4,mineral,ivory,.75));
+    if(name.includes('comet ray'))relief('M-19 10L-25 12L-15 -16M5 9L22 17L15 5');
+    if(name.includes('winged ray'))outline('M-7 -11L-26 3L-21 9L-8 -4Z M6 -11L27 3L23 9L7 -4Z');
+    if(name.includes('crinoid'))plate.push(ellipse(0,3,6,7,copper,shade),...gem(0,2,4,mineral));
+    if(name.includes('starwhale vertebra'))outline('M-5 -7Q-13 -13 -21 -19L-9 -19L0 -14L9 -19L21 -19L5 -7Z');
+    if(name.includes('gorgon'))outline('M-19 -10Q-24 -18 -15 -24L-11 -13L-4 -25L0 -14L9 -25L7 -15Z');
+    if(name.includes('fractured'))plate.push(lines('M3 -18L-1 -11L5 -8L1 0L7 4L3 10','#302323',2.2));
+    if(name.includes('lanternfish')){relief('M-8 -13Q-1 -32 17 -18L22 -8');plate.push(ellipse(22,-9,3,4,mineral,shade));}
+    if(name.includes('mosasaur')||name.includes('first-sea'))outline('M-24 -5L-19 -21L-16 -6L-6 -18L-8 -3L-3 1Z',name.includes('obsidian')?'#957285':ivory);
+    if(name.includes('celestial'))outline('M8 9L22 2L15 15L8 13L0 22L-7 15L-17 18L-18 10Z');
+    if(name.includes('crinoid')||name.includes('fan'))for(let j=-4;j<=4;j++)relief(`M0 8Q${j*6} -10 ${j*5} ${-22+j*j*.8}`);
+    if(name.includes('cinder'))outline('M-15 -5L-24 -14L-19 4L-24 11L-12 6L-9 -1Z M15 -5L24 -14L19 4L24 11L12 6L9 -1Z');
+    if(name.includes('ashbound')||name.includes('ancestral'))for(let j=0;j<4;j++)for(const k of [-1,1])outline(`M${k*11} ${j*4-4}l${k*11} 8l${-k*13} -3Z`,name.includes('ashbound')?'#cf8050':ivory);
+    if(name.includes('meteor')||name.includes('comet'))for(let j=0;j<3;j++)outline(`M${j*7-1} -12l10 -13l-3 13Z`,mineral);
+    if(name.includes('starglass')||name.includes('astral'))plate.push(...gem(0,-6,8,mineral));
+    if(name.includes('salamander')||name.includes('plesiosaur'))relief('M-12 -6L-19 -14L-24 -10M-12 6L-17 16L-23 15M8 -6L16 -17L22 -14M9 4L16 17L23 16');
+    if(name.includes('chrono')||name.includes('epoch')||name.includes('timeless'))for(let j=0;j<18;j++)spot(22*Math.sin(j*.349),22*Math.cos(j*.349),1.1);
+    if(name.includes('zephyr')||name.includes('spine-fin'))outline('M-12 -6L-12 -22L-5 -14L-2 -25L4 -4L-1 -1Z');
+    if(name.includes('cloud nautilus')||name.includes('abyssal nautilus'))for(let j=0;j<4;j++)relief(`M14 10Q${30-j*3} 13 ${23-j*4} 22`);
+    if(name.includes('cartilage'))relief('M-22 5L-27 -6L-17 -4M15 -10L27 -15L18 3M-18 9L-14 23L-1 22');
+  }
+  for(let i=0;i<36;i++){
+    const x=Math.round(rand()*34-17),y=Math.round(rand()*32-16);
+    plate.push(p(`M${x} ${y}l${(rand()*1.6+.25).toFixed(1)} -.5`,'none',i%2?ivory:'#371f13',.65,.52));
+  }
+  return plate;
+}
+
 function design(item) {
   const n = item.name.toLowerCase(), c = item.color || '#6dc5d0', g = item.glow || light;
   if (item.category === 'fossil' || String(item.id || '').startsWith('fossil_')) {
-    const inferred = item.fossilShape || (
-      /trilobite/.test(n) ? 'trilobite' :
+    const inferred = /trilobite/.test(n) ? 'trilobite' : item.fossilShape || (
+      /coral|sponge|fern/.test(n) ? 'coral' :
+      /egg/.test(n) ? 'turtle_shell' :
+      /unborn star/.test(n) ? 'vertebra' :
       /ammonite/.test(n) ? 'ammonite' :
       /nautilus/.test(n) ? 'nautilus' :
       /megalodon|tooth/.test(n) ? 'tooth' :
@@ -179,7 +359,7 @@ function design(item) {
       /vertebra/.test(n) ? 'vertebra' : 'ribcage'
     );
     const fossilArt = designFossil(inferred, item);
-    if (fossilArt) return fossilArt;
+    if (fossilArt) return fossilPlate(inferred,item,fossilArt);
   }
   let a;
   if(item.id==='hollow_lantern_trinket'){
@@ -287,6 +467,10 @@ function design(item) {
   } else if (/hour|compass|orrery|sun disk|cog/.test(n)) {
     if (/cog/.test(n)) {
       a = [p('M-7-23H7L8-17L14-14L20-17L26-7L20-3V3L26 7L20 17L14 14L8 17L7 23H-7L-8 17L-14 14L-20 17L-26 7L-20 3V-3L-26-7L-20-17L-14-14L-8-17Z', '#b78a63', gold), ellipse(0,0,11,11,'#102936',gold), ellipse(0,0,4,4,gold)];
+      a.push(ellipse(0,0,17,17,'none','#57341b',1.2),ellipse(0,0,15,15,'none',light,.85),
+        lines('M-11 0H11M0 -11V11M-8 -8L8 8M8 -8L-8 8',gold,1.5),ellipse(0,0,5,5,'#854c23',light,1.1),
+        ellipse(0,0,2.4,2.4,'#7ae8e1','#103842',.8),lines('M-6 -21H5M-23 -7L-19 -13M16 -14L19 -15L23 -9',light,1.4));
+      for(let i=0;i<6;i++)a.push(ellipse(Math.sin(i*Math.PI/3)*19,Math.cos(i*Math.PI/3)*19,1.35,1.35,'#483124',gold,.65));
     } else if (/orrery/.test(n)) {
       a = [lines('M0 8V20M-14 22H14',gold,3), ellipse(0,-4,25,10,'none',gold), ellipse(0,-4,10,22,'none','#bad3e5'), ellipse(0,-4,7,7,'#d6e3fa'), ellipse(22,-8,4,4,c), ellipse(-5,-25,3,3,g)];
     } else {

@@ -846,6 +846,12 @@ export class Fish {
         }
       }
 
+      if (this.species.shape === 'copepod') {
+        // Short oar strokes alternate with a suspended glide.
+        const phase = this.wiggleTimer * 1.9;
+        vx *= .52 + 1.28 * (.5 + .5 * Math.sin(phase)) ** 2;
+        vy += Math.cos(phase * .61) * 9 * deltaSec;
+      }
       this.x += vx;
       this.y += vy;
 

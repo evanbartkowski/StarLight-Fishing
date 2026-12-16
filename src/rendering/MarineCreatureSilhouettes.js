@@ -1,3 +1,4 @@
+import {drawCopepodSwarm} from './CoastalArt.js';
 import {drawSalpChain,drawTrenchTardigrade} from './TrenchInvertebrateArt.js';
 import {drawJellyAnatomy} from './AquaticAnatomy.js';
 import {drawCoralDugong,drawPacificOtter} from './CoastalMammalArt.js';
@@ -127,35 +128,9 @@ export function drawMarineCreature(ctx, shape, primary, secondary, finColor, wig
       return true;
     }
 
-    case 'copepod': {
-      // Teardrop body with single naupliar eye and rowing antennae
-      ctx.beginPath();
-      ctx.moveTo(12, 0);
-      ctx.quadraticCurveTo(6, -8, -6, -6);
-      ctx.quadraticCurveTo(-14, -2, -18, 0);
-      ctx.quadraticCurveTo(-14, 2, -6, 6);
-      ctx.quadraticCurveTo(6, 8, 12, 0);
-      ctx.closePath();
-      ctx.fill();
-
-      // Long rowing antennae & caudal furca (batched)
-      const sweep = Math.sin(t * 6.5) * 5;
-      ctx.strokeStyle = finColor;
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.moveTo(8, -4); ctx.quadraticCurveTo(4, -16 + sweep, -12, -18 + sweep);
-      ctx.moveTo(8, 4); ctx.quadraticCurveTo(4, 16 - sweep, -12, 18 - sweep);
-      ctx.moveTo(-18, 0); ctx.lineTo(-25, -4);
-      ctx.moveTo(-18, 0); ctx.lineTo(-25, 4);
-      ctx.stroke();
-
-      // Naupliar red eye
-      ctx.fillStyle = '#dc2626';
-      ctx.beginPath();
-      ctx.arc(8, 0, 2, 0, Math.PI * 2);
-      ctx.fill();
+    case 'copepod':
+      drawCopepodSwarm(ctx, fish?.reducedMotion ? 0 : t);
       return true;
-    }
 
     case 'dolphin': {
       // Streamlined body with falcate dorsal fin, beak snout, and tail flukes

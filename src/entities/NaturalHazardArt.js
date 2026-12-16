@@ -1,3 +1,4 @@
+import {drawDrownedOak} from '../rendering/CoastalArt.js';
 // Natural, Mechanical, and Realm-Integrated Underwater Obstacles
 // Designed with organic silhouettes, dimensional shading, surface textures, realm material palettes,
 // zero shadowBlur overhead, and geometry aligned to actual collision radii.
@@ -1322,6 +1323,11 @@ export function drawNaturalHazard(ctx, kind, r, time, variant = 0, seaId = 1, st
       ctx.fill();
     }
   } else if (kind === 'log') {
+    if (Number(seaId) === 1) {
+      drawDrownedOak(ctx,r,time,styleSeed);
+      ctx.restore();
+      return;
+    }
     if (styleSeed % 3 !== 0) {
       drawLogVariant(ctx, r, time, styleSeed % 3, theme);
       ctx.restore();

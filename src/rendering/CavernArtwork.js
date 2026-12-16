@@ -119,6 +119,7 @@ export class CavernArtwork {
     }
 
     for (const f of cave.features) {
+      if(f.kind==='stone_arch')continue;
       if (f.y - cameraY < -200 || f.y - cameraY > height + 150) continue;
       c.save(); c.translate(f.x, f.y - cameraY); c.scale(f.side === 'right' ? -1 : 1, 1);
       // Stone outcrop socket grounding cave wall features directly into the rock wall
@@ -140,9 +141,6 @@ export class CavernArtwork {
       } else if (f.kind === 'pearl_shelf') {
         oval(c, 5, 10, 25, 7, cave.style.edge); oval(c, 8, 5, 19, 4, '#afbdac55');
         for (let i = 0; i < 4; i++) { oval(c, -3 + i * 8, 3 - (i % 2) * 3, 3, 3.1, '#cfd2c0'); oval(c, -4 + i * 8, 2 - (i % 2) * 3, 1, 1, '#edf1dd'); }
-      } else if (f.kind === 'stone_arch') {
-        c.globalAlpha = 0.3; stroke(c, cave.style.edge, 10, () => { c.moveTo(-15, 60); c.bezierCurveTo(35, -80, 110, -65, 155, -10); });
-        stroke(c, color, 0.8, () => { c.moveTo(-11, 55); c.bezierCurveTo(33, -70, 100, -58, 150, -10); });
       } else if (f.kind === 'wall_stars') {
         // Astral Constellation Stars & Shooting Star Streaking in Rock Wall
         const coords = [[-14, -22], [10, -8], [26, -24], [38, -4], [18, 18]];

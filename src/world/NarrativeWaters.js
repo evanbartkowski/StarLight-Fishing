@@ -57,9 +57,9 @@ export function keepNellSoundingEmpty(world,save){
   }
 }
 
-export function renderNarrativeSoundings(c,world,cameraY,save){
+export function renderNarrativeSoundings(c,world,cameraY,save,storm=false){
   const memory=save?.data?.npcMemories;if(!memory)return;
-  const marks=[activeAldenMark(save,world.currentSeaId),memory.nell?.tip];
+  const marks=[storm?null:activeAldenMark(save,world.currentSeaId),memory.nell?.tip];
   c.save();
   try{
     marks.forEach((mark,i)=>{

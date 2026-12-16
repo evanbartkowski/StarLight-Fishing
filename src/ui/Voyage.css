@@ -1,0 +1,82 @@
+.chart-realm-title {
+  --ink:#ffdfa6;
+  color:var(--ink);
+  font:600 clamp(1.02rem, 3.2vw, 1.4rem)/1.15 Georgia,serif;
+  letter-spacing:.025em;
+  text-shadow:0 0 15px color-mix(in srgb,var(--ink) 42%,transparent),0 2px 3px #071523;
+}
+.chart-realm-title[data-region="2"]{--ink:#8cfaff}
+.chart-realm-title[data-region="3"]{--ink:#d4bcff}
+.chart-realm-title[data-region="4"]{--ink:#7bf4cf}
+.chart-realm-title[data-region="5"]{--ink:#fff5db}
+.chart-realm-title[data-region="6"]{--ink:#ffa16f}
+.chart-realm-title[data-region="7"]{--ink:#ffbfee}
+.chart-island.chart-locked>g,.chart-island.chart-locked>path{filter:grayscale(1) brightness(.78)}
+.chart-island[data-chart-realm="3"],.chart-island[data-chart-realm="3"] *{animation:none!important}
+.chart-frame{fill:transparent;stroke:#fff3bd;stroke-width:2;opacity:0;filter:drop-shadow(0 0 1px #673b0f) drop-shadow(0 0 4px #efab32);transition:opacity .18s}
+.chart-island[aria-pressed=true] .chart-frame,.chart-island:focus-visible .chart-frame{opacity:1}
+.sea-chart-card.chart-focus{outline:1px solid #efd595;outline-offset:-2px}
+#journal-tab-content .scoreboard-row .captain-cell{display:grid!important;grid-template-columns:minmax(0,1fr) auto}
+#journal-tab-content .scoreboard-row .captain-row-actions{margin:0;justify-content:start}
+#journal-tab-content .captain-row-actions:has([data-inspect-captain]){display:grid;grid-template-columns:32px 53px;position:relative}
+#journal-tab-content .captain-row-actions .badge-you{display:none}
+#journal-tab-content .row-current-user .captain-username{color:#fff0b7!important;text-shadow:0 0 8px #ffcf6899}
+#journal-tab-content .captain-cell>:first-child{min-width:0;overflow:hidden}
+
+.voyage-outcome{
+ position:fixed;z-index:10200;top:43%;left:50%;width:min(94vw,460px);pointer-events:none;
+ padding:18px 26px;text-align:center;color:#fff0c8;transform:translate(-50%,-50%);
+ background:linear-gradient(90deg,transparent,#061624ec 11%,#112e3bf7 50%,#061624ec 89%,transparent);
+ border-block:1px solid;border-image:linear-gradient(90deg,transparent,#e9c277,transparent) 1;
+ animation:voyage-reveal 3.45s both
+}
+.voyage-outcome div{display:flex;gap:7px 14px;justify-content:center;flex-wrap:wrap}
+.voyage-outcome span{display:flex;align-items:center;gap:5px;color:#94f6c2;font:bold 1rem/1.25 system-ui}
+.voyage-outcome svg{width:25px;height:25px}
+.voyage-outcome .loss{color:#ff9792}
+.voyage-outcome p{margin:6px auto 0;font:1.06rem/1.35 Georgia,serif}
+@keyframes voyage-reveal{0%{opacity:0;translate:0 12px}9%,78%{opacity:1;translate:0}100%{opacity:0;translate:0 -15px}}
+@media(prefers-reduced-motion:reduce){.voyage-outcome{animation:none}}
+
+
+/* Ruled mounting plates and warm brass accession labels. */
+.skeletons-container .museum-intro{
+ background:radial-gradient(ellipse at top,#26435299,transparent),#081824;
+ border-block:1px solid #b99c63aa;padding:18px 12px;text-align:center;
+}
+.skeletons-container .museum-intro h3{font:normal clamp(1.5rem,4vw,2rem)/1.2 Georgia,serif;color:#ffe5b0;letter-spacing:.04em;margin:4px}
+.skeletons-container .museum-intro .eyebrow{font-size:.68rem;letter-spacing:.17em;color:#a4c8cd}
+.skeletons-container .collection-heading{font:600 1rem/1.4 Georgia,serif;color:#eac88a;letter-spacing:.04em}
+#journal-tab-content .skeletons-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr));gap:14px}
+.skeletons-container .skeleton-card,.skeletons-container .fossil-card{
+ background:linear-gradient(155deg,#193142,#0b1a28 62%);border:1px solid #aa936b77;
+ box-shadow:inset 0 0 0 3px #08172366;border-radius:9px;min-width:0;
+}
+.skeletons-container .skeleton-header h4,.skeletons-container .fossil-info h4{font:600 1.1rem/1.3 Georgia,serif;color:#ffe6b9}
+.skeletons-container .skeleton-exhibit-stage{
+ border:1px solid #b5966485;border-radius:3px;
+ background:linear-gradient(#abc5cd0c 1px,transparent 1px) center/20px 20px,linear-gradient(90deg,#abc5cd0c 1px,transparent 1px) center/20px 20px,radial-gradient(ellipse at 50% 15%,#395055,#122938 58%,#07131f);
+ box-shadow:inset 0 0 20px #020913a1
+}
+.skeletons-container .skeleton-exhibit-stage>.fossil-anatomy{height:clamp(140px,18vw,204px);filter:drop-shadow(0 5px 3px #020913aa)}
+.skeletons-container .bone-active{background:#163148;border-color:#d4b278}
+.skeletons-container .fossil-discovered{border-color:#d4b278}
+.skeletons-container .skeleton-desc,.skeletons-container .fossil-lore{line-height:1.5;color:#bacdd9}
+.skeletons-container .skeleton-complete{border-color:#d8bd82}
+
+.sea-chart-card.chart-focus{order:-1}
+@media(max-width:740px){
+ body:has(#world-event-banner[data-weather="brass_hour"]:not([hidden])) #voyage-objective[data-step="objective"]{visibility:hidden}
+}
+.scoreboard-table .scoreboard-visit-btn{margin:0}
+.scoreboard-visit-btn .simple-icon{display:none}
+@media(max-width:700px){
+ #journal-tab-content .captain-row-actions:has([data-inspect-captain]){grid-template-columns:32px 32px;gap:3px}
+ #journal-tab-content .scoreboard-visit-btn{display:grid;place-items:center;width:32px;height:32px;min-width:0!important;border:1px solid #84cfc7;padding:0!important;border-radius:50%!important}
+ #journal-tab-content .scoreboard-visit-btn .simple-icon{display:block;width:19px;height:19px}
+ #journal-tab-content .scoreboard-visit-btn span{display:none}
+ #journal-tab-content .derby-standings tr{grid-template-columns:39px minmax(0,1fr) 35%;grid-template-rows:28px 36px}
+ #journal-tab-content .derby-standings :is(td,th):last-child{white-space:normal;overflow-wrap:anywhere;text-align:center!important;font-size:10px;line-height:1.1;padding:1px 3px}
+ #journal-tab-content .derby-standings th:nth-child(3){grid-row:span 2;white-space:normal;line-height:1.15}
+ #journal-tab-content .derby-standings thead th:last-child{display:none}
+}

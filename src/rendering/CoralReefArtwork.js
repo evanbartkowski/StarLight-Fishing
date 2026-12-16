@@ -1,3 +1,4 @@
+import {reefBlend} from '../../functions/shared/CoralReefModel.js';
 import {reefVista,drawTerraces} from './ReefGarden.js';
 import { coralReefBounds, coralReefRandom } from '../../functions/shared/CoralReefModel.js';
 import { oval, shape, line, linear, eye, paint, wash } from './CreatureInk.js';
@@ -25,7 +26,7 @@ export class CoralReefArtwork {
     });
   }
 
-  render(c, cameraY, height, time = 0) {
+  render(c, cameraY, height, time = 0, quiet = false) {
     const reef = this.reef;
     const top = reef.topY - cameraY;
     const bottom = reef.bottomY - cameraY;
@@ -58,13 +59,17 @@ export class CoralReefArtwork {
       c.fillRect(0, waterTop, reef.width, waterH);
     }
 
-    reefVista(c,reef,cameraY,height,t);
+    reefVista(c,reef,cameraY,height,t,quiet);
     // Diffuse sunlight at the reef mouth, fading into the deeper terraces.
     if(top>-height*.7&&top<height){
       const rx=reef.width*(.36+.07*Math.sin(t*.34));
-      const glow=c.createRadialGradient(rx,top,0,rx,top,Math.min(490,reef.width*.56));
+      const glow=c.createRadialGradient(rx,top+190,0,rx,top+190,Math.min(490,reef.width*.56));
       glow.addColorStop(0,style.ray+'52');glow.addColorStop(1,style.ray+'00');
-      c.fillStyle=glow;c.fillRect(0,waterTop,reef.width,waterH);
+      c.save();c.fillStyle=glow;
+      for(let y=waterTop;y<waterTop+waterH;y+=16){
+       c.globalAlpha=reefBlend(reef,y+cameraY);c.fillRect(0,y,reef.width,16);
+      }
+      c.restore();
     }
 
     // 3. Anemone Updraft Currents (warm bubbling ascending columns)
@@ -84,6 +89,7 @@ export class CoralReefArtwork {
         const cycle = ((t * 0.55 + b / 6 + cur.phase) % 1);
         const bx = cur.x + Math.sin(t * 2 + b * 1.9) * (cur.width * 0.28);
         const by = cy + halfH - cycle * cur.height;
+        c.globalAlpha=Math.sin(Math.PI*cycle)**2;
         const br = 2.0 + (b % 3) * 0.85;
         c.fillStyle = 'rgba(240, 253, 250, 0.68)';
         c.beginPath();
@@ -134,6 +140,7 @@ export class CoralReefArtwork {
       const b = coralReefBounds(reef, y);
       const x = st.side === 'left' ? b.left - st.offset * 0.45 : b.right + st.offset * 0.45;
       c.save();
+      c.globalAlpha*=reefBlend(reef,drawY+cameraY);
       c.translate(x, drawY);
       c.rotate(st.angle);
       oval(c, 0, 0, st.rx, st.ry, st.side === 'left' ? '#164151' : '#1b4958');
@@ -147,6 +154,7 @@ export class CoralReefArtwork {
       if (drawY < -75 || drawY > height + 75) continue;
       const sway = Math.sin(t * 1.4 + cr.phase) * 3.5;
       c.save();
+      c.globalAlpha*=reefBlend(reef,cr.y);
       c.translate(cr.x, drawY);
       if (cr.side === 'right') c.scale(-1, 1);
 

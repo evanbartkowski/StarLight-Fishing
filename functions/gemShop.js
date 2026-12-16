@@ -2,7 +2,7 @@ import {activeShopEvent} from './shared/ShopEvents.js';
 import { createHash, randomInt } from 'node:crypto';
 import { CATALOG_VERSION, COSMETICS, shopOffers, normalizePremium } from './shared/GemShopCatalog.js';
 import { COSMETIC_PRICES } from './shared/CosmeticPrices.js';
-import { COLLECTION_BY_ID, FIRST_PURCHASE_SET, collectionGemPrice, dailyGiftStatus, pickDailyGiftSurprise, showcaseWindow } from './shared/CelestialCollections.js';
+import { COLLECTION_BY_ID, FIRST_PURCHASE_SET, DAWN_NAVIGATOR_PIECES, hasDawnNavigatorOwned, collectionGemPrice, dailyGiftStatus, pickDailyGiftSurprise, showcaseWindow } from './shared/CelestialCollections.js';
 import { resolveCompanionAlias } from './shared/EmporiumCompanions.js';
 import { CRATE_RANKS } from './shared/CrateData.js';
 import { MONTHLY_GEM_PASS, monthlyGemPassStatus, applyMonthlyGemPassPurchase } from './shared/MonthlyGemPass.js';
@@ -63,7 +63,7 @@ export async function readShop(db, uid, input = {}, now = Date.now(), createdAt 
     .filter(offer=>offer.pieceSlot!=='familiar'&&(!offer.isMonthlyPass||input.catalogVersion>=6)&&(!offer.collectionId||(input.catalogVersion>=2&&(!COLLECTION_BY_ID[offer.collectionId]?.moments||input.catalogVersion>=3)&&(!COLLECTION_BY_ID[offer.collectionId]?.signature||input.catalogVersion>=4)&&(!COLLECTION_BY_ID[offer.collectionId]?.companionCollection||input.catalogVersion>=5))))
     .map(offer=>({...offer,quoteId:hash([offer.offerId,offer.amount,offer.rewards])}));
   return { serverNow: now, catalogVersion: CATALOG_VERSION,event:activeShopEvent(now), offers, pending: wallet.pendingBundles || [], receipt,
-    showcase:{...showcaseWindow(now),collections:showcaseWindow(now).collections.filter(id=>!COLLECTION_BY_ID[id].signature||input.catalogVersion>=4)},dailyGift:dailyGiftStatus(daily,now),gemPass:monthlyGemPassStatus(wallet.gemPass||{},now),firstPurchaseEligible:!wallet.firstPurchaseBonused };
+    showcase:{...showcaseWindow(now),collections:showcaseWindow(now).collections.filter(id=>!COLLECTION_BY_ID[id].signature||input.catalogVersion>=4)},dailyGift:dailyGiftStatus(daily,now),gemPass:monthlyGemPassStatus(wallet.gemPass||{},now),firstPurchaseEligible:!wallet.firstPurchaseBonused,dawnNavigatorOwned:hasDawnNavigatorOwned(state,wallet.cosmetics||[],wallet),dawnNavigatorClaimed:wallet.dawnNavigatorClaimed===true||state.dawnNavigatorClaimed===true };
 }
 
 // Reserve before contacting Stripe. A lost response reuses identical session parameters.
@@ -192,7 +192,7 @@ export async function fulfillShopCheckout(db, stripe, session, eventId, fields, 
       markStripeEvent(tx,event,'refund',fields);
       return 'refund';
     }
-    const firstPurchaseBonus=order.firstPurchaseBonus===true&&!wallet.firstPurchaseBonused;
+    const firstPurchaseBonus=order.firstPurchaseBonus===true&&!wallet.firstPurchaseBonused&&!wallet.dawnNavigatorClaimed;
     const rewards={...order.rewards,cosmetics:[...new Set([...order.rewards.cosmetics,...(firstPurchaseBonus?Object.values(COLLECTION_BY_ID[FIRST_PURCHASE_SET].pieces):[])])]};
     const cosmetics = [...new Set([...(wallet.cosmetics || []), ...rewards.cosmetics.map(id => `premium:${id}`)])];
     const pending = [...new Set([...(wallet.pendingBundles || []), ...(!order.repeatable ? [session.id] : [])])];
@@ -457,7 +457,42 @@ export async function purchaseCompanionBundleWithGems(db, uid, input, fields) {
   });
 }
 
+export async function claimDawnNavigatorCollection(db, uid, input, fields) {
+  if (!uid) fail('unauthenticated');
+  if (!validRequest(input?.requestId)) fail('invalid-argument');
+  return db.runTransaction(async tx => {
+    const saveRef = db.doc(`captainSaves/${uid}`), walletRef = db.doc(`players/${uid}`), claimRef = db.doc(`gemShopClaims/${uid}_${FIRST_PURCHASE_SET}`), receiptRef = db.doc(`premiumReceipts/${uid}_${input.requestId}`);
+    const [saved, paid, claimSnap, receipt] = await Promise.all([tx.get(saveRef), tx.get(walletRef), tx.get(claimRef), tx.get(receiptRef)]);
+    const record = saved.data();
+    if (!record) fail('failed-precondition');
+    const wallet = paid.data() || {};
+    if (receipt.exists) {
+      if (receipt.data().collectionId !== FIRST_PURCHASE_SET) fail('invalid-argument');
+      return { ...record, granted: false, duplicate: true, gems: number(wallet.gems), cosmetics: wallet.cosmetics || [], rewards: receipt.data().rewards, collectionId: FIRST_PURCHASE_SET, dawnNavigatorOwned: true, dawnNavigatorClaimed: true };
+    }
+    const state = normalizePremium(parseState(record));
+    if ((claimSnap.exists && claimSnap.data()?.paid) || hasDawnNavigatorOwned(state, wallet.cosmetics || [], wallet)) {
+      return { ...record, granted: false, duplicate: true, gems: number(wallet.gems), cosmetics: wallet.cosmetics || [], rewards: { gems: 0, gold: 0, cosmetics: [] }, collectionId: FIRST_PURCHASE_SET, dawnNavigatorOwned: true, dawnNavigatorClaimed: true };
+    }
+    if (record.revision !== input.revision) fail('aborted');
+    const newItems = DAWN_NAVIGATOR_PIECES.filter(id => !state.ownedPremiumCosmetics.includes(id));
+    state.ownedPremiumCosmetics = [...new Set([...state.ownedPremiumCosmetics, ...DAWN_NAVIGATOR_PIECES])];
+    state.dawnNavigatorClaimed = true;
+    normalizePremium(state);
+    const nextWalletCosmetics = [...new Set([...(wallet.cosmetics || []), ...DAWN_NAVIGATOR_PIECES.map(id => `premium:${id}`)])];
+    const nextBundleProducts = [...new Set([...(wallet.bundleProducts || []), FIRST_PURCHASE_SET])];
+    const rewards = { gems: 0, gold: 0, cosmetics: newItems.length ? newItems : [...DAWN_NAVIGATOR_PIECES] };
+    const result = { snapshot: JSON.stringify(state), revision: record.revision + 1, gems: number(wallet.gems), cosmetics: nextWalletCosmetics, dawnNavigatorOwned: true, dawnNavigatorClaimed: true, granted: true, duplicate: false, rewards, collectionId: FIRST_PURCHASE_SET };
+    tx.update(saveRef, { snapshot: result.snapshot, revision: result.revision, updatedAt: fields.serverTimestamp() });
+    tx.set(walletRef, { cosmetics: nextWalletCosmetics, bundleProducts: nextBundleProducts, dawnNavigatorClaimed: true, updatedAt: fields.serverTimestamp() }, { merge: true });
+    tx.set(claimRef, { paid: true, claimed: true, free: true, collectionId: FIRST_PURCHASE_SET, claimedAt: fields.serverTimestamp() });
+    tx.create(receiptRef, { uid, kind: 'free-collection-claim', collectionId: FIRST_PURCHASE_SET, rewards, createdAt: fields.serverTimestamp() });
+    return result;
+  });
+}
+
 export async function purchaseStyles(db, uid, input, fields) {
+  if (input?.claimCollection === FIRST_PURCHASE_SET) return claimDawnNavigatorCollection(db, uid, input, fields);
   if (input?.collectionId) return purchaseCompanionBundleWithGems(db, uid, input, fields);
   if (!validRequest(input?.requestId) || !Array.isArray(input.tokens) || !input.tokens.length || input.tokens.length > 8
     || input.tokens.some(token => !Object.hasOwn(COSMETIC_PRICES, token))) fail('invalid-argument');

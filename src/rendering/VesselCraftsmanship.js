@@ -31,6 +31,18 @@ export function drawHullCraftsmanship(c,pal,span,h,time,tier){
       c.moveTo(-span*1.1,y);c.quadraticCurveTo(0,y+9,span*1.12,y-1);c.stroke();
       c.strokeStyle='#f8e7b82b';c.lineWidth=.5;c.beginPath();
       c.moveTo(-span*1.1,y+1);c.quadraticCurveTo(0,y+10,span*1.12,y);c.stroke();
+      if (pal.classic) {
+        const knot = Math.sin(row*9+1)*span*.56;
+        const center = y+4*(1-(knot/span)**2)+4;
+        for(let j=-2;j<=2;j++){
+          c.strokeStyle=j%2?'#ffd4915c':'#35190f75';c.lineWidth=.52;
+          c.beginPath();c.moveTo(-span,y+4+j*1.4);
+          c.quadraticCurveTo(knot-14,center+j,knot-6,center+j*.78);
+          c.bezierCurveTo(knot-1,center+j*1.4,knot+4,center+j*1.35,knot+10,center+j);
+          c.quadraticCurveTo(span*.8,center+j,span,y+3+j*1.32);c.stroke();
+        }
+        c.fillStyle='#421f10a6';c.beginPath();c.ellipse(knot,center,3.2,1.1,-.08,0,TAU);c.fill();
+      }
       const count=metal?5:4;
       for(let col=0;col<count;col++){
         const x=(-.85+(col+(row%2)*.5)*1.8/count)*span;

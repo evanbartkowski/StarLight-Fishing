@@ -1,3 +1,4 @@
+import {drawRareTide} from './rendering/RareTideArt.js';
 import './ui/HarborNoticeboard.css';
 import './ui/TideRenewal.css';
 import {FishNameplate,hoveredEntity} from './ui/FishNameplate.js';
@@ -39,6 +40,7 @@ import './ui/HarborComfort.css';
 import './ui/CatchCard.css';
 import './ui/StarlightAtelier.css';
 import './ui/CollectionStudio.css';
+import './ui/Voyage.css';
 import {advanceDailyGift} from './ui/DailyHud.js';
 import { GameLoop } from './GameLoop.js';
 import { soundManager } from './audio/SoundManager.js';
@@ -1824,6 +1826,7 @@ const render = () => {
   try {
     oceanWorld.renderWaterSurface(ctx, cameraY);
     oceanWorld.renderNarrativeWater(ctx, cameraY);
+    drawRareTide(ctx,worldCycle,screenWidth,screenHeight,oceanWorld.surfaceY-cameraY);
   } catch (e) {
     console.warn('Error in renderWaterSurface:', e);
   }
@@ -1878,6 +1881,15 @@ const render = () => {
     const { flora = [], powerups = [], hazards = [], treasures = [], relics = [], fish = [] } = oceanWorld.entities;
     const hoverWorldY = oceanHover.y + cameraY;
     const nearby = [];
+    const reef=oceanWorld.coralReefs?.region;
+    if(reef){
+      for(const stream of reef.currents)if(Math.abs(oceanHover.x-stream.x)<stream.width*.5&&Math.abs(hoverWorldY-stream.y)<stream.height*.5)
+        nearby.push({x:oceanHover.x,y:hoverWorldY,name:'Anemone Updraft',radius:12});
+      for(const coral of reef.corals)if(Math.abs(hoverWorldY-coral.y)<42)nearby.push({...coral,radius:coral.size,name:coral.kind.replaceAll('_',' ').replace(/\b\w/g,l=>l.toUpperCase())});
+      if(reef.clamSpot)nearby.push({...reef.clamSpot,name:'Giant Pearl Clam',radius:32});
+      for(const b of reef.blooms)nearby.push({...b,name:b.spent?'Sun Polyp (pollinated)':'Golden Sun Polyp',radius:23});
+      for(const u of reef.urchins)nearby.push({...u,name:'Reef Urchin',radius:19});
+    }
     for (const group of [flora, powerups, hazards, treasures, relics, fish, hook.caughtItems]) {
       for (let i = 0; i < group.length; i++) {
         const item = group[i];

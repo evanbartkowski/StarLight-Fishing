@@ -1,3 +1,4 @@
+import { PET_DEFINITIONS } from '../data/PetsData.js';
 import {merchantPrice} from '../data/MerchantPrices.js';
 import { createHollowState, normalizeHollow } from '../../functions/shared/HollowModel.js';
 import { normalizeCavernState } from '../../functions/shared/CavernModel.js';
@@ -137,6 +138,7 @@ export class SaveSystem {
       inventory: [],
       bottleMessages: [],
       ownedPremiumCosmetics: [],
+      dawnNavigatorClaimed: false,
       premiumLoadout: { vessel: null, hook: null, companion: null, fishing: null, water:null, title:null, profile:null, aquarium:null, catch:null, line:null, transition:null, treasure:null, sky:null },
       sunkenPages: {},
       lastSunkenPageCast: 0,
@@ -212,7 +214,7 @@ export class SaveSystem {
       this.data.level += 1;
       leveledUp = true;
 
-      if (this.data.level >= 36) this.unlockPet('shark');
+      if (this.data.level >= PET_DEFINITIONS.shark.reqLevel) this.unlockPet('shark');
 
       // Level up cash reward
       const bonusGold = Math.min(750, this.data.level * 100);
@@ -411,6 +413,7 @@ export class SaveSystem {
         },
         journal: parsed.journal || {},
         ...normalizePremium({ownedPremiumCosmetics:parsed.ownedPremiumCosmetics,premiumLoadout:parsed.premiumLoadout}),
+        dawnNavigatorClaimed: Boolean(parsed.dawnNavigatorClaimed),
         sunkenPages: normalizeSunkenPages(parsed.sunkenPages),
         lastSunkenPageCast: Math.max(0, Math.floor(Number(parsed.lastSunkenPageCast) || 0)),
         sunkenPageRolls: normalizeSunkenPageRolls(parsed.sunkenPageRolls),
@@ -466,7 +469,7 @@ export class SaveSystem {
       }
       if (migratedEconomy) this.save();
 
-      if (this.data.level >= 36) this.data.pets.shark = true;
+      if (this.data.level >= PET_DEFINITIONS.shark.reqLevel) this.data.pets.shark = true;
 
       // Recalculate unique species count and fossils count
       this.data.stats.uniqueSpeciesCaught = Object.keys(this.data.journal).length;

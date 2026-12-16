@@ -214,6 +214,11 @@ export function normalizeCoralReefState(raw, fallbackSeed = 23) {
   return { seed, serial, visits };
 }
 
+export function reefBlend(reef,y){
+ const length=reef.bottomY-reef.topY;
+ const u=clamp(Math.min(y-reef.topY,reef.bottomY-y)/Math.min(480,length*.24),0,1);
+ return u*u*(3-2*u);
+}
 export function coralReefBounds(reef, y) {
   if (!reef || !Array.isArray(reef.knots) || !reef.knots.length) {
     return { left: 0, right: reef?.width || 1200 };
@@ -225,7 +230,8 @@ export function coralReefBounds(reef, y) {
   const a = reef.knots[i], b = reef.knots[i + 1];
   const left = reef.width * (a.left + (b.left - a.left) * t);
   const right = reef.width * (a.right + (b.right - a.right) * t);
-  return { left, right };
+  const mix=reefBlend(reef,y);
+  return {left:left*mix,right:reef.width-(reef.width-right)*mix};
 }
 
 export function inCoralReefWater(reef, x, y, pad = 10) {
@@ -272,8 +278,8 @@ export function generateCoralReef(seed, { width = 1280, surfaceY = 220, lineDept
   }
 
   const totalAvail = Math.max(10, windowMaxM - windowMinM);
-  const minSpan = Math.min(totalAvail, Math.max(14, Math.round(totalAvail * (totalAvail <= 60 ? 0.42 : 0.24))));
-  const maxSpan = Math.min(totalAvail, Math.max(minSpan + 4, totalAvail <= 60 ? totalAvail : Math.min(260, Math.round(totalAvail * 0.55))));
+  const minSpan = Math.min(totalAvail, Math.max(32, Math.round(totalAvail * (totalAvail <= 60 ? .70 : .38))));
+  const maxSpan = Math.min(totalAvail, Math.max(minSpan + 4, totalAvail <= 60 ? totalAvail : Math.min(520, Math.round(totalAvail * .74))));
   const spanM = Math.round(minSpan + rng() * Math.max(0, maxSpan - minSpan));
   const maxTopM = Math.max(windowMinM, windowMaxM - spanM);
   const topM = clamp(Math.round((windowMinM + rng() * Math.max(0, maxTopM - windowMinM)) * 10) / 10, 1, 985);
@@ -347,7 +353,7 @@ export function generateCoralReef(seed, { width = 1280, surfaceY = 220, lineDept
   }
 
   // Unique Environmental Feature: Warm Updraft Anemone Currents (buoy upward ascent!)
-  const currentCount = clamp(Math.floor(height / 360) + 1, 1, 3);
+  const currentCount = clamp(Math.floor(height / 500) + 1, 1, 9);
   for (let i = 0; i < currentCount; i++) {
     const tCenter = 0.25 + ((i + 0.5) / currentCount) * 0.55;
     const pt = point(tCenter, 0.22 + rng() * 0.56, 48);
@@ -361,7 +367,7 @@ export function generateCoralReef(seed, { width = 1280, surfaceY = 220, lineDept
   }
 
   // Unique Coral Reef Fish + occasional Legendary Sunfire Lion-Phoenix
-  const fishCount = clamp(Math.round(height / 180), 4, 10);
+  const fishCount = clamp(Math.round(height / 220), 5, 26);
   const commonPool = CORAL_REEF_CREATURES.filter(c => !c.isMythic&&!c.habitat);
   const mythic = CORAL_REEF_CREATURES.find(c => c.isMythic);
   const weights = { common: 12, uncommon: 7, rare: 2.6, epic: 1.0 };
@@ -386,7 +392,7 @@ export function generateCoralReef(seed, { width = 1280, surfaceY = 220, lineDept
   }
 
   // Unique Coral Reef Loot floating gently near terraces
-  const treasureCount = clamp(Math.floor(height / 320) + 2, 2, 4);
+  const treasureCount = clamp(Math.floor(height / 520) + 2, 2, 9);
   for (let i = 0; i < treasureCount; i++) {
     const item = CORAL_REEF_LOOT[(i + Math.floor(rng() * CORAL_REEF_LOOT.length)) % CORAL_REEF_LOOT.length];
     const sideFrac = i % 2 === 0 ? (0.14 + rng() * 0.14) : (0.72 + rng() * 0.14);
@@ -402,7 +408,7 @@ export function generateCoralReef(seed, { width = 1280, surfaceY = 220, lineDept
   reef.clamSpot = { ...clamPt, side: clamSide, phase: rng() * 6.28, gold: Math.round(140 + rng() * 220) };
 
   // Spiny Reef Sea-Urchins anchored along outer shelves (clear of center drop line)
-  const urchinCount = clamp(Math.floor(height / 380) + 1, 1, 3);
+  const urchinCount = clamp(Math.floor(height / 530) + 1, 1, 9);
   const centerKeepout = Math.min(88, Math.max(50, Math.round(safeWidth * 0.22)));
   for (let i = 0; i < urchinCount; i++) {
     const side = i % 2 ? 'right' : 'left';

@@ -1,3 +1,4 @@
+import { PET_DEFINITIONS } from '../data/PetsData.js';
 import { accountManager } from './AccountManager.js';
 import { ITCH_BUILD, OFFICIAL_SITE } from '../platform/itchHost.js';
 
@@ -48,7 +49,7 @@ export class ChatManager {
         const save = this.saveSystem;
         save.data.level = level;
         save.data.xp = 0;
-        if (level >= 36) save.data.pets.shark = true;
+        if (level >= PET_DEFINITIONS.shark.reqLevel) save.data.pets.shark = true;
         save.save();
         save.onLevelUp?.(level);
         save.companion?.refresh(true);

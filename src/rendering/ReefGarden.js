@@ -1,5 +1,5 @@
 import {oval,shape,line,linear,wash,paint,TAU} from './CreatureInk.js';
-import {coralReefBounds} from '../../functions/shared/CoralReefModel.js';
+import {coralReefBounds,reefBlend} from '../../functions/shared/CoralReefModel.js';
 
 export function coralColony(c,kind,color,tip,t){
  const ink='#133745',sway=Math.sin(t)*4;
@@ -49,7 +49,7 @@ export function coralColony(c,kind,color,tip,t){
  c.restore();
 }
 
-export function reefVista(c,reef,cameraY,h,t){
+export function reefVista(c,reef,cameraY,h,t,quiet=false){
  const {width:w,topY,bottomY,style:s}=reef;
  const start=Math.max(cameraY,topY),end=Math.min(cameraY+h,bottomY);
  c.save();
@@ -57,14 +57,16 @@ export function reefVista(c,reef,cameraY,h,t){
   const x=w*(.02+i*.16)+Math.sin(t*.31+i)*21;
   const g=c.createLinearGradient(x,0,x+64,0);
   g.addColorStop(0,s.ray+'00');g.addColorStop(.5,s.ray+(i%3?'18':'2c'));g.addColorStop(1,s.ray+'00');
-  c.fillStyle=g;c.save();c.translate(-65,0);c.transform?.(1,0,.22,1,0,0);c.fillRect(x,start-cameraY,64,end-start);c.restore();
+  c.fillStyle=g;c.save();c.translate(-65,0);c.transform?.(1,0,.22,1,0,0);for(let row=start;row<end;row+=32){
+   c.globalAlpha=reefBlend(reef,row);c.fillRect(x,row-cameraY,64,Math.min(32,end-row));
+  }c.restore();
  }
  // Distant reef pillars and silvery shoals, anchored in world coordinates.
  const step=270;
  for(let j=Math.max(0,Math.floor((start-topY)/step)-1);j<=(end-topY)/step+1;j++){
   const y=topY+(j+.8)*step-cameraY;
   for(const k of [-1,1]){
-   c.save();c.translate(w*(k<0?.19:.81),y);c.scale(k*w/930,.86+.18*Math.sin(j*7+k));
+   c.save();c.globalAlpha*=reefBlend(reef,y+cameraY);c.translate(w*(k<0?.19:.81),y);c.scale(k*w/930,.86+.18*Math.sin(j*7+k));
    const fade=linear(c,0,-136,0,100,s.rock+'8c',s.rock+'00');
    paint(c,'M-168 98Q-101 21 -75 -25L-60 -28L-46 -79L-14 -86L4 -134L38 -137L77 -80L144 -61L196 91Z',fade);
    for(let l=0;l<5;l++){
@@ -76,7 +78,8 @@ export function reefVista(c,reef,cameraY,h,t){
    }
    c.restore();
   }
-  c.save();c.globalAlpha=.34;
+  if(quiet)continue;
+  c.save();c.globalAlpha=.34*reefBlend(reef,y-124+cameraY);
   for(let i=0;i<9;i++){
    const x=(w+125)*((t*.022+j*.41)%1)-60+Math.sin(i*5)*41,dy=y-124+Math.cos(i*3)*12+i*4;
    oval(c,x,dy,5,1.8,s.ray);
@@ -98,7 +101,7 @@ export function drawTerraces(c,reef,cameraY,h,t){
    if(y>bottomY-8)break;
    const x=coralReefBounds(reef,y)[side],phase=reef.seed%17+j*2.19+sign;
    const size=Math.min(1.12,w/630,step/125)*(.92+.11*Math.sin(phase));
-   c.save();c.translate(x,y-cameraY);c.scale(sign*size,size);
+   c.save();c.globalAlpha*=reefBlend(reef,y);c.translate(x,y-cameraY);c.scale(sign*size,size);
    const dark='#0c3344';
    paint(c,'M-190 -9Q-140 -33 -105 -14L-59 -27L-23 -16L9 -12L25 -4L17 7L-6 13L-35 42L-122 51L-211 35Z',wash(c,0,-28,0,39,s.edge,s.rock,dark));
    paint(c,'M-164 -13Q-124 -27 -109 -18Q-80 -32 -52 -22L-18 -17L21 -6Q-32 -1 -90 -9Z',wash(c,0,-27,0,-6,s.rock,s.edge,s.sand));

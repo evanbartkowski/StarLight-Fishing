@@ -1,4 +1,3 @@
-import {navigationCoordinates} from '../systems/NavigationCoordinates.js';
 import { REALM_ECOLOGY } from '../data/RealmEcology.js';
 import { UPGRADE_DEFINITIONS } from '../data/UpgradesData.js';
 import { REALM_PROFILES } from '../data/RealmContent.js';
@@ -139,7 +138,6 @@ export class MinimapUI {
     this.soundManager = soundManager;
     this.uiManager = uiManager;
     this.oceanWorld = oceanWorld;
-    this.coordinateSeed = crypto.getRandomValues(new Uint32Array(1))[0];
     this.onSailToSea = null; // Callback when player fast travels to another sea
   }
 
@@ -162,13 +160,11 @@ export class MinimapUI {
 
     let html = `
       <div class="minimap-modal-container" style="border:1px solid ${currentSea.topColor};border-radius:12px;padding:8px;">
-        <!-- Header with coordinates and current atmospheric current -->
         <div class="minimap-header-bar">
           <div class="minimap-coords">
             <span class="compass-rose-icon">🧭</span>
             <div>
-              <div style="font-weight:700; color:#f8fafc; font-size:1.05rem;">${currentSea.name} (${currentSea.subtitle})</div>
-              <div style="color:#94a3b8; font-size:0.8rem; font-family:monospace;"><span id="chart-live-coordinates">COORDINATES: ${navigationCoordinates(currentSea.id,this.coordinateSeed)}</span></div>
+              <div class="chart-realm-title" data-region="${currentSea.id}">${currentSea.name}</div>
             </div>
           </div>
           <div class="minimap-weather-current">
@@ -199,19 +195,21 @@ export class MinimapUI {
               const fillCol = marker.color;
               const emblem = CHART_EMBLEMS[sea.id];
               if (emblem) {
-                return `<g class="chart-island chart-emblem ${isSelected ? 'charted-current' : ''}" data-chart-realm="${sea.id}" data-chart-emblem="${sea.id}" tabindex="0" role="button" aria-label="View ${sea.name}">
+                return `<g aria-pressed="${isSelected}" class="chart-island ${unlockedSeas.includes(sea.id)?'':'chart-locked'} chart-emblem ${isSelected ? 'charted-current' : ''}" data-chart-realm="${sea.id}" data-chart-emblem="${sea.id}" tabindex="0" role="button" aria-label="View ${sea.name}">
                 <g transform="translate(${x} ${y})" opacity="${unlockedSeas.includes(sea.id) ? 1 : .62}">${emblem()}</g>
                 <circle cx="${x}" cy="${y}" r="9" fill="#102a39" fill-opacity=".8" stroke="${marker.shore}" stroke-width="1.4"/>
                 <text x="${x}" y="${y+3.5}" text-anchor="middle" fill="#f3e7c6" font-size="10" font-weight="bold">${sea.id}</text>
+                <rect class="chart-frame" x="${x-41}" y="${y-41}" width="82" height="82"/>
                 <text x="${x}" y="${y+53}" text-anchor="middle" fill="#513821" font-size="10" font-weight="600">${sea.id===4?'Throne of Atlantis':sea.name.split(',')[0]}</text>
               </g>`;
               }
-              return `<g class="chart-island ${isSelected ? 'charted-current' : ''}" data-chart-realm="${sea.id}" tabindex="0" role="button" aria-label="View ${sea.name}">
+              return `<g aria-pressed="${isSelected}" class="chart-island ${unlockedSeas.includes(sea.id)?'':'chart-locked'} ${isSelected ? 'charted-current' : ''}" data-chart-realm="${sea.id}" tabindex="0" role="button" aria-label="View ${sea.name}">
                 <path d="${marker.path}" transform="translate(${x} ${y})" fill="${marker.shore}" fill-opacity="${unlockedSeas.includes(sea.id) ? .95 : .5}" stroke="${isSelected ? '#f4e6bd' : '#4c5d67'}" stroke-width="2.5"/>
                 <path class="realm-landmass" transform="translate(${x} ${y}) scale(.84)" d="${marker.path}" fill="${fillCol}" fill-opacity="${unlockedSeas.includes(sea.id) ? 1 : .55}" stroke="${marker.contour}" stroke-width="1.4"/>
                 <path d="${marker.detail}" transform="translate(${x} ${y})" fill="none" stroke="${marker.contour}" stroke-width="1.4" stroke-linecap="round" opacity=".8"/>
                 <circle cx="${x}" cy="${y}" r="9" fill="#102a39" fill-opacity=".75" stroke="${marker.shore}" stroke-width="1.4"/>
                 <text x="${x}" y="${y+3.5}" text-anchor="middle" fill="#f3e7c6" font-size="10" font-weight="bold">${sea.id}</text>
+                <rect class="chart-frame" x="${x-41}" y="${y-41}" width="82" height="82"/>
                 <text x="${x}" y="${y+53}" text-anchor="middle" fill="#513821" font-size="10" font-weight="600">${sea.id===4?'Throne of Atlantis':sea.name.split(',')[0]}</text>
               </g>`;
             }).join('')}
@@ -284,16 +282,18 @@ export class MinimapUI {
     `;
 
     this.uiManager.openModal('Treasure Chart', html);
-    const coordinateLabel=document.getElementById('chart-live-coordinates');
-    const coordinateTimer=setInterval(()=>{
-      if(!coordinateLabel?.isConnected){clearInterval(coordinateTimer);return;}
-      coordinateLabel.textContent=`COORDINATES: ${navigationCoordinates(currentSea.id,this.coordinateSeed)}`;
-    },15000);
-    const priorCleanup=this.uiManager._activeModalCleanup;
-    this.uiManager._activeModalCleanup=()=>{clearInterval(coordinateTimer);priorCleanup?.();};
-
     document.querySelectorAll('[data-chart-realm]').forEach(marker => {
-      const reveal = () => document.querySelector(`.sea-chart-card[data-sea-id="${marker.dataset.chartRealm}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      const reveal = () => {
+        const region = marker.dataset.chartRealm;
+        const sea = getSeaById(Number(region));
+        const chart = marker.closest('.minimap-modal-container');
+        chart.querySelectorAll('[data-chart-realm]').forEach(el => el.setAttribute('aria-pressed', String(el === marker)));
+        const title = chart.querySelector('.chart-realm-title');
+        title.dataset.region = region;
+        title.textContent = sea.name;
+        chart.querySelector('.minimap-weather-current span').textContent = sea.weatherCurrent;
+        chart.querySelectorAll('[data-sea-id]').forEach(el => el.classList.toggle('chart-focus', el.dataset.seaId === region));
+      };
       marker.addEventListener('click', reveal);
       marker.addEventListener('keydown', event => { if (['Enter', ' '].includes(event.key)) { event.preventDefault(); reveal(); } });
     });
