@@ -55,7 +55,7 @@ try{
     }
     if(width===390&&['openSettings','openAppearance','openDailyLogin'].includes(method))await page.screenshot({path:`.qa/harbor-images/${engine}-${method}-${width}.png`});
    }
-   await page.evaluate(()=>{window.harbor.uiManager.closeModal();window.harbor.save.gemShop.open('gems');});
+   await page.evaluate(()=>{window.harbor.uiManager.closeModal();window.harbor.save.data.level=10;window.harbor.save.gemShop.open('gems');});
    await page.waitForSelector('.celestial-emporium');
    const shop=await page.locator('.modal-card').boundingBox();assert.ok(shop.x>=0&&shop.x+shop.width<=width+1&&shop.y+shop.height<=height+1,'Emporium must fit');
   }

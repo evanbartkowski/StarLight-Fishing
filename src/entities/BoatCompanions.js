@@ -753,15 +753,16 @@ export class BackgroundDolphin {
 // Sylus cruises under the surface alongside the player's vessel.
 export class BoatShark {
   constructor() { this.timer = 0; this.x = 0; this.y = 0; this.direction = 1; this.rotation = 0; this.isHovered = false; }
-  update(dt, boat, surfaceY) {
+  update(dt, boat, surfaceY, width=Infinity) {
     if (!Number.isFinite(dt) || dt <= 0) return;
     this.timer += dt / 1000;
     const boatX = (boat && Number.isFinite(boat.x)) ? boat.x : 400;
     const surfY = Number.isFinite(surfaceY) ? surfaceY : 220;
     const phase = this.timer * .42;
-    const horizontalVelocity = Math.cos(phase) * 125 * .42;
+    const travel=Math.min(125,Math.max(0,Math.min(boatX,width-boatX)-49));
+    const horizontalVelocity = Math.cos(phase) * travel * .42;
     const verticalVelocity = Math.cos(phase * 1.6) * 18 * .42 * 1.6;
-    this.x = boatX + Math.sin(phase) * 125;
+    this.x = boatX + Math.sin(phase) * travel;
     this.y = surfY + 82 + Math.sin(phase * 1.6) * 18;
     this.direction = horizontalVelocity >= 0 ? 1 : -1;
     this.rotation = Math.atan2(verticalVelocity, Math.max(0.001, Math.abs(horizontalVelocity))) * .65;

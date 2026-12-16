@@ -563,6 +563,9 @@ export const BOAT_TRINKETS = {
   ship_bell: { id: 'ship_bell', label: 'Brass Fog Bell', desc: 'Polished antique brass bell mounted upon the bow deck.', cost: 30, coinCost: 9500, icon: '🔔' },
   pirate_parrot: { id: 'pirate_parrot', label: 'Polly the Deck Parrot', desc: 'A colorful scarlet macaw perched loyally on a deck post.', cost: 35, coinCost: 12000, icon: '🦜' },
   crystal_orb: { id: 'crystal_orb', label: 'Arcane Divining Sphere', desc: 'A glowing sapphire orb hovering inside a brass cage.', cost: 45, coinCost: 16500, icon: '🔮' },
+  imperial_sun: {id:'imperial_sun',label:'Imperial Sun Dial',desc:'A gold sun wheel turns above a black opal plinth.',coinCost:1500000,cost:0,merchantOnly:true,prestige:true,icon:'\u2600'},
+  tide_diamond: {id:'tide_diamond',label:'Crown of Tides',desc:'A sea diamond floats between hand-cut silver prongs.',coinCost:2500000,cost:0,merchantOnly:true,prestige:true,icon:'\u2666'},
+  star_mobile: {id:'star_mobile',label:'Orrery of the Last Star',desc:'A working model of three moons in a gilded orbit.',coinCost:5000000,cost:0,merchantOnly:true,prestige:true,icon:'\u2727'},
   golden_compass: { id: 'golden_compass', label: 'Gilded Star Astrolabe', desc: 'Exclusive Traveling Merchant brass astrolabe spinning gently on your bow.', cost: 0, coinCost: 14000, merchantOnly: true, icon: '🧭' },
   spirit_lantern: { id: 'spirit_lantern', label: 'Wisp-Flame Sea Lantern', desc: 'Exclusive Traveling Merchant floating azure sea-fire lantern on a carved stanchion.', cost: 0, coinCost: 18500, merchantOnly: true, icon: '🏮' },
 };
@@ -862,7 +865,32 @@ export function drawBoatTrinket(ctx, trinketId, vessel = 0, time = 0, bW = 120, 
   const layout = getVesselLayout(vessel, bW, bH, hullStyle);
   ctx.save();
   try {
-    if (trinketId === 'lucky_cat') {
+    if(BOAT_TRINKETS[trinketId]?.prestige){
+      ctx.translate(layout.trinketLeft.x,layout.trinketLeft.y);
+      const t=globalThis.__starlightSettings?.reducedMotion?0:time;
+      ctx.fillStyle='#192744';ctx.strokeStyle='#edc478';ctx.lineWidth=1.3;
+      ctx.fillRect(-7,-4,14,5);ctx.strokeRect(-7,-4,14,5);
+      ctx.beginPath();ctx.moveTo(0,-4);ctx.lineTo(0,-10);ctx.stroke();
+      ctx.translate(0,-14);
+      if(trinketId==='tide_diamond'){
+        ctx.translate(0,Math.sin(t)*1.4);
+        for(const side of [-1,1]){
+          ctx.fillStyle=side===1?'#2bb9e1':'#e0fcff';ctx.strokeStyle='#bbf7ff';
+          ctx.beginPath();ctx.moveTo(0,-11);ctx.lineTo(side*7,-2);ctx.lineTo(0,8);ctx.fill();ctx.stroke();
+          ctx.beginPath();ctx.moveTo(0,9);ctx.quadraticCurveTo(side*10,8,side*10,-3);ctx.stroke();
+        }
+      }else{
+        const sun=trinketId==='imperial_sun';
+        ctx.rotate(t*.4);ctx.fillStyle=sun?'#ffbd39':'#dac7ff';
+        ctx.beginPath();ctx.arc(0,0,sun?6:4,0,Math.PI*2);ctx.fill();ctx.stroke();
+        for(let i=0;i<(sun?12:3);i++){
+          ctx.rotate(sun?Math.PI/6:Math.PI/3);
+          if(sun){ctx.fillRect(-.8,-11,1.6,3);continue;}
+          ctx.lineWidth=.75;ctx.beginPath();ctx.ellipse(0,0,11,5,0,0,Math.PI*2);ctx.stroke();
+          ctx.fillStyle=['#7ddfff','#ffd875','#fca9cb'][i];ctx.beginPath();ctx.arc(11*Math.cos(t+i),5*Math.sin(t+i),2,0,Math.PI*2);ctx.fill();
+        }
+      }
+    }else if (trinketId === 'lucky_cat') {
     const cx = layout.trinketRight.x;
     const cy = layout.trinketRight.y;
     ctx.translate(cx, cy);

@@ -1,5 +1,6 @@
+import {reefVista,drawTerraces} from './ReefGarden.js';
 import { coralReefBounds, coralReefRandom } from '../../functions/shared/CoralReefModel.js';
-import { oval, shape, line, linear, eye } from './CreatureInk.js';
+import { oval, shape, line, linear, eye, paint, wash } from './CreatureInk.js';
 
 const TAU = Math.PI * 2;
 const INK = '#183342';
@@ -57,24 +58,13 @@ export class CoralReefArtwork {
       c.fillRect(0, waterTop, reef.width, waterH);
     }
 
-    // 2. Diagonal warm sunbeams streaming through the upper coral arch
-    if (top > -height * 0.7 && top < height) {
-      c.save();
-      const rayGrad = c.createLinearGradient(0, top, 0, top + Math.min(420, bottom - top));
-      rayGrad.addColorStop(0, `${style.ray || '#fef3c7'}40`);
-      rayGrad.addColorStop(1, `${style.ray || '#fef3c7'}00`);
-      c.fillStyle = rayGrad;
-      for (let i = 0; i < 4; i++) {
-        const rx = reef.width * (0.28 + i * 0.14) + Math.sin(t * 0.6 + i) * 10;
-        c.beginPath();
-        c.moveTo(rx - 14, top + 12);
-        c.lineTo(rx + 18, top + 12);
-        c.lineTo(rx + 64, top + Math.min(380, (bottom - top) * 0.72));
-        c.lineTo(rx - 32, top + Math.min(380, (bottom - top) * 0.72));
-        c.closePath();
-        c.fill();
-      }
-      c.restore();
+    reefVista(c,reef,cameraY,height,t);
+    // Diffuse sunlight at the reef mouth, fading into the deeper terraces.
+    if(top>-height*.7&&top<height){
+      const rx=reef.width*(.36+.07*Math.sin(t*.34));
+      const glow=c.createRadialGradient(rx,top,0,rx,top,Math.min(490,reef.width*.56));
+      glow.addColorStop(0,style.ray+'52');glow.addColorStop(1,style.ray+'00');
+      c.fillStyle=glow;c.fillRect(0,waterTop,reef.width,waterH);
     }
 
     // 3. Anemone Updraft Currents (warm bubbling ascending columns)
@@ -150,6 +140,7 @@ export class CoralReefArtwork {
       c.restore();
     }
 
+    drawTerraces(c,reef,cameraY,height,t);
     // 5. Lush Wall-Anchored Corals, Gorgonian Fans & Swaying Anemones
     for (const cr of reef.corals || []) {
       const drawY = cr.y - cameraY;
@@ -217,6 +208,46 @@ export function drawCoralReefCreature(ctx, species, primary, secondary, finColor
     ctx.lineCap = 'round';
     const tailBeat = Math.sin(t * 4.2) * 3.2;
 
+    const c=ctx;
+    if(rs==='manta'){
+      const skin=wash(c,0,-15,0,15,finColor,primary,'#152c46',secondary);
+      line(c,p=>{p.moveTo(-6,1);p.quadraticCurveTo(-33,-3,-46,tailBeat*2);},primary,1.7);
+      for(const side of [-1,1]){
+        c.save();c.scale(1,side*(.78+.19*Math.sin(t*2+side*.36)));
+        paint(c,'M-15 1Q-16 -8 -28 -31Q-5 -31 12 -9L22 -11Q20 0 8 4Z',skin,finColor);
+        paint(c,'M-24 -29Q-3 -25 10 -8L-6 -15Z',secondary);
+        for(let i=0;i<6;i++)oval(c,-15+i*4,-14+i*1.6,1,1,finColor);
+        c.restore();
+      }
+      oval(c,2,0,15,7,primary);eye(c,12,-3,2.2,secondary);ctx.restore();return true;
+    }
+    if(rs==='dancer'){
+      for(let i=0;i<19;i++){
+        const y=Math.sin(i*.4-t*2)*3,r=Math.sin((i+1)/20*Math.PI)*9+2;
+        oval(c,i*2-19,y,4,r+Math.sin(i*2+t)*2,secondary);
+        oval(c,i*2-19,y,3,r*.72,i%3?primary:finColor);
+        if(i%3===0)oval(c,i*2-19,y-2,1,1,'#fff5de');
+      }
+      paint(c,'M11 -4Q8 -17 13 -13L15 -4M15 -4L21 -10L17 -2',primary,secondary);
+      eye(c,15,-1,1.6,secondary);ctx.restore();return true;
+    }
+    if(rs==='seadragon'){
+      for(let i=0;i<=21;i++){
+        const u=i/21,x=-28+u*40,y=9-21*u+Math.sin(u*7+t)*4;
+        c.save();c.translate(x,y);c.rotate(.25*Math.sin(i*.6+t));
+        if(i%3===1){
+          paint(c,'M0 0Q-14 -5 -13 -14Q0 -13 0 0',finColor,secondary);
+          paint(c,'M0 0L-10 -11',null,secondary);
+        }
+        oval(c,0,0,1+u*3,1+u*4,primary,secondary,.6);c.restore();
+        if(i===21){
+          c.save();c.translate(x,y);
+          paint(c,'M-4 0L-9 -12L0 -7L5 -10L5 -4L16 1L15 4L6 3Q0 9 -4 0',primary,secondary);
+          eye(c,3,-1,2.7,finColor);c.restore();
+        }
+      }
+      ctx.restore();return true;
+    }
     if (rs === 'triggerfish') {
       // Bold diamond reef triggerfish with azure & gold diagonal bands and tall trigger spine
       shape(ctx, c => {

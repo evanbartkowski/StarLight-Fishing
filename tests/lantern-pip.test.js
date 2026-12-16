@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {FISH_SPECIES} from '../src/data/FishData.js';
+import {REALM_PROFILES} from '../src/data/RealmContent.js';
 import {Fish} from '../src/entities/Fish.js';
 import {drawPipProjection} from '../src/rendering/LanternPipArtwork.js';
 
@@ -8,11 +9,11 @@ test('the rare lantern mimic survives catalog-based inventory and aquarium recon
   const species=FISH_SPECIES.find(f=>f.id==='easter_misleading_monster');
   assert.ok(species,'the encounter needs a permanent save-compatible species definition');
   assert.equal(species.secretEncounter,true,'ordinary world population must exclude the special encounter');
-  assert.ok(species.baseValue>=7000,'finding the tiny fish should be a valuable reward');
+  assert.equal(species.baseValue,18*REALM_PROFILES[1].commonValue,'the secret encounter pays the top Shoals Epic price');
   const fish=new Fish(species,100,200,{shinyChance:0});
   assert.equal(fish.isMisleadingMonster,true);
   assert.ok(fish.radius<25,'the intimidating projection must not turn into a giant collision target');
-  assert.ok(fish.value>=4000,'even the smallest specimen should remain valuable');
+  assert.ok(fish.value>=species.baseValue*.5,'even the smallest specimen should remain valuable');
 });
 
 test('the disguise conceals the body until close approach, then stays revealed',()=>{

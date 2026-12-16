@@ -154,7 +154,7 @@ export function generateMerchantStock(seaId = 1, save = null, rng = Math.random)
   }
 
   // 3. Deck trinket; canonical Gem costs survive the merchant route, coin trinkets scale with level.
-  const trinketPool = Object.values(BOAT_TRINKETS).filter(t => t.id !== 'none');
+  const trinketPool = Object.values(BOAT_TRINKETS).filter(t => t.id !== 'none' && !t.prestige);
   const unownedTrinkets = trinketPool.filter(t => !save?.hasBoatTrinket?.(t.id));
   const trinketBase = unownedTrinkets.length ? unownedTrinkets : trinketPool;
   const maxCoinTrinket = playerLevel <= 6 ? 15000 : Infinity;
@@ -171,6 +171,14 @@ export function generateMerchantStock(seaId = 1, save = null, rng = Math.random)
       price: pickedTrinket.cost > 0 ? pickedTrinket.cost : scaleMerchantCoinPrice(pickedTrinket.coinCost || 8500, playerLevel),
       soldOut: Boolean(save?.hasBoatTrinket?.(pickedTrinket.id)),
     });
+  }
+
+  if(playerLevel>=25){
+    const collection=Object.values(BOAT_TRINKETS).filter(t=>t.prestige);
+    const remaining=collection.filter(t=>!save?.hasBoatTrinket?.(t.id));
+    const [t]=pickFrom(remaining,1,rng);
+    if(t)offers.push({offerId:'trinket:'+t.id,type:'trinket',itemId:t.id,title:t.label,
+      subtitle:'Masterwork deck ornament',desc:t.desc,soldOut:false});
   }
 
   // 4. Ship finish, with coin-only merchant exclusives scaled by level and existing Gem styles.

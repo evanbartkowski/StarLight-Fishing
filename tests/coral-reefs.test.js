@@ -16,7 +16,7 @@ test('explorable coral reefs spawn ~20% per Realm 1 run between 1-1000m with uni
   const { Hook } = await import('../src/entities/Hook.js');
 
   assert.equal(CORAL_REEF_STYLES.length, 3);
-  assert.equal(CORAL_REEF_CREATURES.length, 5);
+  assert.equal(CORAL_REEF_CREATURES.length, 8);
   assert.equal(CORAL_REEF_LOOT.length, 4);
 
   // Verify ~20% spawn probability across 150 Realm 1 fishing runs across varied line lengths

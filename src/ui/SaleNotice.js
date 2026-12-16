@@ -2,6 +2,7 @@ import {activeShopEvent,claimSaleNotice} from '../../functions/shared/ShopEvents
 import {layoutHudNotices} from './DailyHud.js';
 export function showSaleNotice(ui){
  const save=ui.saveSystem,key=save.getActiveStorageKey();
+ if((save.data.level||1)<10)return;
  ui._saleNoticePending=key;
  if(ui._launchingGame||ui.introPlaying||ui.realmCinematicPlaying||ui.activeModal||ui.aquariumOpen||Object.values(save.data.realmMastery||{}).some(record=>record.pending))return;
  const event=activeShopEvent(save.gemShop?.serverTime?.()||Date.now());

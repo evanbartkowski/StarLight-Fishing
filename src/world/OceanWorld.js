@@ -49,7 +49,7 @@ import { MYTHICAL_RARE_CREATURES } from '../data/RareCreaturesData.js';
 import { Fish, drawRainbowStarSparkle } from '../entities/Fish.js';
 import { drawEventAtmosphere } from '../rendering/EventAtmosphere.js';
 import { Hazard } from '../entities/Hazard.js';
-import { populateLivingObstacleFormations } from './LivingObstacleFormations.js';
+import { populateLivingObstacleFormations, hasFloraSpace } from './LivingObstacleFormations.js';
 import { Treasure } from '../entities/Treasure.js';
 import { UPGRADE_DEFINITIONS } from '../data/UpgradesData.js';
 import { worldCycle } from '../systems/WorldCycle.js';
@@ -63,7 +63,7 @@ import { Powerup, POWERUP_TYPES } from '../entities/Powerup.js';
 import { LANTERN_PIP } from '../data/SecretFishData.js';
 import { CavernSystem } from '../systems/CavernSystem.js';
 import { CoralReefSystem } from '../systems/CoralReefSystem.js';
-import { riftVisitors } from '../systems/Aberrations.js';
+import { riftVisitors, riftProgress } from '../systems/Aberrations.js';
 import { applyAberration } from '../systems/Aberrations.js';
 
 export class OceanWorld {
@@ -460,8 +460,8 @@ export class OceanWorld {
     const weatherEventId = (!currentEvent?.active && localWeatherEvent?.active) ? localWeatherEvent.id : null;
     const specialWeatherActive = Boolean(currentEvent?.active || weatherEventId || worldCycle.getWeather() === 'RAIN' || worldCycle.getWeather() === 'FOG');
     const mutationWeather = /night|storm/i.test(`${worldCycle.getTimeOfDay()} ${worldCycle.getWeather()}`) || specialWeatherActive;
-    const baseAberrationChance = this.currentSeaId === 7 ? (mutationWeather ? .08 : .02) : ((currentEvent?.active || weatherEventId) ? .05 : 0);
-    const aberrationChance = Math.min(0.35, Math.max(hasAbyssalAlchemy ? 0.08 : 0, baseAberrationChance) + (hasChromatic ? 0.04 : 0));
+    const baseAberrationChance = this.currentSeaId === 7 ? (mutationWeather ? .016 : .004) : ((currentEvent?.active || weatherEventId) ? .008 : 0);
+    const aberrationChance = riftProgress(saveSystem.data.level) * (Math.max(hasAbyssalAlchemy ? .018 : 0, baseAberrationChance) + (hasChromatic ? .008 : 0));
     const fishOptions = {
       shinyChance,
       glowMutationBoost: mastery.glowMutationBoost + (hasChromatic ? 0.85 : 0) + (hasAbyssalAlchemy ? 0.12 : 0),
@@ -738,7 +738,7 @@ export class OceanWorld {
     const reachableDepth = Math.min(activeMaxDepth, maxLineTier.depth) * .9;
     for (const entry of riftVisitors({
       event: currentEvent?.active, weather: mutationWeather, horizon: this.currentSeaId === 7,
-      alchemy: hasAbyssalAlchemy, chromatic: hasChromatic,
+      alchemy: hasAbyssalAlchemy, chromatic: hasChromatic, level: saveSystem.data.level,
     })) {
       const host = FISH_SPECIES.find(s => s.id === entry.baseSpeciesId);
       if (!host) continue;
@@ -1002,19 +1002,22 @@ export class OceanWorld {
     for (let band = floraStart; band < activeMaxDepth - 8; band += bandStep) {
       const end = Math.min(band + bandStep, activeMaxDepth - 8);
       const depthM = band + Math.random() * (end - band);
-      const clusterX = 45 + Math.random() * Math.max(1, this.worldWidth - 90);
-      const groupRoll = Math.random();
-      const baseCount = isStarterRealm
-        ? (Math.random() < 0.8 ? 1 : 2)
-        : (groupRoll < .48 ? 1 : groupRoll < .76 ? 2 : groupRoll < .91 ? 3 : groupRoll < .98 ? 4 : 5);
-      const count = isVentWeedSurge ? Math.min(6, baseCount + 1 + (Math.random() < 0.45 ? 1 : 0)) : baseCount;
-      const groupAngle = Math.random() * Math.PI * 2;
-      for (let f = 0; f < count; f++) {
-        const radius = Math.sqrt(Math.random()) * 48;
-        const angle = groupAngle + f * Math.PI * 2 / count;
-        const fx = Math.max(35, Math.min(this.worldWidth - 35, clusterX + Math.cos(angle) * radius));
-        const fy = this.surfaceY + depthM * this.pixelsPerMeter + Math.sin(angle) * radius * .55;
-        this.entities.flora.push(new InteractiveFlora(floraConfig, fx, fy));
+      // A tilted bed follows a contour. Fit the whole bed before choosing
+      // its origin, so the screen edge never stacks stems at one point.
+      const roll=Math.random();
+      const desired=isStarterRealm ? (roll<.78?1:2) : (roll<.42?1:roll<.84?2:3)+(isVentWeedSurge?1:0);
+      const radius=floraConfig.radius, spacing=radius*(2.15+Math.random()*.45);
+      const span=Math.max(0,this.worldWidth-2*(radius+10));
+      const count=Math.min(desired,1+Math.floor(span/spacing));
+      const start=radius+10+Math.random()*(span-spacing*(count-1));
+      const slope=Math.random()-.5,variant=Math.floor(Math.random()*3);
+      for(let f=0;f<count;f++){
+        const fx=start+spacing*f;
+        const dy=Math.max(0,(depthM-floraStart)*this.pixelsPerMeter+slope*spacing*(f-(count-1)/2)+Math.random()*14-7);
+        const fy=this.surfaceY+floraStart*this.pixelsPerMeter+dy;
+        const r=radius*(.74+.30*Math.random());
+        if(!hasFloraSpace(this,fx,fy,r))continue;
+        this.entities.flora.push(new InteractiveFlora({...floraConfig,radius:r,floraVariant:(variant+f)%3},fx,fy));
       }
     }
 
@@ -1293,7 +1296,7 @@ export class OceanWorld {
         this.pendingBottleMessage = { type: 'pelican_retrieve', ...pelicanResult };
       }
     }
-    if (this.shark && this.saveSystem?.isPetEquipped('shark')) this.shark.update(dt, this.boat, this.surfaceY);
+    if (this.shark && this.saveSystem?.isPetEquipped('shark')) this.shark.update(dt, this.boat, this.surfaceY,this.worldWidth);
     if (this.dolphin && this.saveSystem?.isPetEquipped('dolphin')) {
       const layout = getVesselLayout(this.saveSystem?.getUpgradeLevel?.('boatVessel') || 0,
         this.boat.width, this.boat.height, this.saveSystem?.getBoatHull?.() || 'standard');

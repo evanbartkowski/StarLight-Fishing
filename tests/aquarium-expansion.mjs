@@ -1,3 +1,4 @@
+import {expandInShop} from './aquarium-expansion-fixture.mjs';
 import assert from 'node:assert/strict';import{chromium}from'@playwright/test';import{openExpandedAquarium}from'./aquarium-expansion-fixture.mjs';
 const browser=await chromium.launch({channel:'msedge',headless:true});
 try{for(const width of[1280,390,320]){
@@ -15,7 +16,7 @@ try{for(const width of[1280,390,320]){
  assert.deepEqual(errors,[]);console.log(`PASS aquarium expansion ${width}px: HUD, max tier, fullscreen, 100 captain suggestions, purchase feedback and new background`);await context.close();
 }
  const page=await browser.newPage({viewport:{width:1280,height:900}});await openExpandedAquarium(page,{tier:5});
- await page.locator('[data-panel="upgrade"]').click();await page.locator('[data-op="upgrade"]').click();await page.waitForFunction(()=>layoutGame.uiManager.sanctuaryPage.state.tier===6);assert.equal(await page.locator('[data-panel="upgrade"]').isVisible(),false,'reaching max tier immediately removes Upgrade');
+ await expandInShop(page,6);assert.equal(await page.locator('[data-panel="upgrade"]').isVisible(),false,'reaching max tier immediately removes Upgrade');
  await page.evaluate(()=>{const aq=layoutGame.uiManager.sanctuaryPage;aq.root.requestFullscreen=()=>Promise.reject(new DOMException('Denied','NotAllowedError'));});await page.locator('#aq-fullscreen').click();await page.waitForFunction(()=>document.getElementById('aq-status').textContent.includes('unavailable'));assert.equal(await page.locator('#aq-fullscreen').isEnabled(),true);
  await page.evaluate(()=>{layoutGame.leaderboardManager.getPublicCaptains=async()=>{throw Error('Offline');};});await page.locator('[data-panel="social"]').first().click();await page.locator('#aq-host-input').focus();await page.waitForFunction(()=>document.getElementById('aq-captain-hint').textContent.includes('unavailable'));await page.locator('#aq-host-input').fill('UnrankedCaptain');assert.equal(await page.locator('#aq-visit-go').isEnabled(),true);
  console.log('PASS dynamic max-tier removal, denied fullscreen recovery and manual captain entry when suggestions are offline');await page.close();

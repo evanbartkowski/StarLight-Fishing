@@ -38,6 +38,7 @@ import './ui/LivingTides.css';
 import './ui/HarborComfort.css';
 import './ui/CatchCard.css';
 import './ui/StarlightAtelier.css';
+import './ui/CollectionStudio.css';
 import {advanceDailyGift} from './ui/DailyHud.js';
 import { GameLoop } from './GameLoop.js';
 import { soundManager } from './audio/SoundManager.js';

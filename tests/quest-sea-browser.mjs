@@ -42,6 +42,10 @@ try{
   if(width===390)await (await page.context().newCDPSession(page)).send('Emulation.setCPUThrottlingRate',{rate:4});
   const report=await page.evaluate(async()=>{
    const {save,uiManager}=window.layoutGame,shop=save.gemShop;
+   save.data.level=9;
+   if(shop.open()!==false||document.querySelector('.celestial-emporium'))throw Error('Emporium open before level 10');
+   save.data.level=10;save.onLevelUp(10);
+   if(!document.querySelector('[data-tip="tip_lv10_emporium"]'))throw Error('unlock notification missing');
    const times={};
    let paints=0;
    const clear=CanvasRenderingContext2D.prototype.clearRect;

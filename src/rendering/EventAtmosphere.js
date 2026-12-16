@@ -274,14 +274,16 @@ export function drawEventAtmosphere(ctx, event, time, width, height, surfaceY, c
       // Abyssal Storm: dramatic rolling tempest cloud canopy, periodic forked lightning + horizon glow,
       // wind-driven luminous rain sheets, storm surface spray, and electric water-crest glints.
       const stormPhase = (t * 0.34) % 1;
-      // Smooth periodic lightning strike windows (peaks cleanly twice per ~3s cycle without harsh strobing)
-      const flashA = reduced ? 0.62 : Math.max(0, 1 - Math.abs(stormPhase - 0.22) * 11);
-      const flashB = reduced ? 0 : Math.max(0, 1 - Math.abs(stormPhase - 0.68) * 12);
-      const flash = Math.max(flashA, flashB * 0.88);
-
+      const cycle=Math.floor(t*.34);
+      const pulse=peak=>{
+        const dt=stormPhase-peak;
+        return dt<0?Math.max(0,1+dt*45):Math.exp(-dt*23);
+      };
+      const flashA=reduced?0:pulse(.22),flashB=reduced?0:pulse(.68)*.88;
+      const flash=Math.max(flashA,flashB);
       const wash = ctx.createLinearGradient(0, 0, 0, height);
-      wash.addColorStop(0, `rgba(15, 23, 58, ${(0.28 - flash * 0.08).toFixed(3)})`);
-      wash.addColorStop(0.5, `rgba(49, 46, 129, ${(0.18 + flash * 0.06).toFixed(3)})`);
+      wash.addColorStop(0, 'rgba(15, 23, 58, .28)');
+      wash.addColorStop(0.5, 'rgba(49, 46, 129, .18)');
       wash.addColorStop(1, 'rgba(14, 116, 144, 0.08)');
       ctx.fillStyle = wash;
       ctx.fillRect(0, 0, width, height);
@@ -291,50 +293,48 @@ export function drawEventAtmosphere(ctx, event, time, width, height, surfaceY, c
 
         // 1. Brooding multi-tier storm anvil clouds rolling across the upper sky
         const cloudY = Math.min(horizonY * 0.34, 68);
-        const cloudCount = Math.max(4, Math.ceil(width / 200) + 1);
-        for (let c = 0; c < cloudCount; c++) {
-          const cx = (((c * 215 - t * (16 + (c % 2) * 7)) % (width + 260)) + (width + 260)) % (width + 260) - 130;
-          const cy = cloudY + (c % 2) * 14;
-          const rx = 110 + (c % 3) * 28;
-          const ry = 26 + (c % 2) * 10;
-
-          const cg = ctx.createRadialGradient(cx, cy - ry * 0.3, 8, cx, cy, rx);
-          cg.addColorStop(0, flash > 0.25 && c % 2 === 0 ? 'rgba(129, 140, 248, 0.52)' : 'rgba(30, 27, 75, 0.72)');
-          cg.addColorStop(0.6, 'rgba(15, 23, 42, 0.58)');
-          cg.addColorStop(1, 'rgba(15, 23, 42, 0)');
-          ctx.fillStyle = cg;
+        const count=Math.ceil((width+260)/166);
+        const cells=Array.from({length:count},(_,i)=>{
+          const span=width+260;
+          return {x:((i*span/count-t*17)%span+span)%span-130,y:cloudY+Math.sin(i*11)*10,
+            rx:112+i%3*14,ry:24+i%2*8};
+        });
+        // Select a single drifting cloud at the peak of the pulse. Both
+        // the discharge and its reflection follow that same cell.
+        const second=flashB>flashA;
+        const target=width*((second?.72:.28)+.1*Math.sin(cycle*3.7));
+        const peak=second?.68:.22;
+        const distance=cell=>Math.abs(cell.x+(stormPhase-peak)*17/.34-target);
+        const source=cells.reduce((a,b)=>distance(a)<distance(b)?a:b);
+        const strikeX=source.x+(target-source.x)*.42;
+        const strikeY=source.y+source.ry*.42;
+        for(const cell of cells){
+          const {x,y,rx,ry}=cell;
           ctx.beginPath();
-          ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
-          ctx.fill();
-        }
-
-        // 2. Electric cloud-to-horizon lightning bolts & sheet illumination on the water
-        if (flashA > 0.05) {
-          const boltX = width * (0.24 + 0.14 * Math.sin(Math.floor(t * 0.28) * 3.7));
-          const boltGlow = ctx.createRadialGradient(boltX, cloudY + 10, 6, boltX, cloudY + 20, 150);
-          boltGlow.addColorStop(0, `rgba(196, 181, 253, ${(flashA * 0.45).toFixed(3)})`);
-          boltGlow.addColorStop(0.5, `rgba(56, 189, 248, ${(flashA * 0.22).toFixed(3)})`);
-          boltGlow.addColorStop(1, 'rgba(56, 189, 248, 0)');
-          ctx.fillStyle = boltGlow;
-          ctx.fillRect(boltX - 150, 0, 300, horizonY);
-
-          drawLightningBolt(ctx, boltX, Math.max(8, cloudY - 4), boltX + 18, horizonY - 2, Math.floor(t * 0.28) + 1, flashA, 2.1);
-
-          // Electric cyan-violet reflection shimmer on the stormy water right under the bolt
-          if (drawSurfaceY > -20 && drawSurfaceY < height + 20) {
-            const refl = ctx.createRadialGradient(boltX + 18, drawSurfaceY + 8, 4, boltX + 18, drawSurfaceY + 14, 95);
-            refl.addColorStop(0, `rgba(224, 242, 254, ${(flashA * 0.62).toFixed(3)})`);
-            refl.addColorStop(0.45, `rgba(129, 140, 248, ${(flashA * 0.32).toFixed(3)})`);
-            refl.addColorStop(1, 'rgba(56, 189, 248, 0)');
-            ctx.fillStyle = refl;
-            ctx.beginPath();
-            ctx.ellipse(boltX + 18, drawSurfaceY + 12, 95, 24, 0, 0, Math.PI * 2);
-            ctx.fill();
+          for(let j=-2;j<=2;j++){
+            const cx=x+j*rx*.34,cy=y+Math.abs(j)*3;
+            ctx.moveTo(cx+rx*.46,cy);
+            ctx.ellipse(cx,cy,rx*.46,ry*(1.15-Math.abs(j)*.19),0,0,Math.PI*2);
+          }
+          const shade=ctx.createLinearGradient(x,y-ry,x,y+ry);
+          shade.addColorStop(0,'#28275632');shade.addColorStop(.6,'#161e3fb5');shade.addColorStop(1,'#22325020');
+          ctx.fillStyle=shade;ctx.fill();
+          if(cell===source&&flash>.01){
+            const halo=ctx.createRadialGradient(strikeX,strikeY,0,strikeX,strikeY,rx*.78);
+            halo.addColorStop(0,'#e3faff');halo.addColorStop(.33,'#acacffc9');halo.addColorStop(1,'#647cf000');
+            ctx.save();ctx.globalAlpha*=flash;ctx.fillStyle=halo;ctx.fill();ctx.restore();
           }
         }
-        if (flashB > 0.05) {
-          const boltX2 = width * (0.76 + 0.09 * Math.cos(Math.floor(t * 0.28) * 2.1));
-          drawLightningBolt(ctx, boltX2, Math.max(8, cloudY), boltX2 - 22, horizonY - 2, Math.floor(t * 0.28) + 5, flashB, 1.8);
+        if(flash>.025){
+          const endX=strikeX+(second?-20:18);
+          drawLightningBolt(ctx,strikeX,strikeY,endX,horizonY-2,cycle+(second?5:1),flash,1.8);
+          const refl=ctx.createRadialGradient(endX,drawSurfaceY,0,endX,drawSurfaceY,88);
+          refl.addColorStop(0,'#d9fbff');refl.addColorStop(.46,'#818cf885');refl.addColorStop(1,'#818cf800');
+          ctx.save();ctx.globalAlpha*=flash*.72;ctx.fillStyle=refl;
+          for(let j=0;j<6;j++){
+            ctx.beginPath();ctx.ellipse(endX+Math.sin(j*7+t)*7,drawSurfaceY+2+j*4,86-j*10,2-j*.24,0,0,Math.PI*2);ctx.fill();
+          }
+          ctx.restore();
         }
 
         // 3. Sweeping wind-driven tempest squall streaks & luminous mist along the waterline
@@ -355,7 +355,7 @@ export function drawEventAtmosphere(ctx, event, time, width, height, surfaceY, c
         if (drawSurfaceY > -24 && drawSurfaceY < height + 24) {
           const mistGrad = ctx.createLinearGradient(0, drawSurfaceY - 26, 0, drawSurfaceY + 18);
           mistGrad.addColorStop(0, 'rgba(56, 189, 248, 0)');
-          mistGrad.addColorStop(0.55, `rgba(129, 140, 248, ${(0.20 + flash * 0.14).toFixed(3)})`);
+          mistGrad.addColorStop(0.55, `rgba(129, 140, 248, ${(0.20).toFixed(3)})`);
           mistGrad.addColorStop(1, 'rgba(15, 23, 42, 0)');
           ctx.fillStyle = mistGrad;
           ctx.fillRect(0, drawSurfaceY - 26, width, 44);

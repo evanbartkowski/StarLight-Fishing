@@ -125,22 +125,27 @@ export class GemShop {
       else if(this.ui.activeModal==='gem-shop-preview'){if(this.previewCollectionId&&String(this.previewOfferId).startsWith('preview_'))previewCollection(this,this.previewCollectionId,this.previewOnly);else this.preview(this.previewOfferId,this.previewOnly);}
     }catch{if(request===this.refreshRequest&&generation===this.generation){this.authoritative=false;this._lastRefreshAt=0;document.querySelectorAll('.celestial-emporium [data-buy],#gem-preview-buy,#celestial-claim-gift').forEach(button=>button.disabled=true);const el=document.getElementById('gem-store-status');if(el)el.textContent='Browsing collection · connect to load current offers and secure checkout.';}}
   }
-  open(tab='gems',{force=false}={}){preconnectStripeCheckout();this.tab=tab;this.generation++;this.ui.activeModal='gem-shop';this.render();const mc=document.getElementById('modal-content');if(mc)mc.scrollTop=0;this.refresh({force});if(this.returnSession)this.verifyReturn();}
+  canEnter(){
+    if((this.save.data.level||1)>=10)return true;
+    this.ui.showToast('Starlight Emporium unlocks at Angler Level 10.');
+    return false;
+  }
+  open(tab='gems',{force=false}={}){if(!this.canEnter())return false;preconnectStripeCheckout();this.tab=tab;this.generation++;this.ui.activeModal='gem-shop';this.render();const mc=document.getElementById('modal-content');if(mc)mc.scrollTop=0;this.refresh({force});if(this.returnSession)this.verifyReturn();}
   offerList(){return this.offers||shopOffers(this.save.data,Date.now(),{cosmetics:(this.save.data.ownedPremiumCosmetics||[]).map(id=>`premium:${id}`),gemPass:this.rawGemPass||{}});}
   card(o){
     const first=COSMETICS[o.rewards.cosmetics[0]],theme=first?.theme||(o.productId==='armory'?'sun':o.productId==='vault'?'violet':'moon');
     const expired=o.endsAt&&o.endsAt<=this.serverTime(),available=this.authoritative&&this.checkoutAvailable&&this.matchesUser()&&!ITCH_BUILD&&o.eligible&&!o.owned&&!expired;
     return `<article class="gem-card ${o.owned?'is-owned':''} ${!o.eligible?'is-locked':''}" data-theme="${theme}"><div class="gem-card-illustration">${gemArtwork(theme,o.productId)}<span class="gem-card-tag">${o.owned?'In your collection':!o.eligible?'Milestone collection':o.discount?`${o.discount}% offer savings`:o.repeatable?'Gem treasury':'Bundle exclusive'}</span></div><div class="gem-card-body"><h3>${escape(o.name)}</h3><p class="gem-card-description">${escape(o.description)}</p><div class="gem-card-rewards"><span><b>◈ ${count(o.rewards.gems)}</b> gems</span>${o.rewards.gold?`<span><b>✦ ${count(o.rewards.gold)}</b> gold</span>`:''}</div>${o.rewards.cosmetics.length?`<p class="gem-inclusions">${o.rewards.cosmetics.map(id=>escape(COSMETICS[id].name)).join(' · ')}</p>`:'<p class="gem-inclusions">Spend on the styles and rewards you choose.</p>'}${o.endsAt?`<p class="gem-countdown" data-until="${o.endsAt}">Offer refreshes soon</p>`:'<p class="gem-card-limit">'+(o.repeatable?'One-time payment · repeatable pack':'One purchase per captain · permanent cosmetics')+'</p>'}${!o.eligible?`<p class="gem-requirement">✧ Unlock at ${escape(o.requirement)}</p>`:''}<div class="gem-card-footer"><div class="gem-price">${o.discount?`<s>${money(o.regularAmount)}</s>`:''}<strong>${money(o.amount)}</strong><small>USD</small></div><button class="gem-preview-button" data-preview="${o.offerId}" aria-label="Preview ${escape(o.name)}">Preview <span aria-hidden="true">↗</span></button></div><button class="gem-buy" data-buy="${o.offerId}" ${available?'':'disabled'}>${o.owned?'Collected':!o.eligible?'Continue your voyage':expired?'Offer ended':!this.authoritative?'Checking availability…':!this.checkoutAvailable?'Purchases unavailable':!this.matchesUser()?'Sign in to purchase':'Purchase bundle'}</button></div></article>`;
   }
-  render(){return renderEmporium(this);}
+  render(){if(this.canEnter())return renderEmporium(this);}
   openPaymentHistory(){return openPaymentHistory(this);}
   tryPendingReturnView(){if(!this.pendingReturnView||this.ui.activeModal||this.ui.introPlaying)return false;const state=this.pendingReturnView,tab=this.returnTab||'gems';this.pendingReturnView=null;this.returnTab=null;this.open(tab,{force:true});if(state==='cancelled')this.setReturnMessage('Checkout was canceled. You can resume shopping when ready.');return true;}
   sceneOptions(){return{vessel:this.save.getUpgradeLevel('boatVessel'),hullStyle:this.save.getBoatHull?.()||'standard'};}
   equip(id,{render=true}={}){const c=COSMETICS[id];normalizePremium(this.save.data);if(!c||!this.save.data.ownedPremiumCosmetics.includes(id))return;this.save.data.premiumLoadout[c.slot]=this.save.data.premiumLoadout[c.slot]===id?null:id;this.save.save();accountManager.syncCloudSave().catch(()=>{});soundManager.playButtonClick();if(render)this.render();}
-  previewCosmetic(id){return previewCosmetic(this,id);}
-  preview(id,only=null){return previewEmporium(this,id,only);}
+  previewCosmetic(id){if(this.canEnter())return previewCosmetic(this,id);}
+  preview(id,only=null){if(this.canEnter())return previewEmporium(this,id,only);}
   async checkout(offerId){
-    if(this.checkoutBusy||!this.authoritative||!this.checkoutAvailable||!this.matchesUser()||ITCH_BUILD)return;
+    if(!this.canEnter()||this.checkoutBusy||!this.authoritative||!this.checkoutAvailable||!this.matchesUser()||ITCH_BUILD)return;
     const offer=this.offers?.find(o=>o.offerId===offerId);if(!offer?.eligible||offer.owned)return;if(offer.endsAt&&offer.endsAt<=this.serverTime()){const status=document.getElementById('gem-store-status');if(status)status.textContent='This offer has ended. Return to the Emporium for current collections.';document.getElementById('gem-preview-buy')?.setAttribute('disabled','');this.refresh({force:true});return;}
     this.checkoutBusy=true;document.querySelectorAll('[data-buy],#gem-preview-buy').forEach(b=>b.disabled=true);
     const status=document.getElementById('gem-store-status');if(status)status.textContent='Opening secure Stripe checkout…';

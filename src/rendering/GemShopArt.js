@@ -141,9 +141,30 @@ export function startShopScene(canvas, ids, { vessel=0, hullStyle='standard', co
     const daytime=preview?.night===false;
     const bg=ctx.createLinearGradient(0,0,w,h);bg.addColorStop(0,daytime?'#7298b8':'#071527');bg.addColorStop(.55,daytime?'#b9c3cf':'#10172e');bg.addColorStop(1,daytime?'#667e9e':'#091d2b');ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
     if(image?.naturalWidth){ctx.save();ctx.globalAlpha=daytime?.3:1;ctx.drawImage(image,0,0,w,h);ctx.restore();drawMasterpieceAtmosphere(ctx,collection,w,h,t);}else{glow(ctx,w*.55,h*.37,w*.46,palette[1]);glow(ctx,w*.2,h*.3,w*.3,palette[0]);}
+    if(mode==='line'){
+      const id=ids.find(id=>style(id)?.slot==='line');
+      if(id){
+        const from={x:w*.32,y:-12},to={x:w*(.55+.1*Math.sin(t*.8)),y:h*.69+Math.cos(t)*6};
+        const control={x:w*(.63+.15*Math.sin(t*.72)),y:h*.24};
+        ctx.save();
+        for(const [color,weight] of [[palette[1]+'50',8],[palette[0],1.7]]){
+          ctx.strokeStyle=color;ctx.lineWidth=weight;ctx.beginPath();ctx.moveTo(from.x,from.y);
+          ctx.quadraticCurveTo(control.x,control.y,to.x,to.y);ctx.stroke();
+        }
+        ctx.scale(2,2);
+        const half=p=>({x:p.x/2,y:p.y/2});
+        drawLineParticles(ctx,id,half(from),half(control),half(to),t);
+        ctx.translate(to.x/2,to.y/2);ctx.rotate(.13*Math.cos(t*.8));
+        ctx.strokeStyle=palette[2];ctx.lineWidth=2;ctx.beginPath();
+        ctx.arc(0,0,2,0,TAU);ctx.moveTo(0,2);ctx.lineTo(0,10);ctx.arc(-5,10,5,0,Math.PI);ctx.stroke();
+        ctx.restore();
+      }
+      scheduleDraw();return;
+    }
     const skyEffect=ids.find(id=>style(id)?.slot==='sky');if(skyEffect)drawCosmeticSky(ctx,skyEffect,w,h*.72,t,preview?.night!==false);
-    if(['catch','treasure','transition'].includes(mode)){if(mode==='catch'&&displayFish[0]){const f=displayFish[0];f.x=w/2;f.y=h*.64+Math.sin(t*.7)*3;f.scale=Math.min(w/160,h/120);f.render(ctx,0);}const id=ids.find(id=>style(id)?.slot===mode);if(mode==='transition'){if(id)drawCosmeticPortal(ctx,id,w,h,reduced?.5:(t%3)/3);}else if(id)drawCosmeticMoment(ctx,id,mode,w/2,h*.62,Math.min(w*.2,h*.32),reduced?.42:(t%2.8)/2.8);scheduleDraw();return;}
-    if(mode==='companion'){const familiar=ids.find(id=>style(id)?.slot==='familiar');if(familiar)drawEmporiumCompanion(ctx,familiar,w*.5,h*.54,Math.min(h*.82,w*.62),t);const pet=ids.find(id=>style(id)?.slot==='companion');if(pet){if(!drawSignatureCompanion(ctx,pet,w*.5,h*.58,Math.min(h*.7,w*.48),t)){
+    if(mode==='sky'){scheduleDraw();return;}
+    if(['catch','treasure','transition'].includes(mode)){if(mode==='catch'&&displayFish[0]){const f=displayFish[0];f.x=w/2;f.y=h*.64+Math.sin(t*.7)*3;f.scale=Math.min(w/160,h/120);f.render(ctx,0);}const id=ids.find(id=>style(id)?.slot===mode);if(mode==='transition'){if(id)drawCosmeticPortal(ctx,id,w,h,reduced?.5:((t+.95)%3)/3);}else if(id)drawCosmeticMoment(ctx,id,mode,w/2,h*.62,Math.min(w*.2,h*.32),reduced?.42:((t+.85)%2.8)/2.8);scheduleDraw();return;}
+    if(mode==='companion'){const familiar=ids.find(id=>style(id)?.slot==='familiar');if(familiar)drawEmporiumCompanion(ctx,familiar,w*.5,h*.54,familiar.startsWith('jormungandr')?Math.min(w*.87,h*1.76):Math.min(h*.82,w*.72),t);const pet=ids.find(id=>style(id)?.slot==='companion');if(pet){if(!drawSignatureCompanion(ctx,pet,w*.5,h*.58,Math.min(h*.7,w*.48),t)){
       ctx.save();ctx.translate(w*.5,h*.58);const k=Math.min(h/120,w/180);ctx.scale(k,k);
       drawMarinePet(ctx,'dolphin',t,`premium:${pet}`);ctx.restore();
     }drawCompanionRegalia(ctx,pet,w*.5,h*.33,Math.min(22,h*.07),t);}scheduleDraw();return;}
@@ -169,7 +190,7 @@ export function startShopScene(canvas, ids, { vessel=0, hullStyle='standard', co
     const water=ids.find(id=>style(id)?.slot==='water');if(water)drawCollectionWater(ctx,water,layout.halfWidth,t);
     ctx.save();ctx.translate(0,36);ctx.scale(1,-.42);ctx.globalAlpha=.17;boat();ctx.restore();boat();
     ctx.restore();
-    const familiar=ids.find(id=>style(id)?.slot==='familiar');if(familiar)drawEmporiumCompanion(ctx,familiar,w*.17,horizon-(['astral-monarch-familiar','goblin-arcanist-familiar'].includes(familiar)?38:2),Math.min(w*.29,familiar==='jormungandr-serpent-familiar'?128:80),t,2);
+    const familiar=ids.find(id=>style(id)?.slot==='familiar');if(familiar)drawEmporiumCompanion(ctx,familiar,w*(familiar.startsWith('jormungandr')?.194:.17),horizon-(['astral-monarch-familiar','goblin-arcanist-familiar'].includes(familiar)?38:2),familiar.startsWith('jormungandr')?Math.min(w*.32,204):Math.min(w*.29,80),t,2);
     const pet=!familiar&&ids.find(id=>style(id)?.slot==='companion');
     if(pet){ctx.save();ctx.translate(w*.23,horizon+23+Math.sin(t*.6)*3);ctx.scale(.85,.85);if(!drawSignatureCompanion(ctx,pet,0,0,74,t))drawMarinePet(ctx,'dolphin',t,`premium:${pet}`);drawCompanionRegalia(ctx,pet,0,-8,19,t);ctx.restore();}
     const hook=ids.find(id=>style(id)?.slot==='hook'),effect=ids.find(id=>style(id)?.slot==='fishing');

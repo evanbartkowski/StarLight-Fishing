@@ -3,6 +3,15 @@ import { InteractiveFlora, FLORA_TYPES } from '../entities/InteractiveFlora.js';
 import { Fish } from '../entities/Fish.js';
 import { Treasure } from '../entities/Treasure.js';
 
+// Leave room for the outer fronds as well as the interactive radius.
+export function hasFloraSpace(world,x,y,radius){
+  const width=world.worldWidth||1200;
+  return x>=radius+4 && x<=width-radius-4 && !world.entities.flora.some(plant=>{
+    const gap=plant.radius+radius+10;
+    return Math.abs(plant.y-y)<gap && Math.hypot(plant.x-x,plant.y-y)<gap;
+  });
+}
+
 function randRange(min, max, rng = Math.random) {
   return min + rng() * Math.max(0, max - min);
 }
@@ -30,7 +39,7 @@ function chooseFormationTypes(seaId, depth, activeMaxDepth, hasDriftwood, hasWre
 
 /**
  * Populates memorable, living obstacle groupings across the dive column:
- * - Overgrown Plant Thickets (7-10 dense flora + layered kelp/plant hazards + resident fish + shells)
+ * - Overgrown Plant Thickets (spaced, varied flora + layered kelp/plant hazards + resident fish + shells)
  * - Tangled Driftwood Logjams (4-6 stacked logs + sprouting flora + sheltering fish)
  * - Sunken Wreckage Shoals (1 wreck/monolith + flanking boulders/logs + trailing flora + scavengers + treasure)
  * - Craggy Boulder Reef Piles (3-4 outcrops + dense crown flora + reef darting fish)
@@ -93,17 +102,17 @@ export function populateLivingObstacleFormations(world, {
     const formationId = `formation_${seaId}_${kind}_${i}`;
 
     if (kind === 'plant_thicket') {
-      // Dense thicket of 7-10 varied interactive flora + 2-3 hefty plant/kelp hazards on one side
-      const floraCount = 7 + Math.floor(rng() * 4);
+      // A staggered bed of interactive flora + 2-3 hefty plant/kelp hazards on one side
+      const floraCount = 5 + Math.floor(rng() * 3);
       for (let f = 0; f < floraCount; f++) {
         const ang = (f / floraCount) * Math.PI * 2 + randRange(-0.25, 0.25, rng);
-        const dist = randRange(12, 86, rng);
+        const dist = randRange(65, 113, rng);
         const fx = clamp(clusterX + Math.cos(ang) * dist, 38, worldW - 38);
-        const fy = centerY + Math.sin(ang) * dist * 0.56;
-        const scale = randRange(0.76, 1.32, rng);
+        const fy = centerY + Math.sin(ang) * dist * 0.85;
+        const scale = randRange(0.69, 1.08, rng);
         const flora = new InteractiveFlora({ ...floraConfig, radius: Math.round((floraConfig.radius || 36) * scale) }, fx, fy);
         flora.formationId = formationId;
-        world.entities.flora.push(flora);
+        if(hasFloraSpace(world,fx,fy,flora.radius))world.entities.flora.push(flora);
       }
 
       if (plantCfg) {
@@ -146,7 +155,7 @@ export function populateLivingObstacleFormations(world, {
         const fy = centerY + randRange(-54, 54, rng);
         const flora = new InteractiveFlora({ ...floraConfig, radius: Math.round((floraConfig.radius || 35) * randRange(0.68, 1.0, rng)) }, fx, fy);
         flora.formationId = formationId;
-        world.entities.flora.push(flora);
+        if(hasFloraSpace(world,fx,fy,flora.radius))world.entities.flora.push(flora);
       }
     } else if (kind === 'wreck_shoal' && wreckCfg) {
       // Centerpiece sunken wreck surrounded by logs/boulders and overgrown kelp
@@ -173,7 +182,7 @@ export function populateLivingObstacleFormations(world, {
         const fy = centerY + Math.sin(ang) * randRange(22, 56, rng);
         const flora = new InteractiveFlora({ ...floraConfig, radius: Math.round((floraConfig.radius || 35) * randRange(0.75, 1.15, rng)) }, fx, fy);
         flora.formationId = formationId;
-        world.entities.flora.push(flora);
+        if(hasFloraSpace(world,fx,fy,flora.radius))world.entities.flora.push(flora);
       }
     } else {
       // Craggy boulder outcrop crowned with dense reef plants
@@ -194,7 +203,7 @@ export function populateLivingObstacleFormations(world, {
         const fy = centerY + randRange(-58, 58, rng);
         const flora = new InteractiveFlora({ ...floraConfig, radius: Math.round((floraConfig.radius || 35) * randRange(0.74, 1.2, rng)) }, fx, fy);
         flora.formationId = formationId;
-        world.entities.flora.push(flora);
+        if(hasFloraSpace(world,fx,fy,flora.radius))world.entities.flora.push(flora);
       }
     }
 

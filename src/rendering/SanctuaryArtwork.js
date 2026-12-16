@@ -1,3 +1,5 @@
+import { grandExhibit, inlays } from './SanctuaryInlays.js';
+import { coralColony } from './ReefGarden.js';
 import { drawNaturalSeabed } from './SanctuaryWater.js';
 import { drawSanctuaryVista, sanctuaryVistaRevision } from './SanctuaryVistas.js';
 import { drawInteractiveAquariumDecor } from './SanctuaryDecorEffects.js';
@@ -72,17 +74,19 @@ export function drawSanctuaryDecor(c,item,t=0,night=0){
  c.drawImage(sprite.canvas,-sprite.canvas.width/(sprite.ratio*2),-sprite.canvas.height/sprite.ratio+sprite.pad,sprite.canvas.width/sprite.ratio,sprite.canvas.height/sprite.ratio);
 }
 export function drawSanctuaryDecorNative(c,item,t=0,night=0){
- if(drawInteractiveAquariumDecor(c,item,t,night))return;
+
  const r=SANCTUARY_REALMS[item.realm]||SANCTUARY_REALMS[1],p=r.colors,s=r.stone,art=item.art;
+ if(drawInteractiveAquariumDecor(c,item,t,night)){inlays(c,item,r,t);return;}
  c.save();c.lineCap='round';c.lineJoin='round';
  if(item.animation!=='none'){c.translate(0,Math.sin(t*.7+item.variant)*1.8);}
  oval(c,0,3,item.width*.35,5,'#112d4140');
  switch(art){
+ case 'tidal_cathedral':case 'solar_garden':case 'epoch_engine':grandExhibit(c,art,p,t);break;
  case 'shipwreck':path(c,[[-48,-30],[45,-21],[31,-2],[-29,0]],linear(c,-45,-30,40,0,'#9a7b5c','#473a31'));rect(c,-30,-4,62,4,'#382c25');for(let i=-3;i<4;i++)line(c,q=>{q.moveTo(i*10,-24);q.lineTo(i*8,-3);},'#d6b384',1.2);oval(c,-12,-13,4.2,4.2,'#1e293b',gold,1.2);oval(c,14,-11,4.2,4.2,'#1e293b',gold,1.2);line(c,q=>{q.moveTo(-3,-12);q.lineTo(2,-98);},s,4.2);path(c,[[2,-93],[27,-61],[1,-65]],linear(c,2,-92,26,-61,'#f1f5f9','#94a3b8'));line(c,q=>{q.moveTo(2,-92);q.lineTo(-26,-25);q.moveTo(2,-92);q.lineTo(34,-22);},gold,.9);plant(c,-29,-6,32,r.plant,1,t);break;
  case 'grass':case 'ribbon':case 'cloudgrass':case 'time_kelp':
   for(let i=0;i<7;i++){c.save();c.translate((i-3)*8,0);if(art==='ribbon')c.scale(.65,1.2);plant(c,0,0,40+(i*23)%55,art==='time_kelp'?p[i%3]:r.plant,i,t);if(art==='cloudgrass')oval(c,Math.sin(t+i)*3,-55-(i%3)*8,5,9,p[1]);if(art==='time_kelp')diamond(c,0,-35-i*5,4,p[2]);c.restore();}break;
  case 'fan':case 'feather':case 'antler':
-  for(let i=0;i<11;i++){const a=-Math.PI*.95+i*Math.PI*.09,len=45+(i%4)*8,x=Math.cos(a)*len,y=Math.sin(a)*len;line(c,q=>{q.moveTo(0,0);q.quadraticCurveTo(x*.2,-20,x,y);},p[i%3],art==='feather'?5:2.4);for(let j=1;j<5;j++){const f=j/5;line(c,q=>{q.moveTo(x*f,y*f);q.lineTo(x*f+Math.cos(a-.6)*12,y*f+Math.sin(a-.6)*12);},p[(i+1)%3],1);if(art==='antler')oval(c,x,y,2,2,p[0]);}}break;
+  coralColony(c,art==='fan'?'sea_fan':art==='feather'?'anemone':'staghorn',p[1],p[0],t);break;
  case 'clam':case 'nursery':
   oval(c,0,-6,36,12,s,ink);shape(c,q=>{q.moveTo(-36,-8);q.bezierCurveTo(-45,-65-Math.sin(t)*4,45,-65-Math.sin(t)*4,36,-8);q.closePath();},p[2],ink,1);for(let i=-3;i<4;i++)line(c,q=>{q.moveTo(0,-8);q.lineTo(i*9,-40+Math.abs(i)*4);},'#fff4d270',1);oval(c,0,-12,30,8,'#dec2c8');oval(c,0,-22,art==='nursery'?9:13,art==='nursery'?12:13,linear(c,-8,-35,12,-10,'#fff7e3',p[0]),'#f2e1b4');if(art==='nursery')for(let i=-1;i<2;i++)oval(c,i*13,-16,4,5,'#e7dfb6');break;
  case 'arch':case 'rock_arch':case 'gate':arch(c,0,0,80,90,s);if(art==='gate')for(let i=-3;i<4;i++)diamond(c,i*10,-80+Math.abs(i)*4,3,p[1]);if(art==='rock_arch')for(let i=-2;i<3;i++)line(c,q=>{q.moveTo(i*15-5,-75+Math.abs(i)*10);q.lineTo(i*15,-63+Math.abs(i)*10);},p[0],2);break;
@@ -151,6 +155,7 @@ export function drawSanctuaryDecorNative(c,item,t=0,night=0){
  }
  default:throw Error(`Missing sanctuary decoration artwork: ${art}`);
  }
+ if(item.source==='shop'&&!['tidal_cathedral','solar_garden','epoch_engine'].includes(art))inlays(c,item,r,t);
  c.restore();
 }
 export function drawSanctuaryBackground(c,bg,w,h,tier=1){
@@ -177,4 +182,33 @@ export function drawSanctuaryBackground(c,bg,w,h,tier=1){
  if(tier>=6)for(let i=1;i<8;i++)diamond(c,w*i/8,18,4,realm.colors[i%3]);
 }
 const previewCache=new Map();
-export function sanctuaryPreview(item,background=false){const key=item.id+':'+sanctuaryVistaRevision();if(!previewCache.has(key)){const canvas=document.createElement('canvas');canvas.width=240;canvas.height=144;const c=canvas.getContext('2d');if(background)drawSanctuaryBackground(c,item,240,144,1);else{rect(c,0,0,240,144,linear(c,0,0,0,144,'#18394c','#0d2738'));c.translate(120,130);const scale=Math.min(1,210/item.width,118/item.height);c.scale(scale,scale);drawSanctuaryDecor(c,item,.8,.4);}previewCache.set(key,canvas.toDataURL('image/webp',.84));}return previewCache.get(key);}
+const framing={bubbler:1.4,volcano:1.04,ufo:1.32,rocket:1.09,submarine:1.4,moon_lantern:1.08,
+ jelly_lamp:1.02,diving_bell:1.42,comet:1,constellation:1,fan:1.42,antler:1.34,waterfall:1.42,
+ fountain:1.38,floating_fall:1.4,lantern:1.72,clam:1.7,chest:1.75,steps:1.75,stairs:1.75,amphora:1.65,meteor:1.8,
+ mushroom:1.65,shipwreck:1.3,feather:1.65,tree:1.06,memory_tree:1.06,willow:1.06,portal:1.1,chrono_portal:1.1,stargate:1.1};
+export function sanctuaryPreview(item,background=false){
+ const key=item.id+':'+(background?sanctuaryVistaRevision():0);
+ if(!previewCache.has(key)){
+  const canvas=document.createElement('canvas');canvas.width=480;canvas.height=288;
+  const c=canvas.getContext('2d');c.scale(2,2);
+  if(background)drawSanctuaryBackground(c,item,240,144,1);
+  else{
+   const realm=SANCTUARY_REALMS[item.realm];
+   rect(c,0,0,240,144,linear(c,0,0,0,144,'#285570','#07172a'));
+   const light=c.createRadialGradient(120,74,0,120,74,117);
+   light.addColorStop(0,realm.colors[0]+'66');light.addColorStop(1,'#ffffff00');
+   rect(c,0,0,240,144,light);
+   for(let i=0;i<4;i++){
+    const x=i*63;
+    path(c,[[x,0],[x+17,0],[x+68,137],[x+28,137]],linear(c,0,0,0,132,'#e8fcff19','#ffffff00'),null);
+   }
+   for(let i=1;i<30;i++)oval(c,i*71%239,i*37%128,1,1,'#d9fff882');
+   oval(c,120,141,144,18,'#0f243a');oval(c,120,131,73,9,'#060f2088');
+   c.translate(120,130);
+   const scale=framing[item.art]||Math.min(1.32,214/item.width,122/item.height);
+   c.scale(scale,scale);drawSanctuaryDecor(c,item,.8,.4);
+  }
+  previewCache.set(key,canvas.toDataURL('image/webp',.92));
+ }
+ return previewCache.get(key);
+}

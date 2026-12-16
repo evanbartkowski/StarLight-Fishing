@@ -1,4 +1,4 @@
-import { buildRealmFish, isSalvageSpecies } from './RealmContent.js';
+import { buildRealmFish, isSalvageSpecies, REALM_PROFILES } from './RealmContent.js';
 import { FANTASY_SEAS } from '../entities/SeasData.js';
 import { LANTERN_PIP } from './SecretFishData.js';
 import {HOLLOW_FISH} from '../../functions/shared/HollowCatalog.js';
@@ -1691,6 +1691,14 @@ for (const fish of FISH_SPECIES) {
  */
 FISH_SPECIES.push(...HOLLOW_FISH.map(fish=>({...fish})));
 FISH_SPECIES.push(...ALL_CAVERN_CREATURES.map(fish=>({...fish})));
+
+// Normalize outlying event and cavern prices as part of the species
+// catalog. Stored catches keep the value recorded on the original dive.
+for(const fish of [...FISH_SPECIES,...TIME_EVENT_SPECIES]){
+  const unit=REALM_PROFILES[fish.zone]?.commonValue;
+  const ceiling={uncommon:4,rare:9,epic:18}[fish.rarity];
+  if(unit && ceiling && !isSalvageSpecies(fish))fish.baseValue=Math.min(fish.baseValue,unit*ceiling);
+}
 
 export function getSpeciesIcon(item) {
   if (!item) return '🐟';

@@ -1,3 +1,4 @@
+import {drawPearlSerpent} from './PearlSerpent.js';
 import {EMPORIUM_COMPANION_BY_ID} from '../../functions/shared/EmporiumCompanions.js';
 import {drawGoblin,drawKerberos,drawMonarch} from './CompanionPortraits.js';
 import {shape,oval,line,linear,TAU,paint,wash} from './CreatureInk.js';
@@ -18,40 +19,6 @@ function star(c,x,y,r,color){
 }
 function glowHalo(c,x,y,r,inner,mid,outer='transparent'){
  oval(c,x,y,r,r,radial(c,x,y,r,[[0,inner],[.55,mid],[1,outer]]));
-}
-
-function drawSerpent(c,pet,t){
- const [light,shade,gold,dark,accent]=pet.colors;
- const spine=u=>[u*70-40,6+10*Math.sin(u*10-t*2.2)*(1-u*.45)-22*u**6];
- const [tx,ty]=spine(0);
- c.save();c.translate(tx,ty);c.rotate(.3*Math.sin(t*2.2));
- paint(c,'M4 0Q-10 -4 -5 -19L3 -9L6 -15L8 1Z',wash(c,0,-18,0,1,light,shade,dark),gold);
- c.restore();
- // Fit each overlapping scale plate to the tangent of the swimming spine.
- const plate=wash(c,0,-8,0,8,light,'#34c2aa',shade,dark,'#448997',gold);
- for(let i=0;i<=25;i++){
-  const u=i/25,[x,y]=spine(u),[a,b]=spine(u+.01),r=.25+.73*Math.sin(u*2.1);
-  c.save();c.translate(x,y);c.rotate(Math.atan2(b-y,a-x));c.scale(1,r);
-  if(i%2===0)paint(c,'M-3 -4L-8 -14Q-1 -12 3 -6Z',shade,gold,.6);
-  paint(c,'M5 -6Q1 -10 -4 -7L-7 -3L-5 4Q-2 9 5 7Z',plate,dark,.45);
-  paint(c,'M-4 -6L-6 -3L-3 0L-5 2L-2 5M0 -5L-2 -2L1 0',null,i%4?light:gold,.55);
-  if(i%4===0)star(c,-3,-3,1.5,gold);
-  c.restore();
- }
- const [x,y]=spine(1);
- c.save();c.translate(x-1,y);c.rotate(-.17+.09*Math.cos(2.2*t));
- paint(c,'M-8 3L-22 -8L-14 -6L-23 -20Q-13 -15 -8 -16L-15 -25Q-7 -23 3 -12Z',wash(c,-9,-23,-6,0,gold,shade,dark),gold,.7);
- paint(c,'M-9 -9Q-15 -11 -16 -15M-4 -8L-11 -19M-10 -3L-17 -6',null,light);
- paint(c,'M-6 3Q0 12 14 7L17 1L2 -5Z',dark,gold);
- paint(c,'M4 2L7 6L8 1L12 5L13 0M4 6L6 3L7 6','#fff7d3');
- paint(c,'M-12 0Q-10 -16 0 -13L7 -8L16 -7L18 -2L15 1L5 0L0 4L-6 2L-11 6Z',wash(c,0,-13,0,6,light,shade,dark),light,.85);
- paint(c,'M-5 -8Q0 -4 5 -7Q1 0 -5 -8',gold,dark,.7);
- oval(c,1,-5.3,.65,1.6,dark);oval(c,14,-5,1.4,.8,dark);
- paint(c,'M-9 -8L-15 -14L-3 -10L4 -8L-5 -8L-7 -4Z',gold);
- paint(c,'M-4 -11Q-12 -17 -9 -28Q-6 -20 2 -14L0 -12Z',linear(c,-9,-28,0,-11,'#fffbd5','#be7a30'),gold);
- glowHalo(c,3,-10,5,light,accent+'55');star(c,3,-10,2.4,'#fff');
- for(const s of [-1,1])line(c,p=>{p.moveTo(13,-1);p.bezierCurveTo(22,10,0,11,-13,12+s*5+Math.sin(t*2)*4);},gold,.78);
- c.restore();
 }
 
 function drawLeviathan(c,pet,t){
@@ -91,7 +58,7 @@ function drawLeviathan(c,pet,t){
 function drawDreadlord(c,pet,t){
  const [light,shade,gold,dark,accent]=pet.colors;
  const flesh=wash(c,0,-15,0,36,'#673881',shade,'#402460','#ac64ac');
- const bone=wash(c,-6,0,6,0,'#806055','#d7b886','#fff9d7','#ac805b');
+ const mantle=wash(c,-4,-38,7,-11,'#d382c5','#722d87','#26184b');
  for(const s of [-1,1]){
   c.save();c.scale(s,1);
   for(let i=0;i<4;i++){
@@ -131,18 +98,26 @@ function drawDreadlord(c,pet,t){
   oval(c,10,-3.5,.9,2.8,dark);
   paint(c,'M2 -5L5 -12L6 -8L20 -14L14 -9Z',shade,accent);
   paint(c,'M5 5Q16 10 10 24Q16 16 14 5L18 8L16 0',flesh,accent,.6);
-  paint(c,'M3 -18Q17 -16 25 -35Q24 -17 16 -14L18 -10L3 -14Z',bone,'#513344',.8);
-  for(let j=0;j<3;j++){
-   c.save();c.translate(5+j*4,-17-j);c.rotate(.24+j*.16);
-   paint(c,'M-2 2Q0 -5 -2 -11Q-5 -14 -1 -15Q1 -18 3 -14Q5 -11 1 -11Q1 -5 3 0Z',bone,'#5d3b46',.55);c.restore();
-  }
+  // The mantle flares into two flexible fins above the eyes.
+  c.rotate(.045*Math.sin(t*1.7));
+  paint(c,'M3 -18 Q18 -17 26 -33 Q25 -21 21 -18 L25 -20 Q19 -9 5 -13 Z',mantle,accent,.58);
+  paint(c,'M8 -15 Q18 -16 23 -26 M11 -14 Q18 -14 21 -17',null,'#f6acdd80',.65);
   c.restore();
  }
  paint(c,'M-3 5L0 2L3 5L0 15Z',linear(c,-3,5,3,5,gold,dark),gold);
- paint(c,'M-8 -20C-14 -33 -5 -39 0 -38C8 -38 12 -29 8 -20L5 -18L4 -14L-4 -14L-5 -18Z',bone,dark,.85);
- paint(c,'M-7 -26L-1 -23Q-7 -18 -7 -26M7 -26L1 -23Q7 -18 7 -26M0 -21L2 -18L-2 -18Z',dark);
- paint(c,'M-2 -14L-2 -17M0 -14L0 -17M2 -14L2 -17',null,shade,.55);
- glowHalo(c,0,-32,8,accent,accent+'45');star(c,0,-32,4,light);
+ c.save();c.scale(1+.035*Math.sin(t*1.45),1-.03*Math.sin(t*1.45));
+ paint(c,'M-16 -17 Q-16 -33 0 -39 Q17 -32 16 -17 Q7 -17 0 -10 Q-6 -17 -16 -17Z',mantle,'#cd86e0',.6);
+ for(const side of [-1,1]){
+  c.save();c.scale(side,1);
+  paint(c,'M0 -37 Q11 -30 9 -20 L2 -14 Q11 -26 0 -37Z','#f6b4ff66');
+  for(let i=0;i<5;i++){
+   const x=5+7*Math.sin(i*.56),y=-33+3.2*i;
+   oval(c,x,y,.75,1.1,Math.sin(t*2-i)>.1?light:accent);
+  }
+  c.restore();
+ }
+ paint(c,'M0 -34 Q6 -26 0 -17 Q-6 -26 0 -34Z',wash(c,0,-33,0,-16,shade,accent,shade));
+ c.restore();
 }
 
 function wake(c,y,t){
@@ -161,7 +136,7 @@ export function drawEmporiumCompanion(c,id,x,y,size,t=0,surface=null,angle=0){
  const pet=EMPORIUM_COMPANION_BY_ID[id];if(!pet||!c)return false;
  c.save();c.translate(x,y);c.scale(size/100,size/100);c.lineCap='round';c.lineJoin='round';
  c.rotate(angle);
- if(pet.form==='serpent')drawSerpent(c,pet,t);
+ if(pet.form==='serpent')drawPearlSerpent(c,t);
  else if(pet.form==='monarch')drawMonarch(c,pet,t);
  else if(pet.form==='kerberos')drawKerberos(c,pet,t);
  else if(pet.form==='dreadlord')drawDreadlord(c,pet,t);
@@ -178,7 +153,7 @@ export function companionThumbnail(id){
   const c=document.createElement('canvas'),ctx=c.getContext?.('2d');
   if(!ctx)return '';
   c.width=480;c.height=330;
-  drawEmporiumCompanion(ctx,id,240,170,290,0);
+  drawEmporiumCompanion(ctx,id,240,170,EMPORIUM_COMPANION_BY_ID[id].form==='serpent'?435:290,0);
   thumbs.set(id,c.toDataURL());
  }
  return thumbs.get(id);
@@ -192,8 +167,9 @@ export function emporiumCompanionPose(pet,time,boat,layout,width,surfaceY,reduce
  const edgeGuard=pet.form==='kerberos'?22:48;
  const right=width-boat.x-half,left=boat.x-half,side=right>=left?1:-1,room=Math.max(left,right)>=76;
  const baseX=(water||room)?boat.x+side*(half+(pet.form==="serpent"?74:48)):boat.x+side*Math.min(half*.65,width*.2);
- const size=water?Math.min(pet.form==='serpent'?128:84,width*.33,Math.max(54,Math.max(left,right)-6)):pet.form==='goblin'?82:92;
- const minX=size/2+2,maxX=Math.max(minX,width-size/2-2);
+ const size=pet.form==='serpent'?Math.min(216,width*.48,Math.max(124,Math.max(left,right)-10)):
+  water?Math.min(84,width*.33,Math.max(54,Math.max(left,right)-6)):pet.form==='goblin'?82:92;
+ const minX=size*(pet.form==='serpent'?.56:.5)+2,maxX=Math.max(minX,width-minX);
  let swayX=0,bobY=0,angle=0;
 
  if(pet.movement==='world-serpent'){
@@ -223,7 +199,7 @@ export function emporiumCompanionPose(pet,time,boat,layout,width,surfaceY,reduce
  }
 
  const x=reduced?clamp(baseX,minX,maxX):clamp(baseX+swayX,minX,maxX);
- const baseY=water?surfaceY-3:surfaceY-(room?edgeGuard:96);
+ const baseY=pet.form==='serpent'?surfaceY+(Math.max(left,right)<size?32:6):water?surfaceY-3:surfaceY-(room?edgeGuard:96);
  const y=reduced?baseY:baseY+bobY;
  return {x,y,angle:reduced?0:angle,size,facing:-side,...(water?{waterline:surfaceY-y}:{})};
 }

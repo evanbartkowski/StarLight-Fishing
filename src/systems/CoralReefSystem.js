@@ -1,11 +1,12 @@
 import {
-  CORAL_REEF_CREATURES,
+  CORAL_REEF_CREATURES, BLOOM_TREASURES,
   generateCoralReef,
   coralReefBounds,
   coralReefRandom,
   constrainCoralReefHook,
   normalizeCoralReefState,
 } from '../../functions/shared/CoralReefModel.js';
+import {reefBloom} from '../rendering/ReefGarden.js';
 import { Fish } from '../entities/Fish.js';
 import { Treasure } from '../entities/Treasure.js';
 import { CoralReefArtwork } from '../rendering/CoralReefArtwork.js';
@@ -140,6 +141,21 @@ export class CoralReefSystem {
 
     if (!activeHook) return;
 
+    for(const bloom of this.region.blooms){
+      if(bloom.spent||Math.hypot(hook.x-bloom.x,hook.y-bloom.y)>32)continue;
+      bloom.spent=true;
+      particles?.emitSparkles?.(bloom.x,bloom.y,12,'#ffeabb');
+      if(this.region.blooms.every(b=>b.spent)){
+        const item=BLOOM_TREASURES.find(t=>t.habitat===this.region.style.id);
+        const y=clamp(bloom.y+(hook.state==='REELING'?-50:50),this.region.topY+24,this.region.bottomY-24);
+        const {left,right}=coralReefBounds(this.region,y);
+        const reward=new Treasure(item,clamp(bloom.x,left+25,right-25),y);
+        reward.isCoralReef=true;
+        this.world.entities.treasures.push(reward);
+        particles?.addFloatingText?.(item.name,bloom.x,bloom.y-34,item.color,14,null,'Hook the heirloom!');
+      }else particles?.addFloatingText?.('Sun polyp 1 / 2',bloom.x,bloom.y-32,'#fff0bb',14,null,'Brush the other golden flower');
+    }
+
     // 1. Environmental Anemone Updraft Currents (buoys hook cleanly & speeds reeling!)
     for (const cur of this.region.currents || []) {
       if (Math.abs(hook.x - cur.x) <= cur.width * 0.6 && Math.abs(hook.y - cur.y) <= cur.height * 0.52) {
@@ -207,7 +223,7 @@ export class CoralReefSystem {
         this.region.style?.coralA || '#67e8f9',
         16,
         null,
-        `Explorable Reef · ${Math.round(this.region.topMeters)}m–${Math.round(this.region.bottomMeters)}m`
+        `Touch both sun polyps · ${Math.round(this.region.topMeters)}m–${Math.round(this.region.bottomMeters)}m`
       );
     }
   }
@@ -218,6 +234,10 @@ export class CoralReefSystem {
     const reduced = !!globalThis.__starlightSettings?.reducedMotion;
     const t = reduced ? 0 : this.timer;
 
+    for(const node of this.region.blooms){
+      const y=node.y-cameraY;
+      if(y>-50&&y<height+50)reefBloom(c,node,y,t);
+    }
     // Render Giant Pearl Clam node
     const clam = this.region.clamSpot;
     if (clam) {
@@ -285,7 +305,7 @@ export class CoralReefSystem {
     if (!this.region || !Number.isFinite(width) || width <= 200) return;
     const ratio = width / this.region.width;
     this.region.width = width;
-    for (const key of ['corals', 'currents', 'urchins', 'treasures']) {
+    for (const key of ['corals', 'currents', 'urchins', 'treasures','blooms']) {
       for (const p of this.region[key] || []) p.x *= ratio;
     }
     if (this.region.clamSpot) this.region.clamSpot.x *= ratio;

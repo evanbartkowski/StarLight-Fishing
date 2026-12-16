@@ -84,7 +84,7 @@ try{
      const layer=layers.find(l=>l.dataset.layer===id);
      layer.click();
      const mode=root.querySelector('[data-preview-mode][aria-pressed=true]')?.dataset.previewMode;
-     const expected=({title:'profile',familiar:'companion'})[slot]||(['catch','treasure','transition','profile','aquarium','companion'].includes(slot)?slot:'voyage');
+     const expected=({title:'profile',familiar:'companion'})[slot]||(['catch','treasure','transition','profile','aquarium','companion','line','sky'].includes(slot)?slot:'voyage');
      if(mode!==expected)throw Error(id+' '+mode+' expected '+expected);
      await new Promise(requestAnimationFrame);
      const canvas=root.querySelector('canvas');

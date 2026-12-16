@@ -42,7 +42,19 @@ export const CORAL_REEF_STYLES = Object.freeze([
   }),
 ]);
 
+const reefSpecialists=[
+  ['lagoon_atoll','manta','Honeyveil Manta','rare','#21758b','#ffd495','#41c6c5','Sails over the sand with rippling wings, filtering the gold dust of lagoon blossoms.'],
+  ['staghorn_garden','dancer','Velvet Ribbon Dancer','uncommon','#e34b69','#ffdc88','#ac234d','A scarlet sea slug that undulates like a silk scarf among the staghorns.'],
+  ['pearl_archipelago','seadragon','Nacre Leaf Dragon','epic','#9382ed','#fff5df','#67f2cf','Pearlescent fins imitate drifting leaves in the quiet gardens of the pearl reef.'],
+].map(([habitat,reefShape,name,rarity,primaryColor,secondaryColor,finColor,lore],i)=>Object.freeze({
+  id:'reef_'+reefShape,habitat,reefShape,name,rarity,primaryColor,secondaryColor,finColor,lore,
+  zone:1,reefExclusive:true,shape:'oval',eyeColor:'#ffffff',scaleFactor:[1.45,1.18,1.38][i],
+  baseValue:[90,40,175][i],baseWeight:[8,1,2][i],sizeRange:[[61,94],[13,21],[26,46]][i],
+  movementType:['diagonal_glide','sine_wave','hover'][i],minDepth:1,maxDepth:1000,swimSpeed:.6,wiggleSpeed:2.4,xpMultiplier:1.65
+}));
+
 export const CORAL_REEF_CREATURES = Object.freeze([
+  ...reefSpecialists,
   Object.freeze({
     id: 'reef_sunburst_trigger',
     name: 'Sunburst Triggerfish',
@@ -52,7 +64,7 @@ export const CORAL_REEF_CREATURES = Object.freeze([
     reefShape: 'triggerfish',
     shape: 'disc',
     scaleFactor: 1.08,
-    baseValue: 48,
+    baseValue: 22,
     baseWeight: 1.4,
     sizeRange: [18, 34],
     primaryColor: '#f59e0b',
@@ -76,7 +88,7 @@ export const CORAL_REEF_CREATURES = Object.freeze([
     reefShape: 'dragonet',
     shape: 'oval',
     scaleFactor: 1.15,
-    baseValue: 120,
+    baseValue: 40,
     baseWeight: 0.65,
     sizeRange: [12, 24],
     primaryColor: '#2563eb',
@@ -100,7 +112,7 @@ export const CORAL_REEF_CREATURES = Object.freeze([
     reefShape: 'moray',
     shape: 'eel',
     scaleFactor: 1.38,
-    baseValue: 320,
+    baseValue: 90,
     baseWeight: 6.2,
     sizeRange: [65, 118],
     primaryColor: '#0284c7',
@@ -124,7 +136,7 @@ export const CORAL_REEF_CREATURES = Object.freeze([
     reefShape: 'reef_nautilus',
     shape: 'nautilus',
     scaleFactor: 1.48,
-    baseValue: 780,
+    baseValue: 180,
     baseWeight: 11.5,
     sizeRange: [44, 78],
     primaryColor: '#fb7185',
@@ -170,6 +182,12 @@ export const CORAL_REEF_CREATURES = Object.freeze([
 export const CORAL_REEF_CREATURES_BY_ID = Object.freeze(
   Object.fromEntries(CORAL_REEF_CREATURES.map(s => [s.id, s]))
 );
+
+export const BLOOM_TREASURES = Object.freeze([
+  ['lagoon_atoll','reef_solar_brooch','Sunbeam Filigree Brooch','#ffb941'],
+  ['staghorn_garden','reef_rose_crown','Staghorn Circlet','#ff9081'],
+  ['pearl_archipelago','reef_nacre_lyre','Mother-of-Pearl Lyre','#aab7ff'],
+].map(([habitat,id,name,color])=>Object.freeze({habitat,id,name,color,glow:'#fff0be',category:'treasure',zone:1,value:620,rarity:'epic'})));
 
 export const CORAL_REEF_LOOT = Object.freeze([
   Object.freeze({ id: 'reef_conch_pearl', name: 'Golden Conch Pearl', category: 'treasure', zone: 1, value: 160, rarity: 'uncommon', color: '#fef08a', glow: '#fde047' }),
@@ -312,7 +330,7 @@ export function generateCoralReef(seed, { width = 1280, surfaceY = 220, lineDept
   };
 
   // Decorative Coral Ledges & Swaying Anemone Clusters along walls
-  const coralCount = clamp(Math.ceil(height / 160), 4, 16);
+  const coralCount = clamp(Math.ceil(height / 170), 3, 16);
   const coralKinds = ['staghorn', 'brain', 'sea_fan', 'tube_sponge', 'anemone'];
   for (let i = 0; i < coralCount; i++) {
     const side = i % 2 ? 'right' : 'left';
@@ -344,13 +362,15 @@ export function generateCoralReef(seed, { width = 1280, surfaceY = 220, lineDept
 
   // Unique Coral Reef Fish + occasional Legendary Sunfire Lion-Phoenix
   const fishCount = clamp(Math.round(height / 180), 4, 10);
-  const commonPool = CORAL_REEF_CREATURES.filter(c => !c.isMythic);
+  const commonPool = CORAL_REEF_CREATURES.filter(c => !c.isMythic&&!c.habitat);
   const mythic = CORAL_REEF_CREATURES.find(c => c.isMythic);
   const weights = { common: 12, uncommon: 7, rare: 2.6, epic: 1.0 };
   let spawnedMythic = false;
   for (let i = 0; i < fishCount; i++) {
     let sp;
-    if (!spawnedMythic && mythic && i === fishCount - 1 && rng() < 0.01) {
+    if(i===0 && rng()<.65){
+      sp=reefSpecialists.find(f=>f.habitat===style.id);
+    }else if (!spawnedMythic && mythic && i === fishCount - 1 && rng() < 0.01) {
       sp = mythic;
       spawnedMythic = true;
     } else {
@@ -395,5 +415,7 @@ export function generateCoralReef(seed, { width = 1280, surfaceY = 220, lineDept
     reef.urchins.push({ x: ux, y, side, radius: 18, phase: rng() * 6.28 });
   }
 
+  // Touching both sun polyps in a single dive releases the local heirloom.
+  reef.blooms=[point(.18,.32),point(.78,.68)];
   return reef;
 }

@@ -10,3 +10,15 @@ export async function openExpandedAquarium(page,{tier=6}={}){
  },tier);
  await page.waitForFunction(()=>layoutGame.uiManager.sanctuaryPage?.scene);await page.waitForFunction(()=>!document.getElementById('realm-cloud-transition'));
 }
+export async function expandInShop(page,tier){
+ await page.locator('#aq-exit').click();
+ await page.waitForSelector('#aquarium-page',{state:'detached'});
+ await page.waitForFunction(()=>!document.getElementById('realm-cloud-transition'));
+ await page.evaluate(()=>layoutGame.uiManager.openShop('upgrades'));
+ await page.locator('.btn-upgrade[data-upgrade="personalAquarium"]').click({timeout:8000});
+ await page.waitForFunction(n=>layoutGame.save.data.upgrades.personalAquarium===n,tier);
+ if(tier===6)await page.locator('details:has(#btn-shop-view-aquarium) summary').click();
+ await page.locator('#btn-shop-view-aquarium').click();
+ await page.waitForFunction(n=>layoutGame.uiManager.sanctuaryPage?.state?.tier===n,tier);
+ await page.waitForFunction(()=>!document.getElementById('realm-cloud-transition'));
+}

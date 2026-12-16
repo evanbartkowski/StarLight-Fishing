@@ -323,7 +323,7 @@ function getDeckLayout(vessel = 0, bW = 140, bH = 40, hullStyle = 'standard') {
 
 function resolvePalette(v, skinOrOpts, customColors) {
   const defaults = [
-    { hull: '#7c5a41', trim: '#b89b72', sail: '#f8fafc', secondary: '#593f2d', cabin: '#5c412e', glow: '#f3cf8a' },
+    { hull: '#835335', trim: '#b89b72', sail: '#f8fafc', secondary: '#593f2d', cabin: '#5c412e', glow: '#f3cf8a' },
     { hull: '#78350f', trim: '#fef08a', sail: '#f8fafc', secondary: '#b45309', cabin: '#b45309', glow: '#fbbf24' },
     { hull: '#1e3a8a', trim: '#38bdf8', sail: '#f8fafc', secondary: '#f8fafc', cabin: '#78350f', glow: '#fbbf24' },
     { hull: '#0f3a5d', trim: '#38bdf8', sail: '#0f172a', secondary: '#f8fafc', cabin: '#f1f5f9', glow: '#fbbf24' },
@@ -1859,15 +1859,14 @@ export function drawVesselHull(ctx, vessel = 0, bW = 140, bH = 40, time = 0, ski
       ctx.closePath();
       ctx.fill();
 
-      // Main low-slung weathered wooden rowboat hull path
-      const traceDinghyHull = () => {
-        ctx.beginPath();
-        ctx.moveTo(sternX, -10.2);
-        ctx.lineTo(-ow * 0.43, 15.2);
-        ctx.quadraticCurveTo(-ow * 0.04, 23.0, ow * 0.43, 12.6);
-        ctx.quadraticCurveTo(ow * 0.53, 2.5, bowX, -12.2);
-        ctx.quadraticCurveTo(ow * 0.08, -7.8, sternX, -10.2);
-        ctx.closePath();
+      // A chipped stern and a sprung bow retain the two pet perches.
+      const traceDinghyHull=()=>{
+        ctx.beginPath();ctx.moveTo(sternX,-10.2);
+        ctx.lineTo(-ow*.47,-2);ctx.lineTo(-ow*.42,-.8);ctx.lineTo(-ow*.46,1);
+        ctx.lineTo(-ow*.4,14);ctx.quadraticCurveTo(0,22,ow*.4,13);
+        ctx.quadraticCurveTo(ow*.52,4,bowX,-12.2);
+        ctx.lineTo(ow*.32,-10);ctx.lineTo(ow*.28,-8);ctx.lineTo(ow*.25,-10);
+        ctx.quadraticCurveTo(-ow*.1,-7.5,sternX,-10.2);ctx.closePath();
       };
 
       ctx.fillStyle = pal.hull;
@@ -1893,6 +1892,26 @@ export function drawVesselHull(ctx, vessel = 0, bW = 140, bH = 40, time = 0, ski
         drawHullCraftsmanship(ctx, pal, ow * 0.54, h, time, v);
       }
 
+      // Salt-bleached boards. All marks are fixed in hull space.
+      for(let row=0;row<4;row++){
+        const y=-9+row*6.6;
+        if(!pal.hasCustomAccent&&pal.skinId==='default'){
+          ctx.fillStyle=['#a26c40','#75442c','#955c36','#523b2a'][row];
+          ctx.beginPath();ctx.moveTo(-ow*.52,y);ctx.quadraticCurveTo(0,y+4,ow*.56,y-1);
+          ctx.lineTo(ow*.56,y+5);ctx.quadraticCurveTo(0,y+11,-ow*.52,y+6);ctx.fill();
+        }
+        for(let i=0;i<9;i++){
+          const x=ow*(-.48+((i*31+row*11)%86)*.011);
+          const yy=y+1.6+(i%3)*1.55;
+          ctx.strokeStyle=i%3?'#32180485':'#ffd399a6';ctx.lineWidth=i%3?.55:.82;
+          ctx.beginPath();ctx.moveTo(x,yy);ctx.quadraticCurveTo(x+5,yy+(i%2?1:-1),x+7+i%7,yy-.35);ctx.stroke();
+        }
+      }
+      for(const [x,y] of [[-19,-5],[2,6],[23,8]]){
+        ctx.strokeStyle='#3e2319';ctx.lineWidth=.85;
+        ctx.beginPath();ctx.ellipse(x,y,3.5,1.4,-.12,0,Math.PI*2);ctx.stroke();
+        ctx.fillStyle='#412720';ctx.fillRect(x-1,y-.5,2,1);
+      }
       // Three uneven hand-built lapstrake plank seams with faint weathered edge catchlight
       for (let i = 0; i < 3; i++) {
         const py = -3.2 + i * 6.4;
@@ -1939,7 +1958,7 @@ export function drawVesselHull(ctx, vessel = 0, bW = 140, bH = 40, time = 0, ski
         }
         ctx.restore();
       };
-      drawPatch(-ow * 0.24, 5.4, 11.5, 5.2, 0.09, '#553a28');
+      drawPatch(-ow * 0.26, 5.4, 14, 6, -0.34, '#b7885c');
       drawPatch(ow * 0.22, -0.8, 10.0, 4.6, -0.07, '#967657');
 
       // Subtle weathered wood-grain hairline checks & scuffs
@@ -1988,6 +2007,15 @@ export function drawVesselHull(ctx, vessel = 0, bW = 140, bH = 40, time = 0, ski
       ctx.moveTo(ow * 0.16, -9.5);
       ctx.quadraticCurveTo(ow * 0.36, -10.4, bowX - 3, -12.4);
       ctx.stroke();
+
+      for(let i=0;i<4;i++){
+        const x=sternX+4+i*1.6;
+        ctx.lineWidth=1.2;ctx.strokeStyle=i%2?'#e0bd87':'#b58b59';
+        ctx.beginPath();ctx.moveTo(x,-12);ctx.lineTo(x+2.2,-6);ctx.stroke();
+      }
+      ctx.strokeStyle='#3c2016';ctx.lineWidth=1.3;
+      ctx.beginPath();ctx.moveTo(bowX-4,-7);ctx.lineTo(bowX-12,-3);
+      ctx.lineTo(bowX-10,-1);ctx.lineTo(bowX-18,3);ctx.stroke();
 
       // Small worn notch chip in the gunwale timber
       ctx.fillStyle = '#251810';

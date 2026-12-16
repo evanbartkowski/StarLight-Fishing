@@ -30,7 +30,7 @@ export const NATIVE_ROSTERS = {
 
 const SALVAGE_IDS = new Set(['driftwood_branch', 'kelp_strand', 'rusty_can', 'mangrove_roots', 'glowing_moss', 'sunken_artifact', 'phosphor_crystal', 'sunken_anchor', 'abyssal_vent', 'lava_geode', 'obsidian_rock']);
 const VOLCANIC_IDS = new Set(['obsidian_pike', 'magma_ray', 'fire_conch', 'cinder_coelacanth']);
-export const VALUE_BY_RARITY = { common: 1, uncommon: 2, rare: 5, epic: 12, legendary: 84 };
+export const VALUE_BY_RARITY = { common: 1.25, uncommon: 2.4, rare: 5, epic: 10, legendary: 84 };
 export const isSalvageSpecies = species => SALVAGE_IDS.has(species.id);
 
 export function buildRealmFish(originals) {
@@ -84,7 +84,7 @@ export function buildRealmFish(originals) {
       id: `realm_${sea.id}_deep_${i}`, name, zone: sea.id,
       rarity: i === 0 ? 'epic' : 'legendary', minDepth: [380, 800, 1400][i], maxDepth: 3000,
       isSpecialDeep: i === 2, isLeviathan: i === 2, spawnChance: i === 2 ? .24 : undefined,
-      baseValue: profile.commonValue * [35, 75, 180][i], xpMultiplier: profile.xpMultiplier * (1.3 + i * .3),
+      baseValue: profile.commonValue * [18, 75, 180][i], xpMultiplier: profile.xpMultiplier * (1.3 + i * .3),
       baseWeight: [8, 65, sea.id === 1 ? 860 : 720][i], sizeRange: [[40, 100], [220, 440], sea.id === 1 ? [1080, 2320] : [880, 1950]][i],
       scaleFactor: [1.3, 3.7, sea.id === 1 ? 7.4 : 6.4][i], shape: i === 2 ? (sea.id % 2 ? 'world_serpent' : 'megalodon_behemoth') : i === 1 ? deepOneShapes[sea.id - 1] : deepZeroShapes[sea.id - 1],
       ...(sea.id === 7 && i === 1 ? { previewBounds: { width: 84, height: 66 } } : {}),

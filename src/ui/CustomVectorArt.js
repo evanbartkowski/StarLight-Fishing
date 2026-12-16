@@ -1549,6 +1549,9 @@ export const BOAT_UI_ART = {
 };
 
 export const TRINKET_ART = {
+  imperial_sun: svgWrap(`<path d="M12 42H36M24 41V26" stroke="#d49c55" stroke-width="4"/><circle cx="24" cy="20" r="11" fill="#ffba35" stroke="#fff4c9" stroke-width="2"/><circle cx="24" cy="20" r="16" fill="none" stroke="#ffda69" stroke-width="6" stroke-dasharray="2 6.38"/>`),
+  tide_diamond: svgWrap(`<path d="M24 2L36 17L24 33L12 17Z" fill="#2bb9e1" stroke="#c2ffff"/><path d="M24 3L24 32L13 17Z" fill="#cffaff"/><path d="M6 16Q9 39 24 35Q39 39 42 16M24 35V43M12 44H36" stroke="#f2cf87" stroke-width="3" fill="none"/>`),
+  star_mobile: svgWrap(`<path d="M24 31V42M12 43H36" stroke="#dfb15a" stroke-width="4"/><g stroke="#ffdf93" fill="none"><ellipse cx="24" cy="20" rx="21" ry="10"/><ellipse cx="24" cy="20" rx="9" ry="18" transform="rotate(28 24 20)"/></g><circle cx="24" cy="20" r="7" fill="#dec2ff"/><circle cx="12" cy="33" r="4" fill="#7ddfff"/><circle cx="41" cy="14" r="3" fill="#ffa6bd"/>`),
   golden_compass: svgWrap(`<rect x="17" y="34" width="14" height="5" rx="1.5" fill="#92400e"/><circle cx="24" cy="21" r="12" fill="#0f172a" stroke="#fbbf24" stroke-width="2.4"/><ellipse cx="24" cy="21" rx="8" ry="3.5" transform="rotate(-25 24 21)" fill="none" stroke="#fde047" stroke-width="1.5"/><circle cx="24" cy="21" r="3.2" fill="#38bdf8"/>`),
   spirit_lantern: svgWrap(`<path d="M16 38V11h14" fill="none" stroke="#334155" stroke-width="2.8" stroke-linecap="round"/><line x1="30" y1="11" x2="30" y2="17" stroke="#94a3b8" stroke-width="1.6"/><ellipse cx="30" cy="24" rx="6" ry="8" fill="#2dd4bf" stroke="#0f172a" stroke-width="1.5"/><circle cx="30" cy="24" r="3" fill="#f0fdfa"/>`),
   none: svgWrap(`<path d="M8 29h32l-4 8H12l-4-8z" fill="#64748b" stroke="#94a3b8" stroke-width="1.6"/><path d="M24 10v19M24 11l11 14H24" stroke="#cbd5e1" stroke-width="2" fill="#334155"/>`),

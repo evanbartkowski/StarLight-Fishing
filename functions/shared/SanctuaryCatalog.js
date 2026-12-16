@@ -181,7 +181,14 @@ const cabinRelicExhibits=[
   ['realm_7_relic_1','Last Epoch Testament','testament',7],
 ].map(([relicId,name,relicKind,realm],variant)=>({id:`relic_decor_${relicId}`,relicId,name,art:'relic_exhibit',relicKind,realm,variant,currency:'earned',price:0,source:'earned',hint:`Find and restore ${name} for the Cabin Shelf`,width:128,height:142,animation:'glow',description:`A restored archaeological exhibit of ${name}.`}));
 
-export const SANCTUARY_DECOR = Object.freeze(Object.fromEntries([...baseDecor, ...gifts, ...interactiveDecor,...hollowDecor,...rareCaveDecor,...fossilExhibits,...cabinRelicExhibits].map(item => [item.id, Object.freeze(item)])));
+const grandExhibits = [
+  ['tidal_cathedral','Cathedral of the Tides',4,2000000,'A shell-vaulted temple with illuminated stained glass.'],
+  ['solar_garden','Hanging Gardens of Dawn',5,4500000,'Pearl-edged blossoms sway under a slowly turning golden sun.'],
+  ['epoch_engine','The Celestial Engine',7,8500000,'Three moons orbit a luminous crystal in a gilded orrery.'],
+].map(([id,name,realm,price,description],variant)=>({id,art:id,name,realm,price,description,variant,
+  source:'shop',currency:'gold',animation:'glow',width:192,height:160}));
+
+export const SANCTUARY_DECOR = Object.freeze(Object.fromEntries([...baseDecor,...grandExhibits, ...gifts, ...interactiveDecor,...hollowDecor,...rareCaveDecor,...fossilExhibits,...cabinRelicExhibits].map(item => [item.id, Object.freeze(item)])));
 
 const backgrounds = [
   ['hollow_grotto','The Hollow of Forgotten Stars',1,'forgotten_stars','earned',0,['#174b70','#08172f','#8d9fbb']],

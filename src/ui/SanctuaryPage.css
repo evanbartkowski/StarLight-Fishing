@@ -34,3 +34,8 @@
  .aq-tip-jar-copy strong{font-size:10px}
 }
 @media(prefers-reduced-motion:reduce){.aq-tip-jar,.aq-tip-jar-full,.aq-tip-jar-adding,.aq-tip-jar-collecting,.aq-tip-jar-adding .aq-tip-drop-coin,.aq-tip-jar-adding .aq-tip-jar-svg,.aq-tip-burst{animation:none;transition:none}.aq-tip-jar:hover{transform:none}}
+
+/* Keep the upper part of the tank available for touch placement. */
+@media(max-width:700px){
+ #aquarium-page #aq-panel:has(#aq-autosave){top:auto!important;bottom:94px;max-height:38dvh!important}
+}

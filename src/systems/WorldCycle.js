@@ -294,7 +294,8 @@ export class WorldCycle {
         isWeatherEventEligible(ev.id, { seaId: id, timeOfDay: tod, weather: this.weather, globalEventActive: false })
       );
       if (eligibleEvents.length > 0) {
-        let roll = random();
+        // Reduce special intervals by 12% without changing relative weights.
+        let roll = random() / .88;
         for (const ev of eligibleEvents) {
           if (roll < ev.weight) {
             this.setWeatherEvent(ev.id, { seaId: id });

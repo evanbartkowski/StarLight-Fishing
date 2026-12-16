@@ -1,3 +1,4 @@
+import {BLOOM_TREASURES} from '../../functions/shared/CoralReefModel.js';
 import { TREASURE_ITEMS } from '../data/TreasureData.js';
 
 // Original vector drawings. One definition drives the ocean, haul, inventory and
@@ -10,6 +11,7 @@ catalog.set('hollow_wishing_pearl',{id:'hollow_wishing_pearl',name:'The Quiet Wi
 catalog.set('cavern_fossil_tooth',{id:'cavern_fossil_tooth',name:'Fossilized Cave Tooth',category:'treasure',color:'#e7dec8',glow:'#5eead4'});
 catalog.set('cavern_pearl',{id:'cavern_pearl',name:'Cavern Moon Pearl',category:'treasure',color:'#cffafe',glow:'#67e8f9'});
 catalog.set('cavern_opal',{id:'cavern_opal',name:'Tide-Washed Opal',category:'treasure',color:'#a5f3fc',glow:'#f0abfc'});
+for(const item of BLOOM_TREASURES)catalog.set(item.id,item);
 catalog.set('reef_conch_pearl',{id:'reef_conch_pearl',name:'Golden Conch Pearl',category:'treasure',color:'#fef08a',glow:'#fde047'});
 catalog.set('reef_coral_comb',{id:'reef_coral_comb',name:'Carved Coral Haircomb',category:'treasure',color:'#fb7185',glow:'#fda4af'});
 catalog.set('reef_brass_astrolabe',{id:'reef_brass_astrolabe',name:'Atoll Brass Compass',category:'treasure',color:'#f59e0b',glow:'#fef08a'});
@@ -516,6 +518,12 @@ function design(item) {
     if (/vertebra/.test(n)) a=[p('M-7-10L-5-26H5L7-10L19-17L25-10L13 0L24 10L19 17L7 10L5 26H-5L-7 10L-19 17L-25 10L-13 0L-25-10L-19-17Z','#c3bcaa',gold),ellipse(0,0,11,12,'#9c9d93','#eee1c5'),ellipse(0,0,5,6,'#304654','#e0cda7')];
   } else if (/unborn star/.test(n)) {
     a = [ellipse(0,0,24,24,'#554c65',gold),p('M0-20L6-6L21-5L10 5L13 20L0 12L-13 20L-10 5L-21-5L-6-6Z','#b5a4cf','#e8d1ff',2),lines('M-8-11L-3 0L-8 7M8-11L3 0L8 7','#766487')];
+  } else if(item.id==='reef_solar_brooch'){
+    a=[p('M0-30L6-15L22-22L16-6L30 0L16 6L22 22L6 16L0 30L-6 16L-22 22L-16 6L-30 0L-16-6L-22-22L-6-15Z','#eb994f',gold,2),ellipse(0,0,14,14,'#2c898c',gold,3),ellipse(0,0,8,8,'#75f7df','#fffac6'),ellipse(-3,-4,3,2,'white','none')];
+  } else if(item.id==='reef_rose_crown'){
+    a=[p('M-24-15L-10-3L0-23L10-3L24-15L19 13Q0 22-19 13Z','#d84767',gold,2),lines('M-20 6Q0 15 20 6M-9 0L0 9L9 0',gold,2),ellipse(0,-3,5,7,'#affff3',gold)];
+  } else if(item.id==='reef_nacre_lyre'){
+    a=[lines('M-16-21Q-29 14 0 20Q29 14 16-21M-17-13H17M-9 22H9',gold,5),lines('M-9-13V15M-3-13V19M3-13V19M9-13V15','#ded6ff',1.6),ellipse(-16,-20,5,5,'#bdbfff',gold),ellipse(16,-20,5,5,'#decfff',gold)];
   } else if (item.id === 'reef_conch_pearl') {
     a = [
       p('M-22 10C-26-8-8-24 10-20C22-17 26-2 18 12C8 23-12 22-22 10Z', '#fda4af', '#9d174d', 1.5),

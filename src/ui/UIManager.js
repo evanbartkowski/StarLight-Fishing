@@ -101,6 +101,7 @@ const LEVEL_UP_TIPS = {
   5: { id: 'tip_lv5_map', icon: '🗺️', title: 'Explore Realms & Hotspots', text: 'Use your Map & Depth Chart to unlock new fantasy seas—and cast into sparkling Survey Marks for rare bite boosts.' },
   7: { id: 'tip_lv7_almanac', icon: '🏺', title: 'Almanac Clues & Relics', text: 'Check your Logbook for weather/time-of-day catch hints and restore sunken relics for extra rewards!' },
   9: { id: 'tip_lv9_aquarium', icon: '🐠', title: 'Personal Aquarium', text: 'Unlock your Personal Aquarium in the Tackle Shop to showcase trophy catches and earn passive visitor tips.' },
+  10: { id: 'tip_lv10_emporium', icon: '\u2726', title: 'Starlight Emporium unlocked', text: 'Visit the gem counter to explore companion bundles, cosmetics and mystery crates.' },
   12: { id: 'tip_lv12_gambler', icon: '🎲', title: 'The Drifting Casino', text: 'Watch the shores of every realm for the Drifting Casino. Its roulette and blackjack tables stay for ten minutes.' },
 };
 
@@ -202,6 +203,7 @@ export class UIManager {
     banner = document.createElement('div');
     banner.id = 'level-tip-banner';
     banner.className = 'level-tip-banner';
+    banner.dataset.tip = tip.id;
     banner.setAttribute('role', 'status');
     banner.innerHTML = `
       <span class="level-tip-icon">${tip.icon || '💡'}</span>
