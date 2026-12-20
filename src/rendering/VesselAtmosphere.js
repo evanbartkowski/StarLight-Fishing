@@ -3,11 +3,9 @@ const TAU=Math.PI*2;
 export function drawVesselSignature(c,layout,pal,time=0){
  if(globalThis.__starlightSettings?.reducedMotion)time=0;
  const v=layout.tier||0,w=layout.halfWidth||70,style=pal.hullStyle;
- if(style==='submarine'||(style==='standard'&&v<=1))return; // Submarines own their silhouette; starter boats stay humble and unornamented.
+ if(style==='submarine'||(style==='standard'&&v<=2))return; // Submarines own their silhouette; starter boats stay humble and unornamented.
  c.save();c.strokeStyle=pal.trim;c.fillStyle=pal.hull;c.lineWidth=1;c.lineJoin='round';
  if(style==='standard'){
-  // A rising stem evolves into a carved figurehead; it stays outside pet perches.
-  const x=w*.91,h=5+v*1.7;c.beginPath();c.moveTo(x,-3);c.bezierCurveTo(x+9,-h*.35,x+10,-h,x+5,-h-3);c.quadraticCurveTo(x+17,-h-1,x+17,-h-9);c.quadraticCurveTo(x+23,-h+5,x+9,-h+9);c.lineTo(x+3,5);c.closePath();c.fill();c.stroke();
   if(v>=3){c.strokeStyle=pal.trim;c.lineWidth=.75;for(let i=0;i<3;i++){const xx=-w*.62+i*9;c.beginPath();c.moveTo(xx,-12);c.lineTo(xx,-23-v*.7);c.stroke();}c.beginPath();c.moveTo(-w*.66,-21-v*.7);c.quadraticCurveTo(-w*.5,-27-v*.7,-w*.35,-21-v*.7);c.stroke();}
   if(v>=5){const x=-w*.72,y=-30-(v-5)*7;c.beginPath();c.moveTo(x,-11);c.lineTo(x,y-12);c.stroke();c.fillStyle=pal.sail;c.beginPath();c.moveTo(x,y-12);c.quadraticCurveTo(x+12,y-15+Math.sin(time*.6)*1.1,x+25,y-9);c.lineTo(x+13,y-5);c.lineTo(x,y-6);c.closePath();c.fill();c.stroke();}
   if(v>=7){c.strokeStyle=pal.trim;c.lineWidth=.9;c.beginPath();c.ellipse(w*.93,-21,9+(v-7)*3,4,-.5,Math.PI*.8,TAU+Math.PI*.25);c.stroke();for(let i=0;i<3;i++){const x=w*.9+i*3;c.beginPath();c.moveTo(x,-19-i*2);c.lineTo(x+1,-28-i*2);c.stroke();}}

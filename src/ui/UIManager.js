@@ -24,7 +24,7 @@ import { SCOREBOARD_LIMIT } from '../data/LeaderboardConfig.js';
 import { VoyageObjective } from './VoyageObjective.js';
 import { leaveWelcome } from './WelcomeTransition.js';
 import { renderDailyCalendar } from './DailyCalendar.js';
-import { renderProgressionShop, bindShopBrowse } from './ShopProgression.js';
+import { renderProgressionShop, bindShopBrowse, refreshShopUpgrade } from './ShopProgression.js';
 import { blessingIconSvg } from './ShopBlessingsUI.js';
 import { activeShopBlessings, formatBlessingDuration } from '../../functions/shared/ShopBlessings.js';
 import { openSanctuary } from './SanctuaryPage.js';
@@ -1891,18 +1891,7 @@ export class UIManager {
     bindShopBrowse(this);
     this._activeModalCleanup = () => { this.shopBrowseAbort?.abort(); };
     bindProgressionReview(this);
-    document.getElementById('shop-show-recommendation')?.addEventListener('click', e => {
-      document.querySelector('.progression-shop')?.dispatchEvent(new Event('shop-reveal-recommendation'));
-      const card = document.querySelector('[data-upgrade-card="' + e.currentTarget.dataset.target + '"]');
-      const details = card?.closest('details'); if (details) details.open = true;
-      card?.scrollIntoView({block:'center', behavior:globalThis.__starlightSettings?.reducedMotion?'instant':'smooth'}); card?.focus({preventScroll:true});
-    });
-
     document.getElementById('shop-gems')?.addEventListener('click', () => save.gemShop?.open());
-
-    document.getElementById('btn-shop-view-aquarium')?.addEventListener('click', () => {
-      this.openAquariumModal();
-    });
 
     document.querySelectorAll('[data-buy-blessing]').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -1925,14 +1914,27 @@ export class UIManager {
       });
     });
 
-    document.querySelectorAll('.btn-upgrade').forEach((btn) => {
-      btn.addEventListener('click', (e) => {
-        const upgId = e.currentTarget.dataset.upgrade;
-        const currentLvl = save.getUpgradeLevel(upgId);
-        const upg = UPGRADE_DEFINITIONS[upgId];
-        const nextTier = upg.tiers[currentLvl + 1];
+    const panel = document.querySelector('[data-shop-panel="upgrades"]');
+    panel?.addEventListener('click', async (event) => {
+      const button = event.target.closest('button');
+      if (!button || button.disabled) return;
+      if (button.id === 'btn-shop-view-aquarium') return this.openAquariumModal();
+      if (button.id === 'shop-show-recommendation') {
+        const card = panel.querySelector('[data-upgrade-card="' + button.dataset.target + '"]');
+        const details = card?.closest('details'); if (details) details.open = true;
+        card?.scrollIntoView({block:'center', behavior:globalThis.__starlightSettings?.reducedMotion?'instant':'smooth'});
+        card?.focus({preventScroll:true});
+        return;
+      }
+      const upgId = button.dataset.upgrade;
+      if (!upgId) return;
+      const currentLvl = save.getUpgradeLevel(upgId);
+      const upg = UPGRADE_DEFINITIONS[upgId];
+      const nextTier = upg?.tiers[currentLvl + 1];
+      if (!nextTier) return;
 
-        if (nextTier && canUnlockLegacy(save.data,upgId) && save.data.level >= nextTier.reqLevel && save.spendCoins(nextTier.cost)) {
+      if (button.matches('.btn-upgrade')) {
+        if (canUnlockLegacy(save.data,upgId) && save.data.level >= nextTier.reqLevel && save.spendCoins(nextTier.cost)) {
           save.setUpgradeLevel(upgId, currentLvl + 1);
 
           // If seabedTraps was upgraded, sync trap count and storage
@@ -1956,18 +1958,9 @@ export class UIManager {
             this.showToast(upg.endgame ? `✧ ${upg.name} has awakened permanently.` : `✨ Upgraded ${upg.name} to Level ${currentLvl + 1}!`);
           }
           this.onUpgradePurchased?.();
-          this.openShop('upgrades', { preserveTab: true });
+          refreshShopUpgrade(save,button);
         }
-      });
-    });
-
-    document.querySelectorAll('.btn-upgrade-gem').forEach(button => {
-      button.onclick = async () => {
-        const upgId = button.dataset.upgrade;
-        const currentLvl = save.getUpgradeLevel(upgId);
-        const upg = UPGRADE_DEFINITIONS[upgId];
-        const nextTier = upg?.tiers[currentLvl + 1];
-        if (!nextTier) return;
+      } else if (button.matches('.btn-upgrade-gem')) {
         const gemCost = Math.max(1, Math.ceil(nextTier.cost / 600));
 
         if (save.getGemBalance() < gemCost) {
@@ -1978,11 +1971,11 @@ export class UIManager {
         button.disabled = true;
         if (await premiumPurchase(this, { kind: 'upgrade', key: upgId, cost: gemCost })) {
           soundManager.playUpgrade();
-          this.openShop('upgrades', { preserveTab: true });
+          refreshShopUpgrade(save,button);
         } else {
           button.disabled = false;
         }
-      };
+      }
     });
   }
 

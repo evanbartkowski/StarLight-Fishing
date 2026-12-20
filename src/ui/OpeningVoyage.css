@@ -1,11 +1,21 @@
 #opening-voyage{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;background:#000;color:#f0e8d6;z-index:2147483647;isolation:isolate;opacity:1;transition:opacity var(--voyage-reveal-ms,1800ms) cubic-bezier(.4,0,.2,1)}
 #opening-voyage::backdrop{background:#000;transition:opacity var(--voyage-reveal-ms,1300ms) ease}
-#opening-voyage .voyage-sky{position:absolute;inset:0;width:100%;height:100%;display:block}
+#opening-voyage .voyage-sky{position:absolute;inset:0;width:100%;height:100%;display:block;background:#000}
+#opening-voyage.voyage-static .voyage-sky{visibility:hidden}
+#opening-voyage.voyage-static::before{
+ content:'';position:absolute;inset:0;pointer-events:none;
+ background:
+  radial-gradient(circle at 18% 21%,#d2eaff 0 1px,transparent 2px) 0 0/127px 181px,
+  radial-gradient(circle at 78% 44%,#98afd988 0 1px,transparent 1.5px) 0 0/93px 131px,
+  radial-gradient(ellipse at 0 12%,#253568,transparent 48%),
+  radial-gradient(ellipse at 92% 28%,#251e49,transparent 44%),
+  linear-gradient(#020513,#060e24 76.8%,#496b92 77%,#102439 77.2%,#01050e);
+}
 .voyage-text-shade{position:absolute;inset:10% 12% 29%;background:radial-gradient(ellipse,#02071570,transparent 68%);pointer-events:none}
 .voyage-dialogue{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:0 max(24px,env(safe-area-inset-right)) 12vh max(24px,env(safe-area-inset-left));text-align:center;pointer-events:none}
 .voyage-dialogue p{font-family:Georgia,'Palatino Linotype',Palatino,serif;font-weight:400;font-size:clamp(24px,2.55vw,42px);line-height:1.65;letter-spacing:.012em;text-wrap:balance;max-width:800px;margin:0;text-shadow:0 0 18px #aec4e244,0 0 48px #779bd51c,0 2px 8px #0009}
 .voyage-dialogue p+p{margin-top:.9em;max-width:730px}
-.voyage-word{opacity:0;will-change:opacity}
+.voyage-word{opacity:0}
 .voyage-controls{position:absolute;inset:auto 0 0;display:flex;align-items:center;justify-content:space-between;padding:22px max(26px,env(safe-area-inset-right)) max(22px,env(safe-area-inset-bottom)) max(26px,env(safe-area-inset-left));opacity:.65;transition:opacity .4s ease}
 .voyage-controls:hover,.voyage-controls:focus-within{opacity:1}
 #opening-voyage :is(.voyage-controls,.voyage-gesture)>button{appearance:none;font:400 13px/1.4 Georgia,serif;letter-spacing:.025em;min-width:44px;min-height:44px;border:0;border-radius:8px;background:transparent;color:#c3cbd6;cursor:pointer;touch-action:manipulation}
@@ -53,3 +63,6 @@
 .voyage-reduced .voyage-entry-scene::after{animation:none}
 .voyage-reduced.voyage-entering .voyage-blackout{animation:none;opacity:1;transition:opacity 250ms ease}
 @media(prefers-reduced-motion:reduce){#opening-voyage,#opening-voyage::backdrop{transition-duration:250ms}}
+@media(pointer:coarse),(max-width:600px),(max-height:500px){
+ .voyage-ending .voyage-sky{mask-image:none}
+}

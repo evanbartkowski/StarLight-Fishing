@@ -20,14 +20,16 @@ const ENDGAME_VISUAL_THEMES = Object.freeze({
   starlightAscension: { motion: 'orbit', a: '#fde047', b: '#67e8f9', c: '#1a2138' },
   sevenfoldDominion:  { motion: 'orbit', a: '#f472b6', b: '#fbbf24', c: '#231838' },
 });
-export function renderEndgameShop(save){
- const cards=Object.values(ENDGAME_UPGRADES).map(upgrade=>{
+export function renderEndgameCard(save,id){
+  const upgrade=ENDGAME_UPGRADES[id];
   const owned=save.getUpgradeLevel(upgrade.id)>0,tier=upgrade.tiers[1],locked=upgrade.secret?!canUnlockLegacy(save.data,upgrade.id):!owned&&save.data.level<tier.reqLevel,goldReady=save.data.coins>=tier.cost,gemCost=Math.ceil(tier.cost/600);
   const vis = ENDGAME_VISUAL_THEMES[upgrade.id] || { motion: 'orbit', a: '#a78bfa', b: '#fbbf24', c: '#151c32' };
   return `<article tabindex="-1" data-upgrade-card="${upgrade.id}" data-upg-motion="${vis.motion}" style="--upg-a:${vis.a};--upg-b:${vis.b};--upg-c:${vis.c}" class="endgame-card ${upgrade.secret?'endgame-secret':''} ${locked?'endgame-locked':owned?'endgame-owned':'endgame-awakened'}" aria-label="${upgrade.secret&&locked?'???':upgrade.name}, ${upgrade.secret?'Unknown unlock':'Level '+tier.reqLevel}${owned?', acquired':locked?', locked':''}">
    <div class="shop-card-fx endgame-card-fx" aria-hidden="true"></div>
    <div class="endgame-art-stage">${endgameArtwork(upgrade.id,locked)}</div><div class="endgame-card-copy"><span class="endgame-level">${upgrade.secret?(locked?'Unlock: ???':'All seven almanacs complete'):`Level ${tier.reqLevel}`}</span><h3>${upgrade.secret&&locked?'???':upgrade.name}</h3>
    ${locked?'':`<p class="endgame-description">${upgrade.description}</p>${owned?'<div class="endgame-status">✧ Permanently awakened</div>':`<div class="endgame-actions"><button class="btn btn-buy btn-upgrade" data-upgrade="${upgrade.id}" ${goldReady?'':'disabled'} aria-label="Acquire ${upgrade.name} for ${tier.cost} gold">Awaken <span class="shop-price">${simpleIcon('coin')}${tier.cost.toLocaleString()}</span></button>${upgrade.goldOnly?'':`<button class="btn btn-secondary btn-sm btn-upgrade-gem" data-upgrade="${upgrade.id}" aria-label="Acquire ${upgrade.name} for ${gemCost} gems">${simpleIcon('gem')}${gemCost.toLocaleString()}</button>`}</div>`}`}</div></article>`;
- }).join('');
+}
+export function renderEndgameShop(save){
+ const cards=Object.keys(ENDGAME_UPGRADES).map(id=>renderEndgameCard(save,id)).join('');
  return `<section class="endgame-shop" aria-labelledby="endgame-shop-title"><header><span class="endgame-eyebrow">Beyond the horizon</span><h2 id="endgame-shop-title">Legacies of the Seven Seas</h2><div class="endgame-divider" aria-hidden="true">✦</div></header><div class="endgame-shop-grid">${cards}</div></section>`;
 }

@@ -13,8 +13,8 @@
 .chart-realm-title[data-region="7"]{--ink:#ffbfee}
 .chart-island.chart-locked>g,.chart-island.chart-locked>path{filter:grayscale(1) saturate(0) brightness(.72) contrast(.88)}
 .chart-island[data-chart-realm="3"],.chart-island[data-chart-realm="3"] *{animation:none!important}
-.chart-frame{fill:transparent;stroke:#fff3bd;stroke-width:2;opacity:0;filter:drop-shadow(0 0 1px #673b0f) drop-shadow(0 0 4px #efab32);transition:opacity .18s}
-.chart-island[aria-pressed=true] .chart-frame,.chart-island:focus-visible .chart-frame{opacity:1}
+.chart-island,.chart-island:focus,.chart-island:focus-visible{outline:none}
+.chart-island[aria-pressed="true"]:not(.charted-current),.chart-island:focus-visible:not(.charted-current){filter:drop-shadow(0 0 10px rgba(56,189,248,.96)) drop-shadow(0 0 20px rgba(14,165,233,.58))}
 .sea-chart-card.chart-focus{outline:1px solid #efd595;outline-offset:-2px}
 #journal-tab-content .scoreboard-row .captain-cell{display:grid!important;grid-template-columns:minmax(0,1fr) auto}
 #journal-tab-content .scoreboard-row .captain-row-actions{margin:0;justify-content:start}

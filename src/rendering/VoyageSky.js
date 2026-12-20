@@ -28,20 +28,32 @@ function nebula(seed,colors){
 }
 export class VoyageSky {
  constructor(canvas,{reducedMotion=false}={}){
-  this.canvas=canvas;this.ctx=canvas.getContext('2d',{alpha:false});this.reduced=reducedMotion;this.ready=Promise.resolve();
+  this.canvas=canvas;this.reduced=reducedMotion;
+  this.mobile=matchMedia('(pointer: coarse)').matches||Math.min(innerWidth,innerHeight)<600;
+  this.blend=this.mobile?'source-over':'screen';
+  this.ctx=canvas.getContext('2d');
+  if(!this.ctx)throw new Error('Voyage canvas unavailable');
+  this.reflection=surface(1,1);
+  this.reflected=this.reflection.getContext('2d');
+  if(!this.reflected)throw new Error('Voyage reflection unavailable');
   this.clouds=[nebula(815,['#5866b6','#a45ca8','#4784ac']),nebula(192,['#417dab','#6977d2','#b89063'])];
   this.creatures=createVoyageCreatures();this.resize();
  }
  resize(){
-  const box=this.canvas.getBoundingClientRect();this.w=Math.max(1,box.width);this.h=Math.max(1,box.height);this.horizon=this.h*.77;
-  this.ratio=Math.min(devicePixelRatio||1,this.w<600?1.5:2);this.canvas.width=Math.ceil(this.w*this.ratio);this.canvas.height=Math.ceil(this.h*this.ratio);
-  this.reflection=surface(Math.min(800,this.w),Math.min(500,this.horizon));
+  // CSS transforms during the descent must never resize the backing store.
+  const w=this.canvas.clientWidth,h=this.canvas.clientHeight;
+  if(!w||!h||(this.w===w&&this.h===h))return;
+  this.w=w;this.h=h;this.horizon=h*.77;
+  this.ratio=Math.min(devicePixelRatio||1,this.mobile?Math.min(1.5,Math.sqrt(2400000/(w*h))):2);
+  this.canvas.width=Math.ceil(w*this.ratio);this.canvas.height=Math.ceil(h*this.ratio);
+  this.reflection.width=this.mobile?this.canvas.width:Math.min(800,w);
+  this.reflection.height=Math.ceil(this.mobile?this.horizon*this.ratio:Math.min(500,this.horizon));
   const rand=random(1173);this.stars=Array.from({length:this.w<600?260:570},()=>({x:rand(),y:rand()*.97,r:.22+rand()*.72,phase:rand()*TAU,speed:.35+rand()*.85,gold:rand()<.15}));
   this.particles=Array.from({length:36},()=>({x:rand(),y:.05+rand()*.88,phase:rand()*TAU,r:.5+rand()*1.1}));
   this.ripples=Array.from({length:86},(_,i)=>({x:rand(),z:(i+rand())/86,span:.006+rand()*.052,phase:rand()*TAU,speed:.65+rand()*.5,color:i%5}));
  }
  ribbons(p,t,emerge){
-  p.save();p.globalCompositeOperation='screen';
+  p.save();p.globalCompositeOperation=this.blend;
   for(let band=0;band<5;band++)for(let j=0;j<9;j++){
    const w=this.w,h=this.h,y=h*(.025+band*.105),phase=t*.28+band*1.43,spread=(j-4)*h*.0022;
    const colors=['#72b8ec','#baa0f1','#edcfa2','#849ce6','#7fdad0'];
@@ -53,7 +65,7 @@ export class VoyageSky {
   }p.restore();
  }
  sky(p,t,emerge){
-  const w=this.w,h=this.h;p.save();p.globalCompositeOperation='screen';
+  const w=this.w,h=this.h;p.save();p.globalCompositeOperation=this.blend;
   for(let i=0;i<2;i++){
    const size=Math.min(w*.79,h*.98),x=i?w*.83:w*.05,y=i?h*.28:h*.16;
    p.globalAlpha=emerge*(i?.57:.63);p.save();p.translate(x+Math.sin(t*.045+i)*w*.012,y+Math.sin(t*.06+i)*h*.009);p.rotate(i?-.35:.32);p.drawImage(this.clouds[i],-size/2,-size*.28,size,size*.56);p.restore();
@@ -89,14 +101,14 @@ export class VoyageSky {
   }p.restore();
  }
  water(p,t,emerge){
-  const w=this.w,h=this.h,horizon=this.horizon,depth=h-horizon,ref=this.reflection,r=ref.getContext('2d');
-  r.drawImage(this.canvas,0,0,this.canvas.width,horizon*this.ratio,0,0,ref.width,ref.height);
+  const w=this.w,h=this.h,horizon=this.horizon,depth=h-horizon,ref=this.reflection;
+  if(!this.mobile)this.reflected.drawImage(this.canvas,0,0,this.canvas.width,horizon*this.ratio,0,0,ref.width,ref.height);
   p.save();p.beginPath();p.rect(0,horizon,w,depth);p.clip();p.globalAlpha=emerge;p.fillStyle='#000';p.fillRect(0,horizon,w,depth);
   // Each strip moves independently, reflecting the sky's actual current frame.
   for(let y=0;y<depth;y+=3){
    const z=y/depth,sy=(1-z*.9)*ref.height-2,offset=Math.sin(y*.16-t*.8)*(2+z*11)+Math.sin(y*.053+t*.35)*4;p.globalAlpha=(.24-z*.13)*emerge;p.drawImage(ref,0,Math.max(0,sy),ref.width,2,offset,horizon+y,w,3);
   }
-  p.globalCompositeOperation='screen';
+  p.globalCompositeOperation=this.blend;
   this.waterLights(p,t,emerge);
   for(let i=0;i<24;i++){
    const z=i/24,y=horizon+z*z*depth;p.globalAlpha=emerge*(.018+z*.016);p.strokeStyle='#799dc9';p.lineWidth=.6;p.beginPath();
@@ -106,7 +118,7 @@ export class VoyageSky {
  }
  waterLights(p,t,level,opening=false){
   const w=this.w,depth=this.h-this.horizon,colors=opening?['#a5c9e2','#d8c59b','#86b4d2']:['#92cafa','#b9a6ef','#e8ce9b','#8bd8d0','#afbbea'];
-  p.save();p.globalCompositeOperation='screen';
+  p.save();p.globalCompositeOperation=this.blend;
   for(const wave of this.ripples){
    const z=(wave.z+t*.014*wave.speed)%1,travel=Math.sin(t*.8+wave.phase),x=wave.x*w+travel*(3+z*9),y=this.horizon+z**1.65*depth+Math.sin(t*.68+wave.phase)*(.3+z*1.4),span=(1+z*z*w*wave.span)*(1+travel*.16),color=colors[wave.color%colors.length];
    p.globalAlpha=level*(opening?.065:.13)*Math.sin(z*Math.PI)*(.55+.45*Math.sin(wave.phase+t*.9)**2);
@@ -134,7 +146,18 @@ export class VoyageSky {
  render(seconds=0){
   const p=this.ctx,w=this.w,h=this.h,t=this.reduced?8:seconds;this.lastTime=seconds;p.setTransform(this.ratio,0,0,this.ratio,0,0);p.globalAlpha=1;p.fillStyle='#000';p.fillRect(0,0,w,h);
   const nebula=this.reduced?1:smooth((seconds-4.35)/3.4);this.opening(p,t,1-nebula);
-  if(nebula){this.sky(p,t,nebula);this.water(p,t,nebula);}
+  if(nebula){
+   // On phones paint the sky once offscreen, then use it for both the sky
+   // and the waves. Never read the displayed canvas back during playback.
+   if(this.mobile){
+    const sky=this.reflected;
+    sky.setTransform(this.ratio,0,0,this.ratio,0,0);
+    sky.clearRect(0,0,w,h);
+    this.sky(sky,t,nebula);
+    p.drawImage(this.reflection,0,0,w,this.horizon);
+   }else this.sky(p,t,nebula);
+   this.water(p,t,nebula);
+  }
  }
  destroy(){this.stars=[];this.particles=[];this.ripples=[];this.creatures=[];this.clouds=[];this.reflection.width=this.reflection.height=1;this.canvas.width=this.canvas.height=1;}
 }

@@ -21,24 +21,43 @@ export function playOpeningVoyage({muted=false,musicVolume=.5,voiceVolume=.7,aud
    <div class="voyage-blackout" aria-hidden="true"></div>`;
   const covered=[...document.body.children].map(node=>({node,inert:node.inert}));for(const{node}of covered)node.inert=true;
   document.body.append(dialog);try{dialog.showModal();}catch{dialog.setAttribute('open','');}
-  const motion=matchMedia('(prefers-reduced-motion: reduce)'),sky=new VoyageSky(dialog.querySelector('canvas'),{reducedMotion:reducedMotion||motion.matches});
+  const motion=matchMedia('(prefers-reduced-motion: reduce)'),canvas=dialog.querySelector('.voyage-sky');
+  const reduce=()=>reducedMotion||motion.matches;
+  let sky=null;
+  // A failed canvas allocation or lost context must not strand the modal
+  // or stop the narration clock. The CSS seascape stays behind the words.
+  const fallback=()=>{
+   dialog.classList.add('voyage-static');
+   sky?.destroy();sky=null;
+  };
+  canvas.addEventListener('contextlost',fallback,{once:true});
+  try{sky=new VoyageSky(canvas,{reducedMotion:reduce()});}catch{fallback();}
+  const paint=(time,loading=false)=>{
+   if(!sky)return;
+   try{
+    if(loading)sky.renderLoading(time);
+    else sky.render(time);
+   }catch{fallback();}
+  };
   const words=[...dialog.querySelectorAll('.voyage-word')].map(node=>({node,time:Number(node.dataset.time),opacity:-1}));
   const toggle=dialog.querySelector('#voyage-sound'),begin=dialog.querySelector('#voyage-begin'),gesture=dialog.querySelector('.voyage-gesture');
   let finished=false,loaded=false,visibilityPaused=false,raf=0,lastFrame=-1,started=false,starting=false;
   const ambience=voyageSoundscape(audioContext,{muted,musicVolume});
   const narration=new VoyageNarration(audioContext,{src,muted,volume:voiceVolume*INTRO_VOICE_GAIN,onEnded:()=>void finish('ended')});
-  const ready=Promise.race([Promise.allSettled([sky.ready,Promise.resolve().then(()=>prepare?.()),document.fonts?.ready]),wait(7000)]);
+  const ready=Promise.race([Promise.allSettled([Promise.resolve().then(()=>prepare?.()),document.fonts?.ready]),wait(7000)]);
   const syncAudio=()=>{toggle.setAttribute('aria-label',muted?'Unmute introduction':'Mute introduction');toggle.setAttribute('aria-pressed',String(!muted));toggle.classList.toggle('voyage-muted',muted);};
   const waitingStart=performance.now();
-  const paintWaiting=()=>{raf=0;if(finished||started||document.hidden)return;sky.renderLoading((performance.now()-waitingStart)/1000);raf=requestAnimationFrame(paintWaiting);};
+  const paintWaiting=()=>{raf=0;if(finished||started||document.hidden)return;paint((performance.now()-waitingStart)/1000,true);raf=requestAnimationFrame(paintWaiting);};
   const draw=()=>{
    raf=0;if(finished||document.hidden)return;
    const time=narration.time;dialog.dataset.time=time.toFixed(2);
-   if(time!==lastFrame){sky.render(time);lastFrame=time;}
+   if(sky && (lastFrame<0 || (!sky.reduced && time-lastFrame>(sky.mobile ? 1/30 : 0)))){
+    paint(time);lastFrame=time;
+   }
    for(const word of words){const opacity=Math.max(0,Math.min(1,(time-word.time+.12)/.48));if(opacity!==word.opacity&&(opacity===0||opacity===1||Math.abs(opacity-word.opacity)>.015)){word.node.style.opacity=String(opacity);word.opacity=opacity;}}
    // The final sentence settles before the live sea sinks into the abyss.
    // Its last wave bridges the descent, reveal and longer game-music fade.
-   if(time>=narration.duration-(sky.reduced?.5:1.52))void finish('ended');
+   if(time>=narration.duration-(reduce() ? .5 : 1.52))void finish('ended');
    narration.tick();if(!finished&&narration.playing)raf=requestAnimationFrame(draw);
   };
   const run=async()=>{
@@ -57,13 +76,13 @@ export function playOpeningVoyage({muted=false,musicVolume=.5,voiceVolume=.7,aud
   };
   async function finish(reason){
    if(finished)return;finished=true;dialog.dataset.phase='ending';cancelAnimationFrame(raf);
-   const reduced=sky.reduced,cover=reduced?250:reason==='ended'?2800:220,reveal=reduced?250:reason==='ended'?2150:650;
+   const reduced=reduce(),cover=reduced?250:reason==='ended'?2800:220,reveal=reduced?250:reason==='ended'?2150:650;
    if(reason!=='ended'){narration.pause();ambience.fadeOut(850);}
    else if(!reduced){narration.slowEnding(.64,.28);}
    dialog.style.setProperty('--voyage-cover-ms',cover+'ms');dialog.style.setProperty('--voyage-reveal-ms',reveal+'ms');
    dialog.classList.add('voyage-ending');dialog.querySelectorAll('button').forEach(b=>b.disabled=true);
    const descentStart=performance.now(),sceneTime=narration.time;
-   const descend=()=>{raf=0;if(document.hidden)return;const elapsed=Math.min(cover,performance.now()-descentStart);sky.render(sceneTime+elapsed/1000);dialog.dataset.descent=(elapsed/cover).toFixed(3);if(elapsed<cover)raf=requestAnimationFrame(descend);};
+   const descend=()=>{raf=0;if(document.hidden)return;const elapsed=Math.min(cover,performance.now()-descentStart);paint(sceneTime+elapsed/1000);dialog.dataset.descent=(elapsed/cover).toFixed(3);if(elapsed<cover)raf=requestAnimationFrame(descend);};
    if(!reduced)raf=requestAnimationFrame(descend);
    await wait(cover);cancelAnimationFrame(raf);raf=0;
    await (reason==='ended'?ready:Promise.race([ready,wait(150)]));
@@ -71,11 +90,11 @@ export function playOpeningVoyage({muted=false,musicVolume=.5,voiceVolume=.7,aud
    try{await onReveal?.({soundscape:ambience.disposed?null:ambience});}catch(error){console.warn('Voyage scene handoff failed',error);}
    await painted();dialog.classList.add('voyage-revealing');dialog.dataset.phase='revealing';await wait(reveal);narration.destroy();
    document.removeEventListener('visibilitychange',visibility);window.removeEventListener('resize',resize);motion.removeEventListener?.('change',motionChange);
-   sky.destroy();dialog.close?.();dialog.remove();for(const{node,inert}of covered)if(node.isConnected)node.inert=inert;
+   sky?.destroy();dialog.close?.();dialog.remove();for(const{node,inert}of covered)if(node.isConnected)node.inert=inert;
    const focus=document.getElementById('game-canvas')||previousFocus;if(focus?.isConnected)focus.focus?.({preventScroll:true});resolve(reason);
   }
-  const resize=()=>{sky.resize();started?sky.render(narration.time):sky.renderLoading(0);};
-  const motionChange=()=>{sky.reduced=reducedMotion||motion.matches;dialog.classList.toggle('voyage-reduced',sky.reduced);started?sky.render(narration.time):sky.renderLoading(0);};motionChange();
+  const resize=()=>{try{sky?.resize();}catch{fallback();}paint(started?narration.time:0,!started);};
+  const motionChange=()=>{if(sky)sky.reduced=reduce();dialog.classList.toggle('voyage-reduced',reduce());paint(started?narration.time:0,!started);};motionChange();
   const visibility=()=>{
    if(document.hidden){visibilityPaused=true;cancelAnimationFrame(raf);narration.pause();if(finished)ambience.destroy();else ambience.pause();}
    else if(visibilityPaused&&!finished){visibilityPaused=false;void run();if(!started)raf=requestAnimationFrame(paintWaiting);}
@@ -93,7 +112,7 @@ export function playOpeningVoyage({muted=false,musicVolume=.5,voiceVolume=.7,aud
    if(event.shiftKey&&document.activeElement===first){event.preventDefault();last?.focus();}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first?.focus();}
   });
   syncAudio();if(!welcomeElement)toggle.focus({preventScroll:true});document.addEventListener('visibilitychange',visibility);window.addEventListener('resize',resize);motion.addEventListener?.('change',motionChange);
-  sky.renderLoading(0);dialog.dataset.phase='loading';const entrance=welcomeElement?descendWelcome(dialog,welcomeElement,{reducedMotion:sky.reduced}):Promise.resolve();raf=requestAnimationFrame(paintWaiting);
+  dialog.dataset.phase='loading';const entrance=welcomeElement?descendWelcome(dialog,welcomeElement,{reducedMotion:reduce()}):Promise.resolve();raf=requestAnimationFrame(paintWaiting);
   void Promise.allSettled([narration.load(),ambience.load(),entrance]).then(results=>{if(results[0].status==='rejected')narration.silentFallback=true;if(results[1].status==='rejected')ambience.silentFallback=true;loaded=true;if(!finished){if(welcomeElement)toggle.focus({preventScroll:true});void run();}});
  });
 }

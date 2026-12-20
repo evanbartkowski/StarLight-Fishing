@@ -2,7 +2,7 @@ import { UPGRADE_DEFINITIONS } from '../data/UpgradesData.js';
 import { SHOP_ART } from './CustomVectorArt.js';
 import { rewardArtwork } from './RewardArtwork.js';
 import { simpleIcon } from './SimpleIcons.js';
-import {renderEndgameShop} from './EndgameShop.js';
+import {renderEndgameShop,renderEndgameCard} from './EndgameShop.js';
 import { renderBlessingsTab } from './ShopBlessingsUI.js';
 import { activeShopBlessings, formatBlessingDuration } from '../../functions/shared/ShopBlessings.js';
 
@@ -68,14 +68,7 @@ export function shopRecommendation(data) {
   };
 }
 
-export function renderProgressionShop(save, { activeTab = 'upgrades' } = {}) {
-  const tab = activeTab === 'blessings' ? 'blessings' : 'upgrades';
-  const allStock=shopInventory(save.data),recommendation=shopRecommendation(save.data);
-  const showRec = save.getShowShopRecommendation?.() ?? (save.data?.settings?.showShopRecommendation !== false);
-  const stock=Object.fromEntries(Object.entries(allStock).map(([key,entries])=>[key,entries.filter(e=>!e.endgame)]));
-  const rotation = save.getShopBlessingsRotation?.();
-  const activeBlessings = activeShopBlessings(save.data?.buffs, save.getBlessingNow?.() || Date.now());
-  const card=e=>{
+function renderEquipmentCard(save,e){
     const current=e.tiers[e.currentLevel]||e.tiers[0],next=e.nextTier;
     const goldReady=e.unlocked&&save.data.coins>=next.cost;
     const gemCost=next?Math.max(1,Math.ceil(next.cost/600)):0;
@@ -88,15 +81,27 @@ export function renderProgressionShop(save, { activeTab = 'upgrades' } = {}) {
       <div class="shop-stat"><div class="stat-perk"><small>Equipped</small><span class="perk-highlight">${current.label}</span></div>${next?`<div class="stat-next"><small>Next upgrade</small><span>${next.label}</span></div>`:'<div class="stat-max">Fully upgraded</div>'}</div>
       <div class="shop-card-action">${!next?'<span class="shop-status">Fully upgraded</span>':!e.unlocked?`<span class="shop-status">Available at Angler Lv. ${next.reqLevel}</span>`:`<button class="btn ${goldReady?'btn-buy':'btn-disabled'} btn-upgrade" data-upgrade="${e.id}" aria-label="Upgrade ${e.name} for ${next.cost} gold" ${goldReady?'':'disabled'}>Upgrade <span class="shop-price">${simpleIcon('coin')} ${next.cost.toLocaleString()}</span></button>${!goldReady?`<span class="shop-shortfall">${simpleIcon('coin')} ${Math.max(0,next.cost-save.data.coins).toLocaleString()} more needed</span>`:''}<button class="btn btn-secondary btn-sm btn-upgrade-gem" data-upgrade="${e.id}" aria-label="Upgrade ${e.name} for ${gemCost} gems">Upgrade <span class="shop-price">${simpleIcon('gem')} ${gemCost}</span></button>`}
       ${e.id==='personalAquarium'&&e.currentLevel>0?'<button class="btn btn-secondary btn-sm" id="btn-shop-view-aquarium">View Aquarium</button>':''}</div></article>`;
-  };
-  const grouped=entries=>`<div class="shop-grid">${entries.map(card).join('')}</div>`;
+}
+
+function renderRecommendation(recommendation,showRec){
+  return recommendation&&showRec?`<div class="shop-recommendation ${recommendation.unlocked&&recommendation.affordable?'is-ready':''}"><div class="shop-rec-badge" aria-hidden="true">✧</div><div class="shop-recommendation-copy"><small>Recommended Next</small><div class="shop-rec-title-row"><h3>${recommendation.title}</h3>${recommendation.unlocked?`<span class="shop-rec-price">${simpleIcon('coin')}<strong>${recommendation.cost.toLocaleString()}</strong></span>`:`<span class="shop-rec-lock">Lv. ${recommendation.reqLevel}</span>`}</div><p>${recommendation.note}</p></div><button class="btn btn-secondary btn-sm" id="shop-show-recommendation" data-target="${recommendation.id}">View upgrade</button></div>`:'';
+}
+
+export function renderProgressionShop(save, { activeTab = 'upgrades' } = {}) {
+  const tab = activeTab === 'blessings' ? 'blessings' : 'upgrades';
+  const allStock=shopInventory(save.data),recommendation=shopRecommendation(save.data);
+  const showRec = save.getShowShopRecommendation?.() ?? (save.data?.settings?.showShopRecommendation !== false);
+  const stock=Object.fromEntries(Object.entries(allStock).map(([key,entries])=>[key,entries.filter(e=>!e.endgame)]));
+  const rotation = save.getShopBlessingsRotation?.();
+  const activeBlessings = activeShopBlessings(save.data?.buffs, save.getBlessingNow?.() || Date.now());
+  const grouped=entries=>`<div class="shop-grid">${entries.map(e=>renderEquipmentCard(save,e)).join('')}</div>`;
   return `<div class="progression-shop" data-active-shop-tab="${tab}"><div class="shop-intro"><div class="shop-welcome"><span class="shop-welcome-art">${rewardArtwork('chest','shop-chest')}</span><div><h2>Prepare for the Wonders Beyond</h2></div></div><div class="shop-top-bar"><div class="shop-purse"><div class="shop-purse-slot is-gold" aria-label="${save.data.coins} gold">${rewardArtwork('purse','shop-gold')}<div class="shop-purse-copy"><small>Gold Reserve</small><strong>${save.data.coins.toLocaleString()}</strong></div></div><div class="shop-purse-slot is-gems" aria-label="${save.data.gems||0} gems">${rewardArtwork('gem','shop-gems')}<div class="shop-purse-copy"><small>Starlight Gems</small><strong>${(save.data.gems||0).toLocaleString()}</strong></div></div></div></div>
     <nav class="shop-main-tabs" role="tablist" aria-label="Starlight Shop sections">
       <button type="button" role="tab" data-shop-tab="upgrades" aria-selected="${tab==='upgrades'}" aria-pressed="${tab==='upgrades'}"><span class="shop-tab-label">Permanent Upgrades</span><span class="shop-tab-count">${stock.available.length}</span></button>
       <button type="button" role="tab" data-shop-tab="blessings" aria-selected="${tab==='blessings'}" aria-pressed="${tab==='blessings'}" class="${activeBlessings.length?'has-active-blessings':''}"><span class="shop-tab-label">Temporary Blessings</span><span class="shop-tab-count">${activeBlessings.length?`${activeBlessings.length} Active`:(rotation?.offers?.length||0)}</span></button>
     </nav></div>
     <div class="shop-tab-panel" data-shop-panel="upgrades" ${tab==='upgrades'?'':'hidden'}>
-      ${recommendation&&showRec?`<div class="shop-recommendation ${recommendation.unlocked&&recommendation.affordable?'is-ready':''}"><div class="shop-rec-badge" aria-hidden="true">✧</div><div class="shop-recommendation-copy"><small>Recommended Next</small><div class="shop-rec-title-row"><h3>${recommendation.title}</h3>${recommendation.unlocked?`<span class="shop-rec-price">${simpleIcon('coin')}<strong>${recommendation.cost.toLocaleString()}</strong></span>`:`<span class="shop-rec-lock">Lv. ${recommendation.reqLevel}</span>`}</div><p>${recommendation.note}</p></div><button class="btn btn-secondary btn-sm" id="shop-show-recommendation" data-target="${recommendation.id}">View upgrade</button></div>`:''}
+      ${renderRecommendation(recommendation,showRec)}
       <div class="shop-upgrades" data-shop-available><h2 class="shop-section-heading">Upgrades <span>${stock.available.length}</span></h2>${stock.available.length?grouped(stock.available):`<p class="shop-empty">${stock.locked.length?`Your next equipment unlocks at Lv. ${stock.locked[0].nextTier.reqLevel}. Catch fish to earn XP and sell your haul.`:'The finest tackle is yours. New legends await below.'}</p>`}</div>
       ${renderEndgameShop(save)}
       ${stock.locked.length?`<details class="shop-future" data-shop-locked><summary>Future equipment <span>${stock.locked.length} · next at Lv. ${stock.locked[0].nextTier.reqLevel}</span></summary>${grouped(stock.locked)}</details>`:''}
@@ -106,6 +111,62 @@ export function renderProgressionShop(save, { activeTab = 'upgrades' } = {}) {
       ${renderBlessingsTab(save)}
     </div>
     <button class="btn btn-secondary" id="shop-gems">Visit the Gem Store</button></div>`;
+}
+
+// Keep the current grid in place until the next visit. A higher price can
+// change the sort order, and a final tier can leave the available list.
+export function refreshShopUpgrade(save,button){
+ const root=button.closest('.progression-shop');
+ if(!root?.isConnected)return; // A cloud purchase can finish after navigation.
+ const id=button.dataset.upgrade,card=button.closest('[data-upgrade-card]');
+ const scroll=root.closest('#modal-content'),top=card.getBoundingClientRect().top;
+ const focused=document.activeElement===button;
+ const stock=shopInventory(save.data);
+ for(const [currency,value] of [['gold',save.data.coins],['gems',save.data.gems||0]]){
+  const slot=root.querySelector('.shop-purse-slot.is-'+currency);
+  slot.setAttribute('aria-label',value+' '+currency);
+  slot.querySelector('strong').textContent=value.toLocaleString();
+ }
+ for(const count of root.querySelectorAll('[data-shop-tab="upgrades"] .shop-tab-count,[data-shop-available] .shop-section-heading span')){
+  count.textContent=String(stock.available.length);
+ }
+ const rec=root.querySelector('.shop-recommendation');
+ if(rec)rec.outerHTML=renderRecommendation(shopRecommendation(save.data),true);
+
+ const template=document.createElement('template');
+ for(const entry of [...stock.available,...stock.locked,...stock.mastered]){
+  const current=root.querySelector('[data-upgrade-card="'+entry.id+'"]');
+  const gold=current?.querySelector('.btn-upgrade');
+  const updatePrice=gold && entry.nextTier && (gold.disabled || entry.nextTier.cost>save.data.coins);
+  if(!current || (entry.id!==id && !updatePrice))continue;
+  template.innerHTML=renderEquipmentCard(save,entry);
+  const fresh=template.content.firstElementChild;
+  current.querySelector('.shop-card-action').replaceWith(fresh.querySelector('.shop-card-action'));
+  if(entry.id!==id)continue;
+  current.className=fresh.className;
+  current.dataset.unlockId=fresh.dataset.unlockId;
+  current.querySelector('.new-unlock-label')?.remove();
+  for(const selector of ['.shop-tier-label','.shop-tier-track','.shop-stat']){
+   current.querySelector(selector).replaceWith(fresh.querySelector(selector));
+  }
+ }
+ if(card.classList.contains('endgame-card')){
+  template.innerHTML=renderEndgameCard(save,id);
+  const fresh=template.content.firstElementChild;
+  card.className=fresh.className;
+  card.setAttribute('aria-label',fresh.getAttribute('aria-label'));
+  card.querySelector('.endgame-card-copy').replaceWith(fresh.querySelector('.endgame-card-copy'));
+ }
+ for(const gold of root.querySelectorAll('.endgame-card .btn-upgrade')){
+  gold.disabled=save.data.coins<UPGRADE_DEFINITIONS[gold.dataset.upgrade].tiers[1].cost;
+ }
+ // Shortfall messages above the purchase may have changed the row heights.
+ const shift=card.getBoundingClientRect().top-top;
+ if(scroll&&shift)scroll.scrollTop+=shift;
+ if(focused){
+  const next=card.querySelector(button.matches('.btn-upgrade-gem')?'.btn-upgrade-gem':'.btn-upgrade:enabled');
+  (next||card).focus({preventScroll:true});
+ }
 }
 
 export function bindShopBrowse(ui){
@@ -125,6 +186,7 @@ export function bindShopBrowse(ui){
    ui.openShop(nextTab,{preserveTab:true});
   },{signal:ui.shopBrowseAbort.signal});
  });
+ if(ui.shopActiveTab!=='blessings')return;
  const tickClocks=()=>{
   const now=ui.saveSystem?.getBlessingNow?.()||Date.now();
   let rotated=false;

@@ -197,7 +197,6 @@ export class MinimapUI {
               if (emblem) {
                 return `<g aria-pressed="${isSelected}" class="chart-island ${unlockedSeas.includes(sea.id)?'':'chart-locked'} chart-emblem ${isSelected ? 'charted-current' : ''}" data-chart-realm="${sea.id}" data-chart-emblem="${sea.id}" tabindex="0" role="button" aria-label="View ${sea.name}">
                 <g transform="translate(${x} ${y})" opacity="${unlockedSeas.includes(sea.id) ? 1 : .54}">${emblem()}</g>
-                <rect class="chart-frame" x="${x-41}" y="${y-41}" width="82" height="82"/>
                 <text x="${x}" y="${y+53}" text-anchor="middle" fill="#513821" font-size="10" font-weight="600">${sea.id===4?'Throne of Atlantis':sea.name.split(',')[0]}</text>
               </g>`;
               }
@@ -205,7 +204,6 @@ export class MinimapUI {
                 <path d="${marker.path}" transform="translate(${x} ${y})" fill="${marker.shore}" fill-opacity="${unlockedSeas.includes(sea.id) ? .95 : .46}" stroke="${isSelected ? '#f4e6bd' : '#4c5d67'}" stroke-width="2.5"/>
                 <path class="realm-landmass" transform="translate(${x} ${y}) scale(.84)" d="${marker.path}" fill="${fillCol}" fill-opacity="${unlockedSeas.includes(sea.id) ? 1 : .48}" stroke="${marker.contour}" stroke-width="1.4"/>
                 <path d="${marker.detail}" transform="translate(${x} ${y})" fill="none" stroke="${marker.contour}" stroke-width="1.4" stroke-linecap="round" opacity=".8"/>
-                <rect class="chart-frame" x="${x-41}" y="${y-41}" width="82" height="82"/>
                 <text x="${x}" y="${y+53}" text-anchor="middle" fill="#513821" font-size="10" font-weight="600">${sea.id===4?'Throne of Atlantis':sea.name.split(',')[0]}</text>
               </g>`;
             }).join('')}

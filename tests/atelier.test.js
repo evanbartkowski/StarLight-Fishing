@@ -240,9 +240,11 @@ test('Gracie becomes eligible at 30 and a previously adopted dolphin remains abo
 test('Treasure Chart removes numbered markers and map twinkle on Astral Shimmerfall, and OceanWorld enforces Biolume Bloom night gate in spawning',async()=>{
  const {readFile}=await import('node:fs/promises');
  const minimapSrc=await readFile(new URL('../src/ui/MinimapUI.js',import.meta.url),'utf8');
+ const voyageCss=await readFile(new URL('../src/ui/Voyage.css',import.meta.url),'utf8');
  assert.ok(!minimapSrc.includes('${sea.id}</text>'),'Treasure Chart SVG map must not render number badges on markers');
  assert.ok(!minimapSrc.includes('class="chart-twinkle"'),'Astral Shimmerfall map star must not fade in and out');
- assert.ok(minimapSrc.includes('class="chart-frame"'),'Treasure Chart preserves square selection outline');
+ assert.ok(!minimapSrc.includes('class="chart-frame"'),'Treasure Chart map must use glow instead of selection box');
+ assert.ok(!voyageCss.includes('.chart-frame') && voyageCss.includes('.chart-island:focus') && voyageCss.includes('aria-pressed="true"'),'Treasure Chart suppresses focus boxes and glows on selection');
  const {OceanWorld}=await import('../src/world/OceanWorld.js');
  const {worldCycle}=await import('../src/systems/WorldCycle.js');
  const origEvent=worldCycle.getWeatherEvent.bind(worldCycle);
