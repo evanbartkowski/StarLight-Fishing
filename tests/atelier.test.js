@@ -245,6 +245,7 @@ test('Treasure Chart removes numbered markers and map twinkle on Astral Shimmerf
  assert.ok(!minimapSrc.includes('class="chart-twinkle"'),'Astral Shimmerfall map star must not fade in and out');
  assert.ok(!minimapSrc.includes('class="chart-frame"'),'Treasure Chart map must use glow instead of selection box');
  assert.ok(!voyageCss.includes('.chart-frame') && voyageCss.includes('.chart-island:focus') && voyageCss.includes('aria-pressed="true"'),'Treasure Chart suppresses focus boxes and glows on selection');
+ assert.ok(minimapSrc.includes('focusSeaId') && minimapSrc.includes('openChartNavigation({ focusSeaId: sea.id })'),'Purchasing a realm keeps it focused cleanly instead of snapping to Dawnkissed Shores');
  const {OceanWorld}=await import('../src/world/OceanWorld.js');
  const {worldCycle}=await import('../src/systems/WorldCycle.js');
  const origEvent=worldCycle.getWeatherEvent.bind(worldCycle);

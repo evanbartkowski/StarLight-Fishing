@@ -145,7 +145,7 @@ export class MinimapUI {
     return this.saveSystem.isMinimapUnlocked();
   }
 
-  openChartNavigation() {
+  openChartNavigation({ focusSeaId = null } = {}) {
     this.soundManager.playButtonClick();
 
     if (!this.isUnlocked()) {
@@ -153,22 +153,25 @@ export class MinimapUI {
       return;
     }
 
-    const currentSeaId = this.saveSystem.getCurrentSea();
-    const currentSea = getSeaById(currentSeaId);
-    const unlockedSeas = this.saveSystem.data.unlockedSeas || [1];
+    const currentSeaId = Number(this.saveSystem.getCurrentSea()) || 1;
+    const focusId = Number(focusSeaId) || null;
+    const activeSea = getSeaById(focusId || currentSeaId);
+    const unlockedSeas = Array.isArray(this.saveSystem.data.unlockedSeas)
+      ? this.saveSystem.data.unlockedSeas.map(id => Number(id))
+      : [1];
 
 
     let html = `
-      <div class="minimap-modal-container" style="border:1px solid ${currentSea.topColor};border-radius:12px;padding:8px;">
+      <div class="minimap-modal-container" style="border:1px solid ${activeSea.topColor};border-radius:12px;padding:8px;">
         <div class="minimap-header-bar">
           <div class="minimap-coords">
             <span class="compass-rose-icon">🧭</span>
             <div>
-              <div class="chart-realm-title" data-region="${currentSea.id}">${currentSea.name}</div>
+              <div class="chart-realm-title" data-region="${activeSea.id}">${activeSea.name}</div>
             </div>
           </div>
           <div class="minimap-weather-current">
-            <span style="color:#38bdf8;">💨 ${currentSea.weatherCurrent}</span>
+            <span style="color:#38bdf8;">💨 ${activeSea.weatherCurrent}</span>
           </div>
         </div>
 
@@ -190,18 +193,19 @@ export class MinimapUI {
             <path d="M85 35l7 37-7 31-7-31Z" fill="#735334"/><text x="85" y="22" text-anchor="middle" fill="#614025" font-size="12">N</text>
             ${FANTASY_SEAS.map((sea, index) => {
               const [x, y] = [[90,260],[205,120],[330,265],[435,140],[555,220],[635,90],[705,175]][index];
-              const isSelected = sea.id === currentSeaId;
+              const isCurrent = sea.id === currentSeaId;
+              const isPressed = sea.id === (focusId || currentSeaId);
               const marker = REALM_MARKERS[index];
               const fillCol = marker.color;
               const emblem = CHART_EMBLEMS[sea.id];
               if (emblem) {
-                return `<g aria-pressed="${isSelected}" class="chart-island ${unlockedSeas.includes(sea.id)?'':'chart-locked'} chart-emblem ${isSelected ? 'charted-current' : ''}" data-chart-realm="${sea.id}" data-chart-emblem="${sea.id}" tabindex="0" role="button" aria-label="View ${sea.name}">
+                return `<g aria-pressed="${isPressed}" class="chart-island ${unlockedSeas.includes(sea.id)?'':'chart-locked'} chart-emblem ${isCurrent ? 'charted-current' : ''}" data-chart-realm="${sea.id}" data-chart-emblem="${sea.id}" tabindex="0" role="button" aria-label="View ${sea.name}">
                 <g transform="translate(${x} ${y})" opacity="${unlockedSeas.includes(sea.id) ? 1 : .54}">${emblem()}</g>
                 <text x="${x}" y="${y+53}" text-anchor="middle" fill="#513821" font-size="10" font-weight="600">${sea.id===4?'Throne of Atlantis':sea.name.split(',')[0]}</text>
               </g>`;
               }
-              return `<g aria-pressed="${isSelected}" class="chart-island ${unlockedSeas.includes(sea.id)?'':'chart-locked'} ${isSelected ? 'charted-current' : ''}" data-chart-realm="${sea.id}" tabindex="0" role="button" aria-label="View ${sea.name}">
-                <path d="${marker.path}" transform="translate(${x} ${y})" fill="${marker.shore}" fill-opacity="${unlockedSeas.includes(sea.id) ? .95 : .46}" stroke="${isSelected ? '#f4e6bd' : '#4c5d67'}" stroke-width="2.5"/>
+              return `<g aria-pressed="${isPressed}" class="chart-island ${unlockedSeas.includes(sea.id)?'':'chart-locked'} ${isCurrent ? 'charted-current' : ''}" data-chart-realm="${sea.id}" tabindex="0" role="button" aria-label="View ${sea.name}">
+                <path d="${marker.path}" transform="translate(${x} ${y})" fill="${marker.shore}" fill-opacity="${unlockedSeas.includes(sea.id) ? .95 : .46}" stroke="${isCurrent ? '#f4e6bd' : '#4c5d67'}" stroke-width="2.5"/>
                 <path class="realm-landmass" transform="translate(${x} ${y}) scale(.84)" d="${marker.path}" fill="${fillCol}" fill-opacity="${unlockedSeas.includes(sea.id) ? 1 : .48}" stroke="${marker.contour}" stroke-width="1.4"/>
                 <path d="${marker.detail}" transform="translate(${x} ${y})" fill="none" stroke="${marker.contour}" stroke-width="1.4" stroke-linecap="round" opacity=".8"/>
                 <text x="${x}" y="${y+53}" text-anchor="middle" fill="#513821" font-size="10" font-weight="600">${sea.id===4?'Throne of Atlantis':sea.name.split(',')[0]}</text>
@@ -217,11 +221,12 @@ export class MinimapUI {
     FANTASY_SEAS.forEach((sea) => {
       const isUnlocked = unlockedSeas.includes(sea.id);
       const isCurrent = currentSeaId === sea.id;
+      const isFocused = Boolean(focusId && focusId === sea.id);
       const unlockStatus = canUnlockSea(sea, this.saveSystem);
       const profile = REALM_PROFILES[sea.id];
 
       html += `
-        <div class="sea-chart-card ${isCurrent ? 'sea-card-active' : ''} ${!isUnlocked ? 'sea-card-locked' : 'sea-card-unlocked'}" data-sea-id="${sea.id}">
+        <div class="sea-chart-card ${isCurrent ? 'sea-card-active' : ''} ${!isUnlocked ? 'sea-card-locked' : 'sea-card-unlocked'} ${isFocused ? 'chart-focus' : ''}" data-sea-id="${sea.id}">
           <div class="sea-card-top" style="border-left: 4px solid ${sea.topColor};">
             <span class="sea-card-icon-art">${REALM_ART[sea.id] || sea.icon}</span>
             <div style="flex:1;">
@@ -349,7 +354,7 @@ export class MinimapUI {
     if (this.saveSystem.unlockSea(seaId, cost)) {
       this.soundManager.playUpgrade();
       this.uiManager.showToast(`✨ Charted ${sea.name}! You can now sail to these waters.`);
-      this.openChartNavigation(); // Refresh view
+      this.openChartNavigation({ focusSeaId: sea.id }); // Keep newly bought realm focused with Sail to Realm button
     } else {
       this.soundManager.playButtonClick();
       this.uiManager.showToast(`Cannot charter ${sea.name}. Check requirements!`);
